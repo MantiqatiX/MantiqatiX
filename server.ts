@@ -961,7 +961,9 @@ async function startServer() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
     if (req.path.startsWith('/api/')) {
-      const clientKey = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local');
+      // Use Express's socket-derived IP unless trusted proxy configuration is explicitly established.
+      // Do not trust a caller-supplied X-Forwarded-For header for abuse controls.
+      const clientKey = String(req.ip || req.socket.remoteAddress || 'local');
       const now = Date.now();
       const bucket = rateLimitBuckets.get(clientKey);
       if (!bucket || now - bucket.windowStartMs > RATE_LIMIT_WINDOW_MS) {

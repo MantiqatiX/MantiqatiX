@@ -28,6 +28,8 @@ assert.ok(server.includes("if (process.env.NODE_ENV === 'production')"),
   'Production startup must validate server-side secrets');
 assert.ok(server.includes('process.env.SESSION_JWT_SECRET.length < 64'),
   'Production sessions require a strong server-side signing secret');
+assert.ok(!server.includes("req.headers['x-forwarded-for']"),
+  'Rate limiting must not trust caller-supplied X-Forwarded-For without an explicit trusted-proxy configuration');
 assert.ok(server.includes('process.env.BACKUP_ENCRYPTION_SALT.length < 64'),
   'Production backups require a strong encryption salt');
 const productionGuardStart = server.indexOf("if (process.env.NODE_ENV === 'production')");
