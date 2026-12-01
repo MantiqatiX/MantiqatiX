@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { Business, FunctionalGroupId } from '../types';
 import { executeEnterpriseSearch } from '../utils/searchEngine';
-import { AdminQuickActionModal } from './admin/AdminQuickActionModal';
 import { NonCompetingSponsoredAdsStrip } from './common/NonCompetingSponsoredAdsStrip';
 import {
   AnimatedProductsMarqueeStrip,
@@ -329,6 +328,11 @@ interface CoverSlide {
   governorates: string[];
 }
 
+const AdminQuickActionModal = React.lazy(() =>
+  import('./admin/AdminQuickActionModal').then((module) => ({
+    default: module.AdminQuickActionModal,
+  }))
+);
 const InteractiveGovernoratesMap = React.lazy(() =>
   import('./common/InteractiveGovernoratesMap').then((module) => ({
     default: module.InteractiveGovernoratesMap,
@@ -1649,11 +1653,15 @@ export const DirectoryView: React.FC = () => {
         </div>
       </div>
 
-      <AdminQuickActionModal
-        business={quickActionBiz}
-        initialAction={quickActionType}
-        onClose={() => setQuickActionBiz(null)}
-      />
+      {quickActionBiz && quickActionType && (
+        <React.Suspense fallback={null}>
+          <AdminQuickActionModal
+            business={quickActionBiz}
+            initialAction={quickActionType}
+            onClose={() => setQuickActionBiz(null)}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };
