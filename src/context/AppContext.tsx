@@ -639,7 +639,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         coverUrl: aiImages.coverUrl,
         functionalGroupId: fg,
         categoryId: b.categoryId || DEFAULT_CATEGORIES.find((c) => c.name === b.category)?.id,
-        paymobConfig: b.paymobConfig || { ...DEFAULT_PAYMOB_CONFIG },
+        paymobConfig: { ...(b.paymobConfig || DEFAULT_PAYMOB_CONFIG), merchantApiKey: '' },
         isVerified: true,
         verificationStatus: 'verified',
         isFrozen: false,
@@ -695,58 +695,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
-  const [subscribers, setSubscribers] = useState<Subscriber[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.SUBSCRIBERS);
-      return saved ? JSON.parse(saved) : INITIAL_SUBSCRIBERS;
-    } catch {
-      return INITIAL_SUBSCRIBERS;
-    }
-  });
+  const [subscribers, setSubscribers] = useState<Subscriber[]>(() =>
+    INITIAL_SUBSCRIBERS.map((subscriber) => ({
+      ...subscriber,
+      password: '',
+      direct_password: '',
+    }))
+  );
 
-  const [customerAccounts, setCustomerAccounts] = useState<DemoCustomerAccount[]>(() => {
-    try {
-      const saved = localStorage.getItem('mantiqatix_customer_accounts_v8');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-      return DEMO_CUSTOMER_ACCOUNTS;
-    } catch {
-      return DEMO_CUSTOMER_ACCOUNTS;
-    }
-  });
+  const [customerAccounts, setCustomerAccounts] = useState<DemoCustomerAccount[]>(() =>
+    DEMO_CUSTOMER_ACCOUNTS.map((customer) => ({ ...customer, password: '' }))
+  );
 
   useEffect(() => {
+    // Remove passwords saved by older preview builds; credentials must live in Auth.
     try {
-      localStorage.setItem('mantiqatix_customer_accounts_v8', JSON.stringify(customerAccounts));
+      localStorage.removeItem('mantiqatix_customer_accounts_v8');
     } catch {
       // ignore
     }
-  }, [customerAccounts]);
+  }, []);
 
   const registerCustomerAccount = (account: Omit<DemoCustomerAccount, 'id'>): DemoCustomerAccount => {
-    const newCust: DemoCustomerAccount = {
+    // Local customer registration is disabled until Supabase Auth + profile creation
+    // are wired together. Return a non-authenticating preview record only.
+    return {
       ...account,
-      id: `cust_${Date.now()}`,
-      walletBalance: account.walletBalance ?? 500,
+      id: 'registration-disabled',
+      password: '',
+      walletBalance: 0,
     };
-    setCustomerAccounts((prev) => [newCust, ...prev]);
-    void fetch('/api/customers', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newCust),
-    }).catch(() => {});
-    return newCust;
   };
 
   const updateCustomerAccount = (updated: DemoCustomerAccount) => {
-    setCustomerAccounts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    void fetch(`/api/customers/${encodeURIComponent(updated.id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updated),
-    }).catch(() => {});
+    const safeRecord = { ...updated, password: '' };
+    setCustomerAccounts((prev) => prev.map((customer) => customer.id === safeRecord.id ? safeRecord : customer));
   };
 
   const [salesRecords, setSalesRecords] = useState<SaleRecord[]>(() => {
@@ -899,9 +882,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const safeParsed = {
+          ...parsed,
+          adminPassword: '',
+          aiStudioApiKey: '',
+          paymobConfig: parsed.paymobConfig
+            ? { ...parsed.paymobConfig, merchantApiKey: '' }
+            : parsed.paymobConfig,
+        };
         return {
           ...INITIAL_ADMIN_SETTINGS,
-          ...parsed,
+          ...safeParsed,
           currency: 'ج.م',
           platformName: 'MantiqatiX',
           functionalGroups: mergeFunctionalGroups(parsed.functionalGroups, DEFAULT_FUNCTIONAL_GROUPS),
@@ -996,14 +987,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Auth Session State
-  const [authSession, setAuthSession] = useState<AuthSession>(() => {
+  // A localStorage role is presentation data, never an authenticated session.
+  // Until Supabase Auth is wired to the UI, always start as guest and clear old roles.
+  const [authSession, setAuthSession] = useState<AuthSession>({ role: 'guest' });
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
-      return saved ? JSON.parse(saved) : { role: 'guest' };
+      localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
     } catch {
-      return { role: 'guest' };
+      // ignore unavailable storage
     }
-  });
+  }, []);
 
   // In-memory signed session token (never stored in localStorage/sessionStorage)
   const authTokenRef = useRef<string | null>(null);
@@ -1098,7 +1091,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync to localStorage
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BUSINESSES, JSON.stringify(businesses));
+    const safeBusinesses = businesses.map((business) => ({
+      ...business,
+      paymobConfig: business.paymobConfig
+        ? { ...business.paymobConfig, merchantApiKey: '' }
+        : business.paymobConfig,
+    }));
+    localStorage.setItem(STORAGE_KEYS.BUSINESSES, JSON.stringify(safeBusinesses));
   }, [businesses]);
 
   useEffect(() => {
@@ -1106,16 +1105,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [products]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.SUBSCRIBERS, JSON.stringify(subscribers));
+    const safeSubscribers = subscribers.map((subscriber) => ({
+      ...subscriber,
+      password: '',
+      direct_password: '',
+    }));
+    localStorage.setItem(STORAGE_KEYS.SUBSCRIBERS, JSON.stringify(safeSubscribers));
   }, [subscribers]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(adminSettings));
+    const safeSettings = {
+      ...adminSettings,
+      adminPassword: '',
+      aiStudioApiKey: '',
+      paymobConfig: adminSettings.paymobConfig
+        ? { ...adminSettings.paymobConfig, merchantApiKey: '' }
+        : adminSettings.paymobConfig,
+    };
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(safeSettings));
   }, [adminSettings]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(authSession));
-  }, [authSession]);
+  // Do not persist client-selected roles. A verified Supabase Auth session will
+  // replace this behavior when the Supabase-backed login flow is integrated.
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_BIZ, selectedBusinessId);
@@ -1201,7 +1212,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Authentication Handlers (Backed by Live Backend Server Auth & Session JWT)
-  const loginAsCustomer = (identifier: string, passwordInput: string = 'customer123') => {
+  const loginAsCustomer = (identifier: string, passwordInput: string) => {
     const cust = authenticateCustomerAccount(identifier, passwordInput, customerAccounts);
     if (!cust) {
       return {
@@ -1291,7 +1302,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const loginAsAdmin = (passwordInput: string) => {
-    if (passwordInput === adminSettings.adminPassword) {
+    if (Boolean(adminSettings.adminPassword?.trim()) && passwordInput === adminSettings.adminPassword) {
       const session: AuthSession = {
         role: 'admin',
       };
