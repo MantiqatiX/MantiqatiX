@@ -3,13 +3,17 @@
 > **تحديث حوكمي 2026-12-01:** جميع حالات VERIFIED ونسب 100% وادعاءات 99/99 و23/23 الواردة أدناه تاريخية وغير معتمدة كدليل حالي. الحالة الافتراضية لكل بند هي NOT VERIFIED إلى أن يعاد تشغيل الاختبارات والتحقق من نفس Commit. المرجع الإلزامي: `PROJECT_CONTINUITY.md`. المستودع الأساسي هو `MantiqatiX/mantiqatiX`، ويستخدم `MantiqatiX/Manty` كمصدر مساعد للمراجعة والنقل الانتقائي فقط.
 
 ## تقدم تدقيق المصدر — 2026-12-01
-- `IMPLEMENTED / NOT YET TESTED`: تم التحقق للقراءة فقط من مشروع Supabase النشط `MANTIQATIX FINAL` ومعرّفه `moyhiluyhjsujhwlyeuu`.
-- `IMPLEMENTED / NOT YET TESTED`: توحيد المرجع في `src/lib/supabaseClient.ts` و`.env.example` و`server.ts`.
-- `IMPLEMENTED / NOT YET TESTED`: إزالة مفتاح Service Role من عميل Supabase المشترك القابل للاستيراد في المتصفح.
-- `IMPLEMENTED / NOT YET TESTED`: تعطيل مسارات نقل JSON المحلي إلى Supabase والعكس، وتعطيل المزامنة الخلفية للكتالوج.
-- `IMPLEMENTED / NOT YET TESTED`: إضافة شرط أسرار قوية لتشغيل الخادم في Production.
-- `IMPLEMENTED / NOT YET TESTED`: إضافة `npm run verify:source` وGitHub Actions لفحص المصدر وTypeScript والبناء.
-- `TODO`: تشغيل Workflow على نفس Commit، وإصلاح أي فشل، ثم متابعة نقل وظائف الواجهة المتوافقة من Manty بعقود Supabase الحالية.
+- `PASS — CI 46669327380`: تم التحقق للقراءة فقط من مشروع Supabase النشط `MANTIQATIX FINAL` ومعرّفه `moyhiluyhjsujhwlyeuu`.
+- `PASS — CI 46669327380`: توحيد المرجع في `src/lib/supabaseClient.ts` و`.env.example` و`server.ts`.
+- `PASS — CI 46669327380`: إزالة مفتاح Service Role من عميل Supabase المشترك القابل للاستيراد في المتصفح.
+- `PASS — CI 46669327380`: تعطيل مسارات نقل JSON المحلي إلى Supabase والعكس، وتعطيل المزامنة الخلفية للكتالوج.
+- `PASS — CI 46669327380`: إضافة شرط أسرار قوية لتشغيل الخادم في Production.
+- `PASS — CI 46669327380`: إضافة `npm run verify:source` وGitHub Actions لفحص المصدر وTypeScript والبناء.
+- `PASS`: تشغيل `npm install` و`npm run verify:source` و`npm run lint` و`npm run build` على نفس رأس PR #4؛ كل الخطوات نجحت.
+- `TODO / P0`: تدقيق كل مسارات API والصلاحيات والعزل بين الأنشطة والفروع، وإجراء اختبارات تشغيلية للمسارات الحساسة.
+- `TODO / P0`: إزالة اعتماد التشغيل على `.data/production-live-db.json` وبيانات Seed، وتحويل الهوية والكتالوج والطلبات والعمليات إلى عقود Supabase المعتمدة قبل السماح بتشغيل Production.
+- `TODO / P1`: تقسيم حزمة JavaScript لأن CI أظهر تحذيرًا غير مانع لحزمة تتجاوز 500 KB.
+- `TODO`: نقل وظائف Manty المتوافقة تدريجيًا بعد مطابقة الواجهات مع Edge/RPC/RLS ومخطط قاعدة البيانات الحالي.
 - **Production:** لم يتم إجراء أي تعديل على قاعدة البيانات أو Auth أو RLS أو Storage أو Edge Functions؛ الجاهزية الكاملة ما زالت `BLOCKED / NOT CERTIFIED`.
 
 ## حالة التنفيذ الإجمالية (Master Production Execution Status)
