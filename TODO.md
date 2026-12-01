@@ -84,11 +84,13 @@
 
 
 ## تحسين تحميل الواجهة واستعادة الملفات — 2026-12-01
-- `IMPLEMENTED / CI PASS`: PR #14 على الفرع `perf/lazy-route-loading-and-frontend-ci-20261201`، وآخر commit متحقق منه `7935ad680fa336717227a7e819759fc30c04c5ea`.
-- `PASS — CI 46697512204`: source safety PASS، والاختبارات 117/117، وTypeScript PASS، وVite build PASS على نفس commit.
-- `IMPLEMENTED`: تحميل كسول للمسارات الثانوية ولوحة الإدارة والكتالوج وصفحات النشاط والخريطة عند قربها من نافذة العرض، والنوافذ الكبيرة عند أول استخدام.
-- `IMPLEMENTED`: حد أخطاء عام برسالة استرداد، وتصحيح Service Worker حتى لا يعيد HTML بدل ملف JavaScript/CSS مفقود، وتخزين الأصول بعنوانها الصحيح، مع تقليل ملفات PWA المحملة مسبقًا.
-- `PASS — Vercel Preview`: deployment `dpl_uotNtcF8ecGRL3eSHhxtpktuK8G2` من commit `7935ad6` صار READY بعد تصحيح Root Directory إلى جذر المستودع. ناتج Vercel: entry 473.97 KB / 132.51 KB gzip، ولوحة الإدارة 118.79 KB / 23.07 KB gzip. الـPreview محمي بـVercel SSO ولم يتم اختبار التفاعل اليدوي.
-- `NOT VERIFIED`: لا يوجد فحص بصري يدوي بواسطة مستخدم مسجل في Vercel SSO حتى الآن؛ يلزم التحقق من الصفحة الرئيسية والدخول والكتالوج والسلة والخريطة ولوحة الإدارة على الهاتف والكمبيوتر.
-- `TODO / P1`: توحيد بيئة بناء GitHub Actions مع Vercel؛ CI يعرض entry 1,007.18 KB / 262.01 KB gzip بينما Vercel لنفس commit يعرض 473.97 KB / 132.51 KB. تحقق من Bun/Node/Vite والإصدارات والبيئة، ثم أثبت تطابق الحجم/التقسيم. كذلك يلزم فحص لوحة الإدارة يدويًا عبر SSO.
+- `IMPLEMENTED / PASS`: PR #14 على الفرع `perf/lazy-route-loading-and-frontend-ci-20261201`؛ آخر commit متحقق منه `8fb8bb7e91e8f05a52cb94403d417249a142cab5`.
+- `PASS — CI 46698686930`: Bun 1.4.4 + `bun install --frozen-lockfile`، فحص المصدر، 117/117 اختبارًا، TypeScript، وبناء Vite؛ كلها نجحت على نفس commit.
+- `PASS — BUILD PARITY`: GitHub Actions وVercel يستخدمان Bun 1.4.4 وناتج الحزم متطابق: entry JS 473.97 KB / 132.51 KB gzip، `UnifiedEnterpriseDashboard` 118.79 KB / 23.07 KB gzip، `AppContext` 361.87 KB / 88.16 KB gzip. لم يعد هناك تحذير chunk أكبر من 500 KB.
+- `IMPLEMENTED`: تحميل كسول للمسارات الثانوية ولوحة الإدارة والكتالوج وصفحات النشاط والخريطة عند قربها من نافذة العرض، والنوافذ الكبيرة عند أول استخدام وتبويبات الأدمن عند فتحها.
+- `IMPLEMENTED`: حد أخطاء عام برسالة استرداد؛ وتصحيح Service Worker حتى لا يعيد HTML بدل ملف JavaScript/CSS مفقود؛ وتخزين الأصول بعنوانها الصحيح، وتقليل ملفات PWA المحملة مسبقًا.
+- `IMPLEMENTED`: فصل helpers المتوافقة مع المتصفح عن محرك Node crypto، وتصحيح Vite config إلى `import.meta.dirname`.
+- `PASS — Vercel Preview`: deployment `dpl_5yvkSDd3evmEnyytyWMq3mpTPG5s` من commit `8fb8bb7` صار READY. الرابط: https://mnti-demo-8okdzqnbl-islamnagy2022-6503.vercel.app
+- `NOT VERIFIED`: المعاينة محمية بـVercel SSO، ولم يتم إكمال فحص بصري يدوي. يلزم اختبار الصفحة الرئيسية والدخول والكتالوج والسلة وطلب واتساب والخريطة ولوحة التاجر والأدمن على الهاتف والكمبيوتر.
+- `TODO / P1`: إكمال الفحص البصري والتشغيلي عبر مستخدم مسجل في Vercel SSO؛ التحقق من تدفقات الدخول، وإضافة/تعديل عناصر الكتالوج، وإرسال طلب واتساب، والتنقل في الخريطة ولوحات الإدارة.
 - **Production:** لا دمج للـPR أو نشر إنتاجي أو تغيير نطاق؛ لا تغييرات على Supabase أو Auth أو RLS أو Storage أو Edge Functions أو المدفوعات. حالة بوابة الإنتاج تبقى `BLOCKED / NOT CERTIFIED`.
