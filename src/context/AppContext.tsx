@@ -1206,94 +1206,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Authentication Handlers (Backed by Live Backend Server Auth & Session JWT)
-  const loginAsCustomer = (identifier: string, passwordInput?: string) => {
-    const suppliedPassword = passwordInput ?? '';
-    const cust = authenticateCustomerAccount(identifier, suppliedPassword, customerAccounts);
-    if (!cust) {
-      return {
-        success: false,
-        error: 'بيانات دخول العميل غير صحيحة. يرجى التأكد من اسم المستخدم أو رقم الهاتف وكلمة المرور.',
-      };
-    }
-
-    const session: AuthSession = {
-      role: 'customer',
-      subscriberId: cust.id,
-      subscriberName: cust.fullName,
+  const loginAsCustomer = (_identifier: string, _passwordInput?: string) => {
+    return {
+      success: false,
+      error: 'تسجيل دخول العملاء المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وتأكيد ملف العميل.',
     };
-
-    setAuthSession(session);
-    pendingAuthPromiseRef.current = fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        roleType: 'customer',
-        identifier,
-        password: suppliedPassword,
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.token) {
-          authTokenRef.current = d.token;
-          return d.token as string;
-        }
-        return null;
-      })
-      .catch(() => null);
-
-    if (currentView === 'merchant_admin' || currentView === 'super_admin') {
-      setCurrentView('directory');
-    }
-    setIsLoginModalOpen(false);
-    return { success: true };
   };
 
-  const loginAsSubscriber = (identifier: string, passwordInput: string) => {
-    const sub = authenticateSubscriber(subscribers, identifier, passwordInput);
-    if (!sub) {
-      return { success: false, error: 'بيانات الدخول غير صحيحة. يرجى التأكد من البريد أو اسم المستخدم وكلمة المرور.' };
-    }
-
-    if (sub.status === 'suspended') {
-      return { success: false, error: 'تم إيقاف هذا الحساب من قبل الإدارة. يرجى التواصل مع الدعم.' };
-    }
-
-    const session: AuthSession = {
-      role: 'subscriber',
-      subscriberId: sub.id,
-      businessId: sub.businessId,
-      subscriberName: sub.fullName,
+  const loginAsSubscriber = (_identifier: string, _password: string) => {
+    return {
+      success: false,
+      error: 'تسجيل دخول أصحاب الأنشطة المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وعضوية النشاط.',
     };
-
-    setAuthSession(session);
-    pendingAuthPromiseRef.current = fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        roleType: 'subscriber',
-        identifier,
-        password: passwordInput,
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.token) {
-          authTokenRef.current = d.token;
-          return d.token as string;
-        }
-        return null;
-      })
-      .catch(() => null);
-
-    if (sub.businessId) {
-      setSelectedBusinessId(sub.businessId);
-    }
-    setCurrentView('merchant_admin');
-    setIsLoginModalOpen(false);
-    return { success: true };
   };
 
   const loginAsAdmin = async (passwordInput: string) => {
