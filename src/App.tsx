@@ -5,9 +5,6 @@ import { computeLaptopLayoutLock, DESKTOP_REFERENCE_WIDTH } from './utils/deskto
 import { generateAiSmartSvgDataUri } from './utils/aiImageCompletionEngine';
 import { Navbar } from './components/Navbar';
 import { DirectoryView } from './components/DirectoryView';
-import { LoginModal } from './components/auth/LoginModal';
-import { UserProfileModal } from './components/auth/UserProfileModal';
-import { MerchantToastContainer } from './components/common/MerchantToastContainer';
 import { InstallAppButton } from './components/common/InstallAppButton';
 import { MobileSponsoredStoriesBar } from './components/mobile/MobileSponsoredStoriesBar';
 import {
@@ -24,6 +21,19 @@ import {
   X,
 } from 'lucide-react';
 
+const LoginModal = React.lazy(() =>
+  import('./components/auth/LoginModal').then((module) => ({ default: module.LoginModal }))
+);
+const UserProfileModal = React.lazy(() =>
+  import('./components/auth/UserProfileModal').then((module) => ({
+    default: module.UserProfileModal,
+  }))
+);
+const MerchantToastContainer = React.lazy(() =>
+  import('./components/common/MerchantToastContainer').then((module) => ({
+    default: module.MerchantToastContainer,
+  }))
+);
 const BusinessProfileHeader = React.lazy(() =>
   import('./components/storefront/BusinessProfileHeader').then((module) => ({
     default: module.BusinessProfileHeader,
@@ -185,6 +195,7 @@ const MainContent: React.FC = () => {
     subscribers,
     requestCatalogViaAdminWhatsApp,
     isCartOpen,
+    isLoginModalOpen,
     isUserProfileModalOpen,
     isSubscribeModalOpen,
     adModalType,
@@ -218,6 +229,8 @@ const MainContent: React.FC = () => {
 
   // Lazy-load large modal modules only after the user opens them once.
   // Keep them mounted after the first open so their local form state is preserved.
+  const mountLoginModal = useDeferredMount(isLoginModalOpen);
+  const mountUserProfileModal = useDeferredMount(isUserProfileModalOpen);
   const mountCartDrawer = useDeferredMount(isCartOpen);
   const mountSubscribeModal = useDeferredMount(isSubscribeModalOpen);
   const mountAdRequestModal = useDeferredMount(Boolean(adModalType));
@@ -594,8 +607,19 @@ const MainContent: React.FC = () => {
       </React.Suspense>
 
       {/* Modals & Non-Intrusive Ad Windows */}
-      <LoginModal />
-      <UserProfileModal isOpen={isUserProfileModalOpen} onClose={() => setIsUserProfileModalOpen(false)} />
+      {mountLoginModal && (
+        <React.Suspense fallback={null}>
+          <LoginModal />
+        </React.Suspense>
+      )}
+      {mountUserProfileModal && (
+        <React.Suspense fallback={null}>
+          <UserProfileModal
+            isOpen={isUserProfileModalOpen}
+            onClose={() => setIsUserProfileModalOpen(false)}
+          />
+        </React.Suspense>
+      )}
 
       {mountCartDrawer && (
         <React.Suspense fallback={null}>
@@ -646,7 +670,11 @@ const MainContent: React.FC = () => {
           />
         </React.Suspense>
       )}
-      {canViewMerchantTools && <MerchantToastContainer />}
+      {canViewMerchantTools && (
+        <React.Suspense fallback={null}>
+          <MerchantToastContainer />
+        </React.Suspense>
+      )}
 
       {/* Live 22-Collection Full Backend Control Center Modal */}
       {isLiveBackendModalOpen && (
