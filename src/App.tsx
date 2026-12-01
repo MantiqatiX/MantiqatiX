@@ -133,7 +133,6 @@ const MainContent: React.FC = () => {
     subscribers,
     requestCatalogViaAdminWhatsApp,
     isCartOpen,
-    isLoginModalOpen,
     isUserProfileModalOpen,
     isSubscribeModalOpen,
     adModalType,
