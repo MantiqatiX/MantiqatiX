@@ -1,0 +1,356 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useApp } from '../../context/AppContext';
+import { Business, Product, FunctionalGroupId } from '../../types';
+import {
+  Search,
+  X,
+  Store,
+  Tag,
+  MapPin,
+  Phone,
+  MessageCircle,
+  ExternalLink,
+  Sparkles,
+  ShoppingBag,
+  Flame,
+  CheckCircle2,
+  Filter,
+  ArrowRight,
+  Layers,
+} from 'lucide-react';
+import { resolveBusinessLogo, resolveProductImage, formatEgyptianLocation } from '../../utils/rules';
+
+interface Props {
+  initialQuery?: string;
+  onSelectBusiness?: (bizId: string) => void;
+}
+
+export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '', onSelectBusiness }) => {
+  const { businesses, products, setSelectedBusinessId, setCurrentView, functionalGroups, addToCart, setIsCartOpen } = useApp();
+
+  const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+  const [selectedSectorFilter, setSelectedSectorFilter] = useState<string>('all');
+  const [selectedGovFilter, setSelectedGovFilter] = useState<string>('all');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Auto focus search bar when page mounts
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, []);
+
+  const cleanQuery = searchQuery.trim().toLowerCase();
+
+  // Governorates list for filtering
+  const governorates = Array.from(new Set(businesses.map((b) => b.governorate).filter(Boolean)));
+
+  // Filter Matching Businesses directly under the search bar
+  const matchedBusinesses = businesses.filter((b) => {
+    const matchesGov = selectedGovFilter === 'all' || b.governorate === selectedGovFilter;
+    const matchesSector = selectedSectorFilter === 'all' || b.functionalGroupId === selectedSectorFilter;
+
+    const matchesQuery =
+      !cleanQuery ||
+      b.name.toLowerCase().includes(cleanQuery) ||
+      b.category.toLowerCase().includes(cleanQuery) ||
+      b.bio.toLowerCase().includes(cleanQuery) ||
+      b.governorate.toLowerCase().includes(cleanQuery) ||
+      b.markaz.toLowerCase().includes(cleanQuery) ||
+      b.village.toLowerCase().includes(cleanQuery);
+
+    return matchesGov && matchesSector && matchesQuery;
+  });
+
+  // Filter Matching Products directly under the search bar
+  const matchedProducts = products.filter((p) => {
+    const ownerBiz = businesses.find((b) => b.id === p.businessId);
+    const matchesGov = selectedGovFilter === 'all' || ownerBiz?.governorate === selectedGovFilter;
+    const matchesSector = selectedSectorFilter === 'all' || ownerBiz?.functionalGroupId === selectedSectorFilter;
+
+    const matchesQuery =
+      !cleanQuery ||
+      p.name.toLowerCase().includes(cleanQuery) ||
+      p.category.toLowerCase().includes(cleanQuery) ||
+      p.description.toLowerCase().includes(cleanQuery);
+
+    return matchesGov && matchesSector && matchesQuery;
+  });
+
+  const totalResultsCount = matchedBusinesses.length + matchedProducts.length;
+
+  return (
+    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 space-y-6 font-sans dir-rtl">
+      {/* Search Header Banner */}
+      <div className="bg-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentView('directory')}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>العودة للدليل الرئيسي</span>
+            </button>
+            <span className="bg-emerald-500/20 text-emerald-300 text-xs font-black px-3 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <span>صفحة البحث اللحظي والتصفح المباشر</span>
+            </span>
+          </div>
+
+          <span className="text-xs font-mono font-bold text-slate-400">
+            {totalResultsCount} نتيجة متوفرة حالياً
+          </span>
+        </div>
+
+        {/* Large Auto-Focused Search Bar */}
+        <div className="relative max-w-3xl mx-auto w-full">
+          <div className="relative flex items-center">
+            <Search className="absolute right-4 w-6 h-6 text-amber-400 pointer-events-none" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="اكتب اسم المحل، المنيو، الصنف، الطبيب، أو القريـة والمركز للبحث الفوري..."
+              className="w-full bg-slate-950 border-2 border-amber-400/80 hover:border-amber-400 focus:border-amber-400 text-white placeholder-slate-400 text-sm sm:text-base font-black rounded-2xl pr-12 pl-12 py-4 shadow-2xl focus:outline-hidden transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute left-4 p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Quick Category & Governorate Filter Pills directly under Search Bar */}
+        <div className="space-y-3 pt-2">
+          {/* Sectors Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button
+              type="button"
+              onClick={() => setSelectedSectorFilter('all')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
+                selectedSectorFilter === 'all'
+                  ? 'bg-amber-400 text-slate-950 shadow-md'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+              }`}
+            >
+              الكل (جميع القطاعات)
+            </button>
+
+            {functionalGroups.map((group) => (
+              <button
+                key={group.id}
+                type="button"
+                onClick={() => setSelectedSectorFilter(group.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 cursor-pointer ${
+                  selectedSectorFilter === group.id
+                    ? 'bg-amber-400 text-slate-950 shadow-md'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+                }`}
+              >
+                {group.shortName}
+              </button>
+            ))}
+          </div>
+
+          {/* Governorate Filter Selector */}
+          <div className="flex items-center gap-2 flex-wrap text-xs">
+            <span className="font-bold text-slate-400 flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-rose-400" />
+              <span>المحافظة:</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedGovFilter('all')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                selectedGovFilter === 'all' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:text-white'
+              }`}
+            >
+              جميع المحافظات
+            </button>
+            {governorates.map((gov) => (
+              <button
+                key={gov}
+                type="button"
+                onClick={() => setSelectedGovFilter(gov)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all ${
+                  selectedGovFilter === gov ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:text-white'
+                }`}
+              >
+                {gov}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* LIVE SEARCH RESULTS DIRECTLY BELOW SEARCH BAR */}
+      <div className="space-y-8">
+        {/* SECTION A: MATCHING BUSINESSES (الأنشطة والمحلات المطابقة) */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
+              <Store className="w-5 h-5 text-amber-500" />
+              <span>الأنشطة والمتاجر المطابقة للبحث ({matchedBusinesses.length}):</span>
+            </h3>
+            <span className="text-xs text-slate-500">تصفح وفتح متجر النشاط مباشرة</span>
+          </div>
+
+          {matchedBusinesses.length === 0 ? (
+            <div className="p-8 text-center bg-white rounded-3xl border border-slate-200 text-slate-500 text-xs font-bold">
+              لا توجد أنشطة تجارية مطابقة للبحث حالياً. جرب البحث عن كلمة أخرى أو تصفح الأنشطة المتاحة.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {matchedBusinesses.map((biz) => {
+                const logo = resolveBusinessLogo(biz);
+                return (
+                  <div
+                    key={biz.id}
+                    className="p-4 rounded-3xl bg-white border border-slate-200/90 hover:border-amber-400 shadow-xs hover:shadow-lg transition-all space-y-3 flex flex-col justify-between"
+                  >
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={logo}
+                        alt={biz.name}
+                        className="w-14 h-14 rounded-2xl object-cover border-2 border-slate-100 shadow-xs shrink-0 bg-white"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h4 className="font-black text-sm text-slate-900 truncate">{biz.name}</h4>
+                          {biz.isVerified && <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />}
+                        </div>
+                        <p className="text-xs text-amber-600 font-bold mt-0.5">{biz.category}</p>
+                        <p className="text-[11px] text-slate-500 font-medium line-clamp-2 mt-1">{biz.bio}</p>
+                      </div>
+                    </div>
+
+                    <div className="text-[11px] text-slate-500 font-mono space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                      <div className="flex items-center gap-1 text-slate-700 font-bold">
+                        <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                        <span>{formatEgyptianLocation(biz.governorate, biz.markaz, biz.village, biz.address)}</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      {biz.ownerWhatsApp ? (
+                        <a
+                          href={`https://wa.me/20${biz.ownerWhatsApp.replace(/^0+/, '')}?text=${encodeURIComponent(`مرحباً ${biz.name}، تواصلت معكم عبر البحث في موقع MantiqatiX`)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1 shadow-xs"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>واتساب</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedBusinessId(biz.id);
+                            setCurrentView('public_storefront');
+                            if (onSelectBusiness) onSelectBusiness(biz.id);
+                          }}
+                          className="bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>تواصل بالمنصة</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedBusinessId(biz.id);
+                          setCurrentView('public_storefront');
+                          if (onSelectBusiness) onSelectBusiness(biz.id);
+                        }}
+                        className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                      >
+                        <Store className="w-3.5 h-3.5" />
+                        <span>فتح المتجر</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* SECTION B: MATCHING PRODUCTS & SERVICES (الأصناف والخدمات المطابقة للبحث) */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
+              <ShoppingBag className="w-5 h-5 text-emerald-600" />
+              <span>الأصناف والمنتجات والخدمات المطابقة للبحث ({matchedProducts.length}):</span>
+            </h3>
+            <span className="text-xs text-slate-500">إضافة فورية للسلة وأسعار بالجنيه المصري (ج.م)</span>
+          </div>
+
+          {matchedProducts.length === 0 ? (
+            <div className="p-8 text-center bg-white rounded-3xl border border-slate-200 text-slate-500 text-xs font-bold">
+              لا توجد منتجات أو خدمات مطابقة للبحث حالياً.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              {matchedProducts.map((prod) => {
+                const ownerBiz = businesses.find((b) => b.id === prod.businessId);
+                return (
+                  <div
+                    key={prod.id}
+                    className="p-3 rounded-3xl bg-white border border-slate-200/90 hover:border-emerald-500 shadow-xs hover:shadow-md transition-all space-y-2 flex flex-col justify-between"
+                  >
+                    <div className="space-y-2">
+                      <div className="relative rounded-2xl overflow-hidden bg-slate-100 h-36">
+                        <img
+                          src={resolveProductImage(prod, ownerBiz?.functionalGroupId)}
+                          alt={prod.name}
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 right-2 bg-slate-950/80 text-white font-black text-[9px] px-2 py-0.5 rounded-full backdrop-blur-xs">
+                          {ownerBiz?.name || 'متجر'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h5 className="font-black text-xs text-slate-900 line-clamp-2 leading-snug">{prod.name}</h5>
+                        <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">{prod.description}</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                      <div className="flex items-center justify-between font-mono">
+                        <span className="text-emerald-600 font-black text-xs">{prod.price} ج.م</span>
+                        {prod.comparePrice && (
+                          <span className="text-slate-400 text-[10px] line-through">{prod.comparePrice} ج.م</span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          addToCart(prod);
+                          setIsCartOpen(true);
+                        }}
+                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs py-1.5 rounded-xl cursor-pointer shadow-xs transition-colors"
+                      >
+                        + إضافة للسلة
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

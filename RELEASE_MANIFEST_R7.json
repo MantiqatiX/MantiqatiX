@@ -1,0 +1,25 @@
+{
+  "projectName": "MantiqatiX Enterprise Platform",
+  "version": "R7-v7.0.0",
+  "targetRelease": "Final Commercial Production",
+  "buildTimestamp": "2026-11-10T19:20:00.000Z",
+  "gitTag": "v7.0.0",
+  "architecture": "Dual-Engine (Local Authoritative JSON + Supabase PostgreSQL)",
+  "supabaseProjectRef": "moyhiluyhjsujhwlyweuu",
+  "supabaseUrl": "https://moyhiluyhjsujhwlyweuu.supabase.co",
+  "sectorsCount": 15,
+  "verifiedBusinessesCount": 26,
+  "features": [
+    "Unified Single-Window Google GMAIL Authentication",
+    "Subscription-Only 0% Sales Commission Model",
+    "MantyGo 5-Stage Negotiation & Delivery Engine",
+    "Enterprise Double-Entry Financial Ledger & Wallets",
+    "Android WebView Wrapper Integration",
+    "Non-Competing Sponsored Ads & Smart Billboard Banners"
+  ],
+  "securityCompliance": {
+    "rlsEnabled": true,
+    "secretsIsolated": true,
+    "productionDbGitExcluded": true
+  }
+}
