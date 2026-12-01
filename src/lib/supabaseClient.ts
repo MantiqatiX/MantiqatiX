@@ -1,8 +1,8 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-// Official Production Supabase Project Reference: moyhiluyhjsujhwlyweuu
-export const OFFICIAL_SUPABASE_PROJECT_REF = 'moyhiluyhjsujhwlyweuu';
-export const OFFICIAL_SUPABASE_URL = 'https://moyhiluyhjsujhwlyweuu.supabase.co';
+// Official Production Supabase Project Reference: moyhiluyhjsujhwlyeuu
+export const OFFICIAL_SUPABASE_PROJECT_REF = 'moyhiluyhjsujhwlyeuu';
+export const OFFICIAL_SUPABASE_URL = 'https://moyhiluyhjsujhwlyeuu.supabase.co';
 
 // Read from environment or fallback to official URL
 const supabaseUrl =
@@ -10,9 +10,13 @@ const supabaseUrl =
   (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPABASE_URL) ||
   OFFICIAL_SUPABASE_URL;
 
+// This shared client is safe for browser use: privileged service-role credentials
+// are server-only and must never be read by a browser-importable module.
 const supabaseKey =
-  (typeof process !== 'undefined' && (process.env?.SUPABASE_SERVICE_ROLE_KEY || process.env?.SUPABASE_ANON_KEY || process.env?.VITE_SUPABASE_ANON_KEY)) ||
-  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPABASE_ANON_KEY) ||
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as any).env?.VITE_SUPABASE_ANON_KEY) ||
+  (typeof process !== 'undefined' &&
+    (process.env?.VITE_SUPABASE_ANON_KEY || process.env?.SUPABASE_ANON_KEY)) ||
   '';
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
