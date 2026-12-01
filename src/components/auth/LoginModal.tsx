@@ -212,7 +212,7 @@ export const LoginModal: React.FC = () => {
             {/* 1-Click Official Business Accounts */}
             <div className="space-y-2">
               <div className="text-xs font-black text-slate-800">
-                حسابات الأنشطة المشتركة المعتمدة (اضغط للدخول الفوري لنشاطه فقط):
+                حسابات الأنشطة المرجعية (سيتم تفعيل الدخول بعد ربط Supabase Auth):
               </div>
               <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
                 {subscribers.map((sub) => {
@@ -221,13 +221,9 @@ export const LoginModal: React.FC = () => {
                     <button
                       key={sub.id}
                       type="button"
-                      onClick={() =>
-                        handleInstantSubscriberLogin(
-                          sub.username || sub.email,
-                          sub.password || 'horizon123'
-                        )
-                      }
-                      className="w-full p-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all flex items-center justify-between text-right cursor-pointer group"
+                      disabled
+                      title="تسجيل الدخول متوقف حتى تفعيل Supabase Auth"
+                      className="w-full p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 transition-all flex items-center justify-between text-right cursor-not-allowed opacity-70"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         {biz?.logoUrl ? (
