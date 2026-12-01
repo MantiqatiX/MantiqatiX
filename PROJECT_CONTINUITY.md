@@ -98,3 +98,33 @@ Last updated: 2026-12-01.
 - Updated `TODO.md` on the work branch: prior `VERIFIED`, 100%, 99/99 and 23/23 claims are now explicitly historical and `NOT VERIFIED`.
 - Opened draft PR #1: https://github.com/MantiqatiX/mantiqatiX/pull/1. It is documentation-only, open and unmerged. Use the live PR page for the current head SHA; do not rely on a fixed SHA copied into this historical log.
 - No application behavior or Production systems were changed. Build and runtime tests have not been run.
+
+
+## Source hardening pass — 2026-12-01
+
+### Confirmed Production identity (read-only Supabase project inventory)
+- Active Production project: `MANTIQATIX FINAL`
+- Verified project ref: `moyhiluyhjsujhwlyeuu`
+- Project status: `ACTIVE_HEALTHY`
+- Separate DEMO project: `lkijdgqanbqjudiducjt`
+- This read did not change Supabase configuration, schema, data, Auth, grants, RLS, Storage or Edge Functions.
+
+### Implemented on branch `fix/supabase-ref-client-safety-v2-20261201`
+- Corrected the stale Supabase ref/URL in `src/lib/supabaseClient.ts`, `.env.example`, and the server's health/default URL configuration.
+- Removed `SUPABASE_SERVICE_ROLE_KEY` access from the shared browser-importable Supabase client. It now only reads public anon/publishable key variables.
+- Disabled legacy `/api/supabase/sync` and `/api/supabase/pull` routes with explicit HTTP 410 responses. The previous routes copied local JSON/seed state to Supabase or imported cloud records into local JSON, violating a single production source-of-truth.
+- Disabled automatic background catalog writes from local JSON into Supabase.
+- Added a Production startup guard requiring strong server-side session and backup secrets, and a strong Paymob HMAC secret when Paymob API credentials are enabled.
+- Added `scripts/verify-source-safety.mjs`, `npm run verify:source`, and `.github/workflows/source-verification.yml` to check refs, shared-client key boundaries, disabled legacy sync paths and production secret gates, then run typecheck/build.
+
+### Verification status
+- Static source read-back confirmed the obsolete ref is absent in the three corrected files and the shared client no longer contains `SUPABASE_SERVICE_ROLE_KEY`.
+- The source validator, TypeScript check and production build have **not yet run**. The GitHub Actions workflow must pass on the exact PR head before these changes are marked PASS.
+- This work is source-only. No Production database/data, Auth, grants, RLS, Storage, Edge deployment, payment, wallet, settlement or customer record was changed.
+- Release decision remains `FULL_PLATFORM_GATE=BLOCKED / NOT CERTIFIED`.
+
+
+## Branch refresh note — 2026-12-01
+
+- The first hardening branch was retained for history but was not merged because its base became stale after CI infrastructure was merged. The same tested-in-source changes were reapplied to the new branch `fix/supabase-ref-client-safety-v2-20261201` from current `main` commit `1ff2826bc2dff2a0a5bd08e463dfa2572df71804`.
+- Any old PR that targets the previous branch is superseded; do not merge it.
