@@ -8,6 +8,7 @@ on:
       - 'src/lib/supabaseClient.ts'
       - '.env.example'
       - 'package.json'
+      - 'bun.lock'
       - 'scripts/**'
       - '.github/workflows/source-verification.yml'
       - 'src/**'
@@ -33,8 +34,13 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Setup Bun (match Vercel build runtime)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
 
       - name: Verify source safety contracts
         run: npm run verify:source
@@ -45,5 +51,5 @@ jobs:
       - name: TypeScript validation
         run: npm run lint
 
-      - name: Production frontend build
-        run: npm run build
+      - name: Production frontend build (Bun, matching Vercel)
+        run: bun run build
