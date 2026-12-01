@@ -89,3 +89,8 @@ A fresh static scan was run against the current `main` source at branch base `ee
 A follow-up route review found that MantyGo provider bidding, counter-offers, bid responses, bid acceptance, request messages, status transitions, reviews, and channel creation did not consistently require a verified Supabase-backed actor. Some handlers used optional session checks; others had no actor check. The current branch adds explicit central HTTP 410 locks and source assertions for these eight mutation routes.
 
 Public request creation and sanitized public request viewing are deliberately not included in these locks. This is temporary containment, not the final feature implementation. Re-enable each mutation only after Supabase Auth identity, customer/request ownership or provider/business membership, permitted state transitions, and positive/negative runtime tests are implemented.
+
+
+## Notification API containment addendum — 2026-12-01
+
+The legacy `GET /api/notifications` returned the complete in-memory notification collection without a viewer scope, while `POST /api/notifications` accepted caller-supplied title, body, and target and broadcast by default. This branch adds explicit HTTP 410 locks for both methods until notification reads are audience-scoped and writes require a verified privileged actor. No notification delivery provider or production data is changed.
