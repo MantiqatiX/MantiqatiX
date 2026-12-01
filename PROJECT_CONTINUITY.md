@@ -154,3 +154,26 @@ Last updated: 2026-12-01.
 - Extended `scripts/verify-source-safety.mjs` to require the Production block.
 - No Production data/schema/Auth/RLS/Storage/Edge/payment/wallet/settlement changes were made. No endpoint was exercised against Production.
 - Next: replace the legacy route surface with current Manty Supabase Edge/RPC/RLS contracts, with per-route authorization/tenant tests. Do not remove the Production startup block until the migration and exact-head negative/positive runtime tests pass.
+
+
+## R7 API containment and client-auth hardening — 2026-12-01
+
+Working branch: `security/r7-api-auth-boundary-20261201`  
+Pre-change backup: `backup/pre-r7-api-hardening-20261201`
+
+- Static findings documented in `docs/R7_API_SECURITY_INVENTORY_20261201.md` are being contained before any further feature transfer from Manty.
+- Disabled legacy full-state snapshot reads/writes, arbitrary state commit, client-controlled signed role-token issuance, local registration/email verification/identifier-only recovery, wallet snapshots/balance writes, caller-controlled financial writes, legacy backup import/verify/rollback, and security log/monitoring disclosures.
+- Added a central Express denylist with 59 method/path locks returning HTTP 410 for legacy unscoped subscriber, sales, order, payment, billing, customer, settings, private-message, contact-read, WhatsApp, upload, realtime, campaign, signage, booking-read, platform-stage, grant, merchant-hub, telemetry, AI, CRM, business-mutation, ad, and subscription APIs.
+- Kept public directory reads and selected intake routes separate; this is a containment layer, not a replacement for the planned Supabase API authorization model.
+- Removed seeded Paymob/Gemini API key literals, admin password, customer/subscriber demo passwords. Customer auth now rejects empty passwords.
+- LocalStorage no longer restores or persists auth roles; credential-bearing subscribers/customers are initialized with blank passwords and older customer credential storage is removed.
+- Login UI no longer simulates Google OAuth from a typed email, auto-registers users with demo passwords, or pre-fills demo credentials. Customer/subscriber local login is explicitly disabled. Preview admin login requires a positive server response and is available only when `ENABLE_LEGACY_DEMO_AUTH=true` and `MANTIQATIX_PREVIEW_ADMIN_PASSWORD` are configured in non-production. The server already refuses Production startup unconditionally.
+- Added static assertions for seed credentials, customer password checks, local auth state, server-verified admin login, sensitive route denylist and P0 decommission responses.
+- `PROJECT_CONTINUITY.md` and `TODO.md` identify this work as `IMPLEMENTED / VERIFY IN CI`, not `PASS`.
+
+### Verification and remaining work
+- Static GitHub read-back confirms the source edits are present, the 59-route central denylist exists, and credential defaults were blanked.
+- CI has not yet run on this branch. The source validator, TypeScript check and Vite build must pass on the same PR head before considering the changes for merge.
+- The legacy preview data model is still local JSON/seed-based. This work does not claim Supabase-authoritative reads/writes are complete.
+- No Production Supabase schema/data/Auth/RLS/grants/Storage/Edge Function/payment/wallet/settlement/customer records were modified.
+- Full Production gate remains `BLOCKED / NOT CERTIFIED`.

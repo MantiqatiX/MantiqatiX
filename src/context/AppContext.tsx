@@ -181,7 +181,7 @@ interface AppContextType {
   authSession: AuthSession;
   loginAsCustomer: (identifier: string, passwordInput?: string) => { success: boolean; error?: string };
   loginAsSubscriber: (identifier: string, password: string) => { success: boolean; error?: string };
-  loginAsAdmin: (password: string) => { success: boolean; error?: string };
+  loginAsAdmin: (password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   demoCustomerAccounts: DemoCustomerAccount[];
   customerAccounts: DemoCustomerAccount[];
@@ -639,7 +639,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         coverUrl: aiImages.coverUrl,
         functionalGroupId: fg,
         categoryId: b.categoryId || DEFAULT_CATEGORIES.find((c) => c.name === b.category)?.id,
-        paymobConfig: b.paymobConfig || { ...DEFAULT_PAYMOB_CONFIG },
+        paymobConfig: { ...(b.paymobConfig || DEFAULT_PAYMOB_CONFIG), merchantApiKey: '' },
         isVerified: true,
         verificationStatus: 'verified',
         isFrozen: false,
@@ -695,58 +695,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
-  const [subscribers, setSubscribers] = useState<Subscriber[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.SUBSCRIBERS);
-      return saved ? JSON.parse(saved) : INITIAL_SUBSCRIBERS;
-    } catch {
-      return INITIAL_SUBSCRIBERS;
-    }
-  });
+  const [subscribers, setSubscribers] = useState<Subscriber[]>(() =>
+    INITIAL_SUBSCRIBERS.map((subscriber) => ({
+      ...subscriber,
+      password: '',
+      direct_password: '',
+    }))
+  );
 
-  const [customerAccounts, setCustomerAccounts] = useState<DemoCustomerAccount[]>(() => {
-    try {
-      const saved = localStorage.getItem('mantiqatix_customer_accounts_v8');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-      return DEMO_CUSTOMER_ACCOUNTS;
-    } catch {
-      return DEMO_CUSTOMER_ACCOUNTS;
-    }
-  });
+  const [customerAccounts, setCustomerAccounts] = useState<DemoCustomerAccount[]>(() =>
+    DEMO_CUSTOMER_ACCOUNTS.map((customer) => ({ ...customer, password: '' }))
+  );
 
   useEffect(() => {
+    // Remove passwords saved by older preview builds; credentials must live in Auth.
     try {
-      localStorage.setItem('mantiqatix_customer_accounts_v8', JSON.stringify(customerAccounts));
+      localStorage.removeItem('mantiqatix_customer_accounts_v8');
     } catch {
       // ignore
     }
-  }, [customerAccounts]);
+  }, []);
 
   const registerCustomerAccount = (account: Omit<DemoCustomerAccount, 'id'>): DemoCustomerAccount => {
-    const newCust: DemoCustomerAccount = {
+    // Local customer registration is disabled until Supabase Auth + profile creation
+    // are wired together. Return a non-authenticating preview record only.
+    return {
       ...account,
-      id: `cust_${Date.now()}`,
-      walletBalance: account.walletBalance ?? 500,
+      id: 'registration-disabled',
+      password: '',
+      walletBalance: 0,
     };
-    setCustomerAccounts((prev) => [newCust, ...prev]);
-    void fetch('/api/customers', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newCust),
-    }).catch(() => {});
-    return newCust;
   };
 
   const updateCustomerAccount = (updated: DemoCustomerAccount) => {
-    setCustomerAccounts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    void fetch(`/api/customers/${encodeURIComponent(updated.id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updated),
-    }).catch(() => {});
+    const safeRecord = { ...updated, password: '' };
+    setCustomerAccounts((prev) => prev.map((customer) => customer.id === safeRecord.id ? safeRecord : customer));
   };
 
   const [salesRecords, setSalesRecords] = useState<SaleRecord[]>(() => {
@@ -899,9 +882,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const safeParsed = {
+          ...parsed,
+          adminPassword: '',
+          aiStudioApiKey: '',
+        };
         return {
           ...INITIAL_ADMIN_SETTINGS,
-          ...parsed,
+          ...safeParsed,
           currency: 'ج.م',
           platformName: 'MantiqatiX',
           functionalGroups: mergeFunctionalGroups(parsed.functionalGroups, DEFAULT_FUNCTIONAL_GROUPS),
@@ -996,14 +984,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Auth Session State
-  const [authSession, setAuthSession] = useState<AuthSession>(() => {
+  // A localStorage role is presentation data, never an authenticated session.
+  // Until Supabase Auth is wired to the UI, always start as guest and clear old roles.
+  const [authSession, setAuthSession] = useState<AuthSession>({ role: 'guest' });
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
-      return saved ? JSON.parse(saved) : { role: 'guest' };
+      localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
     } catch {
-      return { role: 'guest' };
+      // ignore unavailable storage
     }
-  });
+  }, []);
 
   // In-memory signed session token (never stored in localStorage/sessionStorage)
   const authTokenRef = useRef<string | null>(null);
@@ -1098,7 +1088,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync to localStorage
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BUSINESSES, JSON.stringify(businesses));
+    const safeBusinesses = businesses.map((business) => ({
+      ...business,
+      paymobConfig: business.paymobConfig
+        ? { ...business.paymobConfig, merchantApiKey: '' }
+        : business.paymobConfig,
+    }));
+    localStorage.setItem(STORAGE_KEYS.BUSINESSES, JSON.stringify(safeBusinesses));
   }, [businesses]);
 
   useEffect(() => {
@@ -1106,16 +1102,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [products]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.SUBSCRIBERS, JSON.stringify(subscribers));
+    const safeSubscribers = subscribers.map((subscriber) => ({
+      ...subscriber,
+      password: '',
+      direct_password: '',
+    }));
+    localStorage.setItem(STORAGE_KEYS.SUBSCRIBERS, JSON.stringify(safeSubscribers));
   }, [subscribers]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(adminSettings));
+    const safeSettings = {
+      ...adminSettings,
+      adminPassword: '',
+      aiStudioApiKey: '',
+    };
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(safeSettings));
   }, [adminSettings]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(authSession));
-  }, [authSession]);
+  // Do not persist client-selected roles. A verified Supabase Auth session will
+  // replace this behavior when the Supabase-backed login flow is integrated.
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_BIZ, selectedBusinessId);
@@ -1201,125 +1206,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Authentication Handlers (Backed by Live Backend Server Auth & Session JWT)
-  const loginAsCustomer = (identifier: string, passwordInput: string = 'customer123') => {
-    const cust = authenticateCustomerAccount(identifier, passwordInput, customerAccounts);
-    if (!cust) {
-      return {
-        success: false,
-        error: 'بيانات دخول العميل غير صحيحة. يرجى التأكد من اسم المستخدم أو رقم الهاتف وكلمة المرور.',
-      };
-    }
-
-    const session: AuthSession = {
-      role: 'customer',
-      subscriberId: cust.id,
-      subscriberName: cust.fullName,
+  const loginAsCustomer = (_identifier: string, _passwordInput?: string) => {
+    return {
+      success: false,
+      error: 'تسجيل دخول العملاء المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وتأكيد ملف العميل.',
     };
-
-    setAuthSession(session);
-    pendingAuthPromiseRef.current = fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        roleType: 'customer',
-        identifier,
-        password: passwordInput,
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.token) {
-          authTokenRef.current = d.token;
-          return d.token as string;
-        }
-        return null;
-      })
-      .catch(() => null);
-
-    if (currentView === 'merchant_admin' || currentView === 'super_admin') {
-      setCurrentView('directory');
-    }
-    setIsLoginModalOpen(false);
-    return { success: true };
   };
 
-  const loginAsSubscriber = (identifier: string, passwordInput: string) => {
-    const sub = authenticateSubscriber(subscribers, identifier, passwordInput);
-    if (!sub) {
-      return { success: false, error: 'بيانات الدخول غير صحيحة. يرجى التأكد من البريد أو اسم المستخدم وكلمة المرور.' };
-    }
-
-    if (sub.status === 'suspended') {
-      return { success: false, error: 'تم إيقاف هذا الحساب من قبل الإدارة. يرجى التواصل مع الدعم.' };
-    }
-
-    const session: AuthSession = {
-      role: 'subscriber',
-      subscriberId: sub.id,
-      businessId: sub.businessId,
-      subscriberName: sub.fullName,
+  const loginAsSubscriber = (_identifier: string, _password: string) => {
+    return {
+      success: false,
+      error: 'تسجيل دخول أصحاب الأنشطة المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وعضوية النشاط.',
     };
-
-    setAuthSession(session);
-    pendingAuthPromiseRef.current = fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        roleType: 'subscriber',
-        identifier,
-        password: passwordInput,
-      }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.token) {
-          authTokenRef.current = d.token;
-          return d.token as string;
-        }
-        return null;
-      })
-      .catch(() => null);
-
-    if (sub.businessId) {
-      setSelectedBusinessId(sub.businessId);
-    }
-    setCurrentView('merchant_admin');
-    setIsLoginModalOpen(false);
-    return { success: true };
   };
 
-  const loginAsAdmin = (passwordInput: string) => {
-    if (passwordInput === adminSettings.adminPassword) {
-      const session: AuthSession = {
-        role: 'admin',
-      };
-      setAuthSession(session);
-      pendingAuthPromiseRef.current = fetch('/api/auth/login', {
+  const loginAsAdmin = async (passwordInput: string) => {
+    if (!passwordInput.trim()) {
+      return { success: false, error: 'أدخل كلمة المرور المعتمدة.' };
+    }
+
+    // The legacy backend accepts this only in an explicitly enabled non-production
+    // preview. Production startup is blocked and real production auth must use
+    // Supabase Auth + server-side membership/permission checks.
+    try {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         credentials: 'include',
-        body: JSON.stringify({
-          roleType: 'admin',
-          password: passwordInput,
-        }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d?.token) {
-            authTokenRef.current = d.token;
-            return d.token as string;
-          }
-          return null;
-        })
-        .catch(() => null);
+        body: JSON.stringify({ roleType: 'admin', password: passwordInput }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success || !result?.token) {
+        return {
+          success: false,
+          error: result?.message || result?.error || 'تسجيل دخول الإدارة غير متاح في هذه البيئة.',
+        };
+      }
 
+      authTokenRef.current = result.token;
+      pendingAuthPromiseRef.current = Promise.resolve(result.token as string);
+      setAuthSession({ role: 'admin' });
       setCurrentView('super_admin');
       setIsLoginModalOpen(false);
       return { success: true };
+    } catch {
+      return { success: false, error: 'تعذر الاتصال بخادم المصادقة.' };
     }
-    return { success: false, error: 'كلمة مرور لوحة الإدارة غير صحيحة.' };
   };
 
   const logout = () => {

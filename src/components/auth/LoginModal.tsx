@@ -28,22 +28,22 @@ export const LoginModal: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'customer' | 'subscriber' | 'admin'>('subscriber');
-  const [customerIdentifier, setCustomerIdentifier] = useState('karim_customer');
-  const [customerPassword, setCustomerPassword] = useState('customer123');
+  const [customerIdentifier, setCustomerIdentifier] = useState('');
+  const [customerPassword, setCustomerPassword] = useState('');
   const [isRegisteringCustomer, setIsRegisteringCustomer] = useState(false);
   const [regCustomerName, setRegCustomerName] = useState('');
   const [regCustomerPhone, setRegCustomerPhone] = useState('');
   const [regCustomerGov, setRegCustomerGov] = useState('الدقهلية');
   const [regCustomerMarkaz, setRegCustomerMarkaz] = useState('المنصورة');
-  const [regCustomerPass, setRegCustomerPass] = useState('customer123');
-  const [identifier, setIdentifier] = useState('ahmed_horizon');
-  const [subscriberPassword, setSubscriberPassword] = useState('horizon123');
-  const [adminPassword, setAdminPassword] = useState('admin');
+  const [regCustomerPass, setRegCustomerPass] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [subscriberPassword, setSubscriberPassword] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [regCustomerNameInput, setRegCustomerNameInput] = useState('');
   const [regCustomerEmail, setRegCustomerEmail] = useState('');
   const [regCustomerPhoneInput, setRegCustomerPhoneInput] = useState('');
-  const [regCustomerPassInput, setRegCustomerPassInput] = useState('customer123');
+  const [regCustomerPassInput, setRegCustomerPassInput] = useState('');
 
   if (!isLoginModalOpen) return null;
 
@@ -65,10 +65,10 @@ export const LoginModal: React.FC = () => {
     }
   };
 
-  const handleAdminSubmit = (e: React.FormEvent) => {
+  const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    const res = loginAsAdmin(adminPassword);
+    const res = await loginAsAdmin(adminPassword);
     if (!res.success) {
       setErrorMsg(res.error || 'كلمة المرور غير صحيحة.');
     }
@@ -95,12 +95,7 @@ export const LoginModal: React.FC = () => {
   };
 
   const handleInstantAdminLogin = () => {
-    setErrorMsg('');
-    setAdminPassword('admin');
-    const res = loginAsAdmin('admin');
-    if (!res.success) {
-      setErrorMsg(res.error || 'فشل الدخول بحساب الأدمن.');
-    }
+    setErrorMsg('حساب الأدمن التجريبي متوقف. يلزم تسجيل دخول موثق عبر Supabase Auth.');
   };
 
   return (
@@ -162,43 +157,7 @@ export const LoginModal: React.FC = () => {
             type="button"
             data-testid="unified-gmail-signin-btn"
             onClick={() => {
-              const gmailInput = prompt('أدخل بريد Google GMAIL الخاص بك للتسجيل الفوري:', 'user@gmail.com');
-              if (!gmailInput) return;
-              const cleanEmail = gmailInput.trim().toLowerCase();
-
-              if (cleanEmail.includes('admin') || cleanEmail.includes('manager')) {
-                loginAsAdmin('admin');
-                setErrorMsg('✓ تم تسجيل الدخول بنجاح كأدمن المنصة عبر GMAIL.');
-              } else if (cleanEmail.includes('horizon') || cleanEmail.includes('alanaqah') || cleanEmail.includes('pharmacy') || cleanEmail.includes('cafe')) {
-                const matchedSub = subscribers.find(s => s.email.toLowerCase() === cleanEmail) || subscribers[0];
-                if (matchedSub && matchedSub.username && matchedSub.password) {
-                  loginAsSubscriber(matchedSub.username, matchedSub.password);
-                  setErrorMsg(`✓ تم تسجيل الدخول بنجاح كصاحب نشاط (${matchedSub.fullName}) عبر GMAIL.`);
-                } else {
-                  loginAsSubscriber('ahmed_horizon', 'horizon123');
-                  setErrorMsg('✓ تم تسجيل الدخول كصاحب نشاط عبر GMAIL.');
-                }
-              } else {
-                const matchedCust = demoCustomerAccounts.find((c: any) => c.email.toLowerCase() === cleanEmail);
-                if (matchedCust) {
-                  loginAsCustomer(matchedCust.username, matchedCust.password);
-                  setErrorMsg(`✓ تم تسجيل الدخول بنجاح كعميل (${matchedCust.fullName}) عبر GMAIL.`);
-                } else {
-                  // Auto-register new user if Gmail does not exist yet!
-                  const newCust = registerCustomerAccount({
-                    fullName: cleanEmail.split('@')[0],
-                    username: `user_${Date.now().toString().slice(-4)}`,
-                    email: cleanEmail,
-                    phone: `010${Math.floor(10000000 + Math.random() * 90000000)}`,
-                    password: 'customer123',
-                    governorate: 'القاهرة',
-                    markaz: 'القاهرة',
-                    walletBalance: 1000,
-                  });
-                  loginAsCustomer(newCust.phone, newCust.password);
-                  setErrorMsg(`✓ تم إنشاء حساب جديد وتسجيل الدخول بالبريد (${cleanEmail}) بنجاح.`);
-                }
-              }
+              setErrorMsg('تسجيل الدخول عبر Google غير متصل حاليًا بـ OAuth حقيقي. لن يتم إنشاء جلسة محلية.');
             }}
             className="w-full py-3.5 px-4 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 hover:border-slate-300 font-black text-xs rounded-2xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-3 group"
           >
@@ -229,109 +188,12 @@ export const LoginModal: React.FC = () => {
             <div className="flex-grow border-t border-slate-200"></div>
           </div>
 
-          {/* Interactive Unified Form for Sign In / Sign Up */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setErrorMsg('');
-              const cleanEmail = regCustomerEmail.trim().toLowerCase();
-              if (!cleanEmail || !regCustomerPassInput.trim()) {
-                setErrorMsg('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
-                return;
-              }
-
-              if (cleanEmail.includes('admin')) {
-                const res = loginAsAdmin(regCustomerPassInput);
-                if (res.success) setErrorMsg('✓ تم تسجيل دخول الأدمن بنجاح.');
-                else setErrorMsg('كلمة مرور الأدمن غير صحيحة.');
-                return;
-              }
-
-              // Check if subscriber
-              const sub = subscribers.find((s) => s.email.toLowerCase() === cleanEmail || (s.username && s.username.toLowerCase() === cleanEmail));
-              if (sub) {
-                const res = loginAsSubscriber(sub.username || sub.email, regCustomerPassInput);
-                if (res.success) setErrorMsg(`✓ تم تسجيل دخول التاجر (${sub.fullName}) بنجاح.`);
-                else setErrorMsg('كلمة المرور غير صحيحة.');
-                return;
-              }
-
-              // Check if customer exists
-              const cust = demoCustomerAccounts.find((c: any) => c.email.toLowerCase() === cleanEmail || c.username.toLowerCase() === cleanEmail);
-              if (cust) {
-                const res = loginAsCustomer(cust.username, regCustomerPassInput);
-                if (res.success) setErrorMsg(`✓ تم تسجيل دخول العميل (${cust.fullName}) بنجاح.`);
-                else setErrorMsg('كلمة المرور غير صحيحة.');
-                return;
-              }
-
-              // Auto-register as new customer if not found!
-              const created = registerCustomerAccount({
-                fullName: regCustomerNameInput.trim() || cleanEmail.split('@')[0],
-                username: `user_${Date.now().toString().slice(-4)}`,
-                email: cleanEmail,
-                phone: regCustomerPhoneInput.trim() || `010${Math.floor(10000000 + Math.random() * 90000000)}`,
-                password: regCustomerPassInput.trim(),
-                governorate: 'الدقهلية',
-                markaz: 'المنصورة',
-                walletBalance: 1000,
-              });
-              loginAsCustomer(created.phone, created.password);
-              setErrorMsg(`✓ تم إنشاء حساب مستخدم جديد وتسجيل الدخول بنجاح.`);
-            }}
-            className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200"
-          >
-            <div className="font-black text-xs text-slate-800">
-              تسجيل مستخدم جديد أو دخول مباشر بالبريد وكلمة المرور:
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="text"
-                placeholder="اسم المستخدم (اختياري للجديد)"
-                value={regCustomerNameInput}
-                onChange={(e) => setRegCustomerNameInput(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900"
-              />
-              <input
-                type="email"
-                required
-                dir="ltr"
-                placeholder="البريد الإلكتروني (Gmail)"
-                value={regCustomerEmail}
-                onChange={(e) => setRegCustomerEmail(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 text-right"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="text"
-                dir="ltr"
-                placeholder="رقم الهاتف (اختياري للجديد)"
-                value={regCustomerPhoneInput}
-                onChange={(e) => setRegCustomerPhoneInput(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 text-right"
-              />
-              <input
-                type="password"
-                required
-                dir="ltr"
-                placeholder="كلمة المرور"
-                value={regCustomerPassInput}
-                onChange={(e) => setRegCustomerPassInput(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 text-right"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <span>تسجيل الدخول / إنشاء حساب جديد فوراً</span>
-              <ArrowRight className="w-3.5 h-3.5 rotate-180" />
-            </button>
-          </form>
+          <div className="space-y-3 bg-amber-50 p-4 rounded-2xl border border-amber-200">
+            <div className="font-black text-xs text-amber-900">تسجيل الدخول والتسجيل متوقفان مؤقتًا</div>
+            <p className="text-xs leading-6 text-amber-800">
+              تم إيقاف حسابات العرض وكلمات المرور المحلية والتحقق الوهمي. سيتم تفعيل الدخول بعد ربط Supabase Auth والتحقق من صلاحيات العضوية من الخادم.
+            </p>
+          </div>
         </div>
 
         {/* TAB 2: SUBSCRIBER / MERCHANT ROLE (ONLY OWN BUSINESS VISIBLE) */}
@@ -350,7 +212,7 @@ export const LoginModal: React.FC = () => {
             {/* 1-Click Official Business Accounts */}
             <div className="space-y-2">
               <div className="text-xs font-black text-slate-800">
-                حسابات الأنشطة المشتركة المعتمدة (اضغط للدخول الفوري لنشاطه فقط):
+                حسابات الأنشطة المرجعية (سيتم تفعيل الدخول بعد ربط Supabase Auth):
               </div>
               <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
                 {subscribers.map((sub) => {
@@ -359,13 +221,9 @@ export const LoginModal: React.FC = () => {
                     <button
                       key={sub.id}
                       type="button"
-                      onClick={() =>
-                        handleInstantSubscriberLogin(
-                          sub.username || sub.email,
-                          sub.password || 'horizon123'
-                        )
-                      }
-                      className="w-full p-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all flex items-center justify-between text-right cursor-pointer group"
+                      disabled
+                      title="تسجيل الدخول متوقف حتى تفعيل Supabase Auth"
+                      className="w-full p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 transition-all flex items-center justify-between text-right cursor-not-allowed opacity-70"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         {biz?.logoUrl ? (

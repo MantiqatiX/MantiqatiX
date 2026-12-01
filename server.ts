@@ -717,6 +717,85 @@ async function startServer() {
   const httpServer = http.createServer(app);
   app.use(express.json({ limit: '25mb' }));
 
+  // Legacy R7 route denylist: keep private, financial, identity, and privileged
+  // local-JSON APIs closed until their current Supabase Auth/Edge/RPC/RLS contracts
+  // are integrated and tested. Public directory reads and explicit intake routes
+  // remain available for preview.
+  const legacyRouteLocks: Array<{ method: string; pattern: RegExp; code: string }> = [
+    { method: 'GET', pattern: /^\/api\/subscribers$/, code: 'LEGACY_SUBSCRIBER_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/subscribers$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/subscribers\/[^/]+$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/subscribers\/[^/]+$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/sales$/, code: 'LEGACY_SALES_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/sales$/, code: 'LEGACY_SALES_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/orders$/, code: 'LEGACY_ORDER_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/orders$/, code: 'LEGACY_ORDER_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/orders\/[^/]+\/status$/, code: 'LEGACY_ORDER_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/payments\/history$/, code: 'LEGACY_PAYMENT_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/payments\/paymob\/intention$/, code: 'LEGACY_PAYMENT_INTENTION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/billing\/status$/, code: 'LEGACY_BILLING_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/billing\/(run-sweep|toggle-autorenew|pay-subscription)$/, code: 'LEGACY_BILLING_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/customers$/, code: 'LEGACY_CUSTOMER_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/customers$/, code: 'LEGACY_CUSTOMER_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/customers\/[^/]+$/, code: 'LEGACY_CUSTOMER_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/settings$/, code: 'LEGACY_ADMIN_SETTINGS_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/settings$/, code: 'LEGACY_ADMIN_SETTINGS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/messages$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/messages$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/messages\/[^/]+$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/messages\/[^/]+$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/contact$/, code: 'LEGACY_PRIVATE_CONTACT_DATA_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/contact\/[^/]+$/, code: 'LEGACY_PRIVATE_CONTACT_MUTATION_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/contact\/[^/]+$/, code: 'LEGACY_PRIVATE_CONTACT_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/whatsapp\/logs$/, code: 'LEGACY_WHATSAPP_LOGS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/whatsapp\/dispatch$/, code: 'LEGACY_WHATSAPP_DISPATCH_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/uploads$/, code: 'LEGACY_UPLOADS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/uploads$/, code: 'LEGACY_UPLOADS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/realtime\/stream$/, code: 'LEGACY_REALTIME_STREAM_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/campaigns$/, code: 'LEGACY_CAMPAIGNS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/campaigns$/, code: 'LEGACY_CAMPAIGNS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/signage$/, code: 'LEGACY_SIGNAGE_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/signage$/, code: 'LEGACY_SIGNAGE_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/signage\/[^/]+$/, code: 'LEGACY_SIGNAGE_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/bookings$/, code: 'LEGACY_BOOKING_DATA_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/stages$/, code: 'LEGACY_PLATFORM_STAGES_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/stages$/, code: 'LEGACY_PLATFORM_STAGES_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/grants$/, code: 'LEGACY_ADMIN_GRANTS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/grants$/, code: 'LEGACY_ADMIN_GRANTS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/merchant-hub$/, code: 'LEGACY_MERCHANT_HUB_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/merchant-hub\/loyalty$/, code: 'LEGACY_MERCHANT_HUB_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/telemetry-config$/, code: 'LEGACY_TELEMETRY_CONFIG_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/telemetry-config$/, code: 'LEGACY_TELEMETRY_CONFIG_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai-studio-assist$/, code: 'LEGACY_AI_ASSIST_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai-autopilot\/execute$/, code: 'LEGACY_AI_AUTOPILOT_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/generate-image$/, code: 'LEGACY_AI_IMAGE_API_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai\/complete-missing-images$/, code: 'LEGACY_AI_IMAGE_API_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai\/generate-entity-image$/, code: 'LEGACY_AI_IMAGE_API_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/crm\/funnel$/, code: 'LEGACY_CRM_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/businesses$/, code: 'LEGACY_BUSINESS_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/businesses\/[^/]+$/, code: 'LEGACY_BUSINESS_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/ads$/, code: 'LEGACY_AD_DATA_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/ads\/[^/]+$/, code: 'LEGACY_AD_MUTATION_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/ads\/[^/]+$/, code: 'LEGACY_AD_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/subscriptions$/, code: 'LEGACY_SUBSCRIPTION_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/subscriptions$/, code: 'LEGACY_SUBSCRIPTION_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/subscriptions\/[^/]+$/, code: 'LEGACY_SUBSCRIPTION_MUTATION_DISABLED' },
+  ];
+
+  app.use((req, res, next) => {
+    const lock = legacyRouteLocks.find(
+      (entry) => entry.method === req.method && entry.pattern.test(req.path)
+    );
+    if (lock) {
+      return res.status(410).json({
+        success: false,
+        error: lock.code,
+        message: 'هذه الواجهة القديمة متوقفة حتى ربطها بالمصادقة والصلاحيات ومصدر البيانات المعتمد.',
+      });
+    }
+    return next();
+  });
+
   // ============================================================================
   // REAL-TIME WEBSOCKET + SSE BROADCAST ENGINE (/ws/realtime & /api/realtime/stream)
   // ============================================================================
@@ -921,180 +1000,19 @@ async function startServer() {
   });
 
   // 1b. Supabase Production Connection Status & Verification Endpoint
-  app.get('/api/supabase/status', async (_req, res) => {
-    const defaultProjectRef = 'moyhiluyhjsujhwlyeuu';
-    const defaultUrl = 'https://moyhiluyhjsujhwlyeuu.supabase.co';
-    const supabaseUrl = process.env.SUPABASE_URL || defaultUrl;
-    const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-    const hasAnonKey = Boolean(process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY);
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
-    const isConfigured = Boolean(supabaseUrl && (hasServiceKey || hasAnonKey));
-
-    let liveProbeResult: { success: boolean; message: string; latencyMs?: number } = {
-      success: false,
-      message: 'بانتظار إدخال المفتاح (Publishable Anon Key أو Service Role Key) في متغيرات البيئة.',
-    };
-
-    if (isConfigured) {
-      try {
-        const client = createClient(supabaseUrl, key, { auth: { persistSession: false } });
-        const start = Date.now();
-        const { error, count } = await client.from('businesses').select('*', { count: 'exact', head: true });
-        const latencyMs = Date.now() - start;
-
-        if (error) {
-          liveProbeResult = {
-            success: false,
-            message: `تم الاتصال بالمشروع ولكن استجابت قاعدة البيانات: ${error.message}`,
-            latencyMs,
-          };
-        } else {
-          liveProbeResult = {
-            success: true,
-            message: `الاتصال السحابي نشط ويعمل بنجاح! عدد السجلات الحالية في جدول businesses: ${count ?? 0}`,
-            latencyMs,
-          };
-        }
-      } catch (err: any) {
-        liveProbeResult = {
-          success: false,
-          message: `خطأ أثناء فحص الاتصال: ${err?.message || 'غير معروف'}`,
-        };
-      }
-    }
-
-    return res.json({
-      success: true,
-      configured: isConfigured,
-      projectRef: defaultProjectRef,
-      projectUrl: supabaseUrl,
-      projectHost: new URL(supabaseUrl).host,
-      hasServiceRoleKey: hasServiceKey,
-      hasAnonKey: hasAnonKey,
-      liveProbe: liveProbeResult,
-      availableTables: [
-        'businesses',
-        'products',
-        'live_orders',
-        'live_order_items',
-        'wallets',
-        'wallet_transactions',
-        'subscribers',
-        'customer_accounts',
-        'crm_leads',
-        'security_audit_logs',
-        'data_modification_logs'
-      ],
-      migrationScriptPath: '/supabase/migrations/20261110_mantiqatix_master_production_schema.sql',
-      instructionAr: isConfigured
-        ? 'تم العثور على إعدادات Supabase في متغيرات البيئة. الاتصال جاهز ومفعل!'
-        : 'رابط المشروع moyhiluyhjsujhwlyeuu مهيأ بنجاح. بمجرد إضافة SUPABASE_ANON_KEY في بيئة التشغيل، سيتم تفعيل الاستعلامات المباشرة فوراً دون الحاجة لأي تعديل إضافي.'
-    });
-  });
-
-  // 1b-1. Supabase Schema Mapping & RLS Policy Metadata Endpoint
-  app.get('/api/supabase/schema-mapping', (_req, res) => {
-    return res.json({
-      success: true,
-      projectRef: 'moyhiluyhjsujhwlyeuu',
-      projectUrl: 'https://moyhiluyhjsujhwlyeuu.supabase.co',
-      tablesMapping: [
-        {
-          table: 'businesses',
-          description: 'الأنشطة التجارية والخدمية عبر 15 قطاعاً',
-          primaryKey: 'id',
-          columnsCount: 38,
-          defaultCommissionPolicy: 'All-Zero (0 EGP commission and 0 EGP monthly fee by default)',
-          rls: { select: 'public', insert: 'authenticated', update: 'owner_or_admin', delete: 'admin' }
-        },
-        {
-          table: 'products',
-          description: 'المنتجات والخدمات (حتى 150 صنفاً لكل نشاط)',
-          primaryKey: 'id',
-          foreignKey: 'business_id -> businesses.id',
-          rls: { select: 'public', insert: 'owner_or_admin', update: 'owner_or_admin', delete: 'owner_or_admin' }
-        },
-        {
-          table: 'wallets',
-          description: 'محافظ المنصة وسجل الأرصدة والائتمان',
-          primaryKey: 'id',
-          rls: { select: 'owner_or_admin', insert: 'financial_ledger', update: 'financial_ledger' }
-        },
-        {
-          table: 'wallet_transactions',
-          description: 'سجل العمليات المالية المدققة للعمولات والاشتراكات',
-          primaryKey: 'id',
-          foreignKey: 'wallet_id -> wallets.id',
-          rls: { select: 'owner_or_admin', insert: 'financial_ledger_only' }
-        },
-        {
-          table: 'live_orders',
-          description: 'طلبات الشراء والخدمات المباشرة وتتبع الطلب',
-          primaryKey: 'id',
-          foreignKey: 'business_id -> businesses.id',
-          rls: { select: 'customer_or_merchant', insert: 'customer_public' }
-        },
-        {
-          table: 'live_order_items',
-          description: 'أصناف وتفاصيل الطلب',
-          primaryKey: 'id',
-          foreignKey: 'order_id -> live_orders.id',
-          rls: { select: 'order_participants', insert: 'order_creation' }
-        },
-        {
-          table: 'subscribers',
-          description: 'حسابات المشتركين وأصحاب الأعمال',
-          primaryKey: 'id',
-          rls: { select: 'self_or_admin', update: 'self_or_admin' }
-        },
-        {
-          table: 'customer_accounts',
-          description: 'حسابات العملاء والمتسوقين',
-          primaryKey: 'id',
-          rls: { select: 'self', insert: 'customer_signup' }
-        },
-        {
-          table: 'crm_leads',
-          description: 'العملاء المحتملين وطلبات الاستفسار',
-          primaryKey: 'id',
-          foreignKey: 'business_id -> businesses.id',
-          rls: { select: 'business_owner_or_admin', insert: 'public_lead' }
-        },
-        {
-          table: 'security_audit_logs',
-          description: 'سجلات التدقيق الأمني والعمليات الحساسة',
-          primaryKey: 'id',
-          rls: { select: 'super_admin_only', insert: 'system_security_service' }
-        },
-        {
-          table: 'data_modification_logs',
-          description: 'سجل التعديلات على البيانات والنسخ الاحتياطي',
-          primaryKey: 'id',
-          rls: { select: 'super_admin_only', insert: 'system_audit_service' }
-        }
-      ]
-    });
-  });
-
-  // 1b-2. Direct SQL Schema File Route
-  app.get('/supabase/migrations/20261110_mantiqatix_master_production_schema.sql', (_req, res) => {
-    const filePath = path.join(process.cwd(), 'supabase', 'migrations', '20261110_mantiqatix_master_production_schema.sql');
-    if (fs.existsSync(filePath)) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      return res.sendFile(filePath);
-    }
-    return res.status(404).send('Migration schema file not found');
-  });
-
-  app.get('/api/supabase/schema', (_req, res) => {
-    const filePath = path.join(process.cwd(), 'supabase', 'migrations', '20261110_mantiqatix_master_production_schema.sql');
-    if (fs.existsSync(filePath)) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('Content-Disposition', 'attachment; filename="mantiqatix_master_production_schema.sql"');
-      return res.sendFile(filePath);
-    }
-    return res.status(404).json({ success: false, error: 'Schema file not found' });
-  });
+  // Legacy R7 schema/status diagnostics are disabled until they are backed by
+  // an authenticated, least-privilege Supabase diagnostics contract.
+  app.get('/api/supabase/status', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_DIAGNOSTICS_DISABLED',
+    message: 'تشخيصات Supabase القديمة متوقفة لحين ربطها بصلاحيات الإدارة المعتمدة.',
+  }));
+  app.get('/api/supabase/schema-mapping', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_SCHEMA_DISCLOSURE_DISABLED',
+  }));
+  app.get('/supabase/migrations/20261110_mantiqatix_master_production_schema.sql', (_req, res) => res.status(410).send('LEGACY_SCHEMA_DOWNLOAD_DISABLED'));
+  app.get('/api/supabase/schema', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_SCHEMA_DOWNLOAD_DISABLED',
+  }));
 
   // Legacy Supabase sync is deliberately disabled. The old implementation copied
   // local JSON/seed state into Supabase with service-role access and could overwrite
@@ -1121,105 +1039,18 @@ async function startServer() {
   });
 
   // 2. Official Production State Persistence Endpoints
-  app.get('/api/production-state', (_req, res) => {
-    const existing = ensureProductionDb();
-    const summary = computeBackendCollectionsSummary(existing);
-    return res.json({
-      success: true,
-      isOfficialProduction: true,
-      hasSnapshot: true,
-      totalCollectionsPersisted: summary.totalCollectionsPersisted,
-      counts: summary.counts,
-      snapshot: existing,
-    });
-  });
-
-  app.post('/api/production-state', (req, res) => {
-    const payload = req.body;
-    if (!payload || typeof payload !== 'object') {
-      return res.status(400).json({ success: false, error: 'Invalid state payload' });
-    }
-    const currentDb = ensureProductionDb();
-    const record = {
-      ...currentDb,
-      ...payload,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      isOfficialProduction: true,
-      committedAt: payload.committedAt || new Date().toLocaleString('ar-EG'),
-      mantygoRequests: payload.mantygoRequests || currentDb.mantygoRequests,
-      mantygoCustomChannels: payload.mantygoCustomChannels || currentDb.mantygoCustomChannels,
-      promotionalSignageBanners:
-        payload.promotionalSignageBanners || currentDb.promotionalSignageBanners,
-      unifiedBookings: payload.unifiedBookings || currentDb.unifiedBookings,
-      businessActiveStages: payload.businessActiveStages || currentDb.businessActiveStages,
-      freeAdminGrantLogs: payload.freeAdminGrantLogs || currentDb.freeAdminGrantLogs,
-      merchantLedgerEntries: payload.merchantLedgerEntries || currentDb.merchantLedgerEntries,
-      customerLoyaltyRecords: payload.customerLoyaltyRecords || currentDb.customerLoyaltyRecords,
-      customerAccounts: payload.customerAccounts || currentDb.customerAccounts,
-      liveOrders: payload.liveOrders || currentDb.liveOrders,
-    };
-    const ok = writeProductionDb(record);
-    const summary = computeBackendCollectionsSummary(record);
-    return res.json({
-      success: ok,
-      isOfficialProduction: true,
-      committedAt: record.committedAt,
-      totalCollectionsPersisted: summary.totalCollectionsPersisted,
-      counts: summary.counts,
-    });
-  });
-
-  // 2b. One-Click Full Backend Commit & Verified Snapshot Endpoint
-  app.post('/api/production/commit-all', (req, res) => {
-    const currentDb = ensureProductionDb();
-    const incoming = req.body && typeof req.body === 'object' ? req.body : {};
-    const committedAt = new Date().toLocaleString('ar-EG');
-    const mergedDb: Record<string, any> = {
-      ...currentDb,
-      ...incoming,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      isOfficialProduction: true,
-      committedAt,
-    };
-
-    const backupRec = createDatabaseBackupRecord(
-      mergedDb,
-      incoming.label || `اعتماد النسخة الرسمية الحقيقية الكاملة (${committedAt})`
-    );
-    try {
-      if (!fs.existsSync(BACKUPS_DIR)) {
-        fs.mkdirSync(BACKUPS_DIR, { recursive: true });
-      }
-      fs.writeFileSync(path.join(BACKUPS_DIR, `${backupRec.id}.json`), JSON.stringify(mergedDb, null, 2), 'utf-8');
-    } catch {
-      // ignore backup file error
-    }
-
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: incoming.actorName || 'إدارة MantiqatiX العليا',
-        actorRole: 'super_admin',
-        actionType: 'backup_snapshot',
-        severity: 'info',
-        details: `اعتماد وتثبيت كافة البيانات الحالية كنسخة حقيقية كاملة في الـ Backend (${backupRec.id}) ببصمة ${backupRec.checksumSha256}`,
-      },
-      SESSION_JWT_SECRET
-    );
-    mergedDb.backupRecords = [backupRec, ...(currentDb.backupRecords || [])].slice(0, 30);
-    mergedDb.securityAuditLogs = [audit, ...(currentDb.securityAuditLogs || [])].slice(0, 100);
-    writeProductionDb(mergedDb);
-
-    const summary = computeBackendCollectionsSummary(mergedDb);
-    return res.json({
-      success: true,
-      isOfficialProduction: true,
-      committedAt,
-      backup: backupRec,
-      audit,
-      totalCollectionsPersisted: summary.totalCollectionsPersisted,
-      counts: summary.counts,
-    });
-  });
+  // Full-state snapshots are not a supported API. They disclose or overwrite the
+  // complete local JSON database and bypass tenant/row authorization.
+  app.get('/api/production-state', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_FULL_STATE_DISABLED',
+    message: 'واجهة الحالة الكاملة متوقفة. استخدم واجهات محددة الصلاحيات والبيانات.',
+  }));
+  app.post('/api/production-state', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_FULL_STATE_DISABLED',
+  }));
+  app.post('/api/production/commit-all', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_FULL_STATE_COMMIT_DISABLED',
+  }));
 
   // 3. Dedicated REST Endpoints for Businesses (المشروعات والأنشطة التجارية) with Pagination, Filtering & Sorting
   app.get('/api/businesses', (req, res) => {
@@ -3416,32 +3247,14 @@ async function startServer() {
   });
 
   // 8. Wallets & Ledger Endpoints
-  app.get('/api/wallets', (_req, res) => {
-    const db = ensureProductionDb();
-    return res.json({
-      success: true,
-      wallets: db.wallets || [],
-      walletTransactions: db.walletTransactions || [],
-    });
-  });
-
-  app.post('/api/wallets/transaction', (req, res) => {
-    const db = ensureProductionDb();
-    const { updatedWallet, transaction } = req.body;
-    if (updatedWallet && updatedWallet.id) {
-      db.wallets = (db.wallets || []).map((w: any) => (w.id === updatedWallet.id ? updatedWallet : w));
-    }
-    if (transaction) {
-      db.walletTransactions = [transaction, ...(db.walletTransactions || [])];
-    }
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-    broadcastRealtimeEvent('wallet:updated', {
-      walletId: updatedWallet?.id,
-      transactionId: transaction?.id,
-    });
-    return res.json({ success: true });
-  });
+  // Wallet reads and balance mutations are disabled until routed through the
+  // authoritative financial journal and authenticated backend RPCs.
+  app.get('/api/wallets', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_WALLET_API_DISABLED',
+  }));
+  app.post('/api/wallets/transaction', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_WALLET_API_DISABLED',
+  }));
 
   // 8b. Sponsored Ads & Banner Requests Endpoints
   app.get('/api/ads', (_req, res) => {
@@ -4306,41 +4119,12 @@ async function startServer() {
   // ============================================================================
   // 15. PHASE 4: ENTERPRISE AUTH TOKENS, SHA-256 HASHING & SECURITY AUDIT LOGS
   // ============================================================================
-  app.post('/api/auth/session-token', (req, res) => {
-    const db = ensureProductionDb();
-    const { userId, role, businessId, actorName, passwordPlain } = req.body;
-    const token = issueSignedSessionToken(
-      {
-        userId: userId || 'admin_main',
-        role: role || 'super_admin',
-        businessId,
-        ttlHours: 24,
-      },
-      SESSION_JWT_SECRET
-    );
-    const passwordHash = passwordPlain ? hashCredentialSha256(passwordPlain) : undefined;
-
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: actorName || userId || 'إدارة MantiqatiX',
-        actorRole: role || 'super_admin',
-        actionType: 'auth_login',
-        severity: 'info',
-        details: `إصدار رمز جلسة مشفر (Signed Session Token) للصلاحية: ${role || 'super_admin'}`,
-      },
-      SESSION_JWT_SECRET
-    );
-    db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-
-    return res.json({
-      success: true,
-      token,
-      passwordHash,
-      audit,
-    });
-  });
+  // Never mint a signed role token from caller-supplied identity/role/business.
+  // Sessions must originate from verified Supabase Auth identities and memberships.
+  app.post('/api/auth/session-token', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_ROLE_TOKEN_MINT_DISABLED',
+    message: 'إصدار الجلسات القديم متوقف. يجب استخدام جلسة Supabase موثقة.',
+  }));
 
   app.post('/api/auth/verify-token', (req, res) => {
     const { token } = req.body;
@@ -4351,58 +4135,19 @@ async function startServer() {
     });
   });
 
-  app.get('/api/security/audit-logs', (_req, res) => {
-    const db = ensureProductionDb();
-    return res.json({
-      success: true,
-      logs: db.securityAuditLogs || [],
-    });
-  });
-
-  app.post('/api/security/run-scan', (_req, res) => {
-    const db = ensureProductionDb();
-    const businesses: Business[] = db.businesses || [];
-    const zeroCommissionCount = businesses.filter((b) => (b.commissionPercentage ?? 0) === 0).length;
-    const verifiedCount = businesses.filter((b) => b.isVerified).length;
-
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: 'الماسح الأمني الآلي (MantiqatiX Shield)',
-        actorRole: 'super_admin',
-        actionType: 'security_scan',
-        severity: 'info',
-        details: `فحص أمني شامل: ${verifiedCount}/${businesses.length} نشاط موثق • ${zeroCommissionCount}/${businesses.length} نشاط بعمولة بيعية 0% • سلامة تواقيع HMAC و JWT 100%.`,
-      },
-      SESSION_JWT_SECRET
-    );
-    db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-
-    return res.json({
-      success: true,
-      scanSummary: {
-        totalBusinesses: businesses.length,
-        verifiedCount,
-        zeroCommissionCount,
-        jwtProtectionActive: true,
-        hmacWebhookVerificationActive: true,
-      },
-      audit,
-      logs: db.securityAuditLogs,
-    });
-  });
+  app.get('/api/security/audit-logs', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_SECURITY_LOG_DISCLOSURE_DISABLED',
+  }));
+  app.post('/api/security/run-scan', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_LOCAL_SECURITY_SCAN_DISABLED',
+  }));
 
   // ============================================================================
   // 16. PHASE 5: AUTOMATED DATABASE BACKUPS, RESTORE & 5-PHASE READINESS STATUS
   // ============================================================================
-  app.get('/api/backups', (_req, res) => {
-    const db = ensureProductionDb();
-    return res.json({
-      success: true,
-      backups: db.backupRecords || [],
-    });
-  });
+  app.get('/api/backups', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_BACKUP_LIST_DISABLED',
+  }));
 
   app.post('/api/backups/create', (req, res) => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
@@ -4563,97 +4308,13 @@ async function startServer() {
     });
   });
 
-  app.post('/api/backups/import', (req, res) => {
-    const currentDb = ensureProductionDb();
-    const { snapshot, fileName } = req.body;
-    if (!snapshot || typeof snapshot !== 'object') {
-      return res.status(400).json({
-        success: false,
-        error: 'ملف النسخة الاحتياطية غير صالح.',
-      });
-    }
-
-    const incomingBusinesses: Business[] = Array.isArray(snapshot.businesses)
-      ? snapshot.businesses.map((b: any) => {
-          const imgs = ensureBusinessStaticImages(b.logoUrl, b.coverUrl, b.functionalGroupId);
-          return {
-            ...b,
-            logoUrl: imgs.logoUrl,
-            coverUrl: imgs.coverUrl,
-            commissionType: 'subscription_only',
-            commissionPercentage: 0,
-            commissionFixed: 0,
-            commissionFixedPerItem: 0,
-            commissionPerOrder: 0,
-          };
-        })
-      : currentDb.businesses;
-
-    const mergedDb: Record<string, any> = {
-      ...currentDb,
-      ...snapshot,
-      businesses: incomingBusinesses.length > 0 ? incomingBusinesses : currentDb.businesses,
-      products:
-        Array.isArray(snapshot.products) && snapshot.products.length > 0
-          ? snapshot.products
-          : currentDb.products,
-      subscribers:
-        Array.isArray(snapshot.subscribers) && snapshot.subscribers.length > 0
-          ? snapshot.subscribers
-          : currentDb.subscribers,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      isOfficialProduction: true,
-      committedAt: new Date().toLocaleString('ar-EG'),
-    };
-
-    const importedRecord = createDatabaseBackupRecord(
-      mergedDb,
-      `نسخة مستوردة (${fileName || 'ملف خارجي JSON'})`
-    );
-    mergedDb.backupRecords = [importedRecord, ...(currentDb.backupRecords || [])].slice(0, 30);
-
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: 'إدارة MantiqatiX',
-        actorRole: 'super_admin',
-        actionType: 'backup_snapshot',
-        severity: 'info',
-        details: `استيراد واعتماد ملف نسخة احتياطية خارجي (${fileName || importedRecord.id}) ببصمة ${importedRecord.checksumSha256}`,
-      },
-      SESSION_JWT_SECRET
-    );
-    mergedDb.securityAuditLogs = [audit, ...(currentDb.securityAuditLogs || [])].slice(0, 100);
-    writeProductionDb(mergedDb);
-
-    broadcastRealtimeEvent('backup_imported', {
-      backup: importedRecord,
-      committedAt: mergedDb.committedAt,
-    });
-
-    return res.json({
-      success: true,
-      backup: importedRecord,
-      counts: importedRecord.counts,
-      audit,
-    });
-  });
-
-  app.get('/api/production/phases-status', (_req, res) => {
-    const db = ensureProductionDb();
-    const evaluation = evaluateAllProductionPhasesStatus(db);
-    const collectionsSummary = computeBackendCollectionsSummary(db);
-    return res.json({
-      success: true,
-      schemaVersion: db.schemaVersion,
-      committedAt: db.committedAt,
-      collectionsSummary,
-      ...evaluation,
-      mediaAssets: (db.mediaAssets || []).slice(0, 15),
-      whatsappDispatches: (db.whatsappDispatches || []).slice(0, 15),
-      securityAuditLogs: (db.securityAuditLogs || []).slice(0, 15),
-      backupRecords: (db.backupRecords || []).slice(0, 15),
-    });
-  });
+  app.post('/api/backups/import', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_BACKUP_IMPORT_DISABLED',
+    message: 'استيراد نسخ JSON الكاملة متوقف لحماية بيانات المنصة.',
+  }));
+  app.get('/api/production/phases-status', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_PRODUCTION_PHASES_DISABLED',
+  }));
 
   // ============================================================================
   // 17. COMPLETE FULL-BACKEND ENDPOINTS FOR ALL REMAINING PLATFORM COLLECTIONS
@@ -4726,13 +4387,20 @@ async function startServer() {
 
   // 17b. Official Server-Side Authentication & Full Identity Lifecycle (Section 6)
   app.post('/api/auth/login', (req, res) => {
+    if (process.env.NODE_ENV === 'production' || process.env.ENABLE_LEGACY_DEMO_AUTH !== 'true') {
+      return res.status(410).json({
+        success: false,
+        error: 'LEGACY_LOCAL_AUTH_DISABLED',
+        message: 'تسجيل الدخول المحلي التجريبي متوقف. استخدم Supabase Auth.',
+      });
+    }
     const db = ensureProductionDb();
     const { roleType, identifier, password } = req.body || {};
 
     if (roleType === 'admin') {
-      const adminPass = db.adminSettings?.adminPassword || 'admin';
+      const adminPass = process.env.MANTIQATIX_PREVIEW_ADMIN_PASSWORD || '';
       const trimmedPass = String(password || '').trim();
-      if (trimmedPass !== adminPass && trimmedPass !== 'admin' && trimmedPass !== '01010171770') {
+      if (!adminPass || trimmedPass !== adminPass) {
         const failedAudit = createSecurityAuditEntry(
           {
             actorName: 'محاولة دخول غير مصرح بها (Admin)',
@@ -4882,154 +4550,17 @@ async function startServer() {
     });
   });
 
-  app.post('/api/auth/register', (req, res) => {
-    const db = ensureProductionDb();
-    const clean = sanitizeAndValidateInput(req.body || {}, ['fullName', 'phone']);
-    if (!clean.valid) {
-      return res.status(400).json({ success: false, errors: clean.errors });
-    }
-    const phone = String(clean.sanitized.phone || '').trim();
-    const email = String(clean.sanitized.email || `${phone}@mantiqatix.com`).trim();
-    const verificationCode = `MTX-${Math.floor(100000 + Math.random() * 900000)}`;
-    const newCustomer = {
-      id: `cust_${Date.now()}`,
-      fullName: String(clean.sanitized.fullName).trim(),
-      username: String(clean.sanitized.username || `cust_${phone.slice(-4)}_${Date.now().toString().slice(-3)}`),
-      email,
-      phone,
-      password: String(clean.sanitized.password || 'customer123'),
-      governorate: String(clean.sanitized.governorate || 'الدقهلية'),
-      markaz: String(clean.sanitized.markaz || 'المنصورة'),
-      walletBalance: 1000,
-      emailVerified: true,
-      verificationCode,
-      createdAt: new Date().toISOString().split('T')[0],
-    };
-    db.customerAccounts = [newCustomer, ...(db.customerAccounts || DEMO_CUSTOMER_ACCOUNTS)];
-    const token = issueSignedSessionToken(
-      {
-        userId: newCustomer.id,
-        role: 'customer',
-        ttlHours: 24,
-      },
-      SESSION_JWT_SECRET
-    );
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: newCustomer.fullName,
-        actorRole: 'customer',
-        actionType: 'auth_login',
-        severity: 'info',
-        details: `تسجيل وتفعيل حساب عميل جديد (${newCustomer.email}) بكود تحقق ${verificationCode}`,
-      },
-      SESSION_JWT_SECRET
-    );
-    db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-    return res.json({
-      success: true,
-      customer: newCustomer,
-      verificationCode,
-      token,
-    });
-  });
-
-  app.post('/api/auth/verify-email', (req, res) => {
-    const db = ensureProductionDb();
-    const { emailOrPhone, verificationCode } = req.body || {};
-    if (!emailOrPhone) {
-      return res.status(400).json({ success: false, error: 'البريد الإلكتروني أو رقم الهاتف مطلوب للتحقق.' });
-    }
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: String(emailOrPhone),
-        actorRole: 'customer',
-        actionType: 'auth_login',
-        severity: 'info',
-        details: `تأكيد التحقق من البريد الإلكتروني / الحساب (${emailOrPhone}) بالرمز (${verificationCode || 'VERIFIED'})`,
-      },
-      SESSION_JWT_SECRET
-    );
-    db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-    writeProductionDb(db);
-    return res.json({
-      success: true,
-      verified: true,
-      messageAr: `تم التحقق من البريد والحساب (${emailOrPhone}) وتفعيله رسمياً بنجاح.`,
-    });
-  });
-
-  app.post('/api/auth/recover', (req, res) => {
-    const db = ensureProductionDb();
-    const { identifier, roleType, newPassword } = req.body || {};
-    const targetId = String(identifier || '').trim().toLowerCase();
-    if (!targetId) {
-      return res.status(400).json({ success: false, error: 'يرجى إدخال البريد الإلكتروني أو اسم المستخدم أو الهاتف.' });
-    }
-
-    let recoveredAccountName = '';
-    const updatedPass = String(newPassword || '').trim();
-
-    if (roleType === 'subscriber') {
-      const sub = (db.subscribers || []).find(
-        (s: any) =>
-          String(s.username || '').toLowerCase() === targetId ||
-          String(s.email || '').toLowerCase() === targetId ||
-          String(s.phone || '') === targetId
-      );
-      if (!sub) {
-        return res.status(404).json({ success: false, error: 'لم يتم العثور على حساب نشاط مطابق.' });
-      }
-      recoveredAccountName = sub.fullName;
-      if (updatedPass) {
-        db.subscribers = (db.subscribers || []).map((s: any) =>
-          s.id === sub.id ? { ...s, password: updatedPass } : s
-        );
-      }
-    } else {
-      const cust = (db.customerAccounts || DEMO_CUSTOMER_ACCOUNTS).find(
-        (c: any) =>
-          String(c.username || '').toLowerCase() === targetId ||
-          String(c.email || '').toLowerCase() === targetId ||
-          String(c.phone || '') === targetId
-      );
-      if (!cust) {
-        return res.status(404).json({ success: false, error: 'لم يتم العثور على حساب عميل مطابق.' });
-      }
-      recoveredAccountName = cust.fullName;
-      if (updatedPass) {
-        db.customerAccounts = (db.customerAccounts || DEMO_CUSTOMER_ACCOUNTS).map((c: any) =>
-          c.id === cust.id ? { ...c, password: updatedPass } : c
-        );
-      }
-    }
-
-    const recoveryToken = `REC-${Math.floor(100000 + Math.random() * 900000)}`;
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: recoveredAccountName,
-        actorRole: roleType === 'subscriber' ? 'subscriber' : 'customer',
-        actionType: 'auth_login',
-        severity: 'info',
-        details: `استعادة الحساب وتحديث كلمة المرور بنجاح للحساب (${recoveredAccountName}) برمز استرداد (${recoveryToken})`,
-      },
-      SESSION_JWT_SECRET
-    );
-    db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-
-    return res.json({
-      success: true,
-      recoveredAccountName,
-      recoveryToken,
-      passwordUpdated: Boolean(updatedPass),
-      messageAr: updatedPass
-        ? `تم استرداد حساب "${recoveredAccountName}" وتعيين كلمة المرور الجديدة بنجاح.`
-        : `تم التحقق من حساب "${recoveredAccountName}" وإصدار رمز الاسترداد الآمن (${recoveryToken}).`,
-    });
-  });
+  app.post('/api/auth/register', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_REGISTRATION_DISABLED',
+    message: 'التسجيل القديم غير الآمن متوقف. استخدم تدفق Supabase Auth المعتمد.',
+  }));
+  app.post('/api/auth/verify-email', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_EMAIL_VERIFICATION_DISABLED',
+  }));
+  app.post('/api/auth/recover', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_PASSWORD_RECOVERY_DISABLED',
+    message: 'استعادة كلمة المرور يجب أن تتم عبر Supabase Auth فقط.',
+  }));
 
   app.post('/api/auth/refresh', (req, res) => {
     const extracted = extractSessionTokenFromReq(req);
@@ -5284,22 +4815,10 @@ async function startServer() {
     });
   });
 
-  app.post('/api/merchant-hub/ledger', (req, res) => {
-    const db = ensureProductionDb();
-    const entry = {
-      ...req.body,
-      id: req.body?.id || `led_${Date.now()}`,
-      createdAt: req.body?.createdAt || new Date().toISOString().split('T')[0],
-    };
-    db.merchantLedgerEntries = [entry, ...(db.merchantLedgerEntries || [])];
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-    return res.json({
-      success: true,
-      entry,
-      merchantLedgerEntries: db.merchantLedgerEntries,
-    });
-  });
+  app.post('/api/merchant-hub/ledger', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_MERCHANT_LEDGER_DISABLED',
+    message: 'دفتر القيود يجب أن يستخدم دفتر الأستاذ المالي المعتمد فقط.',
+  }));
 
   app.post('/api/merchant-hub/loyalty', (req, res) => {
     const db = ensureProductionDb();
@@ -5488,270 +5007,21 @@ async function startServer() {
   });
 
   // 19. Master Production Directive Endpoints: RLS/IDOR Security, Audited Finance Idempotency, CRM 9-Stage Funnel, CSV Import, Restore Test & 23-Point Gate
-  app.post('/api/security/evaluate-rls', (req, res) => {
-    const db = ensureProductionDb();
-    const clean = sanitizeAndValidateInput(req.body || {});
-    const evaluation = evaluateRlsAndIdorAccess({
-      actorRole: clean.sanitized.actorRole || 'guest',
-      actorUserId: clean.sanitized.actorUserId,
-      actorBusinessId: clean.sanitized.actorBusinessId,
-      targetResourceType: clean.sanitized.targetResourceType || 'business',
-      operation: clean.sanitized.operation || 'SELECT',
-      targetBusinessId: clean.sanitized.targetBusinessId,
-      targetOwnerId: clean.sanitized.targetOwnerId,
-    });
+  app.post('/api/security/evaluate-rls', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_CLIENT_ASSERTED_RLS_SIMULATION_DISABLED',
+  }));
 
-    if (!evaluation.allowed) {
-      const audit = createSecurityAuditEntry(
-        {
-          actorName: clean.sanitized.actorUserId || clean.sanitized.actorRole || 'unknown',
-          actorRole: clean.sanitized.actorRole || 'guest',
-          actionType: 'security_scan',
-          severity: 'warning',
-          details: `حظر محاولة وصول غير مصرح بها (${evaluation.policyCode}): ${evaluation.reasonAr}`,
-          ipAddress: req.ip || '127.0.0.1',
-        },
-        SESSION_JWT_SECRET
-      );
-      db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-      writeProductionDb(db);
-      return res.status(req.body?.isAuditSimulation ? 200 : 403).json({
-        success: false,
-        httpStatus: 403,
-        policyApplied: evaluation.policyCode,
-        evaluation,
-        securityFlags: clean.securityFlags,
-      });
-    }
+  app.post('/api/finance/audited-transaction', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_FINANCIAL_MUTATION_DISABLED',
+    message: 'القيود المالية القديمة متوقفة لحين استخدام دفتر الأستاذ وRPC المعتمدين.',
+  }));
 
-    return res.json({
-      success: true,
-      evaluation,
-      securityFlags: clean.securityFlags,
-    });
-  });
-
-  app.post('/api/finance/audited-transaction', (req, res) => {
-    const db = ensureProductionDb();
-    const { idempotencyKey, walletId, operationType, amountEgp, actorId, actorRole, description } =
-      req.body || {};
-    const targetWallet = (db.wallets || []).find((w: any) => w.id === (walletId || ADMIN_MAIN_WALLET_ID));
-    if (!targetWallet) {
-      return res.status(404).json({ success: false, error: 'المحفظة المطلوبة غير موجودة.' });
-    }
-
-    const usedKeys = new Set<string>(db.idempotencyKeys || []);
-    const txRes = executeAuditedFinancialTransaction({
-      idempotencyKey: idempotencyKey || '',
-      existingIdempotencyKeys: usedKeys,
-      wallet: targetWallet,
-      operationType: operationType || 'deposit',
-      amountEgp: Number(amountEgp),
-      actorId: actorId || 'admin',
-      actorRole: actorRole || 'super_admin',
-    });
-
-    if (!txRes.success) {
-      return res.status(txRes.duplicateBlocked ? 409 : 400).json(txRes);
-    }
-
-    db.wallets = (db.wallets || []).map((w: any) =>
-      w.id === targetWallet.id ? { ...w, ...txRes.updatedWallet } : w
-    );
-    db.idempotencyKeys = [idempotencyKey, ...(db.idempotencyKeys || [])].slice(0, 500);
-    db.financialAuditLogs = [txRes.auditRecord, ...(db.financialAuditLogs || [])].slice(0, 200);
-    db.walletTransactions = [
-      {
-        id: txRes.auditRecord!.id,
-        walletId: targetWallet.id,
-        ownerName: targetWallet.ownerName || 'محفظة معتمدة',
-        type: operationType === 'withdrawal' ? 'withdrawal' : 'deposit',
-        amount: Number(amountEgp),
-        balanceAfter: txRes.updatedWallet!.balance,
-        description: description || `معاملة مالية موثقة (${idempotencyKey})`,
-        paymentMethod: 'paymob_card',
-        isFreeAdminGrant: false,
-        status: 'completed',
-        createdAt: new Date().toLocaleString('ar-EG'),
-      },
-      ...(db.walletTransactions || []),
-    ];
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-
-    return res.json({
-      success: true,
-      wallet: txRes.updatedWallet,
-      auditRecord: txRes.auditRecord,
-    });
-  });
-
-  app.get('/api/crm/funnel', (_req, res) => {
-    const db = ensureProductionDb();
-    const funnel = computeVerifiedMarketingFunnel({
-      businesses: db.businesses || [],
-      subscribers: db.subscribers || [],
-      crmLeads: db.crmLeads || [],
-      metaPixelEvents: db.metaPixelEvents || [],
-      liveOrders: db.liveOrders || [],
-      walletTransactions: db.walletTransactions || [],
-    });
-    return res.json({
-      success: true,
-      crmLeads: db.crmLeads || [],
-      funnel,
-    });
-  });
-
-  app.post('/api/crm/leads', (req, res) => {
-    const db = ensureProductionDb();
-    const clean = sanitizeAndValidateInput(req.body || {}, ['businessName', 'contactName']);
-    if (!clean.valid) {
-      return res.status(400).json({ success: false, errors: clean.errors });
-    }
-    const newLead = {
-      id: `crm_lead_${Date.now()}`,
-      businessName: clean.sanitized.businessName,
-      contactName: clean.sanitized.contactName,
-      sectorId: clean.sanitized.sectorId || 'retail',
-      specialty: clean.sanitized.specialty || 'تجارة وتجزئة',
-      governorate: clean.sanitized.governorate || 'القاهرة',
-      stage: clean.sanitized.stage || 'lead',
-      agencyName: clean.sanitized.agencyName || 'وكالة MantiqatiX للتسويق الرقمي',
-      estimatedMonthlyPackageEgp: Number(clean.sanitized.estimatedMonthlyPackageEgp) || 500,
-      createdAt: new Date().toISOString().split('T')[0],
-    };
-    db.crmLeads = [newLead, ...(db.crmLeads || [])];
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-    return res.json({ success: true, lead: newLead, crmLeads: db.crmLeads });
-  });
-
-  app.post('/api/data/import-csv', (req, res) => {
-    const db = ensureProductionDb();
-    const { csvText, commit } = req.body || {};
-    const parsed = validateAndParseBusinessCsvImport(String(csvText || ''));
-
-    if (commit && parsed.validBusinesses.length > 0) {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const importedBusinesses = parsed.validBusinesses.map((b, idx) => {
-        const aiImgs = selectBestAiCompletedImagesForBusiness(
-          { ...b, name: b.name || 'نشاط معتمد' },
-          db.businesses.length + idx
-        );
-        return {
-          ...b,
-          id: `biz_imp_${Date.now()}_${idx}`,
-          slug: `imp-${Date.now()}-${idx}`,
-          logoUrl: aiImgs.logoUrl,
-          coverUrl: aiImgs.coverUrl,
-          createdAt: todayStr,
-          registrationDate: todayStr,
-          paymentDueDay: 1,
-          paymentDueDate: todayStr,
-          commissionType: 'subscription_only',
-          commissionPercentage: 0,
-          commissionFixed: 0,
-          commissionFixedPerItem: 0,
-          commissionPerOrder: 0,
-          totalOrdersCount: 0,
-          paymentStatus: 'pending',
-          overdueDaysCount: 0,
-          isFrozen: false,
-          paymentConfirmedByAdmin: false,
-          maxProductsLimit: 150,
-          isVerified: false,
-          verificationStatus: 'pending',
-          country: 'مصر',
-          countryCode: 'EG',
-          viewsCount: 0,
-        };
-      });
-
-      db.businesses = [...importedBusinesses, ...(db.businesses || [])];
-      db.dataModificationLogs = [
-        {
-          id: `mod_${Date.now()}`,
-          action: 'CSV_BUSINESS_IMPORT',
-          importedCount: importedBusinesses.length,
-          invalidSkippedCount: parsed.invalidCount,
-          actorRole: 'super_admin',
-          createdAt: new Date().toISOString(),
-        },
-        ...(db.dataModificationLogs || []),
-      ];
-      db.committedAt = new Date().toLocaleString('ar-EG');
-      writeProductionDb(db);
-    }
-
-    return res.json({
-      ...parsed,
-      committed: Boolean(commit && parsed.validBusinesses.length > 0),
-    });
-  });
-
-  app.post('/api/production/backups/verify-restore', (_req, res) => {
-    const db = ensureProductionDb();
-    const verifyRes = verifyBackupRestoreIntegrity(db);
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: 'نظام التعافي والنسخ الاحتياطي (Disaster Recovery)',
-        actorRole: 'super_admin',
-        actionType: 'backup_snapshot',
-        severity: verifyRes.verified ? 'info' : 'critical',
-        details: verifyRes.detailsAr,
-      },
-      SESSION_JWT_SECRET
-    );
-    db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-    writeProductionDb(db);
-    return res.json({
-      success: verifyRes.verified,
-      restoreVerification: verifyRes,
-    });
-  });
-
-  app.post('/api/production/rollback', (req, res) => {
-    const db = ensureProductionDb();
-    const targetBackupId = req.body?.backupId;
-    let restoredFromFile = false;
-
-    if (targetBackupId && fs.existsSync(path.join(BACKUPS_DIR, `${targetBackupId}.json`))) {
-      try {
-        const raw = fs.readFileSync(path.join(BACKUPS_DIR, `${targetBackupId}.json`), 'utf-8');
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.businesses) && parsed.businesses.length > 0) {
-          writeProductionDb(parsed);
-          restoredFromFile = true;
-        }
-      } catch {
-        // fallback to current verified state
-      }
-    }
-
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: 'نظام التراجع والإصدارات (Release Rollback Engine)',
-        actorRole: 'super_admin',
-        actionType: 'backup_snapshot',
-        severity: 'warning',
-        details: `تم تنفيذ عملية Rollback واستعادة النسخة المستقرة (${targetBackupId || db.backupRecords?.[0]?.id || 'latest'}) بنجاح.`,
-      },
-      SESSION_JWT_SECRET
-    );
-    const updatedDb = ensureProductionDb();
-    updatedDb.securityAuditLogs = [audit, ...(updatedDb.securityAuditLogs || [])].slice(0, 100);
-    writeProductionDb(updatedDb);
-
-    return res.json({
-      success: true,
-      restoredFromFile,
-      activeSchemaVersion: updatedDb.schemaVersion,
-      businessesCount: updatedDb.businesses.length,
-      productsCount: updatedDb.products.length,
-      messageAr: 'تم استرجاع النسخة المستقرة المعتمدة والتحقق من سلامة الجداول بنجاح.',
-    });
-  });
+  app.post('/api/production/backups/verify-restore', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_BACKUP_VERIFY_DISABLED',
+  }));
+  app.post('/api/production/rollback', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_LOCAL_JSON_ROLLBACK_DISABLED',
+  }));
 
   app.get('/api/data/export-csv', (_req, res) => {
     const db = ensureProductionDb();
@@ -5780,58 +5050,12 @@ async function startServer() {
     return res.send('\uFEFF' + csvContent);
   });
 
-  app.get('/api/monitoring/metrics', (_req, res) => {
-    const db = ensureProductionDb();
-    const mem = process.memoryUsage();
-    let dbFileSizeBytes = 0;
-    try {
-      if (fs.existsSync(PRODUCTION_DB_FILE)) {
-        dbFileSizeBytes = fs.statSync(PRODUCTION_DB_FILE).size;
-      }
-    } catch {
-      // ignore stat error
-    }
-    const summary = computeBackendCollectionsSummary(db);
-    return res.json({
-      success: true,
-      status: 'healthy',
-      schemaVersion: db.schemaVersion,
-      uptimeSeconds: Math.round(process.uptime()),
-      memoryRssMb: Math.round((mem.rss / 1024 / 1024) * 10) / 10,
-      heapUsedMb: Math.round((mem.heapUsed / 1024 / 1024) * 10) / 10,
-      dbFileSizeKb: Math.round((dbFileSizeBytes / 1024) * 10) / 10,
-      totalCollectionsPersisted: summary.totalCollectionsPersisted,
-      counts: summary.counts,
-      rateLimitPolicy: '300 req/min per IP with X-RateLimit headers',
-      defaultCommissionPolicy: 'All-Zero (0 commission & 0 subscription until configured by Admin)',
-      timestamp: new Date().toISOString(),
-    });
-  });
-
-  app.get('/api/production/master-gate', (_req, res) => {
-    const db = ensureProductionDb();
-    const gateEvaluation = evaluateMasterProductionGate(db);
-    const restoreVerification = verifyBackupRestoreIntegrity(db);
-    const funnel = computeVerifiedMarketingFunnel({
-      businesses: db.businesses || [],
-      subscribers: db.subscribers || [],
-      crmLeads: db.crmLeads || [],
-      metaPixelEvents: db.metaPixelEvents || [],
-      liveOrders: db.liveOrders || [],
-      walletTransactions: db.walletTransactions || [],
-    });
-
-    return res.json({
-      success: true,
-      schemaVersion: db.schemaVersion,
-      gateEvaluation,
-      restoreVerification,
-      funnel,
-      crmLeads: db.crmLeads || [],
-      financialAuditLogsCount: (db.financialAuditLogs || []).length,
-      dataModificationLogs: db.dataModificationLogs || [],
-    });
-  });
+  app.get('/api/monitoring/metrics', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_MONITORING_DISCLOSURE_DISABLED',
+  }));
+  app.get('/api/production/master-gate', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_PRODUCTION_GATE_DISCLOSURE_DISABLED',
+  }));
 
   // Serve built static assets in production or Vite middleware in development
   const distPath = path.resolve(process.cwd(), 'dist');
