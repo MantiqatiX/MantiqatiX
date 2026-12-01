@@ -722,6 +722,8 @@ async function startServer() {
   // are integrated and tested. Public directory reads and explicit intake routes
   // remain available for preview.
   const legacyRouteLocks: Array<{ method: string; pattern: RegExp; code: string }> = [
+    { method: 'GET', pattern: /^\/api\/notifications$/, code: 'LEGACY_NOTIFICATIONS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/notifications$/, code: 'LEGACY_NOTIFICATIONS_DISABLED' },
     // MantyGo mutations that currently lack mandatory Supabase-backed customer/provider identity.
     { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids$/, code: 'LEGACY_MANTYGO_PROVIDER_BIDS_DISABLED' },
     { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/counter$/, code: 'LEGACY_MANTYGO_COUNTER_DISABLED' },
