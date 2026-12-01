@@ -112,6 +112,13 @@ assert.notEqual(serverGuardStart, -1, 'Legacy API route denylist must exist');
 const routeDenylist = server.slice(serverGuardStart, serverGuardEnd);
 assert.ok((routeDenylist.match(/pattern:/g) || []).length >= 50,
   'Expected a broad denylist for unscoped legacy APIs');
+const notificationRoutePatterns = [
+  'pattern: /^\\/api\\/notifications$/',
+];
+for (const pattern of notificationRoutePatterns) {
+  assert.ok(routeDenylist.includes(pattern), 'Missing notification route lock pattern: ' + pattern);
+}
+
 const mantyGoRoutePatterns = [
   'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids$/',
   'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/counter$/',
@@ -138,6 +145,7 @@ for (const errorCode of [
   'LEGACY_AI_AUTOPILOT_DISABLED',
   'LEGACY_ADMIN_SETTINGS_DISABLED',
   'LEGACY_BUSINESS_DELETE_DISABLED',
+  'LEGACY_NOTIFICATIONS_DISABLED',
   'LEGACY_MANTYGO_PROVIDER_BIDS_DISABLED',
   'LEGACY_MANTYGO_COUNTER_DISABLED',
   'LEGACY_MANTYGO_BID_RESPONSE_DISABLED',
