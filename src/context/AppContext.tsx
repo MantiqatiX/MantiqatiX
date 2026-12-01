@@ -181,7 +181,7 @@ interface AppContextType {
   authSession: AuthSession;
   loginAsCustomer: (identifier: string, passwordInput?: string) => { success: boolean; error?: string };
   loginAsSubscriber: (identifier: string, password: string) => { success: boolean; error?: string };
-  loginAsAdmin: (password: string) => { success: boolean; error?: string };
+  loginAsAdmin: (password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   demoCustomerAccounts: DemoCustomerAccount[];
   customerAccounts: DemoCustomerAccount[];
@@ -886,9 +886,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...parsed,
           adminPassword: '',
           aiStudioApiKey: '',
-          paymobConfig: parsed.paymobConfig
-            ? { ...parsed.paymobConfig, merchantApiKey: '' }
-            : parsed.paymobConfig,
         };
         return {
           ...INITIAL_ADMIN_SETTINGS,
@@ -1118,9 +1115,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...adminSettings,
       adminPassword: '',
       aiStudioApiKey: '',
-      paymobConfig: adminSettings.paymobConfig
-        ? { ...adminSettings.paymobConfig, merchantApiKey: '' }
-        : adminSettings.paymobConfig,
     };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(safeSettings));
   }, [adminSettings]);
@@ -1301,36 +1295,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { success: true };
   };
 
-  const loginAsAdmin = (passwordInput: string) => {
-    if (Boolean(adminSettings.adminPassword?.trim()) && passwordInput === adminSettings.adminPassword) {
-      const session: AuthSession = {
-        role: 'admin',
-      };
-      setAuthSession(session);
-      pendingAuthPromiseRef.current = fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          roleType: 'admin',
-          password: passwordInput,
-        }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d?.token) {
-            authTokenRef.current = d.token;
-            return d.token as string;
-          }
-          return null;
-        })
-        .catch(() => null);
+  const loginAsAdmin = async (passwordInput: string) => {
+    if (!passwordInput.trim()) {
+      return { success: false, error: 'أدخل كلمة المرور المعتمدة.' };
+    }
 
+    // The legacy backend accepts this only in an explicitly enabled non-production
+    // preview. Production startup is blocked and real production auth must use
+    // Supabase Auth + server-side membership/permission checks.
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'include',
+        body: JSON.stringify({ roleType: 'admin', password: passwordInput }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success || !result?.token) {
+        return {
+          success: false,
+          error: result?.message || result?.error || 'تسجيل دخول الإدارة غير متاح في هذه البيئة.',
+        };
+      }
+
+      authTokenRef.current = result.token;
+      pendingAuthPromiseRef.current = Promise.resolve(result.token as string);
+      setAuthSession({ role: 'admin' });
       setCurrentView('super_admin');
       setIsLoginModalOpen(false);
       return { success: true };
+    } catch {
+      return { success: false, error: 'تعذر الاتصال بخادم المصادقة.' };
     }
-    return { success: false, error: 'كلمة مرور لوحة الإدارة غير صحيحة.' };
   };
 
   const logout = () => {
