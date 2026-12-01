@@ -53,4 +53,82 @@ assert.ok(catalogSyncBlock.includes('return;'),
 assert.ok(!catalogSyncBlock.includes('createClient('),
   'Legacy local JSON catalog sync must not instantiate a privileged Supabase client');
 
+
+const seedData = read('src/data/seedData.ts');
+for (const field of ['merchantApiKey', 'adminPassword', 'aiStudioApiKey', 'password', 'direct_password']) {
+  const unsafeLiteral = new RegExp('\\\\b' + field + '\\\\s*:\\\\s*[\\\'\\\"][^\\\'\\\"]{1,}\\\\1', 'i');
+  assert.ok(!unsafeLiteral.test(seedData), `Seed data must not contain a literal ${field} credential`);
+}
+
+const rules = read('src/utils/rules.ts');
+assert.ok(rules.includes('if (passwordInput && found.password && found.password === passwordInput)'),
+  'Empty demo customer passwords must never authenticate');
+
+const appContext = read('src/context/AppContext.tsx');
+assert.ok(appContext.includes("useState<AuthSession>({ role: 'guest' })"),
+  'Client auth must initialize as guest');
+assert.ok(appContext.includes('localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION)'),
+  'Legacy client-selected roles must be cleared');
+assert.ok(!appContext.includes('localStorage.getItem(STORAGE_KEYS.AUTH_SESSION)') &&
+  !appContext.includes('localStorage.setItem(STORAGE_KEYS.AUTH_SESSION'),
+  'Client-selected roles must not be restored or persisted');
+
+const loginUi = read('src/components/auth/LoginModal.tsx');
+for (const value of ['karim_customer', 'customer123', 'ahmed_horizon', 'horizon123', "loginAsAdmin('admin')"]) {
+  assert.ok(!loginUi.includes(value), `Login UI must not contain demo credential ${value}`);
+}
+assert.ok(!loginUi.includes('أدخل بريد Google GMAIL الخاص بك للتسجيل الفوري'),
+  'Google sign-in must not be simulated from an email prompt');
+assert.ok(loginUi.includes('تسجيل الدخول والتسجيل متوقفان مؤقتًا'),
+  'Local registration must stay closed until Supabase Auth is integrated');
+
+const contextLogin = appContext.slice(
+  appContext.indexOf('const loginAsAdmin = async'),
+  appContext.indexOf('const logout', appContext.indexOf('const loginAsAdmin = async'))
+);
+assert.ok(contextLogin.includes('await fetch') || contextLogin.includes('await response.json'),
+  'Admin UI state must only follow a server-verified login response');
+assert.ok(contextLogin.includes('!response.ok || !result?.success || !result?.token'),
+  'Admin login must reject unsuccessful or tokenless server responses');
+
+const serverGuardStart = server.indexOf('const legacyRouteLocks');
+const serverGuardEnd = server.indexOf('app.use((req, res, next)', serverGuardStart);
+assert.notEqual(serverGuardStart, -1, 'Legacy API route denylist must exist');
+const routeDenylist = server.slice(serverGuardStart, serverGuardEnd);
+assert.ok((routeDenylist.match(/pattern:/g) || []).length >= 50,
+  'Expected a broad denylist for unscoped legacy APIs');
+for (const errorCode of [
+  'LEGACY_ORDER_DATA_DISABLED',
+  'LEGACY_ORDER_MUTATION_DISABLED',
+  'LEGACY_PAYMENT_INTENTION_DISABLED',
+  'LEGACY_BILLING_MUTATION_DISABLED',
+  'LEGACY_CUSTOMER_DATA_DISABLED',
+  'LEGACY_PRIVATE_MESSAGES_DISABLED',
+  'LEGACY_WHATSAPP_DISPATCH_DISABLED',
+  'LEGACY_UPLOADS_DISABLED',
+  'LEGACY_AI_AUTOPILOT_DISABLED',
+  'LEGACY_ADMIN_SETTINGS_DISABLED',
+]) {
+  assert.ok(routeDenylist.includes(errorCode), `Missing legacy API lock: ${errorCode}`);
+}
+for (const errorCode of [
+  'LEGACY_FULL_STATE_DISABLED',
+  'LEGACY_FULL_STATE_COMMIT_DISABLED',
+  'LEGACY_ROLE_TOKEN_MINT_DISABLED',
+  'LEGACY_REGISTRATION_DISABLED',
+  'LEGACY_EMAIL_VERIFICATION_DISABLED',
+  'LEGACY_PASSWORD_RECOVERY_DISABLED',
+  'LEGACY_WALLET_API_DISABLED',
+  'LEGACY_FINANCIAL_MUTATION_DISABLED',
+  'LEGACY_LOCAL_JSON_ROLLBACK_DISABLED',
+]) {
+  assert.ok(server.includes(errorCode), `Missing explicit P0 legacy route disposition: ${errorCode}`);
+}
+assert.ok(server.includes("process.env.ENABLE_LEGACY_DEMO_AUTH !== 'true'"),
+  'Legacy demo login must be opt-in only for non-production preview');
+assert.ok(server.includes('process.env.MANTIQATIX_PREVIEW_ADMIN_PASSWORD ||'),
+  'Preview admin password must come from an environment variable');
+assert.ok(!server.includes("trimmedPass !== 'admin'") && !server.includes("trimmedPass !== '01010171770'"),
+  'Hard-coded admin password bypasses must be removed');
+
 console.log('SOURCE_SAFETY=PASS');
