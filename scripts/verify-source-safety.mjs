@@ -55,11 +55,12 @@ assert.ok(!catalogSyncBlock.includes('createClient('),
 
 
 const seedData = read('src/data/seedData.ts');
-const secretFieldLines = seedData.split('\n').filter((line) =>
-  ['merchantApiKey:', 'adminPassword:', 'aiStudioApiKey:', 'password:', 'direct_password:'].some((field) =>
-    line.includes(field) && !line.trim().endsWith("''") && !line.trim().endsWith('""')
-  )
-);
+const secretFieldLines = seedData.split('\n').filter((line) => {
+  const normalized = line.trim().replace(/[,;]$/, '');
+  return ['merchantApiKey:', 'adminPassword:', 'aiStudioApiKey:', 'password:', 'direct_password:'].some((field) =>
+    normalized.includes(field) && !normalized.endsWith("''") && !normalized.endsWith('""')
+  );
+});
 assert.equal(secretFieldLines.length, 0,
   'Seed data must not contain literal passwords, API keys, or admin secrets');
 
@@ -93,6 +94,14 @@ assert.ok(contextLogin.includes('await fetch') || contextLogin.includes('await r
   'Admin UI state must only follow a server-verified login response');
 assert.ok(contextLogin.includes('!response.ok || !result?.success || !result?.token'),
   'Admin login must reject unsuccessful or tokenless server responses');
+const customerLogin = appContext.slice(
+  appContext.indexOf('const loginAsCustomer ='),
+  appContext.indexOf('const loginAsAdmin = async')
+);
+assert.ok(customerLogin.includes('تسجيل دخول العملاء المحلي متوقف') &&
+  customerLogin.includes('تسجيل دخول أصحاب الأنشطة المحلي متوقف') &&
+  !customerLogin.includes('setAuthSession('),
+  'Customer/subscriber preview login must not grant roles before Supabase Auth verification');
 
 const serverGuardStart = server.indexOf('const legacyRouteLocks');
 const serverGuardEnd = server.indexOf('app.use((req, res, next)', serverGuardStart);
