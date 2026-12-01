@@ -3274,7 +3274,7 @@ async function startServer() {
 
     const cleanText = (value: unknown, maxLength: number) =>
       typeof value === 'string'
-        ? value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, ' ').trim().slice(0, maxLength)
+        ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').trim().slice(0, maxLength)
         : '';
     const type = ['sponsored_ad', 'billboard_banner'].includes(payload.type) ? payload.type : null;
     const title = cleanText(payload.title, 120);
@@ -3293,12 +3293,12 @@ async function startServer() {
       !title ||
       !description ||
       !businessName ||
-      !/^[0-9٠-٩+()\\-\\s.]{7,24}$/.test(contactPhone) ||
+      !/^[0-9٠-٩+()\-\s.]{7,24}$/.test(contactPhone) ||
       !Number.isInteger(durationDays) ||
       durationDays < 1 ||
       durationDays > 365 ||
       (budgetOrPrice !== undefined && (!Number.isFinite(budgetOrPrice) || budgetOrPrice < 0 || budgetOrPrice > 50_000_000)) ||
-      (imageUrl && !/^https?:\\/\\//i.test(imageUrl) && !/^data:image\\/(png|jpeg|webp);base64,/i.test(imageUrl))
+      (imageUrl && !/^https?:\/\//i.test(imageUrl) && !/^data:image\/(png|jpeg|webp);base64,/i.test(imageUrl))
     ) {
       return res.status(400).json({ success: false, error: 'INVALID_AD_INTAKE' });
     }
@@ -3401,7 +3401,7 @@ async function startServer() {
 
     const cleanText = (value: unknown, maxLength: number) =>
       typeof value === 'string'
-        ? value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, ' ').trim().slice(0, maxLength)
+        ? value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ').trim().slice(0, maxLength)
         : '';
     const senderName = cleanText(payload.senderName, 100);
     const senderPhone = cleanText(payload.senderPhone, 24);
@@ -3414,11 +3414,11 @@ async function startServer() {
 
     if (
       senderName.length < 2 ||
-      !/^[0-9٠-٩+()\\-\\s.]{7,24}$/.test(senderPhone) ||
+      !/^[0-9٠-٩+()\-\s.]{7,24}$/.test(senderPhone) ||
       !subject ||
       content.length < 3 ||
       !messageType ||
-      (senderEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(senderEmail))
+      (senderEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(senderEmail))
     ) {
       return res.status(400).json({ success: false, error: 'INVALID_CONTACT_INTAKE' });
     }
