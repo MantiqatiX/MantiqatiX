@@ -143,3 +143,14 @@ Last updated: 2026-12-01.
 - The first PR #2 was closed without merge because its base became stale; PR #4 is the clean merged replacement.
 - Production Supabase remained read-only. No database/data/Auth/RLS/Storage/Edge/payment/wallet/settlement/customer records changed.
 - Important remaining blockers: local JSON/seed-data runtime still exists in the R7 candidate; the full API route authorization matrix and runtime endpoint tests have not been completed; Supabase-authoritative runtime migration remains TODO; platform release remains BLOCKED / NOT CERTIFIED.
+
+
+## R7 API security pass — 2026-12-01
+
+- Static route inventory: 139 Express routes (49 GET, 66 POST, 11 PUT, 6 PATCH, 7 DELETE); 90 mutating declarations. A lexical marker scan found 69 mutating handlers without a recognized direct authorization/session marker; this is a triage indicator, not a confirmed-vulnerability count.
+- Detailed findings and route examples: `docs/R7_API_SECURITY_INVENTORY_20261201.md`.
+- Confirmed P0 patterns in the reviewed source include full-state JSON snapshot exposure; arbitrary full-state writes; caller-controlled `role`/identity in signed-token issuance with default `super_admin`; unguarded financial wallet writes with caller-provided actor/role; restore/import/rollback routes; identifier-only password recovery; and hard-coded admin fallback credential logic.
+- Added an unconditional fail-closed Production startup block to the legacy R7 Express server, even when strong secrets are configured. The error identifies `R7_LOCAL_JSON_RUNTIME_NOT_APPROVED`. Non-production AI Studio/development preview remains available.
+- Extended `scripts/verify-source-safety.mjs` to require the Production block.
+- No Production data/schema/Auth/RLS/Storage/Edge/payment/wallet/settlement changes were made. No endpoint was exercised against Production.
+- Next: replace the legacy route surface with current Manty Supabase Edge/RPC/RLS contracts, with per-route authorization/tenant tests. Do not remove the Production startup block until the migration and exact-head negative/positive runtime tests pass.
