@@ -80,3 +80,21 @@ These are source-level findings, not proof of a live Production compromise:
 `PRODUCTION_GATE=BLOCKED / NOT CERTIFIED`
 
 Last updated: 2026-12-01.
+
+## Google AI Studio GitHub connection — verified 2026-12-01
+
+- The intended repository already exists: `MantiqatiX/mantiqatiX`, default branch `main`. It contains application files including `src/App.tsx`, `src/main.tsx`, `server.ts`, `vite.config.ts`, `package.json`, and the root `TODO.md`.
+- The message `The GitHub repository already exists` means AI Studio is trying to create a duplicate repository name. Do not click Create again, and do not delete or rename either repository.
+- Official AI Studio documentation supports importing an existing repository from Build mode using **Add files (+) → Import from GitHub**, and documents two-way sync in **Settings → GitHub**.
+- Google AI Studio staff guidance for a workspace that only shows Create new repository: download the app ZIP first to preserve unsynced edits; import the existing repository in Build mode; in the imported app open the GitHub panel → **More options** → push to the existing repository. Review the proposed file changes and overwrite warning before proceeding. If the imported files already match, the action may be **Link repository** and should not push changes.
+- Select `MantiqatiX/mantiqatiX` → `main` for the primary workspace. `MantiqatiX/Manty` is supporting reference only.
+- The current original workspace's exact repository binding cannot be restored through the create-only panel if it was disconnected; continue in the imported workspace once the source and diff are confirmed.
+- No deletion, rename, overwrite, or push to `main` has been performed by this review.
+
+## 2026-12-01 activity record
+
+- Created `backup/pre-manty-reconciliation-20261201` at the pre-change main head.
+- Created `integration/manty-reconciliation-20261201` and added this continuity file.
+- Updated `TODO.md` on the work branch: prior `VERIFIED`, 100%, 99/99 and 23/23 claims are now explicitly historical and `NOT VERIFIED`.
+- Opened draft PR #1: https://github.com/MantiqatiX/mantiqatiX/pull/1. It is documentation-only, open and unmerged. Current PR head: `89e055c7107f366219d711fe4f4690cfdb042bd3`.
+- No application behavior or Production systems were changed. Build and runtime tests have not been run.
