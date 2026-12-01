@@ -9,6 +9,12 @@ on:
       - '.env.example'
       - 'package.json'
       - 'scripts/**'
+      - '.github/workflows/source-verification.yml'
+      - 'src/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - 'public/**'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +38,9 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
+
+      - name: Run unit tests
+        run: npm test
 
       - name: TypeScript validation
         run: npm run lint
