@@ -376,7 +376,7 @@ export function authenticateCustomerAccount(
       c.phone.trim() === cleanId
   );
   if (!found) return null;
-  if (found.password === passwordInput) return found;
+  if (passwordInput && found.password && found.password === passwordInput) return found;
   return null;
 }
 
