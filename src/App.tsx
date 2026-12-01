@@ -6,12 +6,7 @@ import { generateAiSmartSvgDataUri } from './utils/aiImageCompletionEngine';
 import { Navbar } from './components/Navbar';
 import { BusinessProfileHeader } from './components/storefront/BusinessProfileHeader';
 import { CatalogSection } from './components/storefront/CatalogSection';
-import { UnifiedEnterpriseDashboard } from './components/admin/UnifiedEnterpriseDashboard';
 import { DirectoryView } from './components/DirectoryView';
-import { SiteMapView } from './components/SiteMapView';
-import { ContactUsView } from './components/ContactUsView';
-import { MemberMessagesView } from './components/MemberMessagesView';
-import { MantyGoBiddingView } from './components/MantyGoBiddingView';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { LoginModal } from './components/auth/LoginModal';
 import { UserProfileModal } from './components/auth/UserProfileModal';
@@ -25,9 +20,7 @@ import { AIAutonomousOperationsModal } from './components/common/AIAutonomousOpe
 import { MerchantIndispensableHubModal } from './components/merchant/MerchantIndispensableHubModal';
 import { MerchantToastContainer } from './components/common/MerchantToastContainer';
 import { InstallAppButton } from './components/common/InstallAppButton';
-import { DedicatedSearchExploreView } from './components/search/DedicatedSearchExploreView';
 import { MobileSponsoredStoriesBar } from './components/mobile/MobileSponsoredStoriesBar';
-import { ProductionPhasesControlPanel } from './components/common/ProductionPhasesControlPanel';
 import { LiveOperationsAndOrdersModal } from './components/common/LiveOperationsAndOrdersModal';
 import {
   MessageCircle,
@@ -42,6 +35,49 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+
+const UnifiedEnterpriseDashboard = React.lazy(() =>
+  import('./components/admin/UnifiedEnterpriseDashboard').then((module) => ({
+    default: module.UnifiedEnterpriseDashboard,
+  }))
+);
+const SiteMapView = React.lazy(() =>
+  import('./components/SiteMapView').then((module) => ({ default: module.SiteMapView }))
+);
+const ContactUsView = React.lazy(() =>
+  import('./components/ContactUsView').then((module) => ({ default: module.ContactUsView }))
+);
+const MemberMessagesView = React.lazy(() =>
+  import('./components/MemberMessagesView').then((module) => ({ default: module.MemberMessagesView }))
+);
+const MantyGoBiddingView = React.lazy(() =>
+  import('./components/MantyGoBiddingView').then((module) => ({ default: module.MantyGoBiddingView }))
+);
+const DedicatedSearchExploreView = React.lazy(() =>
+  import('./components/search/DedicatedSearchExploreView').then((module) => ({
+    default: module.DedicatedSearchExploreView,
+  }))
+);
+const ProductionPhasesControlPanel = React.lazy(() =>
+  import('./components/common/ProductionPhasesControlPanel').then((module) => ({
+    default: module.ProductionPhasesControlPanel,
+  }))
+);
+
+const AppSectionLoading: React.FC = () => (
+  <div
+    className="flex min-h-[40vh] items-center justify-center gap-3 text-slate-600"
+    role="status"
+    aria-live="polite"
+  >
+    <span
+      className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-emerald-600"
+      aria-hidden="true"
+    />
+    <span>جارٍ تحميل القسم...</span>
+  </div>
+);
+
 
 const MainContent: React.FC = () => {
   const {
@@ -415,27 +451,29 @@ const MainContent: React.FC = () => {
       {/* Public Sponsored Stories Feed Bar (Visible on public views) */}
       {!isDashboardView && <MobileSponsoredStoriesBar />}
 
-      <main className="flex-1">
-        {currentView === 'directory' && <DirectoryView />}
+      <React.Suspense fallback={<AppSectionLoading />}>
+        <main className="flex-1">
+          {currentView === 'directory' && <DirectoryView />}
 
-        {currentView === 'search_explore' && <DedicatedSearchExploreView />}
+          {currentView === 'search_explore' && <DedicatedSearchExploreView />}
 
-        {currentView === 'site_map' && <SiteMapView />}
+          {currentView === 'site_map' && <SiteMapView />}
 
-        {currentView === 'contact_us' && <ContactUsView />}
+          {currentView === 'contact_us' && <ContactUsView />}
 
-        {currentView === 'member_messages' && <MemberMessagesView />}
+          {currentView === 'member_messages' && <MemberMessagesView />}
 
-        {currentView === 'mantygo_bidding' && <MantyGoBiddingView />}
+          {currentView === 'mantygo_bidding' && <MantyGoBiddingView />}
 
-        {currentView === 'public_storefront' && (
-          <BusinessProfileHeader>
-            {currentBusiness && <CatalogSection />}
-          </BusinessProfileHeader>
-        )}
+          {currentView === 'public_storefront' && (
+            <BusinessProfileHeader>
+              {currentBusiness && <CatalogSection />}
+            </BusinessProfileHeader>
+          )}
 
-        {isDashboardView && <UnifiedEnterpriseDashboard />}
-      </main>
+          {isDashboardView && <UnifiedEnterpriseDashboard />}
+        </main>
+      </React.Suspense>
 
       {/* Modals & Non-Intrusive Ad Windows */}
       <CartDrawer />
@@ -485,7 +523,9 @@ const MainContent: React.FC = () => {
               </button>
             </div>
 
-            <ProductionPhasesControlPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            <React.Suspense fallback={<AppSectionLoading />}>
+              <ProductionPhasesControlPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            </React.Suspense>
           </div>
         </div>
       )}
