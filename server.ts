@@ -723,14 +723,14 @@ async function startServer() {
   // remain available for preview.
   const legacyRouteLocks: Array<{ method: string; pattern: RegExp; code: string }> = [
     // MantyGo mutations that currently lack mandatory Supabase-backed customer/provider identity.
-    { method: 'POST', pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids$/, code: 'LEGACY_MANTYGO_PROVIDER_BIDS_DISABLED' },
-    { method: 'POST', pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/counter$/, code: 'LEGACY_MANTYGO_COUNTER_DISABLED' },
-    { method: 'POST', pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/respond$/, code: 'LEGACY_MANTYGO_BID_RESPONSE_DISABLED' },
-    { method: 'POST', pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/accept$/, code: 'LEGACY_MANTYGO_ACCEPT_DISABLED' },
-    { method: 'POST', pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/messages$/, code: 'LEGACY_MANTYGO_MESSAGES_DISABLED' },
-    { method: 'PATCH', pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/status$/, code: 'LEGACY_MANTYGO_STATUS_DISABLED' },
-    { method: 'POST', pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/review$/, code: 'LEGACY_MANTYGO_REVIEW_DISABLED' },
-    { method: 'POST', pattern: /^\\/api\\/mantygo\\/channels$/, code: 'LEGACY_MANTYGO_CHANNELS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids$/, code: 'LEGACY_MANTYGO_PROVIDER_BIDS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/counter$/, code: 'LEGACY_MANTYGO_COUNTER_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/respond$/, code: 'LEGACY_MANTYGO_BID_RESPONSE_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/accept$/, code: 'LEGACY_MANTYGO_ACCEPT_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/messages$/, code: 'LEGACY_MANTYGO_MESSAGES_DISABLED' },
+    { method: 'PATCH', pattern: /^\/api\/mantygo\/requests\/[^/]+\/status$/, code: 'LEGACY_MANTYGO_STATUS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/mantygo\/requests\/[^/]+\/review$/, code: 'LEGACY_MANTYGO_REVIEW_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/mantygo\/channels$/, code: 'LEGACY_MANTYGO_CHANNELS_DISABLED' },
     { method: 'GET', pattern: /^\/api\/subscribers$/, code: 'LEGACY_SUBSCRIBER_DATA_DISABLED' },
     { method: 'POST', pattern: /^\/api\/subscribers$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
     { method: 'PUT', pattern: /^\/api\/subscribers\/[^/]+$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
