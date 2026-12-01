@@ -147,6 +147,16 @@ if (process.env.NODE_ENV === 'production') {
       `Production startup blocked: configure strong server-side secrets: ${missingOrWeak.join(', ')}`
     );
   }
+
+  // This R7 server is still built around a local JSON/seed-data store and legacy
+  // API handlers that have not passed a complete route-by-route identity,
+  // authorization, tenant-isolation and runtime test review. Do not allow it to
+  // serve Production traffic until the application has been migrated to the
+  // Supabase-authoritative contracts and the full security gate is independently
+  // verified. Development/AI Studio preview remains available.
+  throw new Error(
+    'R7_LOCAL_JSON_RUNTIME_NOT_APPROVED: Production startup blocked until Supabase-authoritative runtime migration and API authorization verification are complete.'
+  );
 }
 
 function buildDefaultProductionDb(): Record<string, any> {
