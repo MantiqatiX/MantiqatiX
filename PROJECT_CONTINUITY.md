@@ -1,0 +1,100 @@
+# MantiqatiX Project Continuity & Source-of-Truth
+
+**Owner directive:** The repository `MantiqatiX/mantiqatiX` is the primary MantiqatiX workspace and the intended Google AI Studio sync destination. The public product brand is **MantiqatiX**.
+
+**Supporting repository:** `MantiqatiX/Manty` is a secondary engineering reference. Reuse its verified fixes, tests, contracts, workflows and architecture where they fit. Do not replace this repository wholesale with Manty, and do not copy Manty's files without a source-to-target contract review.
+
+## Mandatory start-of-session procedure
+
+Before every task, AI coding session, or repository change:
+
+1. Read this file and the complete `TODO.md`.
+2. Inspect the current branch, latest commit, open changes and relevant source files.
+3. Check `MantiqatiX/Manty` main and its current continuity/TODO records for relevant fixes or contracts.
+4. Establish what is actually implemented and tested. Historical reports and TODO checkmarks are not proof of runtime or Production behavior.
+5. Record the task, affected areas, dependencies, risks and verification plan before implementation.
+
+## Required execution cycle
+
+`Analyze → Impact → Plan → Implement → Integrate → Test → Security Review → Verify → Release Decision → Monitor → Update TODO and this file`
+
+For each task:
+- Use a dedicated working branch. Keep `main` unchanged until the work is reviewed and verified.
+- Make the smallest safe change; preserve existing working behavior and Git history.
+- Run the relevant tests and build against the exact branch/commit. Record the actual command, result, and evidence.
+- Review authentication, authorization, tenant/business/branch scope, RLS, data privacy, idempotency, secrets, and browser/server boundaries where applicable.
+- Update `TODO.md` and this file with completed evidence, blockers, and the next exact action.
+- Use only these statuses: `PASS`, `IMPLEMENTED`, `WAIT`, `BLOCKED`, `TODO`, `NOT VERIFIED`.
+- Never report 100%, Production Ready, or VERIFIED based only on file presence, screenshots, historical reports, or an unexecuted test claim.
+
+## Source authority and integration boundaries
+
+1. This repository is the designated primary development destination for MantiqatiX and Google AI Studio synchronization.
+2. Manty is a supporting reference. Its current web/Supabase implementation and verification evidence may be ported selectively.
+3. Supabase must be the sole authority for Production identity, authorization and business/customer/financial data. Local files or browser storage may not become a competing Production database.
+4. Never expose `SUPABASE_SERVICE_ROLE_KEY`, payment secrets, signing secrets, backup keys, or other privileged credentials to browser-importable modules or generated client assets.
+5. Never import seed/demo users, fake business/customer/financial records, insecure fallback authentication, local JSON production-state engines, or unverified payment logic into a Production path.
+6. Do not deploy schema migrations or Edge Functions piecemeal when they have shared database/API dependencies. Reconcile the complete ordered release set first.
+7. Do not mutate the live Production database, Auth, RLS/grants, Storage, Edge Functions, payments, wallets, settlements, or customer/business records during source-only work.
+
+## Verified starting checkpoint — 2026-12-01
+
+### Primary repository
+- Repository: `MantiqatiX/mantiqatiX`
+- Default branch: `main`
+- Observed main head: `599fce2fcd608169f1575fa69cebb54ad51908c1`
+- Safety branch: `backup/pre-manty-reconciliation-20261201`
+- Work branch: `integration/manty-reconciliation-20261201`
+
+### Supporting repository
+- Repository: `MantiqatiX/Manty`
+- Default branch: `main`
+- Observed latest commit: `dc9bcf05658692f17a65e614d6cc27c883a1e78a`
+- Its README identifies MantiqatiX as the sole public brand and describes the current web/Supabase application as the production source baseline. Its Project Continuity entry dated 2026-11-30 records the full-platform gate as `BLOCKED / NOT CERTIFIED`.
+
+### Initial source findings requiring remediation or proof
+These are source-level findings, not proof of a live Production compromise:
+
+- `src/lib/supabaseClient.ts` sets the Supabase project ref to `moyhiluyhjsujhwlyweuu`; Manty's latest recorded Production reference is `moyhiluyhjsujhwlyeuu`. Confirm against the current owner-controlled Production configuration before changing either value.
+- The shared Supabase client chooses `SUPABASE_SERVICE_ROLE_KEY` before anon-key variables. This is an unsafe browser/server boundary and must be split into server-only privileged access and browser anon-only access.
+- `server.ts` contains fallback values for `PAYMOB_HMAC_SECRET`, `SESSION_JWT_SECRET`, and `BACKUP_ENCRYPTION_SALT`. Production must fail closed when strong secrets are absent; no fallback secret is acceptable.
+- `server.ts` and the project context include a local JSON/seed-data architecture. Reconcile each data path with the current Supabase contracts before any Production use.
+- Root `package.json` defines `lint` as `tsc --noEmit` and does not define a test script. The current `TODO.md` claims 99/99 passing tests and 23/23 verified gates; those claims are **NOT VERIFIED** until reproducible commands and exact-commit evidence exist.
+- The existing `TODO.md` must be treated as a historical work list until each item is revalidated against source, test output, CI and runtime evidence.
+
+## Safe next sequence
+
+1. Correct the inaccurate overall status in `TODO.md` without deleting its historical task details.
+2. Complete a read-only source inventory and compare the target app against Manty's current production web/Supabase contracts.
+3. Remediate the Supabase project-reference mismatch only after configuration identity is independently confirmed.
+4. Split browser and server Supabase clients; eliminate hardcoded secret fallbacks and add tests proving privileged keys are absent from client bundles.
+5. Audit authentication/session issuance, RBAC, tenant isolation, RLS, local JSON persistence, demo data, payments and financial writes.
+6. Port only compatible modules and workflows from Manty with migration/API/type mapping and regression tests.
+7. Run exact-commit install, typecheck, unit/integration tests, production build, security checks and browser E2E in CI.
+8. Review and merge only after exact-head evidence passes. Keep Production blocked until database/Edge parity, backup/restore, payment sandbox and negative/positive authorization tests are verified.
+
+## Current release decision
+
+`SOURCE_RECONCILIATION=IN PROGRESS`  
+`TEST_COVERAGE=NOT VERIFIED`  
+`PRODUCTION_GATE=BLOCKED / NOT CERTIFIED`
+
+Last updated: 2026-12-01.
+
+## Google AI Studio GitHub connection — verified 2026-12-01
+
+- The intended repository already exists: `MantiqatiX/mantiqatiX`, default branch `main`. It contains application files including `src/App.tsx`, `src/main.tsx`, `server.ts`, `vite.config.ts`, `package.json`, and the root `TODO.md`.
+- The message `The GitHub repository already exists` means AI Studio is trying to create a duplicate repository name. Do not click Create again, and do not delete or rename either repository.
+- Official AI Studio documentation supports importing an existing repository from Build mode using **Add files (+) → Import from GitHub**, and documents two-way sync in **Settings → GitHub**.
+- Google AI Studio staff guidance for a workspace that only shows Create new repository: download the app ZIP first to preserve unsynced edits; import the existing repository in Build mode; in the imported app open the GitHub panel → **More options** → push to the existing repository. Review the proposed file changes and overwrite warning before proceeding. If the imported files already match, the action may be **Link repository** and should not push changes.
+- Select `MantiqatiX/mantiqatiX` → `main` for the primary workspace. `MantiqatiX/Manty` is supporting reference only.
+- The current original workspace's exact repository binding cannot be restored through the create-only panel if it was disconnected; continue in the imported workspace once the source and diff are confirmed.
+- No deletion, rename, overwrite, or push to `main` has been performed by this review.
+
+## 2026-12-01 activity record
+
+- Created `backup/pre-manty-reconciliation-20261201` at the pre-change main head.
+- Created `integration/manty-reconciliation-20261201` and added this continuity file.
+- Updated `TODO.md` on the work branch: prior `VERIFIED`, 100%, 99/99 and 23/23 claims are now explicitly historical and `NOT VERIFIED`.
+- Opened draft PR #1: https://github.com/MantiqatiX/mantiqatiX/pull/1. It is documentation-only, open and unmerged. Use the live PR page for the current head SHA; do not rely on a fixed SHA copied into this historical log.
+- No application behavior or Production systems were changed. Build and runtime tests have not been run.
