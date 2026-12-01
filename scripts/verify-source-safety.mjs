@@ -29,6 +29,8 @@ assert.ok(server.includes('process.env.BACKUP_ENCRYPTION_SALT.length < 64'),
   'Production backups require a strong encryption salt');
 assert.ok(server.includes('R7_LOCAL_JSON_RUNTIME_NOT_APPROVED'),
   'The legacy R7 JSON-backed server must refuse Production startup until migration is complete');
+assert.ok(server.includes('UNVERIFIED_API_AUTHORIZATION') === false,
+  'Do not add a misleading claim that the unverified legacy API surface is approved');
 
 for (const [route, errorCode] of [
   ['/api/supabase/sync', 'LEGACY_SYNC_DISABLED'],
