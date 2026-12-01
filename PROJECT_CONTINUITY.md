@@ -205,13 +205,15 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 ## Frontend loading and offline recovery work — 2026-12-01
 
 - Work branch: `perf/lazy-route-loading-and-frontend-ci-20261201`; Draft PR #14: https://github.com/MantiqatiX/mantiqatiX/pull/14.
-- Latest exact-head commit with successful CI before this documentation-only update: `eca28f6bbf512b6c64bc8728cdde338afbbaec22`.
-- GitHub Actions run `46696503567` completed SUCCESS: source safety, 117/117 unit tests, TypeScript, and Vite build.
+- Latest exact-head commit before this documentation update: `7935ad680fa336717227a7e819759fc30c04c5ea`.
+- GitHub Actions run `46697512204` completed SUCCESS: source safety, 117/117 unit tests, TypeScript, and Vite build.
 - Startup improvements include deferred route/component/modal imports, viewport-triggered governorates map, deferred login/profile/toast modules, and an application error boundary with a recovery action.
 - Service Worker now uses the application shell only for navigation fallback; static assets are cached by their own URLs and missing uncached assets return explicit 503 rather than HTML. Duplicate large icon preloads were removed.
-- Vite config uses `import.meta.dirname`. Browser-safe production view helpers moved to `src/utils/masterProductionViewEngine.ts`; `LiveOperationsAndOrdersModal` no longer imports the Node-only crypto module. The latest CI and Vercel build logs did not show the prior `node:crypto` externalization warning.
-- Latest Vercel Preview available during this work: `dpl_FAEuA5Vm1QaxmX5YrbYX9wwpXoJX`, READY from commit `9fca8eeea436a3e37ff3e38f0c4fe74ec711203b`. Its build output recorded entry JS 511.67 KB / 140.14 KB gzip and dashboard chunk 656.89 KB / 165.11 KB gzip. It predates the last UI commit and must be redeployed before human review.
-- The Vercel project Root Directory was reset to repository root (`null`); existing custom and default domains were retained. No production alias was promoted or changed.
+- Vite config uses `import.meta.dirname`. Browser-safe production view helpers moved to `src/utils/masterProductionViewEngine.ts`; `LiveOperationsAndOrdersModal` no longer imports the Node-only crypto module. CI and Vercel logs no longer show the prior `node:crypto` externalization warning.
+- Dashboard subviews now load on demand: merchant analytics, product manager, billing, production controls, commission rules, Supabase backup, QR and image library. Dashboard chunk fell from 656.89 KB to 118.79 KB in Vercel build output.
+- Latest Vercel Preview: `dpl_uotNtcF8ecGRL3eSHhxtpktuK8G2`, READY from exact commit `7935ad680fa336717227a7e819759fc30c04c5ea`. Vercel build output: entry JS 473.97 KB / 132.51 KB gzip; dashboard chunk 118.79 KB / 23.07 KB gzip. No Vite `node:crypto` or `__dirname` warning; no >500 KB chunk warning in the Vercel build.
+- Build parity remains open: GitHub Actions for the same commit reports entry 1,007.18 KB / 262.01 KB gzip while Vercel reports 473.97 KB / 132.51 KB. Investigate npm/Bun, Node, Vite and environment differences before treating these numbers as comparable.
+- The Vercel project Root Directory is the repository root; existing custom/default domains were retained. No Production alias was promoted or changed.
 - Human visual verification is still pending because Preview access is protected by team SSO. Check guest home, login, public business profile, catalog, cart-to-WhatsApp, governorate map, merchant dashboard, admin views, mobile and desktop.
 - Full platform Production status remains `BLOCKED / NOT CERTIFIED`; this frontend work does not complete Supabase Auth, database/Edge/RPC/RLS parity, tenant-scoped API tests, backup/restore or payment verification.
 - No Production Supabase schema/data/Auth/RLS/grants/Storage/Edge/payment/wallet/settlement/customer records were changed.
