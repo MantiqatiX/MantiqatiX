@@ -3265,17 +3265,64 @@ async function startServer() {
   });
 
   app.post('/api/ads', (req, res) => {
+    const payload = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : null;
+    if (!payload) {
+      return res.status(400).json({ success: false, error: 'INVALID_AD_INTAKE' });
+    }
+
+    const cleanText = (value: unknown, maxLength: number) =>
+      typeof value === 'string'
+        ? value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, ' ').trim().slice(0, maxLength)
+        : '';
+    const type = ['sponsored_ad', 'billboard_banner'].includes(payload.type) ? payload.type : null;
+    const title = cleanText(payload.title, 120);
+    const description = cleanText(payload.description, 2000);
+    const businessName = cleanText(payload.businessName, 160);
+    const contactPhone = cleanText(payload.contactPhone, 24);
+    const contactWhatsApp = cleanText(payload.contactWhatsApp, 24);
+    const durationDays = Number(payload.durationDays);
+    const imageUrl = cleanText(payload.imageUrl, 2_000_000);
+    const budgetOrPrice = payload.budgetOrPrice === undefined || payload.budgetOrPrice === null || payload.budgetOrPrice === ''
+      ? undefined
+      : Number(payload.budgetOrPrice);
+
+    if (
+      !type ||
+      !title ||
+      !description ||
+      !businessName ||
+      !/^[0-9٠-٩+()\\-\\s.]{7,24}$/.test(contactPhone) ||
+      !Number.isInteger(durationDays) ||
+      durationDays < 1 ||
+      durationDays > 365 ||
+      (budgetOrPrice !== undefined && (!Number.isFinite(budgetOrPrice) || budgetOrPrice < 0 || budgetOrPrice > 50_000_000)) ||
+      (imageUrl && !/^https?:\\/\\//i.test(imageUrl) && !/^data:image\\/(png|jpeg|webp);base64,/i.test(imageUrl))
+    ) {
+      return res.status(400).json({ success: false, error: 'INVALID_AD_INTAKE' });
+    }
+
     const db = ensureProductionDb();
     const newAd = {
-      ...req.body,
-      id: req.body.id || `ad_req_${Date.now()}`,
-      status: req.body.status || 'pending',
-      createdAt: req.body.createdAt || new Date().toISOString().split('T')[0],
+      id: `ad_req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      type,
+      title,
+      description,
+      ...(imageUrl ? { imageUrl } : {}),
+      durationDays,
+      ...(budgetOrPrice !== undefined ? { budgetOrPrice } : {}),
+      businessId: cleanText(payload.businessId, 128) || undefined,
+      businessName,
+      contactPhone,
+      ...(contactWhatsApp ? { contactWhatsApp } : {}),
+      status: 'pending' as const,
+      createdAt: new Date().toISOString().split('T')[0],
     };
-    db.adRequests = [newAd, ...(db.adRequests || [])];
+    db.adRequests = [newAd, ...(db.adRequests || [])].slice(0, 2000);
     db.committedAt = new Date().toLocaleString('ar-EG');
     writeProductionDb(db);
-    return res.json({ success: true, adRequest: newAd });
+    return res.status(201).json({ success: true, adRequest: newAd });
   });
 
   app.put('/api/ads/:id', (req, res) => {
@@ -3345,16 +3392,55 @@ async function startServer() {
   });
 
   app.post('/api/contact', (req, res) => {
+    const payload = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : null;
+    if (!payload) {
+      return res.status(400).json({ success: false, error: 'INVALID_CONTACT_INTAKE' });
+    }
+
+    const cleanText = (value: unknown, maxLength: number) =>
+      typeof value === 'string'
+        ? value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, ' ').trim().slice(0, maxLength)
+        : '';
+    const senderName = cleanText(payload.senderName, 100);
+    const senderPhone = cleanText(payload.senderPhone, 24);
+    const senderEmail = cleanText(payload.senderEmail, 254);
+    const subject = cleanText(payload.subject, 160);
+    const content = cleanText(payload.content, 5000);
+    const messageType = ['message', 'request', 'complaint', 'inquiry'].includes(payload.messageType)
+      ? payload.messageType
+      : null;
+
+    if (
+      senderName.length < 2 ||
+      !/^[0-9٠-٩+()\\-\\s.]{7,24}$/.test(senderPhone) ||
+      !subject ||
+      content.length < 3 ||
+      !messageType ||
+      (senderEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(senderEmail))
+    ) {
+      return res.status(400).json({ success: false, error: 'INVALID_CONTACT_INTAKE' });
+    }
+
     const db = ensureProductionDb();
     const newMsg = {
-      ...req.body,
-      id: req.body.id || `msg_${Date.now()}`,
+      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      senderName,
+      senderPhone,
+      ...(senderEmail ? { senderEmail } : {}),
+      senderRole: 'visitor' as const,
+      messageType,
+      subject,
+      content,
+      relatedBusinessName: cleanText(payload.relatedBusinessName, 160),
       isRead: false,
+      createdAt: new Date().toLocaleString('ar-EG'),
     };
-    db.contactMessages = [newMsg, ...(db.contactMessages || [])];
+    db.contactMessages = [newMsg, ...(db.contactMessages || [])].slice(0, 5000);
     db.committedAt = new Date().toLocaleString('ar-EG');
     writeProductionDb(db);
-    return res.json({ success: true, contactMessage: newMsg });
+    return res.status(201).json({ success: true, contactMessage: newMsg });
   });
 
   app.put('/api/contact/:id', (req, res) => {
