@@ -717,6 +717,85 @@ async function startServer() {
   const httpServer = http.createServer(app);
   app.use(express.json({ limit: '25mb' }));
 
+  // Legacy R7 route denylist: keep private, financial, identity, and privileged
+  // local-JSON APIs closed until their current Supabase Auth/Edge/RPC/RLS contracts
+  // are integrated and tested. Public directory reads and explicit intake routes
+  // remain available for preview.
+  const legacyRouteLocks: Array<{ method: string; pattern: RegExp; code: string }> = [
+    { method: 'GET', pattern: /^\/api\/subscribers$/, code: 'LEGACY_SUBSCRIBER_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/subscribers$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/subscribers\/[^/]+$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/subscribers\/[^/]+$/, code: 'LEGACY_SUBSCRIBER_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/sales$/, code: 'LEGACY_SALES_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/sales$/, code: 'LEGACY_SALES_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/orders$/, code: 'LEGACY_ORDER_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/orders$/, code: 'LEGACY_ORDER_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/orders\/[^/]+\/status$/, code: 'LEGACY_ORDER_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/payments\/history$/, code: 'LEGACY_PAYMENT_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/payments\/paymob\/intention$/, code: 'LEGACY_PAYMENT_INTENTION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/billing\/status$/, code: 'LEGACY_BILLING_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/billing\/(run-sweep|toggle-autorenew|pay-subscription)$/, code: 'LEGACY_BILLING_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/customers$/, code: 'LEGACY_CUSTOMER_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/customers$/, code: 'LEGACY_CUSTOMER_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/customers\/[^/]+$/, code: 'LEGACY_CUSTOMER_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/settings$/, code: 'LEGACY_ADMIN_SETTINGS_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/settings$/, code: 'LEGACY_ADMIN_SETTINGS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/messages$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/messages$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/messages\/[^/]+$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/messages\/[^/]+$/, code: 'LEGACY_PRIVATE_MESSAGES_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/contact$/, code: 'LEGACY_PRIVATE_CONTACT_DATA_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/contact\/[^/]+$/, code: 'LEGACY_PRIVATE_CONTACT_MUTATION_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/contact\/[^/]+$/, code: 'LEGACY_PRIVATE_CONTACT_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/whatsapp\/logs$/, code: 'LEGACY_WHATSAPP_LOGS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/whatsapp\/dispatch$/, code: 'LEGACY_WHATSAPP_DISPATCH_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/uploads$/, code: 'LEGACY_UPLOADS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/uploads$/, code: 'LEGACY_UPLOADS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/realtime\/stream$/, code: 'LEGACY_REALTIME_STREAM_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/campaigns$/, code: 'LEGACY_CAMPAIGNS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/campaigns$/, code: 'LEGACY_CAMPAIGNS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/signage$/, code: 'LEGACY_SIGNAGE_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/signage$/, code: 'LEGACY_SIGNAGE_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/signage\/[^/]+$/, code: 'LEGACY_SIGNAGE_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/bookings$/, code: 'LEGACY_BOOKING_DATA_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/stages$/, code: 'LEGACY_PLATFORM_STAGES_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/stages$/, code: 'LEGACY_PLATFORM_STAGES_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/grants$/, code: 'LEGACY_ADMIN_GRANTS_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/grants$/, code: 'LEGACY_ADMIN_GRANTS_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/merchant-hub$/, code: 'LEGACY_MERCHANT_HUB_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/merchant-hub\/loyalty$/, code: 'LEGACY_MERCHANT_HUB_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/telemetry-config$/, code: 'LEGACY_TELEMETRY_CONFIG_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/telemetry-config$/, code: 'LEGACY_TELEMETRY_CONFIG_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai-studio-assist$/, code: 'LEGACY_AI_ASSIST_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai-autopilot\/execute$/, code: 'LEGACY_AI_AUTOPILOT_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/generate-image$/, code: 'LEGACY_AI_IMAGE_API_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai\/complete-missing-images$/, code: 'LEGACY_AI_IMAGE_API_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/ai\/generate-entity-image$/, code: 'LEGACY_AI_IMAGE_API_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/crm\/funnel$/, code: 'LEGACY_CRM_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/businesses$/, code: 'LEGACY_BUSINESS_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/businesses\/[^/]+$/, code: 'LEGACY_BUSINESS_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/ads$/, code: 'LEGACY_AD_DATA_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/ads\/[^/]+$/, code: 'LEGACY_AD_MUTATION_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/ads\/[^/]+$/, code: 'LEGACY_AD_MUTATION_DISABLED' },
+    { method: 'GET', pattern: /^\/api\/subscriptions$/, code: 'LEGACY_SUBSCRIPTION_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/subscriptions$/, code: 'LEGACY_SUBSCRIPTION_MUTATION_DISABLED' },
+    { method: 'PUT', pattern: /^\/api\/subscriptions\/[^/]+$/, code: 'LEGACY_SUBSCRIPTION_MUTATION_DISABLED' },
+  ];
+
+  app.use((req, res, next) => {
+    const lock = legacyRouteLocks.find(
+      (entry) => entry.method === req.method && entry.pattern.test(req.path)
+    );
+    if (lock) {
+      return res.status(410).json({
+        success: false,
+        error: lock.code,
+        message: 'هذه الواجهة القديمة متوقفة حتى ربطها بالمصادقة والصلاحيات ومصدر البيانات المعتمد.',
+      });
+    }
+    return next();
+  });
+
   // ============================================================================
   // REAL-TIME WEBSOCKET + SSE BROADCAST ENGINE (/ws/realtime & /api/realtime/stream)
   // ============================================================================
