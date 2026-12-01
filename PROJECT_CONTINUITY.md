@@ -96,5 +96,5 @@ Last updated: 2026-12-01.
 - Created `backup/pre-manty-reconciliation-20261201` at the pre-change main head.
 - Created `integration/manty-reconciliation-20261201` and added this continuity file.
 - Updated `TODO.md` on the work branch: prior `VERIFIED`, 100%, 99/99 and 23/23 claims are now explicitly historical and `NOT VERIFIED`.
-- Opened draft PR #1: https://github.com/MantiqatiX/mantiqatiX/pull/1. It is documentation-only, open and unmerged. Current PR head: `89e055c7107f366219d711fe4f4690cfdb042bd3`.
+- Opened draft PR #1: https://github.com/MantiqatiX/mantiqatiX/pull/1. It is documentation-only, open and unmerged. Use the live PR page for the current head SHA; do not rely on a fixed SHA copied into this historical log.
 - No application behavior or Production systems were changed. Build and runtime tests have not been run.
