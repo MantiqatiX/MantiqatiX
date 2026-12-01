@@ -1,15 +1,6 @@
 const CACHE_NAME = 'mantiqatix-pwa-v14';
 const OFFICIAL_LOGO_ICON = '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png';
-const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  OFFICIAL_LOGO_ICON,
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
-];
+const CORE_ASSETS = ['/', '/index.html', '/manifest.json'];
 const STATIC_DESTINATIONS = new Set(['script', 'style', 'image', 'font', 'worker']);
 
 self.addEventListener('install', (event) => {
