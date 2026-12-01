@@ -124,9 +124,30 @@ const DATA_DIR = path.resolve(process.cwd(), '.data');
 const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 const PRODUCTION_DB_FILE = path.join(DATA_DIR, 'production-live-db.json');
 const CURRENT_SCHEMA_VERSION = 'production-v19-flexible-commission';
+// Development fallbacks are retained for local preview only. Production must provide
+// independent high-entropy secrets and must never start with these known fallback values.
 const PAYMOB_HMAC_SECRET = process.env.PAYMOB_HMAC_SECRET || 'mantiqatix_paymob_hmac_secret_2026';
 const SESSION_JWT_SECRET = process.env.SESSION_JWT_SECRET || 'mantiqatix_enterprise_jwt_secret_2026';
 const BACKUP_ENCRYPTION_SALT = process.env.BACKUP_ENCRYPTION_SALT || 'mantiqatix_backup_sha256_salt_v19';
+
+if (process.env.NODE_ENV === 'production') {
+  const missingOrWeak: string[] = [];
+  if (!process.env.SESSION_JWT_SECRET || process.env.SESSION_JWT_SECRET.length < 64) {
+    missingOrWeak.push('SESSION_JWT_SECRET (minimum 64 characters)');
+  }
+  if (!process.env.BACKUP_ENCRYPTION_SALT || process.env.BACKUP_ENCRYPTION_SALT.length < 64) {
+    missingOrWeak.push('BACKUP_ENCRYPTION_SALT (minimum 64 characters)');
+  }
+  if (process.env.PAYMOB_API_KEY &&
+      (!process.env.PAYMOB_HMAC_SECRET || process.env.PAYMOB_HMAC_SECRET.length < 32)) {
+    missingOrWeak.push('PAYMOB_HMAC_SECRET (minimum 32 characters when Paymob is enabled)');
+  }
+  if (missingOrWeak.length > 0) {
+    throw new Error(
+      `Production startup blocked: configure strong server-side secrets: ${missingOrWeak.join(', ')}`
+    );
+  }
+}
 
 function buildDefaultProductionDb(): Record<string, any> {
   const preNormalizedBusinesses: Business[] = INITIAL_BUSINESSES.map((b, idx): Business => {
@@ -1065,276 +1086,28 @@ async function startServer() {
     return res.status(404).json({ success: false, error: 'Schema file not found' });
   });
 
-  // 1c. Supabase Two-Way Data Synchronization Endpoint
-  app.post('/api/supabase/sync', async (_req, res) => {
-    const supabaseUrl = process.env.SUPABASE_URL || '';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '';
-
-    if (!supabaseUrl || !supabaseKey) {
-      return res.status(400).json({
-        success: false,
-        configured: false,
-        error: 'متغيرات بيئة Supabase غير متوفرة (SUPABASE_URL أو المفتاح السري).',
-        instructionAr: 'لتفعيل المزامنة المباشرة، يرجى تعيين SUPABASE_URL و SUPABASE_ANON_KEY أو SUPABASE_SERVICE_ROLE_KEY في ملف .env.',
-      });
-    }
-
-    try {
-      const client = createClient(supabaseUrl, supabaseKey, {
-        auth: { persistSession: false },
-      });
-
-      const currentDb = ensureProductionDb();
-      const results: Record<string, { synced: number; error?: string }> = {};
-
-      // 1. Sync Businesses
-      if (Array.isArray(currentDb.businesses) && currentDb.businesses.length > 0) {
-        const rows = currentDb.businesses.map((b: any) => ({
-          id: String(b.id),
-          name: b.name || '',
-          slug: b.slug || String(b.id),
-          functional_group_id: b.functionalGroupId || b.functional_group_id || 'sector_1',
-          category: b.category || '',
-          category_id: b.categoryId || null,
-          logo_url: b.logoUrl || b.logo || '',
-          cover_url: b.coverUrl || b.cover || '',
-          bio: b.bio || '',
-          owner_whatsapp: b.ownerWhatsapp || b.phone || '',
-          phone: b.phone || '',
-          admin_approved_phone: Boolean(b.adminApprovedPhone),
-          email: b.email || null,
-          owner_subscriber_id: b.ownerSubscriberId || null,
-          country: b.country || 'مصر',
-          country_code: b.countryCode || 'EG',
-          governorate: b.governorate || '',
-          markaz: b.markaz || '',
-          village: b.village || '',
-          address: b.address || '',
-          lat: typeof b.lat === 'number' ? b.lat : null,
-          lng: typeof b.lng === 'number' ? b.lng : null,
-          working_hours: b.workingHours || 'يومياً',
-          is_verified: Boolean(b.isVerified),
-          verification_status: b.verificationStatus || 'verified',
-          subscription_tier: b.subscriptionTier || 'free',
-          sector_package_level: Number(b.sectorPackageLevel) || 1,
-          commission_type: b.commissionType || 'subscription_only',
-          monthly_subscription_fee: Number(b.monthlySubscriptionFee) || 0,
-          commission_per_order: Number(b.commissionPerOrder) || 0,
-          commission_fixed: Number(b.commissionFixed) || 0,
-          commission_fixed_per_item: Number(b.commissionFixedPerItem) || 0,
-          commission_percentage: Number(b.commissionPercentage) || 0,
-          commission_percentage_per_item: Number(b.commissionPercentagePerItem) || 0,
-          admin_configured_pricing: Boolean(b.adminConfiguredPricing),
-          credit_limit: Number(b.creditLimit) || 500,
-          used_credit: Number(b.usedCredit) || 0,
-          is_frozen: Boolean(b.isFrozen),
-          payment_status: b.paymentStatus || 'paid',
-          total_orders_count: Number(b.totalOrdersCount) || 0,
-          total_sales_amount: Number(b.totalSalesAmount) || 0,
-        }));
-
-        const { error: bizErr } = await client.from('businesses').upsert(rows, { onConflict: 'id' });
-        results.businesses = {
-          synced: rows.length,
-          error: bizErr ? bizErr.message : undefined,
-        };
-      }
-
-      // 2. Sync Products
-      if (Array.isArray(currentDb.products) && currentDb.products.length > 0) {
-        const pRows = currentDb.products.map((p: any) => mapProductToSupabaseRow(p));
-
-        const { error: pErr } = await client.from('products').upsert(pRows, { onConflict: 'id' });
-        results.products = {
-          synced: pRows.length,
-          error: pErr ? pErr.message : undefined,
-        };
-      }
-
-      // 3. Sync Wallets
-      if (Array.isArray(currentDb.platformWallets) && currentDb.platformWallets.length > 0) {
-        const wRows = currentDb.platformWallets.map((w: any) => ({
-          id: String(w.id),
-          owner_type: w.ownerType || 'business',
-          owner_id: String(w.ownerId || w.id),
-          owner_name: w.ownerName || '',
-          available_balance: Number(w.availableBalance) || 0,
-          pending_balance: Number(w.pendingBalance) || 0,
-          credit_limit: Number(w.creditLimit) || 0,
-          used_credit: Number(w.usedCredit) || 0,
-          currency: w.currency || 'ج.م',
-          status: w.status || 'active',
-        }));
-
-        const { error: wErr } = await client.from('wallets').upsert(wRows, { onConflict: 'id' });
-        results.wallets = {
-          synced: wRows.length,
-          error: wErr ? wErr.message : undefined,
-        };
-      }
-
-      // 4. Sync Security Audit Logs
-      if (Array.isArray(currentDb.securityAuditLogs) && currentDb.securityAuditLogs.length > 0) {
-        const aRows = currentDb.securityAuditLogs.slice(-100).map((a: any) => ({
-          id: String(a.id),
-          event_type: a.eventType || a.event || 'general',
-          user_role: a.userRole || 'admin',
-          user_id: a.userId || 'system',
-          ip_address: a.ipAddress || '127.0.0.1',
-          action_details: typeof a.details === 'object' ? a.details : { message: a.details || '' },
-          status: a.status || 'success',
-        }));
-
-        const { error: aErr } = await client.from('security_audit_logs').upsert(aRows, { onConflict: 'id' });
-        results.security_audit_logs = {
-          synced: aRows.length,
-          error: aErr ? aErr.message : undefined,
-        };
-      }
-
-      return res.json({
-        success: true,
-        configured: true,
-        results,
-        message: 'تمت مزامنة الجداول الإنتاجية بنجاح مع قاعدة بيانات Supabase!',
-      });
-    } catch (err: any) {
-      return res.status(500).json({
-        success: false,
-        error: err?.message || 'حدث خطأ غير متوقع أثناء المزامنة مع Supabase',
-      });
-    }
+  // Legacy Supabase sync is deliberately disabled. The old implementation copied
+  // local JSON/seed state into Supabase with service-role access and could overwrite
+  // canonical data. Re-enable only after the app is migrated to Supabase-authoritative
+  // reads/writes with verified RBAC, tenant scope, idempotency and migration parity.
+  app.post('/api/supabase/sync', (_req, res) => {
+    return res.status(410).json({
+      success: false,
+      configured: false,
+      error: 'LEGACY_SYNC_DISABLED',
+      message: 'مزامنة قاعدة البيانات القديمة متوقفة لمنع استبدال بيانات الإنتاج ببيانات محلية أو تجريبية.',
+    });
   });
 
-  // 1d. Supabase Pull Data Endpoint (Import Cloud Records into Live State)
-  app.post('/api/supabase/pull', async (_req, res) => {
-    const supabaseUrl = process.env.SUPABASE_URL || '';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '';
-
-    if (!supabaseUrl || !supabaseKey) {
-      return res.status(400).json({
-        success: false,
-        configured: false,
-        error: 'متغيرات بيئة Supabase غير متوفرة (SUPABASE_URL أو المفتاح السري).',
-        instructionAr: 'لتفعيل سحب البيانات، يرجى تعيين SUPABASE_URL و SUPABASE_ANON_KEY أو SUPABASE_SERVICE_ROLE_KEY في ملف .env.',
-      });
-    }
-
-    try {
-      const client = createClient(supabaseUrl, supabaseKey, {
-        auth: { persistSession: false },
-      });
-
-      const currentDb = ensureProductionDb();
-      const results: Record<string, { pulled: number; error?: string }> = {};
-
-      // 1. Pull Businesses
-      const { data: bData, error: bErr } = await client.from('businesses').select('*');
-      if (bErr) {
-        results.businesses = { pulled: 0, error: bErr.message };
-      } else if (Array.isArray(bData) && bData.length > 0) {
-        const pulledBusinesses = bData.map((row: any) => ({
-          id: row.id,
-          name: row.name,
-          slug: row.slug || row.id,
-          functionalGroupId: row.functional_group_id || 'retail',
-          category: row.category,
-          categoryId: row.category_id || undefined,
-          logoUrl: row.logo_url,
-          coverUrl: row.cover_url,
-          bio: row.bio || '',
-          ownerWhatsapp: row.owner_whatsapp || row.phone || '',
-          phone: row.phone || '',
-          adminApprovedPhone: Boolean(row.admin_approved_phone),
-          email: row.email || undefined,
-          ownerSubscriberId: row.owner_subscriber_id || undefined,
-          country: row.country || 'مصر',
-          countryCode: row.country_code || 'EG',
-          governorate: row.governorate,
-          markaz: row.markaz,
-          village: row.village || '',
-          address: row.address || '',
-          lat: row.lat || undefined,
-          lng: row.lng || undefined,
-          workingHours: row.working_hours || 'يومياً',
-          isVerified: Boolean(row.is_verified),
-          verificationStatus: row.verification_status || 'verified',
-          subscriptionTier: row.subscription_tier || 'free',
-          sectorPackageLevel: Number(row.sector_package_level) || 1,
-          commissionType: row.commission_type || 'subscription_only',
-          monthlySubscriptionFee: Number(row.monthly_subscription_fee) || 0,
-          commissionPerOrder: Number(row.commission_per_order) || 0,
-          commissionFixed: Number(row.commission_fixed) || 0,
-          commissionFixedPerItem: Number(row.commission_fixed_per_item) || 0,
-          commissionPercentage: Number(row.commission_percentage) || 0,
-          commissionPercentagePerItem: Number(row.commission_percentage_per_item) || 0,
-          adminConfiguredPricing: Boolean(row.admin_configured_pricing),
-          creditLimit: Number(row.credit_limit) || 500,
-          usedCredit: Number(row.used_credit) || 0,
-          isFrozen: Boolean(row.is_frozen),
-          paymentStatus: row.payment_status || 'paid',
-          totalOrdersCount: Number(row.total_orders_count) || 0,
-          totalSalesAmount: Number(row.total_sales_amount) || 0,
-          createdAt: row.created_at || new Date().toISOString(),
-          registrationDate: row.created_at || new Date().toISOString().split('T')[0],
-          paymentDueDay: 1,
-          paymentDueDate: new Date().toISOString().split('T')[0],
-          overdueDaysCount: 0,
-          paymentConfirmedByAdmin: true,
-        }));
-
-        currentDb.businesses = pulledBusinesses;
-        results.businesses = { pulled: pulledBusinesses.length };
-      }
-
-      // 2. Pull Products
-      const { data: pData, error: pErr } = await client.from('products').select('*');
-      if (pErr) {
-        results.products = { pulled: 0, error: pErr.message };
-      } else if (Array.isArray(pData) && pData.length > 0) {
-        const pulledProducts = pData.map((row: any) => mapSupabaseRowToProduct(row));
-
-        currentDb.products = pulledProducts;
-        results.products = { pulled: pulledProducts.length };
-      }
-
-      // 3. Pull Wallets
-      const { data: wData, error: wErr } = await client.from('wallets').select('*');
-      if (wErr) {
-        results.wallets = { pulled: 0, error: wErr.message };
-      } else if (Array.isArray(wData) && wData.length > 0) {
-        const pulledWallets = wData.map((row: any) => ({
-          id: row.id,
-          ownerType: row.owner_type,
-          ownerId: row.owner_id,
-          ownerName: row.owner_name,
-          availableBalance: Number(row.available_balance) || 0,
-          pendingBalance: Number(row.pending_balance) || 0,
-          creditLimit: Number(row.credit_limit) || 0,
-          usedCredit: Number(row.used_credit) || 0,
-          currency: row.currency || 'ج.م',
-          status: row.status || 'active',
-        }));
-
-        currentDb.platformWallets = pulledWallets;
-        results.wallets = { pulled: pulledWallets.length };
-      }
-
-      // Persist the merged state
-      writeProductionDb(currentDb);
-
-      return res.json({
-        success: true,
-        configured: true,
-        results,
-        message: 'تم استيراد وسحب البيانات من جداول Supabase السحابية بنجاح!',
-      });
-    } catch (err: any) {
-      return res.status(500).json({
-        success: false,
-        error: err?.message || 'حدث خطأ غير متوقع أثناء سحب البيانات من Supabase',
-      });
-    }
+  // Importing cloud rows into the legacy local JSON store would create a second
+  // source of truth. Keep it disabled until the local persistence layer is retired.
+  app.post('/api/supabase/pull', (_req, res) => {
+    return res.status(410).json({
+      success: false,
+      configured: false,
+      error: 'LEGACY_PULL_DISABLED',
+      message: 'سحب بيانات الإنتاج إلى قاعدة محلية قديمة متوقف حتى توحيد مصدر البيانات.',
+    });
   });
 
   // 2. Official Production State Persistence Endpoints
@@ -1671,24 +1444,10 @@ async function startServer() {
     db.dataModificationLogs = [entry, ...(db.dataModificationLogs || [])].slice(0, 200);
   }
 
-  function syncCatalogProductsToSupabase(action: 'upsert' | 'delete', payload: Product[] | string[]) {
-    const supabaseUrl = process.env.SUPABASE_URL || '';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '';
-    if (!supabaseUrl || !supabaseKey || payload.length === 0) return;
-
-    void (async () => {
-      try {
-        const client = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } });
-        if (action === 'upsert') {
-          const rows = (payload as Product[]).map((p) => mapProductToSupabaseRow(p));
-          await client.from('products').upsert(rows, { onConflict: 'id' });
-        } else if (action === 'delete') {
-          await client.from('products').delete().in('id', payload as string[]);
-        }
-      } catch (err) {
-        console.warn('Supabase background catalog sync warning:', err);
-      }
-    })();
+  function syncCatalogProductsToSupabase(_action: 'upsert' | 'delete', _payload: Product[] | string[]) {
+    // Intentionally disabled: local JSON is not an authorized source of truth for
+    // Production. Catalog writes must move to authenticated Supabase Edge/RPC contracts.
+    return;
   }
 
   // 4a. Full Storefront Catalog Endpoint for a specific Business
