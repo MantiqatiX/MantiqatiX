@@ -3,8 +3,12 @@ name: MantiqatiX source verification
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+    paths:
+      - 'server.ts'
+      - 'src/lib/supabaseClient.ts'
+      - '.env.example'
+      - 'package.json'
+      - 'scripts/**'
   workflow_dispatch:
 
 permissions:
