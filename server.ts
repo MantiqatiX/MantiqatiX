@@ -758,6 +758,7 @@ async function startServer() {
     { method: 'POST', pattern: /^\/api\/signage$/, code: 'LEGACY_SIGNAGE_DISABLED' },
     { method: 'DELETE', pattern: /^\/api\/signage\/[^/]+$/, code: 'LEGACY_SIGNAGE_DISABLED' },
     { method: 'GET', pattern: /^\/api\/bookings$/, code: 'LEGACY_BOOKING_DATA_DISABLED' },
+    { method: 'POST', pattern: /^\/api\/bookings$/, code: 'LEGACY_BOOKING_INTAKE_DISABLED' },
     { method: 'GET', pattern: /^\/api\/stages$/, code: 'LEGACY_PLATFORM_STAGES_DISABLED' },
     { method: 'POST', pattern: /^\/api\/stages$/, code: 'LEGACY_PLATFORM_STAGES_DISABLED' },
     { method: 'GET', pattern: /^\/api\/grants$/, code: 'LEGACY_ADMIN_GRANTS_DISABLED' },
