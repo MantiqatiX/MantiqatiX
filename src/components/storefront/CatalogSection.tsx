@@ -8,7 +8,6 @@ import {
   getProductStockStatus,
   isProductOrderable,
 } from '../../utils/catalogEngine';
-import { ProductDetailModal } from './ProductDetailModal';
 import {
   Search,
   Plus,
@@ -28,6 +27,10 @@ import {
   SlidersHorizontal,
   Tag,
 } from 'lucide-react';
+
+const ProductDetailModal = React.lazy(() =>
+  import('./ProductDetailModal').then((module) => ({ default: module.ProductDetailModal }))
+);
 
 export const CatalogSection: React.FC = () => {
   const {
@@ -55,6 +58,11 @@ export const CatalogSection: React.FC = () => {
   const [serverItems, setServerItems] = useState<Product[] | null>(null);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
   const [activeDetailProduct, setActiveDetailProduct] = useState<Product | null>(null);
+  const [hasOpenedProductDetails, setHasOpenedProductDetails] = useState(false);
+
+  useEffect(() => {
+    if (activeDetailProduct) setHasOpenedProductDetails(true);
+  }, [activeDetailProduct]);
   const [copiedCatalogLink, setCopiedCatalogLink] = useState(false);
 
   // Open product directly if shared via ?product=<id>
@@ -932,14 +940,18 @@ export const CatalogSection: React.FC = () => {
       )}
 
       {/* Product Detail & Variant Purchase Modal */}
-      <ProductDetailModal
-        product={activeDetailProduct}
-        business={currentBusiness ?? null}
-        currency={adminSettings.currency}
-        isFrozen={isFrozen}
-        onClose={() => setActiveDetailProduct(null)}
-        onAddToCart={handleAddToCart}
-      />
+      {hasOpenedProductDetails && (
+        <React.Suspense fallback={null}>
+          <ProductDetailModal
+            product={activeDetailProduct}
+            business={currentBusiness ?? null}
+            currency={adminSettings.currency}
+            isFrozen={isFrozen}
+            onClose={() => setActiveDetailProduct(null)}
+            onAddToCart={handleAddToCart}
+          />
+        </React.Suspense>
+      )}
     </section>
   );
 };
