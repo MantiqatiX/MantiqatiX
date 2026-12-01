@@ -55,10 +55,13 @@ assert.ok(!catalogSyncBlock.includes('createClient('),
 
 
 const seedData = read('src/data/seedData.ts');
-for (const field of ['merchantApiKey', 'adminPassword', 'aiStudioApiKey', 'password', 'direct_password']) {
-  const unsafeLiteral = new RegExp('\\\\b' + field + '\\\\s*:\\\\s*[\\\'\\\"][^\\\'\\\"]{1,}\\\\1', 'i');
-  assert.ok(!unsafeLiteral.test(seedData), `Seed data must not contain a literal ${field} credential`);
-}
+const secretFieldLines = seedData.split('\n').filter((line) =>
+  ['merchantApiKey:', 'adminPassword:', 'aiStudioApiKey:', 'password:', 'direct_password:'].some((field) =>
+    line.includes(field) && !line.trim().endsWith("''") && !line.trim().endsWith('""')
+  )
+);
+assert.equal(secretFieldLines.length, 0,
+  'Seed data must not contain literal passwords, API keys, or admin secrets');
 
 const rules = read('src/utils/rules.ts');
 assert.ok(rules.includes('if (passwordInput && found.password && found.password === passwordInput)'),
