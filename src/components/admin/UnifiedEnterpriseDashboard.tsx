@@ -2785,7 +2785,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
            ========================================================================= */}
         {activeTab === 'production_phases_center' && (
           <div className="space-y-6">
-            <AutomatedBillingPaymobPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            <React.Suspense fallback={<DashboardSectionLoading />}>
+              <AutomatedBillingPaymobPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            </React.Suspense>
             <React.Suspense fallback={<DashboardSectionLoading />}>
               <ProductionPhasesControlPanel
                 mode={isAdmin ? 'admin' : 'merchant'}
@@ -3602,29 +3604,29 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
         <React.Suspense fallback={null}>
           <ImageLibraryModal
             isOpen={isImageLibOpen}
-        onClose={() => setIsImageLibOpen(false)}
-        defaultSectorId={
-          imageLibTarget === 'admin_logo' || imageLibTarget === 'admin_cover'
-            ? adminBizFunctionalGroup
-            : currentBusiness?.functionalGroupId || 'all'
-        }
-        defaultAssetType={
-          imageLibTarget === 'logo' || imageLibTarget === 'admin_logo'
-            ? 'logo'
-            : imageLibTarget === 'cover' || imageLibTarget === 'admin_cover'
-            ? 'cover'
-            : imageLibTarget === 'product'
-            ? 'product'
-            : 'all'
-        }
-        onSelectImage={(url) => {
-          if (imageLibTarget === 'logo') setBizLogoUrl(url);
-          if (imageLibTarget === 'cover') setBizCoverUrl(url);
-          if (imageLibTarget === 'product') setFormImageUrl(url);
-          if (imageLibTarget === 'admin_logo') setAdminBizLogoUrl(url);
-          if (imageLibTarget === 'admin_cover') setAdminBizCoverUrl(url);
-          setIsImageLibOpen(false);
-        }}
+            onClose={() => setIsImageLibOpen(false)}
+            defaultSectorId={
+              imageLibTarget === 'admin_logo' || imageLibTarget === 'admin_cover'
+                ? adminBizFunctionalGroup
+                : currentBusiness?.functionalGroupId || 'all'
+            }
+            defaultAssetType={
+              imageLibTarget === 'logo' || imageLibTarget === 'admin_logo'
+                ? 'logo'
+                : imageLibTarget === 'cover' || imageLibTarget === 'admin_cover'
+                ? 'cover'
+                : imageLibTarget === 'product'
+                ? 'product'
+                : 'all'
+            }
+            onSelectImage={(url) => {
+              if (imageLibTarget === 'logo') setBizLogoUrl(url);
+              if (imageLibTarget === 'cover') setBizCoverUrl(url);
+              if (imageLibTarget === 'product') setFormImageUrl(url);
+              if (imageLibTarget === 'admin_logo') setAdminBizLogoUrl(url);
+              if (imageLibTarget === 'admin_cover') setAdminBizCoverUrl(url);
+              setIsImageLibOpen(false);
+            }}
           />
         </React.Suspense>
       )}
