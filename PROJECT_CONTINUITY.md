@@ -169,11 +169,22 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - LocalStorage no longer restores or persists auth roles; credential-bearing subscribers/customers are initialized with blank passwords and older customer credential storage is removed.
 - Login UI no longer simulates Google OAuth from a typed email, auto-registers users with demo passwords, or pre-fills demo credentials. Customer/subscriber local login is explicitly disabled. Preview admin login requires a positive server response and is available only when `ENABLE_LEGACY_DEMO_AUTH=true` and `MANTIQATIX_PREVIEW_ADMIN_PASSWORD` are configured in non-production. The server already refuses Production startup unconditionally.
 - Added static assertions for seed credentials, customer password checks, local auth state, server-verified admin login, sensitive route denylist and P0 decommission responses.
-- `PROJECT_CONTINUITY.md` and `TODO.md` identify this work as `IMPLEMENTED / VERIFY IN CI`, not `PASS`.
+- PR #6 merged to `main` at `4c6cb1aac808b9acd3fe20d6a068868e02f0b669`; the `TODO.md` and this continuity file now record the successful exact-head CI run.
 
 ### Verification and remaining work
 - Static GitHub read-back confirms the source edits are present, the 59-route central denylist exists, and credential defaults were blanked.
-- CI has not yet run on this branch. The source validator, TypeScript check and Vite build must pass on the same PR head before considering the changes for merge.
+- Exact-head CI run `46674288169` on PR #6 / commit `b9ac9ddbc30a9d50892159f9fa7728336a7a7c0b` completed SUCCESS: install, source safety, TypeScript, and Vite build.
 - The legacy preview data model is still local JSON/seed-based. This work does not claim Supabase-authoritative reads/writes are complete.
 - No Production Supabase schema/data/Auth/RLS/grants/Storage/Edge Function/payment/wallet/settlement/customer records were modified.
 - Full Production gate remains `BLOCKED / NOT CERTIFIED`.
+
+
+## PR #6 merge and exact-head verification — 2026-12-01
+
+- PR #6: https://github.com/MantiqatiX/mantiqatiX/pull/6
+- Merge commit on `main`: `4c6cb1aac808b9acd3fe20d6a068868e02f0b669`.
+- Exact-head workflow run: `46674288169` SUCCESS for source-safety validation, TypeScript and frontend build.
+- The first run `46674101641` failed only because the source validator incorrectly required a hard-coded Supabase project ref in `server.ts` after legacy diagnostics were removed. The validator was corrected to require the ref in frontend/environment config and only forbid the obsolete ref in `server.ts`; second run passed.
+- Warning-level dependency notices did not fail CI.
+- No Supabase Production DB/schema/data/Auth/RLS/grants/Storage/Edge/payment/wallet/settlement/customer records changed.
+- Runtime migration to Supabase Auth/Edge/RPC/RLS and per-route positive/negative endpoint tests remain open. Full Production gate remains `BLOCKED / NOT CERTIFIED`.
