@@ -891,8 +891,8 @@ async function startServer() {
 
   // 1b. Supabase Production Connection Status & Verification Endpoint
   app.get('/api/supabase/status', async (_req, res) => {
-    const defaultProjectRef = 'moyhiluyhjsujhwlyweuu';
-    const defaultUrl = 'https://moyhiluyhjsujhwlyweuu.supabase.co';
+    const defaultProjectRef = 'moyhiluyhjsujhwlyeuu';
+    const defaultUrl = 'https://moyhiluyhjsujhwlyeuu.supabase.co';
     const supabaseUrl = process.env.SUPABASE_URL || defaultUrl;
     const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
     const hasAnonKey = Boolean(process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY);
@@ -957,7 +957,7 @@ async function startServer() {
       migrationScriptPath: '/supabase/migrations/20261110_mantiqatix_master_production_schema.sql',
       instructionAr: isConfigured
         ? 'تم العثور على إعدادات Supabase في متغيرات البيئة. الاتصال جاهز ومفعل!'
-        : 'رابط المشروع moyhiluyhjsujhwlyweuu مهيأ بنجاح. بمجرد إضافة SUPABASE_ANON_KEY في بيئة التشغيل، سيتم تفعيل الاستعلامات المباشرة فوراً دون الحاجة لأي تعديل إضافي.'
+        : 'رابط المشروع moyhiluyhjsujhwlyeuu مهيأ بنجاح. بمجرد إضافة SUPABASE_ANON_KEY في بيئة التشغيل، سيتم تفعيل الاستعلامات المباشرة فوراً دون الحاجة لأي تعديل إضافي.'
     });
   });
 
@@ -965,8 +965,8 @@ async function startServer() {
   app.get('/api/supabase/schema-mapping', (_req, res) => {
     return res.json({
       success: true,
-      projectRef: 'moyhiluyhjsujhwlyweuu',
-      projectUrl: 'https://moyhiluyhjsujhwlyweuu.supabase.co',
+      projectRef: 'moyhiluyhjsujhwlyeuu',
+      projectUrl: 'https://moyhiluyhjsujhwlyeuu.supabase.co',
       tablesMapping: [
         {
           table: 'businesses',
