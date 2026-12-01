@@ -119,7 +119,8 @@ Last updated: 2026-12-01.
 
 ### Verification status
 - Static source read-back confirmed the obsolete ref is absent in the three corrected files and the shared client no longer contains `SUPABASE_SERVICE_ROLE_KEY`.
-- The source validator, TypeScript check and production build have **not yet run**. The GitHub Actions workflow must pass on the exact PR head before these changes are marked PASS.
+- Exact-head CI run `46669327380` on PR #4 / commit `b13160edf6c54ecfa680256176398da0c35ca900` completed SUCCESS: dependency install, `npm run verify:source`, `npm run lint`, and `npm run build` all passed.
+- The Vite build emitted a non-failing warning that a minified JavaScript chunk exceeds 500 kB. Track code splitting as a performance follow-up.
 - This work is source-only. No Production database/data, Auth, grants, RLS, Storage, Edge deployment, payment, wallet, settlement or customer record was changed.
 - Release decision remains `FULL_PLATFORM_GATE=BLOCKED / NOT CERTIFIED`.
 
@@ -131,3 +132,14 @@ Last updated: 2026-12-01.
 
 
 - CI infrastructure PR #3 merged: https://github.com/MantiqatiX/mantiqatiX/pull/3 (merge commit `1ff2826bc2dff2a0a5bd08e463dfa2572df71804`). It enables the source-verification workflow for future changes to server/Supabase config, package, or scripts.
+
+
+## Merge checkpoint — 2026-12-01
+
+- PR #4 merged to `main`: https://github.com/MantiqatiX/mantiqatiX/pull/4
+- Merge commit: `df093154dc044b842f6d78c332b8ff99cfaed2b4`.
+- Exact-head CI: run `46669327380` SUCCESS (install, source safety, TypeScript, production build).
+- Static source guard: 13/13 read-back assertions passed before CI; the CI validator also passed.
+- The first PR #2 was closed without merge because its base became stale; PR #4 is the clean merged replacement.
+- Production Supabase remained read-only. No database/data/Auth/RLS/Storage/Edge/payment/wallet/settlement/customer records changed.
+- Important remaining blockers: local JSON/seed-data runtime still exists in the R7 candidate; the full API route authorization matrix and runtime endpoint tests have not been completed; Supabase-authoritative runtime migration remains TODO; platform release remains BLOCKED / NOT CERTIFIED.
