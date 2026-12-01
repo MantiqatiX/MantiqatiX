@@ -96,7 +96,7 @@ Last updated: 2026-12-01.
 - Created `backup/pre-manty-reconciliation-20261201` at the pre-change main head.
 - Created `integration/manty-reconciliation-20261201` and added this continuity file.
 - Updated `TODO.md` on the work branch: prior `VERIFIED`, 100%, 99/99 and 23/23 claims are now explicitly historical and `NOT VERIFIED`.
-- Opened draft PR #1: https://github.com/MantiqatiX/mantiqatiX/pull/1. It is documentation-only, open and unmerged. Use the live PR page for the current head SHA; do not rely on a fixed SHA copied into this historical log.
+- Merged documentation-only PR #1: https://github.com/MantiqatiX/mantiqatiX/pull/1 (merge commit `a8817ed155fab805c1a4a6479c20d4ddad8c7a58`).
 - No application behavior or Production systems were changed. Build and runtime tests have not been run.
 
 
@@ -128,3 +128,6 @@ Last updated: 2026-12-01.
 
 - The first hardening branch was retained for history but was not merged because its base became stale after CI infrastructure was merged. The same tested-in-source changes were reapplied to the new branch `fix/supabase-ref-client-safety-v2-20261201` from current `main` commit `1ff2826bc2dff2a0a5bd08e463dfa2572df71804`.
 - Any old PR that targets the previous branch is superseded; do not merge it.
+
+
+- CI infrastructure PR #3 merged: https://github.com/MantiqatiX/mantiqatiX/pull/3 (merge commit `1ff2826bc2dff2a0a5bd08e463dfa2572df71804`). It enables the source-verification workflow for future changes to server/Supabase config, package, or scripts.
