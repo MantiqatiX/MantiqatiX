@@ -4,8 +4,6 @@ import { AppProvider, useApp } from './context/AppContext';
 import { computeLaptopLayoutLock, DESKTOP_REFERENCE_WIDTH } from './utils/desktopLayoutLock';
 import { generateAiSmartSvgDataUri } from './utils/aiImageCompletionEngine';
 import { Navbar } from './components/Navbar';
-import { BusinessProfileHeader } from './components/storefront/BusinessProfileHeader';
-import { CatalogSection } from './components/storefront/CatalogSection';
 import { DirectoryView } from './components/DirectoryView';
 import { LoginModal } from './components/auth/LoginModal';
 import { UserProfileModal } from './components/auth/UserProfileModal';
@@ -26,6 +24,16 @@ import {
   X,
 } from 'lucide-react';
 
+const BusinessProfileHeader = React.lazy(() =>
+  import('./components/storefront/BusinessProfileHeader').then((module) => ({
+    default: module.BusinessProfileHeader,
+  }))
+);
+const CatalogSection = React.lazy(() =>
+  import('./components/storefront/CatalogSection').then((module) => ({
+    default: module.CatalogSection,
+  }))
+);
 const UnifiedEnterpriseDashboard = React.lazy(() =>
   import('./components/admin/UnifiedEnterpriseDashboard').then((module) => ({
     default: module.UnifiedEnterpriseDashboard,
