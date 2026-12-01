@@ -730,32 +730,36 @@ test('All 26 INITIAL_BUSINESSES are real, verified, active, unfrozen, and mapped
   }
 });
 
-test('Role Isolation & Demo Accounts: Customer as Customer, Business as Business (own business only), and Admin as Admin', () => {
-  // 1. Demo Customer Accounts authentication
+test('Role Isolation: legacy local demo authentication stays disabled; role visibility remains scoped', () => {
+  // Legacy customer credentials are intentionally blank until Supabase Auth is integrated.
   assert.ok(DEMO_CUSTOMER_ACCOUNTS.length >= 3);
-  const custKarim = authenticateCustomerAccount('karim_customer', 'customer123');
-  assert.ok(custKarim, 'Karim customer account must authenticate by username');
-  assert.equal(custKarim?.fullName, 'كريم الشناوي (عميل)');
+  assert.equal(
+    authenticateCustomerAccount('karim_customer', 'customer123'),
+    null,
+    'Legacy customer demo credentials must not authenticate locally'
+  );
+  assert.equal(
+    authenticateCustomerAccount(DEMO_CUSTOMER_ACCOUNTS[0].phone, 'customer123'),
+    null,
+    'Customer phone plus legacy demo password must not authenticate locally'
+  );
 
-  const custByPhone = authenticateCustomerAccount(DEMO_CUSTOMER_ACCOUNTS[0].phone, 'customer123');
-  assert.ok(custByPhone, 'Customer must authenticate by phone');
-  assert.equal(custByPhone?.id, 'cust_demo_1');
-
-  const custInvalid = authenticateCustomerAccount('karim_customer', 'wrong_pass');
-  assert.equal(custInvalid, null, 'Wrong password must reject customer login');
-
-  // 2. Subscriber / Business Owner authentication (including demo aliases)
-  const subHorizon = authenticateSubscriber(INITIAL_SUBSCRIBERS, 'ahmed_horizon', 'horizon123');
-  assert.ok(subHorizon);
-  assert.equal(subHorizon?.businessId, 'biz_horizon_coffee');
-
-  const subHorizonAlias = authenticateSubscriber(INITIAL_SUBSCRIBERS, 'abdullah_horizon', 'horizon123');
-  assert.ok(subHorizonAlias, 'Alias abdullah_horizon should resolve to biz_horizon_coffee');
-  assert.equal(subHorizonAlias?.businessId, 'biz_horizon_coffee');
-
-  const subNouraAlias = authenticateSubscriber(INITIAL_SUBSCRIBERS, 'noura_alanaqah', 'alanaqah123');
-  assert.ok(subNouraAlias, 'Alias noura_alanaqah should resolve to biz_dar_alanaqah');
-  assert.equal(subNouraAlias?.businessId, 'biz_dar_alanaqah');
+  // Subscriber usernames and legacy demo passwords must never grant a local session.
+  assert.equal(
+    authenticateSubscriber(INITIAL_SUBSCRIBERS, 'ahmed_horizon', 'horizon123'),
+    null,
+    'Legacy subscriber demo credentials must not authenticate locally'
+  );
+  assert.equal(
+    authenticateSubscriber(INITIAL_SUBSCRIBERS, 'abdullah_horizon', 'horizon123'),
+    null,
+    'Legacy subscriber aliases must not authenticate locally'
+  );
+  assert.equal(
+    authenticateSubscriber(INITIAL_SUBSCRIBERS, 'noura_alanaqah', 'alanaqah123'),
+    null,
+    'Legacy subscriber aliases must not authenticate locally'
+  );
 
   // 3. Strict Single-Business Visibility (getAccessibleBusinessesForRole)
   const customerAccessible = getAccessibleBusinessesForRole(
