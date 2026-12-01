@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { Business, FunctionalGroupId } from '../types';
 import { executeEnterpriseSearch } from '../utils/searchEngine';
@@ -10,7 +10,6 @@ import {
 } from './common/AnimatedProductsMarqueeStrip';
 import { generateCurated100Products } from '../utils/marqueeProductsGenerator';
 import { SmartPlatformSearchBar } from './common/SmartPlatformSearchBar';
-import { InteractiveGovernoratesMap } from './common/InteractiveGovernoratesMap';
 import { PromotionalSignageShowcase } from './common/PromotionalSignageShowcase';
 import {
   filterBusinessesBySubcategory,
@@ -330,6 +329,28 @@ interface CoverSlide {
   governorates: string[];
 }
 
+const InteractiveGovernoratesMap = React.lazy(() =>
+  import('./common/InteractiveGovernoratesMap').then((module) => ({
+    default: module.InteractiveGovernoratesMap,
+  }))
+);
+
+const DirectoryMapLoading: React.FC<{ waiting?: boolean }> = ({ waiting = false }) => (
+  <div
+    className="flex min-h-[360px] items-center justify-center rounded-3xl border border-slate-200 bg-slate-50 text-slate-500"
+    role="status"
+    aria-live="polite"
+  >
+    <span className="flex items-center gap-2 text-sm font-semibold">
+      <span
+        className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-emerald-600"
+        aria-hidden="true"
+      />
+      {waiting ? 'سيتم تجهيز الخريطة عند الاقتراب من هذا القسم' : 'جارٍ تحميل خريطة المحافظات...'}
+    </span>
+  </div>
+);
+
 export const DirectoryView: React.FC = () => {
   const {
     businesses,
@@ -363,6 +384,8 @@ export const DirectoryView: React.FC = () => {
   const [sectorViewStyle, setSectorViewStyle] = useState<'cards' | 'tabs'>('cards');
   const [currentCoverIndex, setCurrentCoverIndex] = useState(0);
   const [visibleCount, setVisibleCount] = useState(20);
+  const [shouldLoadGovernoratesMap, setShouldLoadGovernoratesMap] = useState(false);
+  const governoratesMapSectionRef = useRef<HTMLDivElement>(null);
   const [activeMenuBizId, setActiveMenuBizId] = useState<string | null>(null);
   const [quickActionBiz, setQuickActionBiz] = useState<Business | null>(null);
   const [quickActionType, setQuickActionType] = useState<'edit' | 'owner' | 'commission' | 'ad' | null>(null);
@@ -372,6 +395,29 @@ export const DirectoryView: React.FC = () => {
   useEffect(() => {
     setVisibleCount(20);
   }, [searchQuery, selectedFunctionalGroupFilter, selectedGovFilter, verificationFilter, selectedSubCategory]);
+
+  useEffect(() => {
+    const section = governoratesMapSectionRef.current;
+    if (!section) return;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoadGovernoratesMap(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadGovernoratesMap(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '320px 0px' }
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   // If sector changes away from the active subcategory, reset subcategory
   useEffect(() => {
@@ -1040,14 +1086,24 @@ export const DirectoryView: React.FC = () => {
             INTERACTIVE EGYPTIAN GOVERNORATES MAP (LIGHTWEIGHT GIS LEAFLET MAP)
             Interactive map displaying registered businesses across all Egyptian governorates
            ========================================================================= */}
-        <div id="governorates-interactive-map" className="scroll-mt-6">
-          <InteractiveGovernoratesMap
-            businesses={businesses}
-            functionalGroups={functionalGroups}
-            onSelectBusiness={(b) => openBusinessStorefront(b.id)}
-            selectedGovFilter={selectedGovFilter}
-            onGovChange={(gov) => setSelectedGovFilter(gov)}
-          />
+        <div
+          id="governorates-interactive-map"
+          ref={governoratesMapSectionRef}
+          className="scroll-mt-6"
+        >
+          {shouldLoadGovernoratesMap ? (
+            <React.Suspense fallback={<DirectoryMapLoading />}>
+              <InteractiveGovernoratesMap
+                businesses={businesses}
+                functionalGroups={functionalGroups}
+                onSelectBusiness={(b) => openBusinessStorefront(b.id)}
+                selectedGovFilter={selectedGovFilter}
+                onGovChange={(gov) => setSelectedGovFilter(gov)}
+              />
+            </React.Suspense>
+          ) : (
+            <DirectoryMapLoading waiting />
+          )}
         </div>
 
         {/* Search, Governorate & Verification Filter Bar */}
