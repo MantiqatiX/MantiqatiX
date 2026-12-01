@@ -19,7 +19,7 @@
 - `TODO / P0`: إكمال اختبارات التشغيل لمسارات الكتالوج المحمية ومزامنة MantyGo والنسخ الاحتياطي؛ فحص المصدر وحده لا يثبت سلوك الصلاحيات.
 - `TODO / P0`: إزالة اعتماد التشغيل على `.data/production-live-db.json` وبيانات Seed، وتحويل الهوية والكتالوج والطلبات والعمليات إلى عقود Supabase المعتمدة قبل السماح بتشغيل Production.
 - `SOURCE CHANGE / CI PENDING`: تعديل مفتاح rate limiting لاستخدام `req.ip` بدلًا من قراءة `X-Forwarded-For` مباشرةً من الطلب؛ يجب اختبار النشر خلف proxy موثوق وضبط trust proxy صراحةً قبل الاعتماد على IP الحقيقي للعميل.
-- `IMPLEMENTED / VERIFY`: إضافة تحميل كسول للمسارات والنوافذ الإدارية والكتالوج والخريطة وملفات تسجيل الدخول؛ CI exact-head `46696503567` اجتاز 117/117 اختبارًا وفحص المصدر وTypeScript والبناء. آخر Vercel Preview عند commit `9fca8ee` سجل مدخلًا 511.67 KB (140.14 KB gzip) ولوحة الإدارة كوحدة منفصلة 656.89 KB. ما زال تحذير حد 500 KB قائمًا في بعض بيئات البناء؛ يتبقى خفض الحزمة المشتركة والتحقق على أحدث Preview قبل اعتماد التحسين نهائيًا.
+- `IMPLEMENTED / PASS — Vercel`: التحميل الكسول للمسارات والنوافذ الرئيسية والكتالوج والخريطة وتبويبات الأدمن؛ Preview من commit `7935ad680fa336717227a7e819759fc30c04c5ea` سجل entry بحجم 473.97 KB (132.51 KB gzip) ووحدة لوحة إدارة 118.79 KB (23.07 KB gzip)، دون تحذير حد 500 KB في سجل Vercel. `PASS — CI 46697512204`: 117/117 اختبارًا وفحص المصدر وTypeScript والبناء نجحت على نفس commit. لكن ناتج GitHub Actions ما زال يعرض entry 1,007.18 KB (262.01 KB gzip)، خلاف ناتج Vercel؛ يلزم توحيد Node/package-manager/environment بين CI وVercel وإعادة مقارنة build artifacts.
 - `TODO`: نقل وظائف Manty المتوافقة تدريجيًا بعد مطابقة الواجهات مع Edge/RPC/RLS ومخطط قاعدة البيانات الحالي.
 - `IMPLEMENTED / VERIFY IN CI`: إضافة حاجز تشغيل يمنع خادم R7 المحلي من العمل في Production حتى اكتمال ترحيل Supabase وتدقيق الصلاحيات.
 - `IMPLEMENTED / VERIFY IN CI`: توثيق جرد أمني لـ 139 مسار API في `docs/R7_API_SECURITY_INVENTORY_20261201.md`؛ المراجعة كشفت مسارات عالية الخطورة تتطلب إعادة تصميم.
@@ -84,11 +84,11 @@
 
 
 ## تحسين تحميل الواجهة واستعادة الملفات — 2026-12-01
-- `IMPLEMENTED / CI PASS`: PR #14 على الفرع `perf/lazy-route-loading-and-frontend-ci-20261201`، وآخر commit متحقق منه `eca28f6bbf512b6c64bc8728cdde338afbbaec22`.
-- `PASS — CI 46696503567`: source safety PASS، والاختبارات 117/117، وTypeScript PASS، وVite build PASS على نفس commit.
+- `IMPLEMENTED / CI PASS`: PR #14 على الفرع `perf/lazy-route-loading-and-frontend-ci-20261201`، وآخر commit متحقق منه `7935ad680fa336717227a7e819759fc30c04c5ea`.
+- `PASS — CI 46697512204`: source safety PASS، والاختبارات 117/117، وTypeScript PASS، وVite build PASS على نفس commit.
 - `IMPLEMENTED`: تحميل كسول للمسارات الثانوية ولوحة الإدارة والكتالوج وصفحات النشاط والخريطة عند قربها من نافذة العرض، والنوافذ الكبيرة عند أول استخدام.
 - `IMPLEMENTED`: حد أخطاء عام برسالة استرداد، وتصحيح Service Worker حتى لا يعيد HTML بدل ملف JavaScript/CSS مفقود، وتخزين الأصول بعنوانها الصحيح، مع تقليل ملفات PWA المحملة مسبقًا.
-- `PASS — Vercel Preview`: deployment `dpl_FAEuA5Vm1QaxmX5YrbYX9wwpXoJX` من commit `9fca8ee` صار READY. إعداد Root Directory في مشروع Vercel ضُبط إلى جذر المستودع. هذا الـPreview يسبق آخر commit `eca28f6` ويحتاج إعادة نشر بعده.
+- `PASS — Vercel Preview`: deployment `dpl_uotNtcF8ecGRL3eSHhxtpktuK8G2` من commit `7935ad6` صار READY بعد تصحيح Root Directory إلى جذر المستودع. ناتج Vercel: entry 473.97 KB / 132.51 KB gzip، ولوحة الإدارة 118.79 KB / 23.07 KB gzip. الـPreview محمي بـVercel SSO ولم يتم اختبار التفاعل اليدوي.
 - `NOT VERIFIED`: لا يوجد فحص بصري يدوي بواسطة مستخدم مسجل في Vercel SSO حتى الآن؛ يلزم التحقق من الصفحة الرئيسية والدخول والكتالوج والسلة والخريطة ولوحة الإدارة على الهاتف والكمبيوتر.
-- `TODO / P1`: خفض الحزمة المشتركة أكثر؛ آخر Preview قبل آخر تعديل كان مدخل JavaScript 511.67 KB / 140.14 KB gzip، وما زال تحذير 500 KB يظهر في بعض البيئات.
+- `TODO / P1`: توحيد بيئة بناء GitHub Actions مع Vercel؛ CI يعرض entry 1,007.18 KB / 262.01 KB gzip بينما Vercel لنفس commit يعرض 473.97 KB / 132.51 KB. تحقق من Bun/Node/Vite والإصدارات والبيئة، ثم أثبت تطابق الحجم/التقسيم. كذلك يلزم فحص لوحة الإدارة يدويًا عبر SSO.
 - **Production:** لا دمج للـPR أو نشر إنتاجي أو تغيير نطاق؛ لا تغييرات على Supabase أو Auth أو RLS أو Storage أو Edge Functions أو المدفوعات. حالة بوابة الإنتاج تبقى `BLOCKED / NOT CERTIFIED`.
