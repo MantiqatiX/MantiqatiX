@@ -113,17 +113,17 @@ const routeDenylist = server.slice(serverGuardStart, serverGuardEnd);
 assert.ok((routeDenylist.match(/pattern:/g) || []).length >= 50,
   'Expected a broad denylist for unscoped legacy APIs');
 const mantyGoRoutePatterns = [
-  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids$/\`,
-  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/counter$/\`,
-  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/respond$/\`,
-  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/accept$/\`,
-  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/messages$/\`,
-  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/status$/\`,
-  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/review$/\`,
-  String.raw\`pattern: /^\/api\/mantygo\/channels$/\`,
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/counter$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/respond$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/accept$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/messages$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/status$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/review$/',
+  'pattern: /^\\/api\\/mantygo\\/channels$/',
 ];
 for (const pattern of mantyGoRoutePatterns) {
-  assert.ok(routeDenylist.includes(pattern), \`Missing MantyGo route lock pattern: \${pattern}\`);
+  assert.ok(routeDenylist.includes(pattern), 'Missing MantyGo route lock pattern: ' + pattern);
 }
 
 for (const errorCode of [
