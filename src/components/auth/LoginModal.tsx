@@ -65,10 +65,10 @@ export const LoginModal: React.FC = () => {
     }
   };
 
-  const handleAdminSubmit = (e: React.FormEvent) => {
+  const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    const res = loginAsAdmin(adminPassword);
+    const res = await loginAsAdmin(adminPassword);
     if (!res.success) {
       setErrorMsg(res.error || 'كلمة المرور غير صحيحة.');
     }
