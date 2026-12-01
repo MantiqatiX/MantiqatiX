@@ -112,6 +112,20 @@ assert.notEqual(serverGuardStart, -1, 'Legacy API route denylist must exist');
 const routeDenylist = server.slice(serverGuardStart, serverGuardEnd);
 assert.ok((routeDenylist.match(/pattern:/g) || []).length >= 50,
   'Expected a broad denylist for unscoped legacy APIs');
+const mantyGoRoutePatterns = [
+  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids$/\`,
+  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/counter$/\`,
+  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/respond$/\`,
+  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/bids\/[^/]+\/accept$/\`,
+  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/messages$/\`,
+  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/status$/\`,
+  String.raw\`pattern: /^\/api\/mantygo\/requests\/[^/]+\/review$/\`,
+  String.raw\`pattern: /^\/api\/mantygo\/channels$/\`,
+];
+for (const pattern of mantyGoRoutePatterns) {
+  assert.ok(routeDenylist.includes(pattern), \`Missing MantyGo route lock pattern: \${pattern}\`);
+}
+
 for (const errorCode of [
   'LEGACY_ORDER_DATA_DISABLED',
   'LEGACY_ORDER_MUTATION_DISABLED',
