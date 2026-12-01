@@ -1206,8 +1206,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Authentication Handlers (Backed by Live Backend Server Auth & Session JWT)
-  const loginAsCustomer = (identifier: string, passwordInput: string) => {
-    const cust = authenticateCustomerAccount(identifier, passwordInput, customerAccounts);
+  const loginAsCustomer = (identifier: string, passwordInput?: string) => {
+    const suppliedPassword = passwordInput ?? '';
+    const cust = authenticateCustomerAccount(identifier, suppliedPassword, customerAccounts);
     if (!cust) {
       return {
         success: false,
@@ -1229,7 +1230,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       body: JSON.stringify({
         roleType: 'customer',
         identifier,
-        password: passwordInput,
+        password: suppliedPassword,
       }),
     })
       .then((r) => (r.ok ? r.json() : null))
