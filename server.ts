@@ -774,6 +774,7 @@ async function startServer() {
     { method: 'GET', pattern: /^\/api\/crm\/funnel$/, code: 'LEGACY_CRM_DATA_DISABLED' },
     { method: 'POST', pattern: /^\/api\/businesses$/, code: 'LEGACY_BUSINESS_MUTATION_DISABLED' },
     { method: 'PUT', pattern: /^\/api\/businesses\/[^/]+$/, code: 'LEGACY_BUSINESS_MUTATION_DISABLED' },
+    { method: 'DELETE', pattern: /^\/api\/businesses\/[^/]+$/, code: 'LEGACY_BUSINESS_DELETE_DISABLED' },
     { method: 'GET', pattern: /^\/api\/ads$/, code: 'LEGACY_AD_DATA_DISABLED' },
     { method: 'PUT', pattern: /^\/api\/ads\/[^/]+$/, code: 'LEGACY_AD_MUTATION_DISABLED' },
     { method: 'DELETE', pattern: /^\/api\/ads\/[^/]+$/, code: 'LEGACY_AD_MUTATION_DISABLED' },
