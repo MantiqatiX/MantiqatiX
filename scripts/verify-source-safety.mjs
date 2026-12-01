@@ -141,6 +141,25 @@ for (const errorCode of [
 ]) {
   assert.ok(server.includes(errorCode), `Missing explicit P0 legacy route disposition: ${errorCode}`);
 }
+const contactIntakeStart = server.indexOf("app.post('/api/contact'");
+const contactIntakeEnd = server.indexOf("\n  app.put('/api/contact/:id'", contactIntakeStart);
+const contactIntakeRoute = server.slice(contactIntakeStart, contactIntakeEnd);
+assert.ok(contactIntakeRoute.includes('INVALID_CONTACT_INTAKE') &&
+  contactIntakeRoute.includes('senderRole: \'visitor\'') &&
+  contactIntakeRoute.includes('cleanText(payload.content, 5000)') &&
+  !contactIntakeRoute.includes('...req.body'),
+  'Public contact intake must validate and allowlist fields, force unverified identity to visitor, and bound stored content');
+
+const adIntakeStart = server.indexOf("app.post('/api/ads'");
+const adIntakeEnd = server.indexOf("\n  app.put('/api/ads/:id'", adIntakeStart);
+const adIntakeRoute = server.slice(adIntakeStart, adIntakeEnd);
+assert.ok(adIntakeRoute.includes('INVALID_AD_INTAKE') &&
+  adIntakeRoute.includes("status: 'pending'") &&
+  adIntakeRoute.includes('durationDays > 365'),
+  'Public ad intake must validate bounded fields and enforce server-owned pending status');
+assert.ok(!adIntakeRoute.includes('...req.body'),
+  'Public ad intake must never persist the caller-supplied object wholesale');
+
 assert.ok(server.includes("process.env.ENABLE_LEGACY_DEMO_AUTH !== 'true'"),
   'Legacy demo login must be opt-in only for non-production preview');
 assert.ok(server.includes('process.env.MANTIQATIX_PREVIEW_ADMIN_PASSWORD ||'),
