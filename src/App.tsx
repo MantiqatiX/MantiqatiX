@@ -131,6 +131,50 @@ const useDeferredMount = (shouldLoad: boolean): boolean => {
   return hasLoaded;
 };
 
+class LazyContentErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('MantiqatiX interface rendering error:', error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6" dir="rtl">
+          <section
+            className="w-full max-w-lg rounded-3xl border border-amber-200 bg-white p-7 text-center shadow-sm"
+            role="alert"
+            aria-live="assertive"
+          >
+            <h1 className="text-xl font-black text-slate-900">تعذر تحميل جزء من المنصة</h1>
+            <p className="mt-3 text-sm leading-7 text-slate-600">
+              قد يكون الاتصال بالإنترنت انقطع أو حدث خطأ أثناء تشغيل هذه الشاشة.
+              أعد تحميل الصفحة للمحاولة مرة أخرى.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 rounded-xl bg-slate-900 px-6 py-3 text-sm font-black text-white transition hover:bg-emerald-700"
+            >
+              إعادة تحميل الصفحة
+            </button>
+          </section>
+        </main>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 const MainContent: React.FC = () => {
   const {
     currentView,
@@ -729,7 +773,9 @@ const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string 
 export default function App() {
   const content = (
     <AppProvider>
-      <MainContent />
+      <LazyContentErrorBoundary>
+        <MainContent />
+      </LazyContentErrorBoundary>
     </AppProvider>
   );
 
