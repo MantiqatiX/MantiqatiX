@@ -27,6 +27,12 @@ assert.ok(server.includes('process.env.SESSION_JWT_SECRET.length < 64'),
   'Production sessions require a strong server-side signing secret');
 assert.ok(server.includes('process.env.BACKUP_ENCRYPTION_SALT.length < 64'),
   'Production backups require a strong encryption salt');
+const productionGuardStart = server.indexOf("if (process.env.NODE_ENV === 'production')");
+const productionGuardEnd = server.indexOf('function buildDefaultProductionDb', productionGuardStart);
+const productionGuard = server.slice(productionGuardStart, productionGuardEnd);
+assert.ok(productionGuard.includes('R7_LOCAL_JSON_RUNTIME_NOT_APPROVED') &&
+  productionGuard.includes('throw new Error'),
+  'The legacy R7 JSON-backed server must refuse Production startup until migration and API authorization review are complete');
 
 for (const [route, errorCode] of [
   ['/api/supabase/sync', 'LEGACY_SYNC_DISABLED'],
