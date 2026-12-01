@@ -525,11 +525,14 @@ export function verifyBackupRestoreIntegrity(
   };
 }
 
-export {
+export type {
   CrmLeadRecord,
   FullMarketingFunnelStage,
+  ProductionGateCheckItem,
+} from './masterProductionViewEngine';
+
+export {
   createInitialCrmLeads,
   computeVerifiedMarketingFunnel,
-  ProductionGateCheckItem,
   evaluateMasterProductionGate,
 } from './masterProductionViewEngine';
