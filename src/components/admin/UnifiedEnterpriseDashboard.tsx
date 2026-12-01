@@ -21,8 +21,6 @@ import {
   resolveProductImage,
   getDefaultTierConfiguration,
 } from '../../utils/rules';
-import { AutomatedBillingPaymobPanel } from '../common/AutomatedBillingPaymobPanel';
-import { ProductionPhasesControlPanel } from '../common/ProductionPhasesControlPanel';
 import {
   Package,
   Plus,
@@ -64,12 +62,55 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { QRCodeModal } from '../common/QRCodeModal';
-import { ImageLibraryModal } from '../common/ImageLibraryModal';
-import { MerchantAnalyticsCharts } from '../merchant/MerchantAnalyticsCharts';
-import { MerchantCatalogManager } from '../merchant/MerchantCatalogManager';
-import { AdminCommissionRulesScreen } from './AdminCommissionRulesScreen';
-import { AdminSupabaseBackupScreen } from './AdminSupabaseBackupScreen';
+
+const AutomatedBillingPaymobPanel = React.lazy(() =>
+  import('../common/AutomatedBillingPaymobPanel').then((module) => ({
+    default: module.AutomatedBillingPaymobPanel,
+  }))
+);
+const ProductionPhasesControlPanel = React.lazy(() =>
+  import('../common/ProductionPhasesControlPanel').then((module) => ({
+    default: module.ProductionPhasesControlPanel,
+  }))
+);
+const QRCodeModal = React.lazy(() =>
+  import('../common/QRCodeModal').then((module) => ({ default: module.QRCodeModal }))
+);
+const ImageLibraryModal = React.lazy(() =>
+  import('../common/ImageLibraryModal').then((module) => ({
+    default: module.ImageLibraryModal,
+  }))
+);
+const MerchantAnalyticsCharts = React.lazy(() =>
+  import('../merchant/MerchantAnalyticsCharts').then((module) => ({
+    default: module.MerchantAnalyticsCharts,
+  }))
+);
+const MerchantCatalogManager = React.lazy(() =>
+  import('../merchant/MerchantCatalogManager').then((module) => ({
+    default: module.MerchantCatalogManager,
+  }))
+);
+const AdminCommissionRulesScreen = React.lazy(() =>
+  import('./AdminCommissionRulesScreen').then((module) => ({
+    default: module.AdminCommissionRulesScreen,
+  }))
+);
+const AdminSupabaseBackupScreen = React.lazy(() =>
+  import('./AdminSupabaseBackupScreen').then((module) => ({
+    default: module.AdminSupabaseBackupScreen,
+  }))
+);
+
+const DashboardSectionLoading: React.FC = () => (
+  <div
+    className="flex min-h-[160px] items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-slate-500"
+    role="status"
+    aria-live="polite"
+  >
+    جارٍ تحميل أدوات الإدارة...
+  </div>
+);
 
 type SidebarTab =
   | 'merchant_analytics'
@@ -1282,23 +1323,26 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
             TAB: MERCHANT ANALYTICS (RECHARTS INTERACTIVE CHARTS)
            ========================================================================= */}
         {activeTab === 'merchant_analytics' && currentBusiness && (
-          <MerchantAnalyticsCharts
-            business={currentBusiness}
-            products={businessProducts}
-            salesRecords={salesRecords}
-            onOpenStorefront={() => {
-              setSelectedBusinessId(currentBusiness.id);
-              setCurrentView('public_storefront');
-            }}
-          />
+          <React.Suspense fallback={<DashboardSectionLoading />}>
+            <MerchantAnalyticsCharts
+              business={currentBusiness}
+              products={businessProducts}
+              salesRecords={salesRecords}
+              onOpenStorefront={() => {
+                setSelectedBusinessId(currentBusiness.id);
+                setCurrentView('public_storefront');
+              }}
+            />
+          </React.Suspense>
         )}
 
         {/* =========================================================================
             TAB: MERCHANT PRODUCTS (PRODUCTION CATALOG STUDIO)
            ========================================================================= */}
         {activeTab === 'merchant_products' && currentBusiness && (
-          <MerchantCatalogManager
-            business={currentBusiness}
+          <React.Suspense fallback={<DashboardSectionLoading />}>
+            <MerchantCatalogManager
+              business={currentBusiness}
             products={businessProducts}
             maxLimit={currentBusiness.maxProductsLimit || 150}
             currency={adminSettings.currency || 'ج.م'}
@@ -1350,8 +1394,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
             onExportCatalog={exportCatalogProducts}
             onRenameCategory={renameCatalogCategory}
             onBulkAvailability={bulkUpdateCatalogAvailability}
-            onBulkPrice={bulkUpdateCatalogPrices}
-          />
+              onBulkPrice={bulkUpdateCatalogPrices}
+            />
+          </React.Suspense>
         )}
 
         {/* =========================================================================
@@ -1418,10 +1463,14 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
             )}
 
             {/* Phase 2: Automated Monthly Subscription Billing Cycle & Live Paymob Gateway */}
-            <AutomatedBillingPaymobPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            <React.Suspense fallback={<DashboardSectionLoading />}>
+              <AutomatedBillingPaymobPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            </React.Suspense>
 
             {/* Phases 3, 4, and 5: Real-Time SSE, WhatsApp Cloud, Media Uploads, Enterprise Security & Backups */}
-            <ProductionPhasesControlPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            <React.Suspense fallback={<DashboardSectionLoading />}>
+              <ProductionPhasesControlPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            </React.Suspense>
 
             <form onSubmit={handleRecordMerchantSale} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
               <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
@@ -2536,14 +2585,18 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
             ADMIN TAB: COMMISSION & SUBSCRIPTION RULES (Individual & Bulk Management)
            ========================================================================= */}
         {isAdmin && activeTab === 'admin_commission_rules' && (
-          <AdminCommissionRulesScreen />
+          <React.Suspense fallback={<DashboardSectionLoading />}>
+            <AdminCommissionRulesScreen />
+          </React.Suspense>
         )}
 
         {/* =========================================================================
             ADMIN TAB: SUPABASE CLOUD DATABASE & BACKUP TOOLS
            ========================================================================= */}
         {isAdmin && activeTab === 'admin_supabase' && (
-          <AdminSupabaseBackupScreen />
+          <React.Suspense fallback={<DashboardSectionLoading />}>
+            <AdminSupabaseBackupScreen />
+          </React.Suspense>
         )}
 
         {/* =========================================================================
@@ -2557,10 +2610,14 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
             </div>
 
             {/* Phase 2: Automated Monthly Subscription Billing Cycle & Live Paymob Gateway */}
-            <AutomatedBillingPaymobPanel mode="admin" />
+            <React.Suspense fallback={<DashboardSectionLoading />}>
+              <AutomatedBillingPaymobPanel mode="admin" />
+            </React.Suspense>
 
             {/* Phases 3, 4, and 5: Real-Time SSE, WhatsApp Cloud, Media Uploads, Enterprise Security & Backups */}
-            <ProductionPhasesControlPanel mode="admin" />
+            <React.Suspense fallback={<DashboardSectionLoading />}>
+              <ProductionPhasesControlPanel mode="admin" />
+            </React.Suspense>
 
             <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
               <table className="w-full text-right border-collapse text-xs">
@@ -2729,10 +2786,12 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
         {activeTab === 'production_phases_center' && (
           <div className="space-y-6">
             <AutomatedBillingPaymobPanel mode={isAdmin ? 'admin' : 'merchant'} />
-            <ProductionPhasesControlPanel
-              mode={isAdmin ? 'admin' : 'merchant'}
-              targetBusinessId={currentBusiness?.id}
-            />
+            <React.Suspense fallback={<DashboardSectionLoading />}>
+              <ProductionPhasesControlPanel
+                mode={isAdmin ? 'admin' : 'merchant'}
+                targetBusinessId={currentBusiness?.id}
+              />
+            </React.Suspense>
           </div>
         )}
       </main>
@@ -3530,11 +3589,19 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
       )}
 
       {/* QR Code & Image Library Modals */}
-      {currentBusiness && (
-        <QRCodeModal business={currentBusiness} isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} />
+      {currentBusiness && isQrModalOpen && (
+        <React.Suspense fallback={null}>
+          <QRCodeModal
+            business={currentBusiness}
+            isOpen={isQrModalOpen}
+            onClose={() => setIsQrModalOpen(false)}
+          />
+        </React.Suspense>
       )}
-      <ImageLibraryModal
-        isOpen={isImageLibOpen}
+      {isImageLibOpen && (
+        <React.Suspense fallback={null}>
+          <ImageLibraryModal
+            isOpen={isImageLibOpen}
         onClose={() => setIsImageLibOpen(false)}
         defaultSectorId={
           imageLibTarget === 'admin_logo' || imageLibTarget === 'admin_cover'
@@ -3558,7 +3625,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
           if (imageLibTarget === 'admin_cover') setAdminBizCoverUrl(url);
           setIsImageLibOpen(false);
         }}
-      />
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };
