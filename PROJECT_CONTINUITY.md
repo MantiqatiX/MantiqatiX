@@ -200,3 +200,18 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Current Supabase security lint: zero critical issues in the returned snapshot, but warning counts include 1 anon-executable SECURITY DEFINER, 66 authenticated-executable SECURITY DEFINER, 92 anonymous-policy findings and leaked-password protection disabled. These are triage counts, not confirmed exploitable issue counts.
 - The map and this ledger are documentation-only. No Production DDL, rows, Auth, RLS, grants, Storage, Edge Functions, payment, wallet or settlement configuration was changed.
 - Next implementation should begin with the Supabase Auth + membership session client and a strictly read-only public catalog integration; authenticated catalog writes follow only after per-role negative/positive tests and price-write release verification.
+
+
+## Frontend loading and offline recovery work — 2026-12-01
+
+- Work branch: `perf/lazy-route-loading-and-frontend-ci-20261201`; Draft PR #14: https://github.com/MantiqatiX/mantiqatiX/pull/14.
+- Latest exact-head commit with successful CI before this documentation-only update: `eca28f6bbf512b6c64bc8728cdde338afbbaec22`.
+- GitHub Actions run `46696503567` completed SUCCESS: source safety, 117/117 unit tests, TypeScript, and Vite build.
+- Startup improvements include deferred route/component/modal imports, viewport-triggered governorates map, deferred login/profile/toast modules, and an application error boundary with a recovery action.
+- Service Worker now uses the application shell only for navigation fallback; static assets are cached by their own URLs and missing uncached assets return explicit 503 rather than HTML. Duplicate large icon preloads were removed.
+- Vite config uses `import.meta.dirname`. Browser-safe production view helpers moved to `src/utils/masterProductionViewEngine.ts`; `LiveOperationsAndOrdersModal` no longer imports the Node-only crypto module. The latest CI and Vercel build logs did not show the prior `node:crypto` externalization warning.
+- Latest Vercel Preview available during this work: `dpl_FAEuA5Vm1QaxmX5YrbYX9wwpXoJX`, READY from commit `9fca8eeea436a3e37ff3e38f0c4fe74ec711203b`. Its build output recorded entry JS 511.67 KB / 140.14 KB gzip and dashboard chunk 656.89 KB / 165.11 KB gzip. It predates the last UI commit and must be redeployed before human review.
+- The Vercel project Root Directory was reset to repository root (`null`); existing custom and default domains were retained. No production alias was promoted or changed.
+- Human visual verification is still pending because Preview access is protected by team SSO. Check guest home, login, public business profile, catalog, cart-to-WhatsApp, governorate map, merchant dashboard, admin views, mobile and desktop.
+- Full platform Production status remains `BLOCKED / NOT CERTIFIED`; this frontend work does not complete Supabase Auth, database/Edge/RPC/RLS parity, tenant-scoped API tests, backup/restore or payment verification.
+- No Production Supabase schema/data/Auth/RLS/grants/Storage/Edge/payment/wallet/settlement/customer records were changed.
