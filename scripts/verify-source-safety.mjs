@@ -27,6 +27,8 @@ assert.ok(server.includes('process.env.SESSION_JWT_SECRET.length < 64'),
   'Production sessions require a strong server-side signing secret');
 assert.ok(server.includes('process.env.BACKUP_ENCRYPTION_SALT.length < 64'),
   'Production backups require a strong encryption salt');
+assert.ok(server.includes('R7_LOCAL_JSON_RUNTIME_NOT_APPROVED'),
+  'The legacy R7 JSON-backed server must refuse Production startup until migration is complete');
 
 for (const [route, errorCode] of [
   ['/api/supabase/sync', 'LEGACY_SYNC_DISABLED'],
