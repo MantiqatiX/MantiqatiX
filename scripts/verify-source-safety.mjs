@@ -112,6 +112,20 @@ assert.notEqual(serverGuardStart, -1, 'Legacy API route denylist must exist');
 const routeDenylist = server.slice(serverGuardStart, serverGuardEnd);
 assert.ok((routeDenylist.match(/pattern:/g) || []).length >= 50,
   'Expected a broad denylist for unscoped legacy APIs');
+const mantyGoRoutePatterns = [
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/counter$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/respond$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/bids\\/[^/]+\\/accept$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/messages$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/status$/',
+  'pattern: /^\\/api\\/mantygo\\/requests\\/[^/]+\\/review$/',
+  'pattern: /^\\/api\\/mantygo\\/channels$/',
+];
+for (const pattern of mantyGoRoutePatterns) {
+  assert.ok(routeDenylist.includes(pattern), 'Missing MantyGo route lock pattern: ' + pattern);
+}
+
 for (const errorCode of [
   'LEGACY_ORDER_DATA_DISABLED',
   'LEGACY_ORDER_MUTATION_DISABLED',
@@ -124,6 +138,14 @@ for (const errorCode of [
   'LEGACY_AI_AUTOPILOT_DISABLED',
   'LEGACY_ADMIN_SETTINGS_DISABLED',
   'LEGACY_BUSINESS_DELETE_DISABLED',
+  'LEGACY_MANTYGO_PROVIDER_BIDS_DISABLED',
+  'LEGACY_MANTYGO_COUNTER_DISABLED',
+  'LEGACY_MANTYGO_BID_RESPONSE_DISABLED',
+  'LEGACY_MANTYGO_ACCEPT_DISABLED',
+  'LEGACY_MANTYGO_MESSAGES_DISABLED',
+  'LEGACY_MANTYGO_STATUS_DISABLED',
+  'LEGACY_MANTYGO_REVIEW_DISABLED',
+  'LEGACY_MANTYGO_CHANNELS_DISABLED',
   'LEGACY_BOOKING_INTAKE_DISABLED',
 ]) {
   assert.ok(routeDenylist.includes(errorCode), `Missing legacy API lock: ${errorCode}`);
