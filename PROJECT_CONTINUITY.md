@@ -188,3 +188,15 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Warning-level dependency notices did not fail CI.
 - No Supabase Production DB/schema/data/Auth/RLS/grants/Storage/Edge/payment/wallet/settlement/customer records changed.
 - Runtime migration to Supabase Auth/Edge/RPC/RLS and per-route positive/negative endpoint tests remain open. Full Production gate remains `BLOCKED / NOT CERTIFIED`.
+
+
+## Supabase contract mapping — 2026-12-01
+
+- Added `docs/MANTY_SUPABASE_INTEGRATION_MAP_20261201.md` on `docs/supabase-integration-contract-map-20261201`.
+- Read-only inventory of Production project `MANTIQATIX FINAL` (`moyhiluyhjsujhwlyeuu`) observed 138 public tables, 317 migrations, 43 Edge Functions, 10 businesses, 10 branches, 34 membership rows, 49 catalog items, 30 catalog prices, and 965 public directory listings.
+- Mapped current deployed Edge contracts: `public-catalog`, `catalog-admin`, `order-create`, `order-status-update`, `business-register`, `business-branch-admin`, `business-approval`, payment/subscription and settlement handlers.
+- Confirmed `catalog-admin` manually validates Bearer Auth and active memberships even though gateway `verify_jwt=false`. `public-catalog` is read-only and applies publication/branch/price/contact visibility checks. `order-create` verifies non-anonymous Auth, membership, server-side price calculations and idempotency before RPC.
+- `catalog-admin` price upsert currently returns 503 pending RC486 Production verification; do not bypass.
+- Current Supabase security lint: zero critical issues in the returned snapshot, but warning counts include 1 anon-executable SECURITY DEFINER, 66 authenticated-executable SECURITY DEFINER, 92 anonymous-policy findings and leaked-password protection disabled. These are triage counts, not confirmed exploitable issue counts.
+- The map and this ledger are documentation-only. No Production DDL, rows, Auth, RLS, grants, Storage, Edge Functions, payment, wallet or settlement configuration was changed.
+- Next implementation should begin with the Supabase Auth + membership session client and a strictly read-only public catalog integration; authenticated catalog writes follow only after per-role negative/positive tests and price-write release verification.
