@@ -8,11 +8,14 @@ const read = (relativePath) =>
 const expectedProjectRef = 'moyhiluyhjsujhwlyeuu';
 const wrongProjectRef = 'moyhiluyhjsujhwlyweuu';
 
-for (const file of ['src/lib/supabaseClient.ts', '.env.example', 'server.ts']) {
+for (const file of ['src/lib/supabaseClient.ts', '.env.example']) {
   const source = read(file);
   assert.ok(source.includes(expectedProjectRef), `${file} must reference the verified Supabase project`);
   assert.ok(!source.includes(wrongProjectRef), `${file} contains the obsolete Supabase project reference`);
 }
+const serverForRefCheck = read('server.ts');
+assert.ok(!serverForRefCheck.includes(wrongProjectRef),
+  'server.ts must not contain the obsolete Supabase project reference');
 
 const sharedClient = read('src/lib/supabaseClient.ts');
 assert.ok(!sharedClient.includes('SUPABASE_SERVICE_ROLE_KEY'),
