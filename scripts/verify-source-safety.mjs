@@ -124,6 +124,7 @@ for (const errorCode of [
   'LEGACY_AI_AUTOPILOT_DISABLED',
   'LEGACY_ADMIN_SETTINGS_DISABLED',
   'LEGACY_BUSINESS_DELETE_DISABLED',
+  'LEGACY_BOOKING_INTAKE_DISABLED',
 ]) {
   assert.ok(routeDenylist.includes(errorCode), `Missing legacy API lock: ${errorCode}`);
 }
