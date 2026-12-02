@@ -332,8 +332,10 @@ interface CoverSlide {
 
 export const DirectoryView: React.FC = () => {
   const {
-    businesses,
-    products,
+    businesses: localBusinesses,
+    products: localProducts,
+    publicDirectoryBusinesses,
+    publicDirectoryProducts,
     functionalGroups,
     selectedFunctionalGroupFilter,
     setSelectedFunctionalGroupFilter,
@@ -355,6 +357,22 @@ export const DirectoryView: React.FC = () => {
     openAIAutonomousModal,
     openMerchantHubModal,
   } = useApp();
+
+  const businesses = React.useMemo(() => {
+    const byId = new Map<string, Business>();
+    for (const business of localBusinesses) byId.set(business.id, business);
+    // A published backend projection takes precedence over any stale local seed
+    // with the same ID, but remains read-only and outside AppContext write state.
+    for (const business of publicDirectoryBusinesses) byId.set(business.id, business);
+    return Array.from(byId.values());
+  }, [localBusinesses, publicDirectoryBusinesses]);
+
+  const products = React.useMemo(() => {
+    const byId = new Map<string, (typeof localProducts)[number]>();
+    for (const product of localProducts) byId.set(product.id, product);
+    for (const product of publicDirectoryProducts) byId.set(product.id, product);
+    return Array.from(byId.values());
+  }, [localProducts, publicDirectoryProducts]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGovFilter, setSelectedGovFilter] = useState<string>('all');
@@ -1206,7 +1224,7 @@ export const DirectoryView: React.FC = () => {
                   }`}
                 >
                   {/* Three-Dots Admin Action Menu */}
-                  {isAdmin && (
+                  {isAdmin && !biz.isPublicReadOnly && (
                     <div className="absolute top-3 left-3 z-30">
                       <button
                         onClick={() => setActiveMenuBizId(isMenuOpen ? null : biz.id)}
