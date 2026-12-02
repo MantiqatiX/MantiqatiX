@@ -3,14 +3,8 @@ import { useApp } from '../../context/AppContext';
 import {
   ORDER_STATUS_LABELS_AR,
   OrderFulfillmentStatus,
-  computeOperationalReadinessScore,
   filterOrdersForActor,
 } from '../../utils/liveOrderFulfillmentEngine';
-import {
-  evaluateMasterProductionGate,
-  computeVerifiedMarketingFunnel,
-  createInitialCrmLeads,
-} from '../../utils/masterProductionDirectiveEngine';
 import {
   X,
   PackageCheck,
@@ -18,7 +12,6 @@ import {
   Truck,
   CheckCircle2,
   ShieldCheck,
-  Sparkles,
   Store,
   User,
   Crown,
@@ -28,10 +21,6 @@ import {
   Play,
   MapPin,
   Database,
-  Upload,
-  RotateCcw,
-  Lock,
-  TrendingUp,
 } from 'lucide-react';
 
 export const LiveOperationsAndOrdersModal: React.FC = () => {
