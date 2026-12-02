@@ -39,7 +39,6 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
     isLiveOperationsModalOpen,
     setIsLiveOperationsModalOpen,
     liveOrders,
-    updateLiveOrderStatus,
     businesses,
     products,
     salesRecords,
@@ -591,40 +590,8 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                         </div>
 
                         {canManageStatus && (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[11px] text-slate-400 font-bold ml-1">
-                              تحديث حالة الطلب:
-                            </span>
-                            {order.fulfillmentStatus !== 'preparing' &&
-                              order.fulfillmentStatus !== 'delivered' && (
-                                <button
-                                  type="button"
-                                  onClick={() => updateLiveOrderStatus(order.id, 'preparing')}
-                                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-black cursor-pointer"
-                                >
-                                  بدء التجهيز
-                                </button>
-                              )}
-                            {order.fulfillmentStatus !== 'out_for_delivery' &&
-                              order.fulfillmentStatus !== 'delivered' && (
-                                <button
-                                  type="button"
-                                  onClick={() => updateLiveOrderStatus(order.id, 'out_for_delivery')}
-                                  className="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-[11px] font-black cursor-pointer"
-                                >
-                                  خرج للتوصيل
-                                </button>
-                              )}
-                            {order.fulfillmentStatus !== 'delivered' && (
-                              <button
-                                type="button"
-                                data-testid={`mark-order-delivered-${order.orderNumber}`}
-                                onClick={() => updateLiveOrderStatus(order.id, 'delivered')}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer"
-                              >
-                                تأكيد التسليم ✓
-                              </button>
-                            )}
+                          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-200">
+                            تحديث حالة الطلب متوقف مؤقتًا. لا يمكن تغيير الحالة أو تسجيل التسليم قبل ربط order-status-update والتحقق من صلاحية التاجر والفرع من الخادم.
                           </div>
                         )}
                       </div>
