@@ -130,3 +130,12 @@
 - Vercel/local Preview app remains on `src/main.tsx`; no Supabase Production/Auth/RLS/Storage/Edge/payments/customer records were changed by PR #20.
 - Runtime browser and phone verification remain pending because the public Pages URL was not accessible to the remote inspection tool. Ask the user to verify the rendered readiness page on a phone; do not claim visual testing passed.
 - Full release remains blocked pending approved public listing source/consent, real directory/catalog integration, and API/auth acceptance gates.
+
+
+## Public directory canonical GitHub Pages origin — 2026-12-02
+- `IMPLEMENTED / CI PENDING`: tracked the currently deployed Production `public-catalog-directory` Edge Function source (version 22) in this repository, including its four shared helper modules.
+- Added `https://mantiqatix.github.io` as the canonical CORS origin while retaining the former GitHub Pages host as a compatibility alias.
+- Changed default activity/product/cover image paths to `https://mantiqatix.github.io/mantiqatiX/` and the CORS fallback to the canonical host.
+- Added a source verifier and CI path coverage for `supabase/**` changes.
+- **NOT DEPLOYED:** this PR changes repository source only. The active Production Edge Function remains version 22 until a separately reviewed and explicitly authorized deployment; no Production database, Auth/RLS, keys, data, or deployed functions were changed.
+- Note: current GitHub Pages intentionally serves the public readiness gate. The CORS update is required before the live public directory is activated on that host.
