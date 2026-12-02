@@ -1,15 +1,7 @@
-const CACHE_NAME = 'mantiqatix-pwa-v13';
+const CACHE_NAME = 'mantiqatix-pwa-v14';
 const OFFICIAL_LOGO_ICON = '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png';
-const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  OFFICIAL_LOGO_ICON,
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
-];
+const CORE_ASSETS = ['/', '/index.html', '/manifest.json'];
+const STATIC_DESTINATIONS = new Set(['script', 'style', 'image', 'font', 'worker']);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -21,20 +13,77 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((key) => key.startsWith('mantiqatix-pwa-') && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
     )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/')) return;
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
+  // Navigation may fall back to the cached application shell while offline.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        try {
+          const response = await fetch(request);
+          if (response.ok && response.type === 'basic') {
+            await cache.put('/index.html', response.clone());
+            if (url.pathname === '/') await cache.put('/', response.clone());
+          }
+          return response;
+        } catch {
+          return (
+            (await cache.match(request)) ||
+            (await cache.match('/index.html')) ||
+            (await cache.match('/')) ||
+            Response.error()
+          );
+        }
+      })()
+    );
+    return;
+  }
+
+  // Cache successful same-origin code and media responses by their own URL.
+  // Never return HTML as a fallback for JavaScript, CSS, images, or fonts.
+  const isStaticAsset =
+    STATIC_DESTINATIONS.has(request.destination) || url.pathname.startsWith('/assets/');
+
+  if (!isStaticAsset) return;
+
   event.respondWith(
-    fetch(event.request).catch(() =>
-      caches.match(event.request).then((res) => res || caches.match('/'))
-    )
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+
+        return new Response('Asset temporarily unavailable. Check your connection and retry.', {
+          status: 503,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+          },
+        });
+      }
+    })()
   );
 });
 

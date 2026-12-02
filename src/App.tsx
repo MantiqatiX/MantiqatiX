@@ -4,31 +4,9 @@ import { AppProvider, useApp } from './context/AppContext';
 import { computeLaptopLayoutLock, DESKTOP_REFERENCE_WIDTH } from './utils/desktopLayoutLock';
 import { generateAiSmartSvgDataUri } from './utils/aiImageCompletionEngine';
 import { Navbar } from './components/Navbar';
-import { BusinessProfileHeader } from './components/storefront/BusinessProfileHeader';
-import { CatalogSection } from './components/storefront/CatalogSection';
-import { UnifiedEnterpriseDashboard } from './components/admin/UnifiedEnterpriseDashboard';
 import { DirectoryView } from './components/DirectoryView';
-import { SiteMapView } from './components/SiteMapView';
-import { ContactUsView } from './components/ContactUsView';
-import { MemberMessagesView } from './components/MemberMessagesView';
-import { MantyGoBiddingView } from './components/MantyGoBiddingView';
-import { CartDrawer } from './components/cart/CartDrawer';
-import { LoginModal } from './components/auth/LoginModal';
-import { UserProfileModal } from './components/auth/UserProfileModal';
-import { SubscribeBusinessModal } from './components/common/SubscribeBusinessModal';
-import { AdRequestModal } from './components/common/AdRequestModal';
-import { WalletModal } from './components/common/WalletModal';
-import { SmartMarketingModal } from './components/common/SmartMarketingModal';
-import { SectorDevelopmentModal } from './components/common/SectorDevelopmentModal';
-import { UnifiedBookingPaymentModal } from './components/common/UnifiedBookingPaymentModal';
-import { AIAutonomousOperationsModal } from './components/common/AIAutonomousOperationsModal';
-import { MerchantIndispensableHubModal } from './components/merchant/MerchantIndispensableHubModal';
-import { MerchantToastContainer } from './components/common/MerchantToastContainer';
 import { InstallAppButton } from './components/common/InstallAppButton';
-import { DedicatedSearchExploreView } from './components/search/DedicatedSearchExploreView';
 import { MobileSponsoredStoriesBar } from './components/mobile/MobileSponsoredStoriesBar';
-import { ProductionPhasesControlPanel } from './components/common/ProductionPhasesControlPanel';
-import { LiveOperationsAndOrdersModal } from './components/common/LiveOperationsAndOrdersModal';
 import {
   MessageCircle,
   Store,
@@ -43,6 +21,170 @@ import {
   X,
 } from 'lucide-react';
 
+const LoginModal = React.lazy(() =>
+  import('./components/auth/LoginModal').then((module) => ({ default: module.LoginModal }))
+);
+const UserProfileModal = React.lazy(() =>
+  import('./components/auth/UserProfileModal').then((module) => ({
+    default: module.UserProfileModal,
+  }))
+);
+const MerchantToastContainer = React.lazy(() =>
+  import('./components/common/MerchantToastContainer').then((module) => ({
+    default: module.MerchantToastContainer,
+  }))
+);
+const BusinessProfileHeader = React.lazy(() =>
+  import('./components/storefront/BusinessProfileHeader').then((module) => ({
+    default: module.BusinessProfileHeader,
+  }))
+);
+const CatalogSection = React.lazy(() =>
+  import('./components/storefront/CatalogSection').then((module) => ({
+    default: module.CatalogSection,
+  }))
+);
+const UnifiedEnterpriseDashboard = React.lazy(() =>
+  import('./components/admin/UnifiedEnterpriseDashboard').then((module) => ({
+    default: module.UnifiedEnterpriseDashboard,
+  }))
+);
+const SiteMapView = React.lazy(() =>
+  import('./components/SiteMapView').then((module) => ({ default: module.SiteMapView }))
+);
+const ContactUsView = React.lazy(() =>
+  import('./components/ContactUsView').then((module) => ({ default: module.ContactUsView }))
+);
+const MemberMessagesView = React.lazy(() =>
+  import('./components/MemberMessagesView').then((module) => ({ default: module.MemberMessagesView }))
+);
+const MantyGoBiddingView = React.lazy(() =>
+  import('./components/MantyGoBiddingView').then((module) => ({ default: module.MantyGoBiddingView }))
+);
+const DedicatedSearchExploreView = React.lazy(() =>
+  import('./components/search/DedicatedSearchExploreView').then((module) => ({
+    default: module.DedicatedSearchExploreView,
+  }))
+);
+const ProductionPhasesControlPanel = React.lazy(() =>
+  import('./components/common/ProductionPhasesControlPanel').then((module) => ({
+    default: module.ProductionPhasesControlPanel,
+  }))
+);
+
+const AppSectionLoading: React.FC = () => (
+  <div
+    className="flex min-h-[40vh] items-center justify-center gap-3 text-slate-600"
+    role="status"
+    aria-live="polite"
+  >
+    <span
+      className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-emerald-600"
+      aria-hidden="true"
+    />
+    <span>جارٍ تحميل القسم...</span>
+  </div>
+);
+
+
+
+const CartDrawer = React.lazy(() =>
+  import('./components/cart/CartDrawer').then((module) => ({ default: module.CartDrawer }))
+);
+const SubscribeBusinessModal = React.lazy(() =>
+  import('./components/common/SubscribeBusinessModal').then((module) => ({
+    default: module.SubscribeBusinessModal,
+  }))
+);
+const AdRequestModal = React.lazy(() =>
+  import('./components/common/AdRequestModal').then((module) => ({ default: module.AdRequestModal }))
+);
+const WalletModal = React.lazy(() =>
+  import('./components/common/WalletModal').then((module) => ({ default: module.WalletModal }))
+);
+const SmartMarketingModal = React.lazy(() =>
+  import('./components/common/SmartMarketingModal').then((module) => ({
+    default: module.SmartMarketingModal,
+  }))
+);
+const SectorDevelopmentModal = React.lazy(() =>
+  import('./components/common/SectorDevelopmentModal').then((module) => ({
+    default: module.SectorDevelopmentModal,
+  }))
+);
+const UnifiedBookingPaymentModal = React.lazy(() =>
+  import('./components/common/UnifiedBookingPaymentModal').then((module) => ({
+    default: module.UnifiedBookingPaymentModal,
+  }))
+);
+const AIAutonomousOperationsModal = React.lazy(() =>
+  import('./components/common/AIAutonomousOperationsModal').then((module) => ({
+    default: module.AIAutonomousOperationsModal,
+  }))
+);
+const MerchantIndispensableHubModal = React.lazy(() =>
+  import('./components/merchant/MerchantIndispensableHubModal').then((module) => ({
+    default: module.MerchantIndispensableHubModal,
+  }))
+);
+const LiveOperationsAndOrdersModal = React.lazy(() =>
+  import('./components/common/LiveOperationsAndOrdersModal').then((module) => ({
+    default: module.LiveOperationsAndOrdersModal,
+  }))
+);
+
+const useDeferredMount = (shouldLoad: boolean): boolean => {
+  const [hasLoaded, setHasLoaded] = useState(shouldLoad);
+  useEffect(() => {
+    if (shouldLoad) setHasLoaded(true);
+  }, [shouldLoad]);
+  return hasLoaded;
+};
+
+class LazyContentErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('MantiqatiX interface rendering error:', error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6" dir="rtl">
+          <section
+            className="w-full max-w-lg rounded-3xl border border-amber-200 bg-white p-7 text-center shadow-sm"
+            role="alert"
+            aria-live="assertive"
+          >
+            <h1 className="text-xl font-black text-slate-900">تعذر تحميل جزء من المنصة</h1>
+            <p className="mt-3 text-sm leading-7 text-slate-600">
+              قد يكون الاتصال بالإنترنت انقطع أو حدث خطأ أثناء تشغيل هذه الشاشة.
+              أعد تحميل الصفحة للمحاولة مرة أخرى.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 rounded-xl bg-slate-900 px-6 py-3 text-sm font-black text-white transition hover:bg-emerald-700"
+            >
+              إعادة تحميل الصفحة
+            </button>
+          </section>
+        </main>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 const MainContent: React.FC = () => {
   const {
     currentView,
@@ -52,7 +194,17 @@ const MainContent: React.FC = () => {
     businesses,
     subscribers,
     requestCatalogViaAdminWhatsApp,
+    isCartOpen,
+    isLoginModalOpen,
     isUserProfileModalOpen,
+    isSubscribeModalOpen,
+    adModalType,
+    isWalletModalOpen,
+    smartMarketingTargetBiz,
+    sectorDevelopmentTargetGroup,
+    bookingModalState,
+    isAIAutonomousModalOpen,
+    isLiveOperationsModalOpen,
     setIsUserProfileModalOpen,
     authSession,
     loginAsCustomer,
@@ -74,6 +226,21 @@ const MainContent: React.FC = () => {
     liveOrders,
     setIsLiveOperationsModalOpen,
   } = useApp();
+
+  // Lazy-load large modal modules only after the user opens them once.
+  // Keep them mounted after the first open so their local form state is preserved.
+  const mountLoginModal = useDeferredMount(isLoginModalOpen);
+  const mountUserProfileModal = useDeferredMount(isUserProfileModalOpen);
+  const mountCartDrawer = useDeferredMount(isCartOpen);
+  const mountSubscribeModal = useDeferredMount(isSubscribeModalOpen);
+  const mountAdRequestModal = useDeferredMount(Boolean(adModalType));
+  const mountWalletModal = useDeferredMount(isWalletModalOpen);
+  const mountSmartMarketingModal = useDeferredMount(Boolean(smartMarketingTargetBiz));
+  const mountSectorDevelopmentModal = useDeferredMount(Boolean(sectorDevelopmentTargetGroup));
+  const mountBookingModal = useDeferredMount(Boolean(bookingModalState.isOpen));
+  const mountAIAutonomousModal = useDeferredMount(isAIAutonomousModalOpen);
+  const mountMerchantHubModal = useDeferredMount(isMerchantHubModalOpen);
+  const mountLiveOperationsModal = useDeferredMount(isLiveOperationsModalOpen);
 
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : DESKTOP_REFERENCE_WIDTH
@@ -415,45 +582,99 @@ const MainContent: React.FC = () => {
       {/* Public Sponsored Stories Feed Bar (Visible on public views) */}
       {!isDashboardView && <MobileSponsoredStoriesBar />}
 
-      <main className="flex-1">
-        {currentView === 'directory' && <DirectoryView />}
+      <React.Suspense fallback={<AppSectionLoading />}>
+        <main className="flex-1">
+          {currentView === 'directory' && <DirectoryView />}
 
-        {currentView === 'search_explore' && <DedicatedSearchExploreView />}
+          {currentView === 'search_explore' && <DedicatedSearchExploreView />}
 
-        {currentView === 'site_map' && <SiteMapView />}
+          {currentView === 'site_map' && <SiteMapView />}
 
-        {currentView === 'contact_us' && <ContactUsView />}
+          {currentView === 'contact_us' && <ContactUsView />}
 
-        {currentView === 'member_messages' && <MemberMessagesView />}
+          {currentView === 'member_messages' && <MemberMessagesView />}
 
-        {currentView === 'mantygo_bidding' && <MantyGoBiddingView />}
+          {currentView === 'mantygo_bidding' && <MantyGoBiddingView />}
 
-        {currentView === 'public_storefront' && (
-          <BusinessProfileHeader>
-            {currentBusiness && <CatalogSection />}
-          </BusinessProfileHeader>
-        )}
+          {currentView === 'public_storefront' && (
+            <BusinessProfileHeader>
+              {currentBusiness && <CatalogSection />}
+            </BusinessProfileHeader>
+          )}
 
-        {isDashboardView && <UnifiedEnterpriseDashboard />}
-      </main>
+          {isDashboardView && <UnifiedEnterpriseDashboard />}
+        </main>
+      </React.Suspense>
 
       {/* Modals & Non-Intrusive Ad Windows */}
-      <CartDrawer />
-      <LoginModal />
-      <UserProfileModal isOpen={isUserProfileModalOpen} onClose={() => setIsUserProfileModalOpen(false)} />
-      <SubscribeBusinessModal />
-      <AdRequestModal />
-      <WalletModal />
-      <SmartMarketingModal />
-      <SectorDevelopmentModal />
-      <UnifiedBookingPaymentModal />
-      <AIAutonomousOperationsModal />
-      <MerchantIndispensableHubModal
-        isOpen={isMerchantHubModalOpen}
-        onClose={closeMerchantHubModal}
-        initialTab={merchantHubInitialTab}
-      />
-      {canViewMerchantTools && <MerchantToastContainer />}
+      {mountLoginModal && (
+        <React.Suspense fallback={null}>
+          <LoginModal />
+        </React.Suspense>
+      )}
+      {mountUserProfileModal && (
+        <React.Suspense fallback={null}>
+          <UserProfileModal
+            isOpen={isUserProfileModalOpen}
+            onClose={() => setIsUserProfileModalOpen(false)}
+          />
+        </React.Suspense>
+      )}
+
+      {mountCartDrawer && (
+        <React.Suspense fallback={null}>
+          <CartDrawer />
+        </React.Suspense>
+      )}
+      {mountSubscribeModal && (
+        <React.Suspense fallback={null}>
+          <SubscribeBusinessModal />
+        </React.Suspense>
+      )}
+      {mountAdRequestModal && (
+        <React.Suspense fallback={null}>
+          <AdRequestModal />
+        </React.Suspense>
+      )}
+      {mountWalletModal && (
+        <React.Suspense fallback={null}>
+          <WalletModal />
+        </React.Suspense>
+      )}
+      {mountSmartMarketingModal && (
+        <React.Suspense fallback={null}>
+          <SmartMarketingModal />
+        </React.Suspense>
+      )}
+      {mountSectorDevelopmentModal && (
+        <React.Suspense fallback={null}>
+          <SectorDevelopmentModal />
+        </React.Suspense>
+      )}
+      {mountBookingModal && (
+        <React.Suspense fallback={null}>
+          <UnifiedBookingPaymentModal />
+        </React.Suspense>
+      )}
+      {mountAIAutonomousModal && (
+        <React.Suspense fallback={null}>
+          <AIAutonomousOperationsModal />
+        </React.Suspense>
+      )}
+      {mountMerchantHubModal && (
+        <React.Suspense fallback={null}>
+          <MerchantIndispensableHubModal
+            isOpen={isMerchantHubModalOpen}
+            onClose={closeMerchantHubModal}
+            initialTab={merchantHubInitialTab}
+          />
+        </React.Suspense>
+      )}
+      {canViewMerchantTools && (
+        <React.Suspense fallback={null}>
+          <MerchantToastContainer />
+        </React.Suspense>
+      )}
 
       {/* Live 22-Collection Full Backend Control Center Modal */}
       {isLiveBackendModalOpen && (
@@ -485,12 +706,18 @@ const MainContent: React.FC = () => {
               </button>
             </div>
 
-            <ProductionPhasesControlPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            <React.Suspense fallback={<AppSectionLoading />}>
+              <ProductionPhasesControlPanel mode={isAdmin ? 'admin' : 'merchant'} />
+            </React.Suspense>
           </div>
         </div>
       )}
 
-      <LiveOperationsAndOrdersModal />
+      {mountLiveOperationsModal && (
+        <React.Suspense fallback={null}>
+          <LiveOperationsAndOrdersModal />
+        </React.Suspense>
+      )}
 
       {/* Modern MantiqatiX Footer (Shown only on public views) */}
       {!isDashboardView && (
@@ -574,7 +801,9 @@ const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string 
 export default function App() {
   const content = (
     <AppProvider>
-      <MainContent />
+      <LazyContentErrorBoundary>
+        <MainContent />
+      </LazyContentErrorBoundary>
     </AppProvider>
   );
 

@@ -59,6 +59,23 @@ assert.ok(!catalogSyncBlock.includes('createClient('),
   'Legacy local JSON catalog sync must not instantiate a privileged Supabase client');
 
 
+const serviceWorker = read('public/sw.js');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'mantiqatix-pwa-v14'"),
+  'Service worker cache version must be bumped when changing offline behavior');
+assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"),
+  'Only navigations should use the cached application shell as an offline fallback');
+assert.ok(serviceWorker.includes("if (!isStaticAsset) return;"),
+  'The service worker must not intercept unrelated same-origin requests');
+assert.ok(serviceWorker.includes('const cached = await cache.match(request);'),
+  'Static assets must fall back only to their own cached response');
+assert.ok(serviceWorker.includes('Asset temporarily unavailable') &&
+  serviceWorker.includes('status: 503'),
+  'Missing offline assets must fail explicitly instead of receiving HTML');
+assert.ok(!serviceWorker.includes("res || caches.match('/')"),
+  'HTML shell must never be returned for a failed JavaScript/CSS/image request');
+assert.ok(!serviceWorker.includes("OFFICIAL_LOGO_ICON,\n  '/pwa-192x192.png'"),
+  'Service worker install must not preload several duplicate multi-megabyte icon files');
+
 const seedData = read('src/data/seedData.ts');
 const secretFieldLines = seedData.split('\n').filter((line) => {
   const normalized = line.trim().replace(/[,;]$/, '');
