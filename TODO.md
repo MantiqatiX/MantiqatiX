@@ -1,5 +1,22 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Latest verified checkpoint — 2026-12-03
+
+> This checkpoint supersedes older point-in-time entries below where they conflict. Historical evidence is retained; do not read an older TODO as the current runtime state.
+
+- `PASS — MAIN HEAD`: `main` is at `ec31cb0a6722ae167c5aa8a0241e875c607b45e2`. The price-edit release was merged through PR #38. PR #39 was closed without merge to avoid a duplicate implementation.
+- `PASS — PR #38 SOURCE CI`: run `46995632922` completed successfully, including source-safety checks, public-directory privacy checks, public CORS checks, Deno type-checks for both Edge Functions, item-edit and branch-switch contracts, the catalogue price version-lock contract, TypeScript and Vite production build.
+- `PASS — MAIN PAGES DEPLOY`: run `46996395531` deployed commit `ec31cb0` to `https://mantiqatix.github.io/mantiqatiX/`. Post-deploy smoke checks returned HTTP 200 for the canonical page and HTTP 404 for a missing path, with the custom fallback present.
+- `PASS — LIVE PUBLIC DIRECTORY SMOKE`: the main deployment's live preflight/GET test returned OPTIONS=200 and GET=200 with the exact canonical CORS origin and `PUBLIC_DIRECTORY_READ_ONLY` contract. It found 10 approved businesses, 47 public active/available items, 12 explicitly public prices, and 0 profiles with both public-contact consent flags verified.
+- `PASS — PUBLIC KEY BEHAVIOR`: `VITE_SUPABASE_ANON_KEY` was empty in this Pages build, but the current public directory client adds the `apikey` header only when a key is supplied; the live GET smoke test passed without that header. Do not treat the empty optional key as a release blocker unless the endpoint contract changes.
+- `IMPLEMENTED / CI EVIDENCE`: `ITEM_DETAILS_UPDATE`, metadata-preserving item edits, owner profile editing, branch switching, and authenticated `PRICE_UPSERT` are present in current `main`. Price edits require an explicitly selected branch and use EGP until business-level currency configuration exists. Saving an internal price does not grant public price visibility.
+- `BLOCKED — P0 ISSUE #15`: Vercel Preview still needs reconciliation with the approved Supabase runtime contracts. PR #25 remains Draft and diverged from current `main` (55 commits ahead / 13 behind at the last comparison); do not merge it or claim Preview backend acceptance before a clean current-main reconciliation, exact-head CI and authorized browser acceptance.
+- `NOT VERIFIED`: authorized-browser acceptance of OTP, owner item/profile/price edits, and the full guest/customer flows remains outstanding. Server smoke tests do not replace human UI acceptance.
+- `BLOCKED — REPOSITORY GUARDRAILS`: GitHub's main-branch response reported `protected=false`. Enable an appropriate branch ruleset / protection requiring reviewed PRs and passing checks before normalizing direct-main development. The available connector cannot configure branch protection.
+- `TODO / P1`: the current Pages bundle is 535.07 kB minified and triggers Vite's 500 kB chunk warning; split secondary UI modules and rerun exact-head build checks.
+- **Full Production:** `BLOCKED / NOT CERTIFIED`. The successful Pages deployment and public read-only directory do not certify orders, merchant/admin authorization, finance, wallet, payments, backups, disaster recovery, or full Supabase/RLS contracts.
+
+
 > **تحديث حوكمي 2026-12-01:** جميع حالات VERIFIED ونسب 100% وادعاءات 99/99 و23/23 الواردة أدناه تاريخية وغير معتمدة كدليل حالي. الحالة الافتراضية لكل بند هي NOT VERIFIED إلى أن يعاد تشغيل الاختبارات والتحقق من نفس Commit. المرجع الإلزامي: `PROJECT_CONTINUITY.md`. المستودع الأساسي هو `MantiqatiX/mantiqatiX`، ويستخدم `MantiqatiX/Manty` كمصدر مساعد للمراجعة والنقل الانتقائي فقط.
 
 ## تقدم تدقيق المصدر — 2026-12-01

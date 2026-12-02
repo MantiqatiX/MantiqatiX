@@ -340,3 +340,30 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Supabase Production project remains `ACTIVE_HEALTHY`; `public-catalog-directory` is active at version 25 (`verify_jwt=false`). Read-back confirms the canonical CORS origin and `/mantiqatiX/` asset base in deployed source.
 - Live origin GET/OPTIONS HTTP headers still have not been captured. The container could not resolve the Supabase hostname, and no invocation of this function appeared in `function_edge_logs` during 18:00–20:00 UTC on 2026-12-02.
 - Keep both launch variables false and PR #27 unmerged until a browser-origin GET returns HTTP 200 with `accessMode: PUBLIC_DIRECTORY_READ_ONLY` and the exact canonical `Access-Control-Allow-Origin` header. The PR's CI status is now PASS; only the live/browser release gate remains for this directory work.
+
+
+---
+
+## 2026-12-03 — Verified current-main checkpoint and next gate
+
+- Current primary repository head: `MantiqatiX/mantiqatiX` / `main` at `ec31cb0a6722ae167c5aa8a0241e875c607b45e2`.
+- PR #38 is merged; PR #39 is closed unmerged. The merged price implementation uses a transaction-scoped item/branch version lock and unique item/branch/version constraint. Owner price writes require a selected branch and currently use EGP; no public-price consent flag is changed by a price edit.
+- PR #38 source verification run `46995632922` passed source safety, public directory privacy/CORS checks, Deno type checks, metadata-preservation, authentication, branch-scope, branch-switch, price-version-lock, TypeScript and frontend build checks.
+- Main GitHub Pages deployment run `46996395531` succeeded from `ec31cb0`. The canonical site `https://mantiqatix.github.io/mantiqatiX/` returned HTTP 200; a missing path returned HTTP 404 and the custom fallback handler was verified.
+- The deployment's live public-directory check passed OPTIONS=200 and GET=200 with exact canonical CORS. The checked response contained 10 approved businesses, 47 public active/available items and 12 explicitly public prices. Zero profiles passed both audited public-contact consent flags, so all phone/WhatsApp/address/map fields must remain hidden until consent is recorded.
+- Pages build output reported an empty `VITE_SUPABASE_ANON_KEY`; this is not currently a failure: the public directory adapter omits `apikey` when no key is provided and the live GET check passed without it. Reassess only if the Edge Function contract changes.
+- Current `main` includes secure owner profile/item edits, branch switching and branch-scoped price updates. Presence and CI contracts do not replace authorized human browser acceptance of owner OTP and write flows.
+- P0 issue #15 remains open. PR #25 is Draft and diverged from current main (55 ahead / 13 behind at the last comparison). The next runtime integration must be reconciled onto current main in an isolated branch; no blind merge, no Production DB/Auth/RLS/Edge/payment/financial mutation, and no Preview acceptance claims without authorized browser testing.
+- GitHub branch metadata reports `main` as unprotected (`protected=false`). Branch ruleset configuration remains a governance blocker; do not treat this documentation PR as a substitute for branch protection.
+- Current Pages bundle is 535.07 kB minified, above Vite's 500 kB warning threshold. Track code splitting as P1.
+
+### Next exact sequence
+1. Enable reviewed-PR / required-check protection for `main` through GitHub repository settings or a ruleset.
+2. Reconcile PR #25's approved DEMO runtime changes against current `main`, retaining the separate public Pages entry and current owner/catalog work; resolve conflicts by contract, not wholesale overwrite.
+3. Run exact-head source/unit/Deno/TypeScript/build checks and recheck the Preview deployment from the reconciled branch.
+4. Obtain authorized human browser acceptance for guest directory, customer OTP, owner OTP, branch switch, item metadata edits, EGP price edits and manual WhatsApp handoff.
+5. Keep merchant/admin operations, orders/status, finance/wallet/payments and full Production blocked until each has a verified server-side contract and positive/negative authorization tests.
+
+**Release decision:** `PREVIEW_FRONTEND=READY`; `PREVIEW_BACKEND=NOT VERIFIED / NOT ACCEPTED`; `PUBLIC_PAGES_DIRECTORY=LIVE READ-ONLY`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+
+Last updated: 2026-12-03.
