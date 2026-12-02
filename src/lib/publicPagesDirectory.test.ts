@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
+import { sanitizePublicText } from '../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
   id: 'business-1',
@@ -136,4 +137,19 @@ test('validates optional price status and effective dates when supplied', () => 
   };
   const [business] = mapPublicDirectoryPayload(payload([invalid]), new Date('2026-12-02T00:00:00.000Z'));
   assert.equal(business.items[0].price, null);
+});
+
+
+test('server public-text sanitizer removes contact details from descriptions', () => {
+  const raw = 'منتجات AFRICANA NPC للعناية بالشعر.\nللتواصل: 01281369864 — 01092365586\nالبريد: shop@example.com\nWhatsApp https://wa.me/201281369864';
+  const safe = sanitizePublicText(raw);
+  assert.match(safe, /منتجات AFRICANA NPC للعناية بالشعر/);
+  assert.doesNotMatch(safe, /01281369864|01092365586|201281369864|shop@example.com|wa\.me|للتواصل/);
+});
+
+test('server public-text sanitizer removes formatted and Arabic-digit phone numbers but keeps ordinary quantities', () => {
+  const safe = sanitizePublicText('متاح بوزن 250 جرام وسعة 2 لتر. رقم 010 9236 5586. والاتصال على ٠١٢٨١٣٦٩٨٦٤.');
+  assert.match(safe, /250 جرام/);
+  assert.match(safe, /2 لتر/);
+  assert.doesNotMatch(safe, /010 9236 5586|٠١٢٨١٣٦٩٨٦٤/);
 });
