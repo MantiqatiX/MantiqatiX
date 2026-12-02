@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
+// Unit-test the redirect handler independently of GitHub's routing layer.
+// GitHub Pages project sites do not route a differently-cased leading repository
+// slug to this repository's 404.html; the deploy workflow separately checks the
+// canonical site URL and that the custom 404 fallback is actually deployed.
+
 const html = readFileSync(new URL('../public/404.html', import.meta.url), 'utf8');
 const scriptStart = html.indexOf('<script>');
 const scriptEnd = html.indexOf('</script>', scriptStart + '<script>'.length);
@@ -82,4 +87,4 @@ for (const testCase of cases) {
   console.log('PASS:', testCase.name);
 }
 
-console.log(`Verified ${cases.length} GitHub Pages path normalization cases.`);
+console.log(`Verified ${cases.length} redirect-handler logic cases (unit-level; not alternate leading-slug routing).`);
