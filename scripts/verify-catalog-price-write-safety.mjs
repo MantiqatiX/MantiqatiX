@@ -31,7 +31,7 @@ const priceClient = client.slice(priceClientStart, priceClientEnd);
 assert.match(priceClient, /action: 'PRICE_UPSERT'/, "the owner client must use the dedicated price action");
 assert.match(priceClient, /branchId: workspace\.branchId/, "the owner client must scope writes to the selected branch");
 assert.match(priceClient, /Number\.isFinite\(unitPrice\)/, "the owner client must reject invalid numeric prices");
-assert.match(priceClient, /\^\[A-Z\]\{3\}\$/, "the owner client must validate ISO-style currency codes");
+assert.match(priceClient, /currency: 'EGP'/, "the owner client must use the current production catalog currency");
 
 assert.match(portal, /updateOwnerCatalogItemPrice/, "the owner portal must call the price update client");
 assert.match(portal, /تعديل السعر/, "the owner portal must expose a price edit action");
