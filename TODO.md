@@ -160,3 +160,13 @@
 - Added source-safety assertions protecting these retirement boundaries. Earlier exact-head CI failed because the panel still contained a separate legacy security scan/token handler; that handler was then removed. CI must be rerun on the latest exact head before merge.
 - No Production Supabase or Vercel Production resource, Auth/RLS/Storage/Edge Function, payment, wallet, settlement or customer/business data was changed.
 - Remaining: 45 legacy method/path templates still referenced in the AppContext snapshot at PR #21 head (including business/catalog writes, generic orders, messages, ads, subscriptions, booking intake, financial and admin operations). See `docs/FRONTEND_API_MIGRATION_MATRIX_20261202.md` in PR #23.
+
+
+## Retire legacy Production Phases panel operations — 2026-12-02
+- IMPLEMENTED / EXACT-HEAD CI PASS: removed the phases panel GET /api/production/phases-status request (the current R7 route is HTTP 410) and the EventSource connection to /api/realtime/stream. The panel now explicitly displays that no verified phase report or realtime Supabase contract is connected.
+- IMPLEMENTED / EXACT-HEAD CI PASS: removed legacy R7 media upload and WhatsApp Cloud dispatch calls. Image upload stays disabled pending an authenticated Supabase Storage upload contract. WhatsApp now opens a wa.me manual handoff only; the UI explicitly says the platform did not send or log delivery.
+- IMPLEMENTED / EXACT-HEAD CI PASS: disabled legacy backup create/restore/import/download UI paths. No local JSON snapshot is represented as an official Production backup; attempts produce an explicit BLOCKED / NOT CERTIFIED state.
+- Removed the unused local .data/production-live-db.json / 22-table REST explorer. The panel no longer shows false 15/15, 100%, live SSE, HMAC security, verified backup, or PWA-tested claims. PWA files may exist, but device installation/offline behavior is not yet tested.
+- Added source-safety assertions preventing retired R7 calls and unverified completion claims from returning to the panel.
+- Exact-head code validated: 32bef7046d9cfa8236d06c5ae26dcba64e072896. Source Verification #157: source safety PASS; 173/173 tests PASS; TypeScript PASS; Vite build PASS. GitHub Pages #73: source safety PASS; case-insensitive path test PASS; TypeScript PASS; Pages build PASS; public bundle verifier PASS. Artifact upload/deploy skipped because this is a PR workflow.
+- PR #21 stays Draft. Remaining merchant/admin/catalog/order/messaging/booking/telemetry/API migration and authorized browser acceptance remain open. No Production Supabase or Vercel Production resources, payment, wallet, settlement, or customer/business data were changed.
