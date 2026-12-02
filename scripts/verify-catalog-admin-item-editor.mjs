@@ -10,6 +10,10 @@ assert.notEqual(actionStart, -1, "catalog-admin must expose ITEM_DETAILS_UPDATE"
 const nextAction = edge.indexOf('if (action === "WAREHOUSE_CREATE")', actionStart);
 assert.notEqual(nextAction, -1, "ITEM_DETAILS_UPDATE must have a bounded action handler");
 const action = edge.slice(actionStart, nextAction);
+const bearerGuard = edge.indexOf('if (!auth.startsWith("Bearer "))');
+const catalogWriteGuard = edge.indexOf('if (!scopedPlatformMembership && mutationActions.has(action)');
+assert.ok(bearerGuard >= 0 && bearerGuard < actionStart, "item edits must run only after bearer-token verification");
+assert.ok(catalogWriteGuard >= 0 && catalogWriteGuard < actionStart, "item edits must pass the centralized catalog-write permission guard");
 
 assert.match(edge, /"ITEM_DETAILS_UPDATE"/, "item details updates must be included in the server mutation allowlist");
 assert.match(action, /isUuid\(body\.catalogItemId\)/, "item IDs must be UUID-validated");
