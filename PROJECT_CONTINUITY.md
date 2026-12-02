@@ -257,7 +257,7 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 
 
 ## 2026-12-02 — Public directory Pages hostname alignment
-- Read-only inspection confirmed Production project `moyhiluyhjsujhwlyeuu` has `public-catalog-directory` ACTIVE at version 22; its CORS allowlist and default image asset base still referenced `islamnagy2022-eng.github.io`.
+- Read-only inspection confirmed Production project `moyhiluyhjsujhwlyeuu` has `public-catalog-directory` ACTIVE at version 22; its CORS allowlist and default image asset base still referenced the legacy GitHub Pages host from before the account migration.
 - Added the deployed function source and shared modules to `supabase/functions/public-catalog-directory/` on `fix/public-directory-pages-origin-20261202`.
 - Updated only the tracked source to make `https://mantiqatix.github.io` the canonical CORS origin/fallback and `https://mantiqatix.github.io/mantiqatiX/` the image base. The former hostname remains as a compatibility allowlist entry.
 - Added `npm run verify:public-directory-paths` and included `supabase/**` in source-verification triggers.
@@ -283,7 +283,7 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 
 ## 2026-12-02 — Additional public Pages release hardening
 - Read-only inspected the live Supabase project `MANTIQATIX FINAL`: `ACTIVE_HEALTHY`; `public-catalog-directory` deployed version 22, active, `verify_jwt=false`.
-- The live v22 handler still whitelists only `https://islamnagy2022-eng.github.io` and points fallback images at `https://islamnagy2022-eng.github.io/MantiqatiX/`. The repository-tracked version has the canonical `https://mantiqatix.github.io` CORS origin and `/mantiqatiX/` image paths, but has not been deployed. This is an actual activation blocker, not a hypothetical one.
+- The live v22 handler still whitelists only the former GitHub Pages host and points fallback images at the former project path. The repository-tracked version has the canonical `https://mantiqatix.github.io` CORS origin and `/mantiqatiX/` image paths, but has not been deployed. This is an actual activation blocker, not a hypothetical one.
 - Hardened the new public Pages client to send the publishable key only in `apikey`; it no longer duplicates the key into `Authorization` as though it were a user JWT.
 - Added an independent `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` activation gate. Both this and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` must equal `true`; PR builds force both to false. This prevents accidental visibility while Production still serves old CORS configuration.
 - Fixed `findCurrentPrice` after pre-PR source inspection found a duplicated declaration and missing filter closure. PR CI must still validate the latest head.
