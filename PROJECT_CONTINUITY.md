@@ -268,3 +268,14 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Copied the matching verified SVG files into `public/legacy/activity/` and `public/legacy/activities/` on the PR #22 branch. No other Manty application code was copied in this asset transfer.
 - Extended `verify:public-directory-paths` with an exact required-file list so future deletions/renames fail CI.
 - The Production Edge Function v22 still has the old image base until a separately reviewed deployment; the branch source points to the new Pages path. No Supabase writes/deployment occurred.
+
+## 2026-12-02 — Gated public-directory landing for GitHub Pages
+- Work branch: `feat/public-pages-live-directory-gate-20261202`, created from `main`.
+- Added `src/lib/publicPagesDirectory.ts` and its tests. The mapper accepts only the read-only `PUBLIC_DIRECTORY_READ_ONLY` response, active and explicitly published customer businesses or official platform showcase cards, current active prices with an explicit display flag, available items, and contact fields with both public-contact consent flags.
+- Added `src/components/public/PublicDirectoryLanding.tsx` and routed the Pages-only entry `src/public-pages.tsx` through it. The page is read-only, searches and filters activities, displays 20 initially with “عرض المزيد”, and shows catalog details and consented contact information. Failures never fall back to seed/demo data.
+- Launch control: `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` defaults to false. Pull-request builds force false. The Pages workflow uses only `VITE_SUPABASE_ANON_KEY` and the anon key is never substituted with a service-role credential.
+- Updated the public Pages bundle verifier to require the read-only directory client and reject known demo markers and privileged-secret references. Added the response-mapping test to Pages and source-verification workflows. Pages deployment now occurs only from `main`.
+- Added `docs/PUBLIC_PAGES_DIRECTORY_RELEASE_GATE.md` with the required deployment, CORS smoke-test and activation sequence.
+- Current state: `IMPLEMENTED / CI PENDING`; this branch has not yet been validated by PR CI or merged.
+- Production release remains closed: the tracked Edge Function source being updated does not deploy it. Keep the feature flag off until the active Production function is separately reviewed/deployed and the canonical-origin GET smoke test passes.
+- No Production Supabase resources, data, Auth, RLS, Edge Functions, payments, wallets, settlements, Vercel Production or public listing records were changed.
