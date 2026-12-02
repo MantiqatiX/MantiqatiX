@@ -24,6 +24,7 @@ import {
   loadOwnerCatalogWorkspaceForBranch,
   setOwnerCatalogItemStatus,
   updateOwnerCatalogItem,
+  updateOwnerCatalogItemPrice,
   requestOwnerPortalOtp,
   saveOwnerBusinessProfile,
   signOutOwnerPortal,
@@ -90,6 +91,9 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [editUnit, setEditUnit] = useState('');
   const [editImageUrl, setEditImageUrl] = useState('');
   const [editImageSource, setEditImageSource] = useState('auto');
+  const [priceEditingItemId, setPriceEditingItemId] = useState('');
+  const [editPriceValue, setEditPriceValue] = useState('');
+  const [editPriceCurrency, setEditPriceCurrency] = useState('EGP');
 
   const [profileName, setProfileName] = useState('');
   const [profileBio, setProfileBio] = useState('');
@@ -178,6 +182,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     const selectedBranch = selectedWorkspace.branches.find((branch) => branch.id === selectedWorkspace.branchId)
       || selectedWorkspace.branches[0];
     setEditingItemId('');
+    setPriceEditingItemId('');
     setProfileName(selectedWorkspace.businessName || '');
     setProfileBio(String(profile.bio || ''));
     setProfilePhone(String(selectedBranch?.phone || profile.phoneDisplay || profile.whatsappNumber || ''));
@@ -373,6 +378,48 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       });
       setEditingItemId('');
       setSuccessMessage('تم تحديث بيانات الصنف مع الحفاظ على إعدادات السعر والتوفر.');
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const beginPriceEdit = (item: OwnerCatalogWorkspace['items'][number]) => {
+    if (!selectedWorkspace?.branchId) {
+      setErrorMessage('لا يوجد فرع محدد لهذا الكتالوج.');
+      return;
+    }
+    setEditingItemId('');
+    setPriceEditingItemId(item.id);
+    setEditPriceValue(item.price == null ? '' : String(item.price));
+    setEditPriceCurrency((item.currency || 'EGP').toUpperCase());
+    setErrorMessage('');
+    setSuccessMessage('');
+  };
+
+  const handleSavePrice = async (
+    event: React.FormEvent,
+    item: OwnerCatalogWorkspace['items'][number],
+  ) => {
+    event.preventDefault();
+    if (!session || !selectedWorkspace || !selectedWorkspace.branchId) return;
+    const unitPrice = Number(editPriceValue);
+    if (!editPriceValue.trim() || !Number.isFinite(unitPrice) || unitPrice < 0) {
+      setErrorMessage('أدخل سعرًا صحيحًا يساوي صفرًا أو أكثر.');
+      return;
+    }
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSaving(true);
+    try {
+      await updateOwnerCatalogItemPrice(session, selectedWorkspace, item.id, {
+        unitPrice,
+        currency: editPriceCurrency,
+      });
+      setPriceEditingItemId('');
+      setSuccessMessage('تم تسجيل السعر الجديد لهذا الفرع، مع الاحتفاظ بسجل الإصدارات السابق.');
       setRefreshKey((value) => value + 1);
     } catch (error) {
       setErrorMessage(friendlyError(error));
@@ -716,13 +763,35 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                                   <span className="text-xs font-black text-slate-700">{item.price == null ? 'السعر غير محدد' : item.price.toLocaleString('ar-EG') + ' ' + item.currency}</span>
                                   {selectedWorkspace.canManageCatalog ? (
                                     <>
-                                      <button type="button" disabled={isSaving} onClick={() => beginEditItem(item)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-black text-slate-700 disabled:opacity-50"><Pencil className="h-3.5 w-3.5" /> تعديل</button>
+                                      <button type="button" disabled={isSaving} onClick={() => beginEditItem(item)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-black text-slate-700 disabled:opacity-50"><Pencil className="h-3.5 w-3.5" /> تعديل البيانات</button>
+                                      <button type="button" disabled={isSaving || !selectedWorkspace.branchId} onClick={() => beginPriceEdit(item)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-[11px] font-black text-emerald-800 disabled:opacity-50">تعديل السعر</button>
                                       <button type="button" disabled={isSaving} onClick={() => void handleAvailability(item.id, item.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')} className={'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[11px] font-black disabled:opacity-50 ' + (item.status === 'ACTIVE' ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}><Power className="h-3.5 w-3.5" /> {item.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}</button>
                                     </>
                                   ) : null}
                                 </div>
                               </div>
                             )}
+                            {priceEditingItemId === item.id ? (
+                              <form onSubmit={(event) => void handleSavePrice(event, item)} className="mt-3 grid gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 sm:grid-cols-[1fr_150px_auto] sm:items-end">
+                                <label className="text-xs font-bold text-slate-700">السعر الجديد للفرع المحدد
+                                  <input type="number" min="0" step="0.001" required value={editPriceValue} onChange={(event) => setEditPriceValue(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="0.00" />
+                                </label>
+                                <label className="text-xs font-bold text-slate-700">العملة
+                                  <select value={editPriceCurrency} onChange={(event) => setEditPriceCurrency(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600">
+                                    <option value="EGP">جنيه مصري EGP</option>
+                                    <option value="SAR">ريال سعودي SAR</option>
+                                    <option value="AED">درهم إماراتي AED</option>
+                                    <option value="USD">دولار أمريكي USD</option>
+                                    <option value="KWD">دينار كويتي KWD</option>
+                                  </select>
+                                </label>
+                                <div className="flex items-end gap-2">
+                                  <button type="button" onClick={() => setPriceEditingItemId('')} disabled={isSaving} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600">إلغاء</button>
+                                  <button type="submit" disabled={isSaving || !editPriceValue.trim()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-black text-white disabled:opacity-50"><Save className="h-3.5 w-3.5" /> {isSaving ? 'جارٍ الحفظ...' : 'حفظ السعر'}</button>
+                                </div>
+                                <p className="text-[10px] leading-5 text-slate-500 sm:col-span-3">السعر الجديد خاص بهذا الفرع. لا يتغير سعر فرع آخر أو صلاحية إظهار السعر للعامة.</p>
+                              </form>
+                            ) : null}
                           </article>
                         ))}
                       </div>
