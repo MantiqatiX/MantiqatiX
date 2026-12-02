@@ -475,6 +475,8 @@ export interface AuthSession {
   role: AuthRole;
   supabaseUserId?: string;
   membershipId?: string;
+  tenantId?: string;
+  branchId?: string;
   subscriberId?: string;
   businessId?: string;
   subscriberName?: string;
