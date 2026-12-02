@@ -1,6 +1,6 @@
 import type { Business, FunctionalGroupId, Product } from '../types';
 import { DEFAULT_BUSINESS_COVER_URL, DEFAULT_BUSINESS_LOGO_URL } from '../utils/rules';
-import { isDemoSupabaseRuntime, isSupabaseConfigured, supabase } from './supabaseClient';
+import { isDemoSupabaseRuntime, isSupabaseConfigured, supabase, supabaseAnonKey, supabasePublicApiUrl } from './supabaseClient';
 
 export type PublicDirectorySnapshot = {
   businesses: Business[];
@@ -262,11 +262,11 @@ export async function fetchPublicCatalogDirectory(cursor?: string | null): Promi
     };
   }
 
-  const response = await fetch(buildPublicDirectoryPageUrl(supabase.supabaseUrl, cursor), {
+  const response = await fetch(buildPublicDirectoryPageUrl(supabasePublicApiUrl, cursor), {
     method: 'GET',
     headers: {
-      apikey: supabase.supabaseKey,
-      Authorization: `Bearer ${supabase.supabaseKey}`,
+      apikey: supabaseAnonKey,
+      Authorization: `Bearer ${supabaseAnonKey}`,
       Accept: 'application/json',
     },
     cache: 'no-store',
