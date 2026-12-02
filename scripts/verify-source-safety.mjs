@@ -91,6 +91,14 @@ assert.ok(!loginUi.includes('أدخل بريد Google GMAIL الخاص بك لل
 assert.ok(loginUi.includes('تسجيل الدخول والتسجيل متوقفان مؤقتًا'),
   'Local registration must stay closed until Supabase Auth is integrated');
 
+assert.ok(loginUi.includes('تسجيل دخول صاحب النشاط غير متاح') &&
+  loginUi.includes('التحقق المستقل من سجل مسؤولي المنصة') &&
+  !loginUi.includes('الافتراضية للتجربة: admin') &&
+  !loginUi.includes('placeholder="admin"') &&
+  !loginUi.includes('دخول فوري كأدمن المنصة'),
+  'Merchant and platform-admin UI must clearly remain closed without demo credentials');
+
+
 const adminLogin = appContext.slice(
   appContext.indexOf('const loginAsAdmin = async'),
   appContext.indexOf('const requestPasswordReset', appContext.indexOf('const loginAsAdmin = async'))
