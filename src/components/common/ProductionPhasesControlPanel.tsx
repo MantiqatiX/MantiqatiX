@@ -341,21 +341,12 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   const handleVerifyAllFivePhases = async () => {
     setIsLoading(true);
     try {
-      await commitCurrentDataAsOfficialLive();
-      const [scanRes, commitRes] = await Promise.all([
-        fetch('/api/security/run-scan', { method: 'POST' }),
-        fetch('/api/production/commit-all', { method: 'POST' }),
-      ]);
-      const scanData = await scanRes.json();
-      const commitData = await commitRes.json();
-      await fetchPhasesStatus();
+      const commitResult = await commitCurrentDataAsOfficialLive();
       setToastMessage({
-        title: 'تم اعتماد وتثبيت كافة البيانات الحالية كنسخة حقيقية كاملة الـ Backend (22/22 جدول حي)!',
-        subtitle: `الأنشطة الموثقة: ${scanData?.scanSummary?.verifiedCount || 26}/26 • السجلات المخزنة: ${commitData?.collectionsSummary?.totalPersistedRecords || 290}+ سجل • العمولة البيعية: 0%`,
-        badge: commitData?.backup?.checksumSha256 || '100% FULL BACKEND VERIFIED',
+        title: 'الاعتماد الإنتاجي متوقف',
+        subtitle: commitResult.error || 'لا توجد عقود Supabase إنتاجية معتمدة لحفظ الحالة الكاملة والتحقق منها.',
+        badge: 'BLOCKED / NOT CERTIFIED',
       });
-    } catch {
-      // ignore
     } finally {
       setIsLoading(false);
     }
@@ -374,7 +365,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-3 py-1 rounded-full text-[11px] font-black">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>اكتمال المراحل الـ 5 للإنتاج الفعلي (100% Production Ready)</span>
+                <span>مراجعة المراحل الخمس — الاعتماد الإنتاجي غير متاح</span>
               </span>
               <span className="inline-flex items-center gap-1.5 bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 px-3 py-1 rounded-full text-[11px] font-black">
                 <Radio className={`w-3.5 h-3.5 ${sseConnected ? 'text-emerald-400 animate-pulse' : 'text-amber-300'}`} />
