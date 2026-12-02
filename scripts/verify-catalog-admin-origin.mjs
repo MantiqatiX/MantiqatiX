@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
-const supabaseUrl = (process.env.SUPABASE_URL || "https://moyhiluyhjsujhwlyeuu.supabase.co").replace(/\\/+$/, "");
+const supabaseUrl = (process.env.SUPABASE_URL || "https://moyhiluyhjsujhwlyeuu.supabase.co").replace(/\/+$/, "");
 const origin = "https://mantiqatix.github.io";
-const endpoint = `${supabaseUrl}/functions/v1/catalog-admin`;
+const endpoint = \`\${supabaseUrl}/functions/v1/catalog-admin\`;
 
 async function request(url, init) {
   const controller = new AbortController();
@@ -23,7 +23,7 @@ const preflight = await request(endpoint, {
   },
 });
 
-assert.equal(preflight.status, 200, `catalog-admin preflight failed: HTTP ${preflight.status}`);
+assert.equal(preflight.status, 200, \`catalog-admin preflight failed: HTTP \${preflight.status}\`);
 assert.equal(preflight.headers.get("access-control-allow-origin"), origin, "catalog-admin must allow the canonical GitHub Pages origin exactly");
 assert.match(preflight.headers.get("access-control-allow-methods") || "", /POST/i, "catalog-admin must allow POST");
 const allowedHeaders = (preflight.headers.get("access-control-allow-headers") || "").toLowerCase();
@@ -35,7 +35,7 @@ const unauthenticated = await request(endpoint, {
   headers: { Origin: origin, "Content-Type": "application/json" },
   body: JSON.stringify({ action: "BUSINESS_LIST" }),
 });
-assert.equal(unauthenticated.status, 401, `Unauthenticated catalog-admin request must be rejected (HTTP ${unauthenticated.status})`);
+assert.equal(unauthenticated.status, 401, \`Unauthenticated catalog-admin request must be rejected (HTTP \${unauthenticated.status})\`);
 assert.equal(unauthenticated.headers.get("access-control-allow-origin"), origin, "401 response must remain readable to the canonical origin");
 const body = await unauthenticated.json();
 assert.equal(body?.error, "AUTH_REQUIRED", "catalog-admin must enforce its own bearer-token authentication");
