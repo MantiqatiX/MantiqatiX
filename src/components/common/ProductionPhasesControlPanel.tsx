@@ -77,60 +77,21 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   const [restoringBackupId, setRestoringBackupId] = useState<string | null>(null);
 
   const fetchPhasesStatus = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch('/api/production/phases-status');
-      const data = await res.json();
-      if (data?.success) {
-        setPhases(data.phases || []);
-        setMediaAssets(data.mediaAssets || []);
-        setWhatsappDispatches(data.whatsappDispatches || []);
-        setSecurityAuditLogs(data.securityAuditLogs || []);
-        setBackupRecords(data.backupRecords || []);
-        if (data.collectionsSummary) setCollectionsSummary(data.collectionsSummary);
-        if (data.schemaVersion) setSchemaVersion(data.schemaVersion);
-      }
-    } catch {
-      // ignore offline
-    } finally {
-      setIsLoading(false);
-    }
+    setIsLoading(false);
+    setPhases([]);
+    setMediaAssets([]);
+    setWhatsappDispatches([]);
+    setSecurityAuditLogs([]);
+    setBackupRecords([]);
+    setCollectionsSummary(null);
+    setSchemaVersion('PRODUCTION_BACKEND_NOT_VERIFIED');
+    setSseConnected(false);
+    setLastRealtimeEvent('خدمة البث اللحظي غير مربوطة بعقد Supabase معتمد');
   };
 
   useEffect(() => {
-    fetchPhasesStatus();
+    void fetchPhasesStatus();
   }, [activeBiz?.id]);
-
-  // Connect to Phase 3 Server-Sent Events (/api/realtime/stream)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;
-    let es: EventSource | null = null;
-    try {
-      es = new EventSource('/api/realtime/stream');
-      es.onopen = () => {
-        setSseConnected(true);
-      };
-      es.onmessage = (evt) => {
-        try {
-          const parsed = JSON.parse(evt.data);
-          if (parsed?.eventType) {
-            setSseConnected(true);
-            setLastRealtimeEvent(`حدث حي: ${parsed.eventType}`);
-          }
-        } catch {
-          // ignore
-        }
-      };
-      es.onerror = () => {
-        setSseConnected(false);
-      };
-    } catch {
-      // ignore
-    }
-    return () => {
-      es?.close();
-    };
-  }, []);
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -143,71 +104,37 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
     reader.readAsDataURL(file);
   };
 
-  const submitMediaUpload = async (fileName: string, mimeType: string, dataUrlOrUrl: string) => {
-    if (!activeBiz || !dataUrlOrUrl.trim()) return;
-    setIsUploading(true);
-    try {
-      const res = await fetch('/api/uploads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName,
-          mimeType,
-          dataUrlOrUrl,
-          targetType: uploadTargetType,
-          businessId: activeBiz.id,
-        }),
-      });
-      const data = await res.json();
-      if (data?.success && data.asset) {
-        if (data.updatedBusiness) {
-          updateBusiness(data.updatedBusiness);
-        }
-        setCustomImageUrlInput('');
-        setToastMessage({
-          title: `تم رفع وحفظ الصورة (${uploadTargetType === 'logo' ? 'شعار النشاط' : uploadTargetType === 'cover' ? 'غلاف النشاط' : 'صورة منتج'}) بنجاح!`,
-          subtitle: `الملف: ${data.asset.fileName} • الحجم: ${data.asset.sizeKb} KB • تم التحديث الفوري في قاعدة البيانات`,
-          badge: data.asset.id,
-        });
-        await fetchPhasesStatus();
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsUploading(false);
-    }
+  const submitMediaUpload = async (_fileName: string, _mimeType: string, _dataUrlOrUrl: string) => {
+    setIsUploading(false);
+    setToastMessage({
+      title: 'رفع الملفات متوقف مؤقتًا',
+      subtitle: 'مسار الرفع القديم يكتب إلى مخزن R7 المحلي ولا يثبت ملكية النشاط أو صلاحية الفرع. يلزم ربط Supabase Storage بعقد رفع موثق قبل إعادة التفعيل.',
+      badge: 'BLOCKED / NOT CERTIFIED',
+    });
   };
 
-  const handleDispatchWhatsApp = async () => {
-    if (!waPhone.trim() || !waMessage.trim()) return;
-    setIsDispatchingWa(true);
-    try {
-      const res = await fetch('/api/whatsapp/dispatch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          recipientPhone: waPhone,
-          recipientName: activeBiz?.name || 'عميل MantiqatiX',
-          templateType: 'subscription_renewal_receipt',
-          messageBody: waMessage,
-          businessId: activeBiz?.id,
-          businessName: activeBiz?.name,
-        }),
-      });
-      const data = await res.json();
-      if (data?.success && data.dispatch) {
-        setToastMessage({
-          title: `تم إرسال وتوثيق إشعار واتساب الرسمي بنجاح!`,
-          subtitle: `رقم المستلم الدولي: +${data.dispatch.normalizedPhone} • حالة التسليم: ${data.dispatch.deliveryStatus}`,
-          badge: data.dispatch.wamid.slice(0, 28),
-        });
-        await fetchPhasesStatus();
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsDispatchingWa(false);
+  const handleDispatchWhatsApp = () => {
+    if (!waPhone.trim() || !waMessage.trim()) {
+      setToastMessage({ title: 'أدخل رقم الهاتف والرسالة أولًا', subtitle: 'لن يتم إرسال أي رسالة دون إدخال البيانات.' });
+      return;
     }
+    const digits = waPhone.replace(/\D/g, '');
+    const internationalPhone = digits.startsWith('00')
+      ? digits.slice(2)
+      : digits.startsWith('0')
+        ? '20' + digits.slice(1)
+        : digits;
+    if (internationalPhone.length < 10 || internationalPhone.length > 15) {
+      setToastMessage({ title: 'رقم الهاتف غير صالح', subtitle: 'اكتب الرقم بصيغة دولية صحيحة قبل فتح واتساب.' });
+      return;
+    }
+    const url = 'https://wa.me/' + internationalPhone + '?text=' + encodeURIComponent(waMessage);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setToastMessage({
+      title: 'تم فتح واتساب للإرسال اليدوي',
+      subtitle: 'لم يتم استخدام WhatsApp Cloud API ولم يتم تسجيل حالة تسليم. أرسل الرسالة بنفسك من واتساب.',
+      badge: 'MANUAL HANDOFF — NOT SENT BY PLATFORM',
+    });
   };
 
   const handleRunSecurityScanAndToken = async () => {
@@ -219,94 +146,30 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   };
 
   const handleCreateDatabaseBackup = async () => {
-    setIsCreatingBackup(true);
-    try {
-      const res = await fetch('/api/backups/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          label:
-            backupLabel.trim() ||
-            `نسخة احتياطية رسمية شاملة (${new Date().toLocaleString('ar-EG')})`,
-        }),
-      });
-      const data = await res.json();
-      if (data?.success && data.backup) {
-        setBackupLabel('');
-        setToastMessage({
-          title: 'تم إنشاء وحفظ النسخة الاحتياطية المشفرة لقاعدة البيانات بنجاح!',
-          subtitle: `الحجم: ${data.backup.sizeKb} KB • الأنشطة: ${data.backup.counts.businesses} • المنتجات: ${data.backup.counts.products}`,
-          badge: data.backup.checksumSha256,
-        });
-        await fetchPhasesStatus();
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsCreatingBackup(false);
-    }
+    setIsCreatingBackup(false);
+    setToastMessage({
+      title: 'إنشاء النسخ الاحتياطي الإنتاجي غير متاح',
+      subtitle: 'لا يوجد حاليًا عقد Backup معتمد ومختبر على Supabase Production. لم يتم إنشاء نسخة احتياطية.',
+      badge: 'BLOCKED / NOT CERTIFIED',
+    });
   };
 
-  const handleRestoreDatabaseBackup = async (backupId: string) => {
-    setRestoringBackupId(backupId);
-    try {
-      const res = await fetch('/api/backups/restore', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ backupId }),
-      });
-      const data = await res.json();
-      if (data?.success) {
-        setToastMessage({
-          title: 'تم استعادة واعتماد النسخة الاحتياطية بنجاح في قاعدة البيانات الرسمية!',
-          subtitle: `الأنشطة المستعادة: ${data.counts?.businesses || 26} • المنتجات: ${data.counts?.products || 0} • المشتركون: ${data.counts?.subscribers || 0}`,
-          badge: data.restoredBackup?.checksumSha256 || backupId,
-        });
-        await fetchPhasesStatus();
-      }
-    } catch {
-      // ignore
-    } finally {
-      setRestoringBackupId(null);
-    }
+  const handleRestoreDatabaseBackup = async (_backupId: string) => {
+    setRestoringBackupId(null);
+    setToastMessage({
+      title: 'استعادة النسخ الاحتياطية متوقفة',
+      subtitle: 'لن يتم استعادة Snapshot محلي إلى بيانات إنتاج. يلزم مسار استعادة مُدار ومدقق ومختبر قبل التفعيل.',
+      badge: 'BLOCKED / NOT CERTIFIED',
+    });
   };
 
   const handleImportBackupFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || '{}'));
-        setIsCreatingBackup(true);
-        const res = await fetch('/api/backups/import', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fileName: file.name,
-            snapshot: parsed,
-          }),
-        });
-        const data = await res.json();
-        if (data?.success && data.backup) {
-          setToastMessage({
-            title: `تم استيراد واعتماد ملف النسخة الاحتياطية (${file.name}) بنجاح!`,
-            subtitle: `الأنشطة المعتمدة: ${data.counts?.businesses || 26} • المنتجات: ${data.counts?.products || 0} • المشتركون: ${data.counts?.subscribers || 0}`,
-            badge: data.backup.checksumSha256,
-          });
-          await fetchPhasesStatus();
-        }
-      } catch {
-        setToastMessage({
-          title: 'تعذر قراءة ملف النسخة الاحتياطية',
-          subtitle: 'يرجى التأكد من اختيار ملف JSON صالح مصدر من منصة MantiqatiX.',
-        });
-      } finally {
-        setIsCreatingBackup(false);
-        e.target.value = '';
-      }
-    };
-    reader.readAsText(file);
+    e.target.value = '';
+    setToastMessage({
+      title: 'استيراد النسخ الاحتياطية متوقف',
+      subtitle: 'مسار الاستيراد القديم معطل لحماية البيانات، ولا يمكن اعتماد ملف JSON كقاعدة إنتاج.',
+      badge: 'BLOCKED / NOT CERTIFIED',
+    });
   };
 
   const handleVerifyAllFivePhases = async () => {
