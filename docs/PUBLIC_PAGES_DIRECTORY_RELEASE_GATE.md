@@ -6,8 +6,8 @@ The GitHub Pages entry is a read-only public directory client, but it is **disab
 
 ## Required prerequisites before activation
 
-1. `public-catalog-directory` was separately deployed to Production as version 24 on 2026-12-02. The deployment preserved `verify_jwt=false` and includes all relative `_shared` dependencies, including the public-text sanitizer. Version 24 is confirmed active by Supabase function metadata and its source was read back.
-2. The active source allowlists the canonical Pages origin `https://mantiqatix.github.io`, handles `OPTIONS`, allows `GET, OPTIONS`, and uses the corrected image asset base `/mantiqatiX/`. The CORS header is source-verified, but the post-v24 browser-origin preflight/GET has NOT yet been captured as HTTP evidence.
+1. `public-catalog-directory` was separately deployed to Production as version 25 on 2026-12-02. The deployment preserved `verify_jwt=false` and includes all relative `_shared` dependencies, including the public-text sanitizer. Version 24 is confirmed active by Supabase function metadata and its source was read back.
+2. The active source allowlists the canonical Pages origin `https://mantiqatix.github.io`, handles `OPTIONS`, allows `GET, OPTIONS`, and uses the corrected image asset base `/mantiqatiX/`. The CORS header is source-verified, but the post-v25 browser-origin preflight/GET has NOT yet been captured as HTTP evidence.
 3. From a browser served at `https://mantiqatix.github.io/mantiqatiX/`, perform a GET smoke test. Require HTTP 200, `Access-Control-Allow-Origin: https://mantiqatix.github.io`, and JSON `accessMode: PUBLIC_DIRECTORY_READ_ONLY`. Confirm that unsupported origins and non-GET requests are rejected.
 4. Inspect the response for the expected publication boundaries: customer-owned businesses require `catalog_public_enabled=true`; products require explicit `catalog_public.is_available=true`; prices require `catalog_public.show_price=true` plus a current active price; contact information requires both `public_contact_enabled=true` and `public_contact_consent_audit_verified=true`. Platform-owned showcase cards follow their separate source flag. Version 24 additionally strips phone-like values, email addresses, direct URLs and contact-labelled lines from public names/descriptions, item descriptions, category/unit labels; only dedicated contact fields can carry approved contact data.
 5. Add the Supabase **anon/publishable** key as the GitHub Actions secret `VITE_SUPABASE_ANON_KEY`. The workflow exposes it to a build only when the event is not a pull request and the ref is `main`. The request sends the key only in the `apikey` header. Never use `SUPABASE_SERVICE_ROLE_KEY` or any privileged key in a Pages build.
@@ -20,7 +20,7 @@ An aggregate-only query found 10 active published business records with active p
 ## Runtime behavior
 
 - The browser calls only the public `GET /functions/v1/public-catalog-directory` endpoint with the anon key. Cookies are omitted and no mutation method is exposed.
-- The Production Edge Function currently runs version 24. Its source was read back after deployment and confirmed to apply `sanitizePublicText` to activity bio/provider descriptions and item names/descriptions. This is server-side data minimization, not a replacement for consent flags.
+- The Production Edge Function currently runs version 25. Its source was read back after deployment and confirmed to apply `sanitizePublicText` to activity bio/provider descriptions and item names/descriptions. This is server-side data minimization, not a replacement for consent flags.
 - The client applies a second validation pass before rendering. Unpublished/inactive businesses, unavailable items, hidden/invalid prices and unconsented contact details are omitted. The Edge Function prefilters price status/effective dates and returns only the approved public price fields; the client validates that exact minimal response.
 - The page renders 20 activities initially and expands by 20 using the existing response, whose server result is bounded to 100 businesses.
 - A network, CORS, missing-key or response-contract error displays an unavailable state. It never falls back to seed/demo data.
@@ -28,7 +28,7 @@ An aggregate-only query found 10 active published business records with active p
 
 ## Explicit non-goals
 
-This release does not enable merchant sign-in, administration, catalog writes, bookings, orders, payments, wallets, commissions, messages or notifications. The separately authorized read-only `public-catalog-directory` Edge Function deployment (v24) changes only response sanitization and the previously tracked canonical-origin/image-base fixes; it does not change Production database rows, Auth, RLS, Storage buckets, payment settings or customer/business records.
+This release does not enable merchant sign-in, administration, catalog writes, bookings, orders, payments, wallets, commissions, messages or notifications. The separately authorized read-only `public-catalog-directory` Edge Function deployment (v25) changes only response sanitization and the previously tracked canonical-origin/image-base fixes; it does not change Production database rows, Auth, RLS, Storage buckets, payment settings or customer/business records.
 
 ## Verification
 
@@ -37,8 +37,18 @@ Pull requests run the workflow/secret-boundary guard, pure response-mapping test
 
 ## Status update — 2026-12-02, post-deployment
 
-- `PASS — DEPLOYED`: Supabase Production `public-catalog-directory` is active at v24 (`verify_jwt=false` retained). The deployed source was read back and confirms server-side sanitization is applied to activity bio/provider descriptions and product/service names/descriptions. All required local modules were included in the deployment.
+- `PASS — DEPLOYED`: Supabase Production `public-catalog-directory` is active at v25 (`verify_jwt=false` retained). The deployed source was read back and confirms server-side sanitization is applied to activity bio/provider descriptions and product/service names/descriptions. All required local modules were included in the deployment.
 - `PASS — UNIT TESTS`: 3 isolated Node tests passed for Egyptian mobile numbers, spaced numbers, Arabic digits, emails, WhatsApp URLs, and retention of short measurements/year values. Full repository CI, Deno check and Pages build are not implied by this isolated test.
-- `NOT VERIFIED — LIVE CORS`: no post-v24 browser-origin GET/OPTIONS response headers have been captured yet. The environment executing this review could not resolve the Supabase host for a direct curl, so no HTTP header claim is made.
+- `NOT VERIFIED — LIVE CORS`: no post-v25 browser-origin GET/OPTIONS response headers have been captured yet. The environment executing this review could not resolve the Supabase host for a direct curl, so no HTTP header claim is made.
 - `BLOCKED — PAGE ACTIVATION`: keep `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` false until live CORS/GET test, exact-head CI and human page acceptance pass.
-- `NOT VERIFIED — CI`: GitHub currently returns no Actions runs or commit-status checks for current PR head `1d5d5328ddcac393bc11cd723ac223d126d72b9f`.
+- `NOT VERIFIED — CI`: GitHub currently returns no Actions runs or commit-status checks for current PR head `b76aca6bc1c6fc48cf8e0154d0c179160c4140aa`.
+
+
+## Follow-up hardening — 2026-12-02, v25
+
+- `PASS — DEPLOYED`: Production function `public-catalog-directory` is active at version 25 (`verify_jwt=false` retained). Read-back confirms the international formatted-number rule is included in the deployed sanitizer.
+- `PASS — LOCAL REGRESSION`: 3 isolated Node tests pass against the v25 sanitizer source: contact-channel line/email/Egyptian mobile removal; spaced and Arabic-digit phone removal while preserving 250 g, 2 L and a four-digit year; international phone numbers with spaces, dots, parentheses or hyphens.
+- `PASS — TEST IMPORT FIX`: corrected the test import to `../../supabase/functions/...` because the test resides in `src/lib`.
+- `NOT VERIFIED`: no post-v25 browser-origin GET/OPTIONS or CORS response headers have been captured; no post-deployment GET invocation appears in the currently available function logs.
+- `NOT VERIFIED`: no GitHub Actions run or commit status was returned for latest PR head `b76aca6bc1c6fc48cf8e0154d0c179160c4140aa`. Exact-head Deno check, all 11 repository tests, TypeScript and Pages build remain unverified.
+- `BLOCKED`: leave both directory activation variables false; PR #27 remains draft and unmerged.
