@@ -148,7 +148,6 @@ function mapCatalogRows(payload: unknown, scope: AuthenticatedCatalogScope): {
 
     const itemPrices = prices.filter((price) =>
       asText(price.catalog_item_id) === id &&
-      asText(price.tenant_id) === scope.tenantId &&
       asText(price.status).toUpperCase() === 'ACTIVE' &&
       (price.branch_id == null || asText(price.branch_id) === selectedBranchId)
     );
