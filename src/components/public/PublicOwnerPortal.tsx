@@ -51,6 +51,9 @@ const friendlyError = (error: unknown): string => {
   if (/INVALID_CATALOG_IMAGE_URL/i.test(raw)) return 'رابط الصورة غير صالح. استخدم رابط HTTPS عام بدون بيانات دخول.';
   if (/INVALID_CATALOG_ITEM_DETAILS/i.test(raw)) return 'راجع أطوال القسم والوحدة والوصف وكود الصنف.';
   if (/INVALID_CATALOG_ITEM_NAME/i.test(raw)) return 'اسم الصنف يجب أن يكون بين حرفين و180 حرفًا.';
+  if (/INVALID_CATALOG_ITEM_ID|CATALOG_ITEM_NOT_FOUND/i.test(raw)) return 'الصنف المطلوب لم يعد موجودًا في هذا الكتالوج.';
+  if (/CATALOG_PROFILE_WRITE_FORBIDDEN/i.test(raw)) return 'تعديل بيانات النشاط الرئيسي غير مسموح لهذا الدور.';
+  if (/CATALOG_ITEM_DETAILS/i.test(raw)) return 'راجع بيانات الصنف المدخلة ثم حاول مرة أخرى.';
   return raw || 'تعذر إكمال العملية. حاول مرة أخرى.';
 };
 
@@ -172,6 +175,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     const profile = selectedWorkspace.profile || {};
     const selectedBranch = selectedWorkspace.branches.find((branch) => branch.id === selectedWorkspace.branchId)
       || selectedWorkspace.branches[0];
+    setEditingItemId('');
     setProfileName(selectedWorkspace.businessName || '');
     setProfileBio(String(profile.bio || ''));
     setProfilePhone(String(selectedBranch?.phone || profile.phoneDisplay || profile.whatsappNumber || ''));
@@ -647,7 +651,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                                     <input maxLength={80} value={editSku} onChange={(event) => setEditSku(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
                                   </label>
                                   <label className="text-xs font-bold text-slate-700 sm:col-span-2">رابط الصورة (HTTPS)
-                                    <input type="url" maxLength={1500} value={editImageUrl} onChange={(event) => setEditImageUrl(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="اتركه فارغًا لاستخدام الصورة الافتراضية" />
+                                    <input type="url" maxLength={1500} value={editImageUrl} onChange={(event) => { setEditImageUrl(event.target.value); setEditImageSource(event.target.value.trim() ? 'owner' : 'auto'); }} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="اتركه فارغًا لاستخدام الصورة الافتراضية" />
                                   </label>
                                 </div>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
