@@ -24,6 +24,7 @@ export interface PublicDirectoryActivity {
   isFeatured: boolean;
   isOfficialShowcase: boolean;
   publicPhone: string;
+  additionalContactPhones: string[];
   whatsappUrl: string;
   address: string;
   mapsUrl: string;
@@ -62,6 +63,12 @@ const safeWhatsAppUrl = (value: unknown): string => {
   } catch {
     return '';
   }
+};
+
+const safePublicPhone = (value: unknown): string => {
+  const candidate = asText(value, 40);
+  const digits = candidate.replace(/\\D/g, '');
+  return digits.length >= 10 && digits.length <= 15 ? candidate : '';
 };
 
 const safeGoogleMapsUrl = (value: unknown): string => {
@@ -175,6 +182,9 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
       isFeatured: provider.featured === true,
       isOfficialShowcase,
       publicPhone: contactConsented ? asText(profile.phoneDisplay, 40) : '',
+      additionalContactPhones: contactConsented && Array.isArray(profile.additionalContactPhones)
+        ? Array.from(new Set(profile.additionalContactPhones.map(safePublicPhone).filter(Boolean))).slice(0, 10)
+        : [],
       whatsappUrl: contactConsented ? safeWhatsAppUrl(profile.whatsappUrl) : '',
       address: contactConsented ? asText(profile.address, 500) : '',
       mapsUrl: contactConsented ? safeGoogleMapsUrl(profile.google_maps_url) : '',
