@@ -284,3 +284,13 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - PR #21 stays Draft. Do not merge or deploy on the strength of code inspection; rerun source safety, unit tests, TypeScript, Vite build, Pages build and public bundle checks on the exact final head.
 - Remaining AppContext dependency at the captured head: 45 distinct legacy method/path templates. See PR #23 and `docs/FRONTEND_API_MIGRATION_MATRIX_20261202.md` for the route-by-route migration plan.
 - No Production Supabase schema/data/Auth/RLS/Storage/Edge Functions, Vercel Production, payments, wallets or customer/business records were changed.
+
+
+## 2026-12-02 — Production Phases panel containment
+
+- Removed the legacy R7 phase-status endpoint and realtime EventSource connection from ProductionPhasesControlPanel. The server's /api/production/phases-status is retired with HTTP 410; the UI now states that no verified phase report/realtime contract is connected.
+- The panel no longer uploads to the local R7 store or invokes the old WhatsApp Cloud dispatch route. Image upload remains blocked pending a Supabase Storage contract. WhatsApp is a user-initiated wa.me handoff only, and the UI does not claim platform send/delivery.
+- Backup create/restore/import/download operations are blocked until a privileged, tested Supabase backup/restore workflow exists. No local JSON snapshot can be represented as an official Production backup.
+- Removed the obsolete 22-table .data/production-live-db.json explorer and unverified 15/15, 100%, live SSE, HMAC, backup, and PWA completion labels. PWA installation and offline behavior still require device testing.
+- Added source safety assertions covering these boundaries. Exact code head 32bef7046d9cfa8236d06c5ae26dcba64e072896 passed Source Verification #157 (173/173 unit tests, source safety, TypeScript and Vite build) and Pages #73 (source safety, path casing, TypeScript, Pages build, public bundle verifier). PR-only artifact/deploy steps were skipped.
+- PR #21 remains Draft. No Production Supabase/Vercel Production resources, auth/RLS/storage/Edge Functions, payments, wallets, settlements or customer/business records were altered.
