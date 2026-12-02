@@ -29,6 +29,7 @@ import {
   Factory,
   type LucideIcon,
 } from 'lucide-react';
+import { PublicOwnerPortal } from './PublicOwnerPortal';
 import {
   fetchPublicDirectory,
   isPublicDirectoryLaunchEnabled,
@@ -167,6 +168,7 @@ export const PublicDirectoryLanding: React.FC = () => {
   const [visibleCount, setVisibleCount] = useState(20);
   const [expandedId, setExpandedId] = useState('');
   const [activeSector, setActiveSector] = useState<string | null>(null);
+  const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -248,9 +250,14 @@ export const PublicDirectoryLanding: React.FC = () => {
             <a href="#public-activities" className="transition hover:text-emerald-700">الأنشطة والكتالوجات</a>
             <a href="#publishing-policy" className="transition hover:text-emerald-700">ضوابط النشر</a>
           </nav>
-          <a href="#public-activities" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800">
-            <Search className="h-4 w-4" /> استكشف الدليل
-          </a>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => setIsOwnerPortalOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800 sm:px-4">
+              <Store className="h-4 w-4" /> إدارة نشاطك
+            </button>
+            <a href="#public-activities" className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 sm:px-4">
+              <Search className="h-4 w-4" /> استكشف الدليل
+            </a>
+          </div>
         </div>
       </header>
 
@@ -440,6 +447,7 @@ export const PublicDirectoryLanding: React.FC = () => {
           <p className="text-[11px] text-slate-400">جميع الحقوق محفوظة © {new Date().getFullYear()} MantiqatiX</p>
         </div>
       </footer>
+      <PublicOwnerPortal isOpen={isOwnerPortalOpen} onClose={() => setIsOwnerPortalOpen(false)} />
     </div>
   );
 };
