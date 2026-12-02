@@ -313,3 +313,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Source validator assertions cover all of these boundaries. Exact code head `37faf80adee20041f42f6172eec7004e698cf895` passed Source Verification #172 (173/173 unit tests, source safety, TypeScript, Vite build) and Pages #91 (source safety, case-insensitive path checks, TypeScript, Pages build, public bundle verifier). The PR Pages artifact/deployment steps were skipped.
 - Current AppContext scan: 55 `/api/*` call sites / 41 distinct method-path templates. `POST /api/orders` and `POST /api/wallets/transaction` have been removed from AppContext. PR #23 matrix refreshed.
 - Outstanding: actual Supabase financial journal/ledger and order-create/status contracts remain unintegrated. Do not claim wallet balances or Production data are live, and do not enable these UI actions until positive/negative authorization tests pass. No Production resources were changed.
+
+
+## 2026-12-02 — Legacy order status transition fail-closed
+
+- AppContext.updateLiveOrderStatus returns an explicit failure and no longer changes local liveOrders or calls the retired `/api/orders/:id/status` route.
+- The Live Operations modal removes status-transition buttons and displays a message that order status changes await the approved `order-status-update` contract with verified actor membership, business/branch scope and allowed transition tests.
+- Added Source Safety assertions for both the context handler and the disabled UI controls. Exact head `ebd7f79fa9b6ea792476ca2ecb7f94a2bed4038b` passed Source Verification #177 (173/173 unit tests, source safety, TypeScript and Vite build) and Pages #99 (source safety, Pages casing, TypeScript, Pages build and public bundle verifier). PR-only upload/deploy was skipped.
+- Current AppContext scan: 54 `/api/*` call sites / 40 distinct method-path templates. POST `/api/orders`, POST `/api/wallets/transaction` and PUT `/api/orders/:id/status` are no longer referenced.
+- Actual `order-status-update` remains unintegrated; no order status is reported as persisted until a valid server response is returned. Production resources and financial/customer/business records were not changed.
