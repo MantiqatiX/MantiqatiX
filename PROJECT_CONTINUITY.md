@@ -241,3 +241,7 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Replaced the runtime branch inside the full application with a separate src/public-pages.tsx entry selected by a Pages-only transformIndexHtml hook in vite.config.ts; src/App.tsx was restored byte-for-byte from main.
 - The public verifier still rejects known demo record identifiers. The next exact-head Pages run must prove the dedicated entry actually excludes them.
 - Vercel/local Preview remains on src/main.tsx; no backend or Production data changes.
+
+### Final Pages entry details — 2026-12-02
+- Dedicated public entry now registers the service worker using Vite BASE_URL and the same subpath scope. The post-build verifier additionally requires manifest.json and sw.js, checks manifest id/start_url/scope are relative, confirms the full demo entry was replaced, and validates the scope-relative v14 service worker is present.
+- Local/Vercel Preview remains on the existing main entry. No change to Supabase or live data.
