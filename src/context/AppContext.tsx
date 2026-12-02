@@ -2506,9 +2506,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, error: 'يرجى كتابة الاسم ورقم الجوال للطلب.' };
     }
 
-    // Published public DEMO storefronts must never enter the legacy local-order,
-    // wallet, commission, or /api/orders flow below. Submit only through the
-    // authenticated, server-priced DEMO Edge Function.
+    // Public DEMO storefront orders are handled only by the server-authoritative DEMO Edge Function.
     if (currentBusiness.isPublicReadOnly) {
       if (!isDemoSupabaseRuntime || !isSupabaseConfigured || !supabase) {
         return { success: false, error: 'متجر DEMO غير متصل بقاعدة بيانات المعاينة المعتمدة.' };
@@ -2575,122 +2573,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
-    const hasDirectWhatsApp = Boolean(currentBusiness.ownerWhatsApp && currentBusiness.ownerWhatsApp.trim().length > 0);
-    const url = hasDirectWhatsApp
-      ? generateWhatsAppOrderUrl(
-          currentBusiness.ownerWhatsApp,
-          currentBusiness.name,
-          effectiveItems,
-          customer,
-          adminSettings.currency || 'ج.م'
-        )
-      : '';
-
-    const createdOrder = createLivePlatformOrder({
-      business: currentBusiness,
-      cartItems: effectiveItems,
-      customerName: customer.customerName,
-      customerPhone: customer.customerPhone,
-      customerAddress: customer.customerAddress,
-      deliveryNotes: customer.deliveryNotes,
-      paymentMethod: customer.paymentMethod === 'paymob' ? 'paymob' : 'cod',
-      paymobChannel: customer.paymobChannel,
-      paymobFeeEgp: customer.paymobFee || 0,
-      transactionRef: customer.paymobTransactionRef,
-    });
-
-    setLiveOrders((prev) => [createdOrder, ...prev]);
-    void fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(createdOrder),
-    }).catch(() => {});
-
-    // Automatically deduct calculated commission from the Business Owner's Wallet if commission > 0
-    if (createdOrder.platformCommissionEgp > 0) {
-      const deductionRes = deductOrderCommissionFromMerchantWallet({
-        business: currentBusiness,
-        orderNumber: createdOrder.orderNumber,
-        orderId: createdOrder.id,
-        commissionEgp: createdOrder.platformCommissionEgp,
-        commissionFormulaAr: createdOrder.commissionFormulaAr || 'عمولة المنصة المعتمدة',
-        wallets,
-        subscribers,
-      });
-
-      if (deductionRes.deducted) {
-        setWallets(deductionRes.updatedWallets);
-        if (deductionRes.updatedSubscribers) {
-          setSubscribers(deductionRes.updatedSubscribers);
-        }
-        const newTxs = [
-          ...(deductionRes.merchantTransaction ? [deductionRes.merchantTransaction] : []),
-          ...(deductionRes.adminTransaction ? [deductionRes.adminTransaction] : []),
-        ];
-        if (newTxs.length > 0) {
-          setWalletTransactions((prev) => [...newTxs, ...prev]);
-        }
-        if (deductionRes.updatedMerchantWallet && deductionRes.merchantTransaction) {
-          void fetch('/api/wallets/transaction', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              updatedWallet: deductionRes.updatedMerchantWallet,
-              transaction: deductionRes.merchantTransaction,
-            }),
-          }).catch(() => {});
-        }
-        if (deductionRes.updatedAdminWallet && deductionRes.adminTransaction) {
-          void fetch('/api/wallets/transaction', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              updatedWallet: deductionRes.updatedAdminWallet,
-              transaction: deductionRes.adminTransaction,
-            }),
-          }).catch(() => {});
-        }
-      }
-    }
-
-    // Record each cart item as a real completed sale in the backend with accurate item commission
-    effectiveItems.forEach((item, idx) => {
-      const itemTotal = item.product.price * item.quantity;
-      const itemComm = createdOrder.items[idx]?.itemCommissionEgp || 0;
-      addSaleRecord({
-        businessId: currentBusiness.id,
-        itemType: item.product.type === 'service' ? 'service' : 'product',
-        itemName: item.product.name,
-        quantity: item.quantity,
-        unitPrice: item.product.price,
-        totalAmount: itemTotal,
-        platformCommission: itemComm,
-        netRevenue: Number(Math.max(0, itemTotal - itemComm).toFixed(2)),
-        customerName: customer.customerName.trim(),
-        customerPhone: customer.customerPhone.trim(),
-        status: 'completed',
-      });
-    });
-
-    // Trigger instant pop-up toast and chime sound for merchant
-    const totalOrderAmount = effectiveItems.reduce((acc, it) => acc + it.product.price * it.quantity, 0);
-    const commNoteAr =
-      createdOrder.platformCommissionEgp > 0
-        ? ` — تم خصم عمولة المنصة (${createdOrder.platformCommissionEgp} ج.م) من المحفظة`
-        : ' — (بدون عمولة 0 ج.م)';
-    addMerchantNotification({
-      type: 'new_order',
-      title: `طلب شراء جديد (${createdOrder.orderNumber}) 🛍️`,
-      message: `طلب العميل (${customer.customerName.trim()}) عدد ${effectiveItems.length} صنف بقيمة ${totalOrderAmount.toLocaleString('ar-EG')} ج.م${commNoteAr}`,
-      customerName: customer.customerName.trim(),
-      customerPhone: customer.customerPhone.trim(),
-      amountEgp: totalOrderAmount,
-      itemsCount: effectiveItems.length,
-      businessName: currentBusiness.name,
-      whatsappLink: url || undefined,
-    });
-
-    return { success: true, url, order: createdOrder, orderNumber: createdOrder.orderNumber, source: 'legacy' };
+    return {
+      success: false,
+      error: 'إنشاء الطلبات لهذا النشاط غير متاح بعد. يلزم ربط order-create والتحقق من عضوية العميل والنشاط والفرع وتأكيد السعر من الخادم قبل اعتماد الطلب.',
+    };
   };
 
   const updateLiveOrderStatus = (orderId: string, nextStatus: OrderFulfillmentStatus) => {
