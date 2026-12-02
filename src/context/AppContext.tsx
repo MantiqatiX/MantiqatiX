@@ -85,7 +85,6 @@ import {
   canAddProduct,
   createBackupPayload,
   createInitialPlatformWallets,
-  executeWalletLedgerOperation,
   formatDirectCredentialsText,
   generateAdminCatalogRequestWhatsAppUrl,
   generateBusinessMarketingCampaign,
