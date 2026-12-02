@@ -9,7 +9,7 @@ on:
       - '.env.example'
       - 'package.json'
       - 'scripts/**'
-      - 'src/utils/**'
+      - 'src/**'
   workflow_dispatch:
 
 permissions:
