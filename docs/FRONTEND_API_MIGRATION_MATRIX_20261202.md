@@ -38,6 +38,8 @@ The PR does not remove the general legacy `/api/orders` path, order-status path,
 
 These 45 method/path templates were still referenced in `AppContext.tsx` at PR #21 head. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
 
+The two templates present in Main but removed from the PR branch are `POST /api/auth/login` and `POST /api/auth/logout`. Customer login/logout now uses Supabase Auth; this is not merchant or platform-admin authentication.
+
 | Domain | Method + path | Current migration disposition |
 |---|---|---|
 | Business records | `POST /api/businesses` | Not migrated. Must derive tenant and actor from verified membership; no caller-asserted role/business scope. |
@@ -55,7 +57,6 @@ These 45 method/path templates were still referenced in `AppContext.tsx` at PR #
 | Catalog operations | `PATCH /api/catalog/:businessId/bulk-availability` | Not migrated. Server must revalidate every selected item and branch. |
 | Catalog operations | `PATCH /api/catalog/:businessId/bulk-price` | Not enabled. The inspected `catalog-admin` contract currently blocks price writes pending its separate release verification; do not bypass with direct table writes. |
 | Catalog operations | `POST /api/catalog/:businessId/products/:productId/duplicate` | Not migrated. Server must duplicate only within the authorized business/branch. |
-| Authentication | `POST /api/auth/login`, `POST /api/auth/logout` | Removed from PR #21 AppContext; customer path uses Supabase Auth. Merchant/admin authorization is still not implemented. |
 | Subscribers / membership | `POST /api/subscribers` | Not migrated. Must create invitations/memberships via the approved onboarding flow, not client-supplied passwords or roles. |
 | Subscribers / membership | `PUT /api/subscribers/:id` | Not migrated. Enforce membership administration rights and target-row scope. |
 | Subscribers / membership | `DELETE /api/subscribers/:id` | Not migrated. Require authorized membership revocation and audit. |
