@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sanitizePublicPromotionalImages, validatePromotionalImages } from "./_shared/promotional-images.mjs";
+import { mergeCatalogItemDetailsMetadata } from "./_shared/catalog-item-details.mjs";
 
 type DefaultImageKind = "activity" | "product" | "service" | "cover";
 interface DefaultImageInput { name?: string | null; description?: string | null; category?: string | null; kind?: DefaultImageKind; }
@@ -847,17 +848,12 @@ Deno.serve(async (req: Request) => {
 
       // Merge only owner-editable fields. Preserve show_price, is_available,
       // compare_price, track_stock and any future server-managed catalog flags.
-      const nextCatalog = {
-        ...existingCatalog,
+      const nextMetadata = mergeCatalogItemDetailsMetadata(existingMetadata, {
         category,
         unit,
-        image_url: normalizedImageUrl,
-        image_source: imageSource,
-      };
-      const nextMetadata = {
-        ...existingMetadata,
-        catalog_public: nextCatalog,
-      };
+        imageUrl: normalizedImageUrl,
+        imageSource,
+      });
 
       let updateQuery = service.from("catalog_items")
         .update({
