@@ -232,3 +232,14 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - **Safety:** Production aliases, domains, production environment variables, SSO protection, Supabase Production data/Auth/RLS/Storage/Edge Functions, payments and financial records were not changed.
 
 **Next exact action:** In Vercel project `mnti-demo` → Settings → Git, verify/reconnect the primary repository `MantiqatiX/mantiqatiX` so Vercel recognizes the existing work branch; then create only branch-scoped Preview variables for the isolated DEMO Supabase project and redeploy the exact PR head.
+
+## Vercel Preview environment recovery — 2026-12-02
+
+- `PASS — SUPABASE DEMO`: Project `MantiqatiX-DEMO` (`lkijdgqanbqjudiducjt`) is `ACTIVE_HEALTHY`. Supabase returned the active legacy public `anon` key; its JWT payload was checked for `role=anon` and the exact DEMO project ref. No service-role key was used.
+- `PASS — VERCEL ENV`: Added four Preview-only project environment variables: `VITE_BASE_PATH=/`, `VITE_SUPABASE_URL=https://lkijdgqanbqjudiducjt.supabase.co`, encrypted `VITE_SUPABASE_ANON_KEY` (public anon key), and `VITE_MANTIQATIX_RUNTIME=demo`. These variables target only Vercel `preview`; they have no `production` target. Because branch-specific creation was rejected by Vercel's Git branch resolver, these are project-wide Preview defaults, not branch-specific overrides. Existing branch-specific Preview variables remain intact.
+- `PASS — VERCEL PREVIEW BUILD`: Created Preview deployment `dpl_A9xpB7J1dssWC52QQjGMkVPHdYs2` for `MantiqatiX/mantiqatiX`, branch `perf/lazy-route-loading-and-frontend-ci-20261201`, commit `e229f7d2a48a9d7d5cdda67d08f54023c9ee5f27`. Build reached `READY`; Vercel logs confirm 2,108 modules transformed, Bun 1.4.4, Vite build complete, entry chunk 473.97 KB (132.51 KB gzip), dashboard chunk 118.79 KB (23.07 KB gzip), and AppContext 361.87 KB (88.16 KB gzip).
+- `NOT VERIFIED — BROWSER RUNTIME`: The deployment is still behind Vercel SSO. External page inspection returned inaccessible, so guest/login/catalog/cart/WhatsApp/map/merchant-admin workflows have not yet been visually or functionally certified in a browser.
+- `KEEP DRAFT`: PR #14 remains open. Do not merge or promote this Preview to Production until authorized manual browser checks pass on mobile and desktop and the Production Supabase contracts/auth/RLS/backend release gates are independently verified.
+- **Safety:** Environment-variable creation targeted Preview only. No Production environment variables, aliases, domains, SSO protection, Production Supabase database/schema/data/Auth/RLS/Storage/Edge Functions, payment, wallet or settlement data were changed.
+
+**Next exact action:** Have a team-authorized browser session open the new Preview URL and complete guest home, login, business profile, public catalog, cart/WhatsApp order, governorate map, merchant dashboard and admin workflows on mobile and desktop. Keep Production unchanged pending those checks.
