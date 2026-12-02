@@ -1,5 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import './index.css';
+import {initPublicAnalytics} from './lib/publicAnalytics';
 
 const PublicPagesLaunchGate = () => (
   <main
@@ -32,6 +33,7 @@ if (!root) {
   throw new Error('PUBLIC_PAGES_ROOT_MISSING');
 }
 createRoot(root).render(<PublicPagesLaunchGate />);
+initPublicAnalytics();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
