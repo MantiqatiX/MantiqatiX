@@ -123,11 +123,11 @@ export const WalletModal: React.FC = () => {
                 </h2>
                 <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1">
                   <Lock className="w-3 h-3" />
-                  <span>خصوصية تامة — يظهر الرصيد هنا فقط</span>
+                  <span>دفتر الإنتاج غير متصل</span>
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-0.5">
-                إدارة الرصيد، حد الائتمان، سداد الباقات الشهرية (0% عمولات بيعية)، ومنح الإعلانات الممولة المجانية للإدارة
+                بيانات الرصيد المعروضة محلية للمعاينة فقط. الشحن والسحب والتسوية والمنح متوقفة لحين ربط دفتر Supabase المالي المعتمد.
               </p>
             </div>
           </div>
@@ -140,6 +140,10 @@ export const WalletModal: React.FC = () => {
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        <div className="px-5 py-3 bg-amber-50 border-b border-amber-200 text-xs leading-relaxed font-bold text-amber-900">
+          الأرصدة وسجل الحركات الظاهرين هنا بيانات محلية/للمعاينة وليست أرصدة Production مؤكدة. لم يتم ربط دفتر مالي خادمي موثوق بعد؛ لن تُعتمد أي عملية مالية من المتصفح.
         </div>
 
         {/* Wallet Account Selector & Privacy Mask Toggle */}
