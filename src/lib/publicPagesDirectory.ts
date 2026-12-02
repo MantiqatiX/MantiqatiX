@@ -82,19 +82,27 @@ const safeGoogleMapsUrl = (value: unknown): string => {
 
 const findCurrentPrice = (itemId: string, branchId: string, prices: unknown[], nowMs: number): Row | null => {
   const candidates = prices.map(asRow).filter((price) => {
-    if (asText(price.catalog_item_id) !== itemId || asText(price.status).toUpperCase() !== 'ACTIVE') return false;
+    if (asText(price.catalog_item_id) !== itemId) return false;
+
+    // The Edge Function has already filtered active/effective prices and returns
+    // only catalog_item_id, branch_id, currency and unit_price. If extra fields
+    // are present, validate them again rather than trusting stale client data.
+    if (price.status != null && asText(price.status).toUpperCase() !== 'ACTIVE') return false;
     if (price.branch_id != null && asText(price.branch_id) !== branchId) return false;
 
-    const start = price.effective_from ? Date.parse(String(price.effective_from)) : 0;
+    const hasStart = price.effective_from !== null && price.effective_from !== undefined && String(price.effective_from).trim() !== '';
+    const start = hasStart ? Date.parse(String(price.effective_from)) : Number.NEGATIVE_INFINITY;
     const hasEnd = price.effective_to !== null && price.effective_to !== undefined && String(price.effective_to).trim() !== '';
     const end = hasEnd ? Date.parse(String(price.effective_to)) : Number.POSITIVE_INFINITY;
 
-    return Number.isFinite(start) && start <= nowMs && (!hasEnd || (Number.isFinite(end) && end >= nowMs));
+    return (!hasStart || (Number.isFinite(start) && start <= nowMs)) &&
+      (!hasEnd || (Number.isFinite(end) && end >= nowMs));
   });
 
+  // The server returns rows ordered by descending price version. Keep that order
+  // while preferring an exact selected-branch price over a business-wide price.
   candidates.sort((a, b) =>
-    Number(asText(b.branch_id) === branchId) - Number(asText(a.branch_id) === branchId) ||
-    Number(b.version || 0) - Number(a.version || 0)
+    Number(asText(b.branch_id) === branchId) - Number(asText(a.branch_id) === branchId)
   );
   return candidates[0] || null;
 };
