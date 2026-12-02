@@ -88,14 +88,28 @@ export async function getOwnerPortalSession(): Promise<Session | null> {
   return data.session;
 }
 
-export async function signInOwnerPortal(email: string, password: string): Promise<Session> {
+export async function requestOwnerPortalOtp(email: string): Promise<void> {
   if (!supabase) throw new Error('SUPABASE_CLIENT_NOT_CONFIGURED');
   const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail || !password) throw new Error('EMAIL_AND_PASSWORD_REQUIRED');
+  if (!normalizedEmail) throw new Error('EMAIL_REQUIRED');
 
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const { error } = await supabase.auth.signInWithOtp({
     email: normalizedEmail,
-    password,
+    options: { shouldCreateUser: false },
+  });
+  if (error) throw error;
+}
+
+export async function verifyOwnerPortalOtp(email: string, token: string): Promise<Session> {
+  if (!supabase) throw new Error('SUPABASE_CLIENT_NOT_CONFIGURED');
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedToken = token.replace(/\\D/g, '').slice(0, 6);
+  if (!normalizedEmail || normalizedToken.length !== 6) throw new Error('EMAIL_AND_VALID_OTP_REQUIRED');
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: normalizedEmail,
+    token: normalizedToken,
+    type: 'email',
   });
   if (error) throw error;
   if (!data.session || !data.user || data.user.is_anonymous) {
