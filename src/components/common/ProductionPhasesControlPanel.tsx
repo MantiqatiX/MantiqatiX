@@ -59,10 +59,10 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   // Phase 3: WhatsApp Cloud Dispatch State
   const [waPhone, setWaPhone] = useState<string>(activeBiz?.ownerWhatsApp || '');
   const [waMessage, setWaMessage] = useState<string>(`رسالة من منصة MantiqatiX بخصوص نشاط ${activeBiz?.name || ''}.`);
-  const [isDispatchingWa, setIsDispatchingWa] = useState<boolean>(false);
+  const isDispatchingWa = false;
 
   // Phase 4: Security Scan State — legacy role-token issuance is disabled.
-  const [isScanningSecurity, setIsScanningSecurity] = useState<boolean>(false);
+  const isScanningSecurity = false;
 
   // Phase 5: Backup Creation & Restore State
   const [backupLabel, setBackupLabel] = useState<string>('');
