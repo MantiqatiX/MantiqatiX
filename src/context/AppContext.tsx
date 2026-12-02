@@ -4,6 +4,7 @@ import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
 import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
 import type { Session } from '@supabase/supabase-js';
 import { findActiveCustomerMembership } from '../lib/supabaseMembershipAuth';
+import { fetchAuthenticatedBusinessCatalog } from '../lib/catalogAdminRead';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -2209,6 +2210,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const fetchBusinessCatalog = useCallback(
     async (businessId: string, params: CatalogQueryParams = {}) => {
+      // DEMO merchant catalog reads use the authenticated catalog-admin Edge Function.
+      // Do not fall back to legacy /api/catalog when the caller lacks an exact tenant/business scope.
+      if (isDemoSupabaseRuntime && authSession.role === 'subscriber') {
+        if (!authSession.tenantId || authSession.businessId !== businessId) {
+          return {
+            success: false,
+            products: [],
+            categories: [],
+            stats: null,
+            total: 0,
+            totalFiltered: 0,
+          };
+        }
+        const result = await fetchAuthenticatedBusinessCatalog({
+          tenantId: authSession.tenantId,
+          businessId,
+          branchId: authSession.branchId,
+        }, params);
+        return {
+          success: result.success,
+          products: result.products,
+          categories: result.categories,
+          stats: result.stats,
+          total: result.total,
+          totalFiltered: result.totalFiltered,
+        };
+      }
+
       const qs = new URLSearchParams();
       if (params.searchQuery) qs.set('searchQuery', params.searchQuery);
       if (params.category && params.category !== 'all') qs.set('category', params.category);
@@ -2258,7 +2287,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
     },
-    []
+    [authSession]
   );
 
   // Subscriber Actions & Direct Password Assignment
