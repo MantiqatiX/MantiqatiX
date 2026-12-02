@@ -49,13 +49,13 @@ jobs:
           cache: true
 
       - name: Type-check public directory Edge Function
-        run: deno check --no-lock supabase/functions/public-catalog-directory/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/public-catalog-directory/index.ts
 
       - name: Type-check isolated DEMO order Edge Function
-        run: deno check --no-lock supabase/functions/demo-order-create/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-create/index.ts
 
       - name: Type-check isolated DEMO public catalog Edge Function
-        run: deno check --no-lock supabase/functions/demo-public-catalog/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
 
       - name: TypeScript validation
         run: npm run lint
