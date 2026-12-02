@@ -461,4 +461,23 @@ assert.ok(freeAdminAdBlock.includes('success: false') &&
   !freeAdminAdBlock.includes('fetch('),
   'Free admin ad grant must not publish locally when its financial journal entry is unavailable');
 
+
+const orderStatusStart = appContext.indexOf('const updateLiveOrderStatus =');
+const orderStatusEnd = appContext.indexOf('const requestCatalogViaAdminWhatsApp', orderStatusStart);
+assert.notEqual(orderStatusStart, -1, 'Order status updater must exist');
+assert.notEqual(orderStatusEnd, -1, 'Order status updater boundary must exist');
+const orderStatusHandler = appContext.slice(orderStatusStart, orderStatusEnd);
+assert.ok(orderStatusHandler.includes('success: false') &&
+  orderStatusHandler.includes('تحديث حالة الطلب متوقف مؤقتًا') &&
+  !orderStatusHandler.includes('setLiveOrders(') &&
+  !orderStatusHandler.includes('fetch(') &&
+  !orderStatusHandler.includes('advanceOrderFulfillmentStatus('),
+  'Order status updates must fail closed and must not optimistically change local order state or call the legacy R7 endpoint');
+
+const liveOperations = read('src/components/common/LiveOperationsAndOrdersModal.tsx');
+assert.ok(!liveOperations.includes('updateLiveOrderStatus') &&
+  !liveOperations.includes('mark-order-delivered-') &&
+  liveOperations.includes('تحديث حالة الطلب متوقف مؤقتًا'),
+  'Live order panel must not expose status/delivery buttons until approved order-status-update authorization is connected');
+
 console.log('SOURCE_SAFETY=PASS');
