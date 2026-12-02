@@ -150,3 +150,13 @@
 - Exact CI before the final guard/documentation refresh: 173/173 tests, source safety, TypeScript, Vite build, Pages build, Pages casing test, and public bundle verifier all passed. Re-run on latest head before merge.
 - BLOCKED: DEMO business publication consent is unset and the sole active item is not explicitly available / price-visible. Do not mutate flags or create orders without an authorized owner publication action.
 - BLOCKED: authorized browser validation (customer sign-in/reset, directory/storefront/cart/WhatsApp, desktop/mobile) and remaining P0 legacy API migration. No Production data/settings were changed.
+
+
+## Retire false full-state Production persistence claims — 2026-12-02
+- `IMPLEMENTED / EXACT-HEAD CI PENDING`: removed the retired `GET/POST /api/production-state` frontend hydration and persistence from `AppContext.tsx`; removed the browser `ADOPTED_BASELINE` full-snapshot save; disabled the automatic full-state autosave effect.
+- `isOfficialLiveProduction` now returns false. `commitCurrentDataAsOfficialLive` fails closed with an explicit Arabic explanation until an approved Supabase production persistence contract is integrated. Reset now restores local preview seed defaults and no longer presents a browser snapshot as official data.
+- Updated the enterprise dashboard to label data as preview/unapproved and show the blocked commit error; removed the unsupported five-phase full-state commit and security-scan calls.
+- Disabled legacy role-derived JWT creation from the five-phase security panel. The prior handler posted caller-selected `userId` and `role` to a legacy token endpoint; it now displays `BLOCKED / NOT CERTIFIED` and no longer displays session tokens.
+- Added source-safety assertions protecting these retirement boundaries. Earlier exact-head CI failed because the panel still contained a separate legacy security scan/token handler; that handler was then removed. CI must be rerun on the latest exact head before merge.
+- No Production Supabase or Vercel Production resource, Auth/RLS/Storage/Edge Function, payment, wallet, settlement or customer/business data was changed.
+- Remaining: 45 legacy method/path templates still referenced in the AppContext snapshot at PR #21 head (including business/catalog writes, generic orders, messages, ads, subscriptions, booking intake, financial and admin operations). See `docs/FRONTEND_API_MIGRATION_MATRIX_20261202.md` in PR #23.
