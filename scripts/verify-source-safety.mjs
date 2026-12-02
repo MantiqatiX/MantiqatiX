@@ -480,4 +480,35 @@ assert.ok(!liveOrderOperations.includes('updateLiveOrderStatus') &&
   liveOrderOperations.includes('تحديث حالة الطلب متوقف مؤقتًا'),
   'Live order panel must not expose status/delivery buttons until approved order-status-update authorization is connected');
 
+
+const liveOperationsPanel = read('src/components/common/LiveOperationsAndOrdersModal.tsx');
+assert.ok(!liveOperationsPanel.includes('/api/') &&
+  !liveOperationsPanel.includes('fetch(') &&
+  !liveOperationsPanel.includes('EventSource'),
+  'Live Operations must not call legacy R7 API, master-gate, monitoring, CSV, backup or finance simulation endpoints');
+for (const fabricatedEvidence of [
+  "backupRecords: [{ id: 'bkp_1' }]",
+  '100% OPERATIONAL READINESS REPORT',
+  'شهادة الجاهزية التشغيلية (100%)',
+  'Full Production Backend',
+  'جميع الطلبات مسجلة في الخادم الخلفي',
+  'مؤشر الجاهزية التشغيلية الشاملة:',
+  'تم التحقق من سلامة النسخة الاحتياطية وتطابق السجلات 100%',
+  'VERIFIED_COMMITTED',
+  '300 req/min Rate Limit',
+  '24 جدول إنتاجي',
+]) {
+  assert.ok(!liveOperationsPanel.includes(fabricatedEvidence),
+    'Live Operations must not display unsupported Production readiness evidence: ' + fabricatedEvidence);
+}
+assert.ok(liveOperationsPanel.includes('لا توجد شهادة جاهزية إنتاجية موثقة') &&
+  liveOperationsPanel.includes('لا يوجد تقرير بوابة إنتاج خادمي موثوق') &&
+  liveOperationsPanel.includes('إنشاء الطلب الاختباري غير متاح') &&
+  liveOperationsPanel.includes('السجلات المعروضة قد تتضمن بيانات معاينة محلية'),
+  'Live Operations must label readiness, master gate and order listings as unverified/preview until backend contracts are proven');
+assert.ok(!liveOperationsPanel.includes('handleInstantLiveOrderTest') &&
+  !liveOperationsPanel.includes('submitOrderViaWhatsApp') &&
+  !liveOperationsPanel.includes('quickOrderSuccessMsg'),
+  'The legacy local quick-order test/success banner must not return to Live Operations');
+
 console.log('SOURCE_SAFETY=PASS');
