@@ -1258,6 +1258,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (authSession.role === 'subscriber') {
       return resolveExactBusinessScope(businesses, authSession.businessId) || undefined;
     }
+    if (isDemoSupabaseRuntime) {
+      // DEMO visitors must never fall back to local fixture or stale browser records.
+      return publicDirectoryBusinesses.find((b) => b.id === selectedBusinessId)
+        || publicDirectoryBusinesses[0];
+    }
     return publicDirectoryBusinesses.find((b) => b.id === selectedBusinessId)
       || businesses.find((b) => b.id === selectedBusinessId)
       || publicDirectoryBusinesses[0]
