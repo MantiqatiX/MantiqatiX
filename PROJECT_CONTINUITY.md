@@ -262,3 +262,14 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Merged the Vite config changes manually: retain the Pages-only `/mantiqatiX/` base and public entry transformer; use `import.meta.dirname` for the alias. Merged package scripts so `npm test` and `verify:pages-public` both remain available.
 - Exact-head CI for this refreshed branch is pending. The original PR #17 run `46803686977` passed 173 tests, TypeScript and build on its older head, but does not certify this refreshed branch.
 - Release boundary unchanged: read-only DEMO directory/Auth/customer slices only; merchant/admin capabilities remain closed pending backend contract coverage and authorized browser tests. Production Supabase resources and financial/customer data remain untouched.
+
+ 
+## 2026-12-02 — Public DEMO checkout integration
+- PR #21 now includes an isolated read-only DEMO public-directory path, customer Supabase Auth + membership checks, private catalog read adapter, and a dedicated async customer checkout path through `demo-order-create`.
+- Public storefront checkout requires a verified customer session, explicit branch ID, safe request projection, and server response parsed by `parseDemoOrderConfirmation`. The server (not browser cart totals) calculates price. A stable client idempotency key is reused for identical retry payloads.
+- Public DEMO does not enter the local order, `/api/orders`, sales, commission, wallet, or Paymob paths. WhatsApp handoff is a link generated only after server confirmation; no payment is collected.
+- DEMO directory/current-business selection and DirectoryView exclude local seed/stale browser records. Public directory must remain empty until backend publication consent and item visibility/price permissions are approved.
+- UI merchant login and Super Admin remain closed; the live-operations sample order handler is async and refuses public read-only storefronts.
+- CI for the prior exact code head `5f867431a6d9d495d400ca392ccfe0f0c846ec74`: source safety PASS, 173/173 tests, TypeScript PASS, Vite build PASS, Pages build PASS, case-insensitive redirect test PASS, public demo-bundle verifier PASS. A new source-safety assertion is being added for the legacy live-operations caller; validate that exact new head before merge.
+- DEMO function deployment is already active as `demo-order-create` v5 with `verify_jwt=true`; branch sources match the live function. The DB RPC is executable only by `service_role` and server-calculates prices. No order has been created because business/item publication gates remain unset.
+- Old divergent PR #17 was closed as superseded by PR #21. PR #21 remains Draft; issue #15 remains open for the rest of the P0 API/backend migration and authorized browser acceptance. No Production DB/Auth/RLS/Storage/Edge/payment/wallet/finance changes.
