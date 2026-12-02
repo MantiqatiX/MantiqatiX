@@ -279,3 +279,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Current state: `IMPLEMENTED / CI PENDING`; this branch has not yet been validated by PR CI or merged.
 - Production release remains closed: the tracked Edge Function source being updated does not deploy it. Keep the feature flag off until the active Production function is separately reviewed/deployed and the canonical-origin GET smoke test passes.
 - No Production Supabase resources, data, Auth, RLS, Edge Functions, payments, wallets, settlements, Vercel Production or public listing records were changed.
+
+
+## 2026-12-02 — Additional public Pages release hardening
+- Read-only inspected the live Supabase project `MANTIQATIX FINAL`: `ACTIVE_HEALTHY`; `public-catalog-directory` deployed version 22, active, `verify_jwt=false`.
+- The live v22 handler still whitelists only `https://islamnagy2022-eng.github.io` and points fallback images at `https://islamnagy2022-eng.github.io/MantiqatiX/`. The repository-tracked version has the canonical `https://mantiqatix.github.io` CORS origin and `/mantiqatiX/` image paths, but has not been deployed. This is an actual activation blocker, not a hypothetical one.
+- Hardened the new public Pages client to send the publishable key only in `apikey`; it no longer duplicates the key into `Authorization` as though it were a user JWT.
+- Added an independent `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` activation gate. Both this and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` must equal `true`; PR builds force both to false. This prevents accidental visibility while Production still serves old CORS configuration.
+- Fixed `findCurrentPrice` after pre-PR source inspection found a duplicated declaration and missing filter closure. PR CI must still validate the latest head.
+- Status: `IMPLEMENTED / CI PENDING`; full launch remains blocked by the Production Edge Function release/smoke test, plus authorized browser acceptance. No Supabase Production resources or data were changed.
