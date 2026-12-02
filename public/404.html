@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Redirecting to MantiqatiX</title>
+    <script>
+      (function () {
+        var canonicalPrefix = '/mantiqatiX/';
+        var path = window.location.pathname;
+        var prefixWithoutSlash = canonicalPrefix.slice(0, -1);
+
+        // GitHub Pages is case-sensitive for project paths. Normalize only
+        // the repository path, preserving the remaining route, query, and hash.
+        if (path.slice(0, prefixWithoutSlash.length).toLowerCase() === prefixWithoutSlash.toLowerCase()) {
+          var suffix = path.slice(prefixWithoutSlash.length);
+          var canonicalPath = canonicalPrefix + suffix.replace(/^\\//, '');
+          if (path !== canonicalPath) {
+            window.location.replace(canonicalPath + window.location.search + window.location.hash);
+            return;
+          }
+        }
+
+        window.addEventListener('DOMContentLoaded', function () {
+          var link = document.getElementById('home');
+          link.href = canonicalPrefix;
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p>The page may have moved or the address may contain a typo.</p>
+      <p><a id="home" href="/mantiqatiX/">Open MantiqatiX</a></p>
+    </main>
+  </body>
+</html>
