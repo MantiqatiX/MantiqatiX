@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { realtimeClient } from '../utils/realtimeClient';
 import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
 import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
+import type { Session } from '@supabase/supabase-js';
 import { findActiveCustomerMembership } from '../lib/supabaseMembershipAuth';
 import {
   CatalogCategorySummary,
@@ -1017,7 +1018,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) return;
     let active = true;
 
-    const restoreCustomerSession = async (session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session'] | null) => {
+    const restoreCustomerSession = async (session: Session | null) => {
       authTokenRef.current = session?.access_token || null;
       if (!session?.user) {
         if (active) setAuthSession({ role: 'guest' });
