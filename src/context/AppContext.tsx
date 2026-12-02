@@ -1318,7 +1318,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loginAsCustomer = async (identifier: string, passwordInput?: string) => {
     const email = String(identifier || '').trim().toLowerCase();
     const password = String(passwordInput || '');
-    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !password) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
       return { success: false, error: 'أدخل البريد الإلكتروني وكلمة المرور.' };
     }
     if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
@@ -1379,7 +1379,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const requestPasswordReset = async (emailInput: string) => {
     const email = String(emailInput || '').trim().toLowerCase();
-    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return { success: false, error: 'أدخل بريدًا إلكترونيًا صحيحًا أولًا.' };
     }
     if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
