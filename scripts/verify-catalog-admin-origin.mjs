@@ -40,6 +40,20 @@ assert.equal(unauthenticated.headers.get("access-control-allow-origin"), origin,
 const body = await unauthenticated.json();
 assert.equal(body?.error, "AUTH_REQUIRED", "catalog-admin must enforce its own bearer-token authentication");
 
+const invalidBearer = await request(endpoint, {
+  method: "POST",
+  headers: {
+    Origin: origin,
+    "Content-Type": "application/json",
+    Authorization: "Bearer invalid-smoke-token",
+  },
+  body: JSON.stringify({ action: "BUSINESS_LIST" }),
+});
+assert.equal(invalidBearer.status, 401, "Invalid bearer tokens must be rejected (HTTP " + invalidBearer.status + ")");
+assert.equal(invalidBearer.headers.get("access-control-allow-origin"), origin, "401 invalid-token responses must remain readable to the canonical origin");
+const invalidBearerBody = await invalidBearer.json();
+assert.equal(invalidBearerBody?.error, "AUTH_REQUIRED", "catalog-admin must validate bearer tokens with Supabase Auth");
+
 const hostile = await request(endpoint, {
   method: "OPTIONS",
   headers: {
@@ -49,4 +63,4 @@ const hostile = await request(endpoint, {
 });
 assert.equal(hostile.status, 403, "catalog-admin must reject an unknown Origin");
 
-console.log("CATALOG_ADMIN_ORIGIN_SMOKE=PASS; canonical OPTIONS=200; unauthenticated POST=401; unknown Origin=403; bearer authentication enforced");
+console.log("CATALOG_ADMIN_ORIGIN_SMOKE=PASS; canonical OPTIONS=200; no-token POST=401; invalid-bearer POST=401; unknown Origin=403; bearer verification enforced");
