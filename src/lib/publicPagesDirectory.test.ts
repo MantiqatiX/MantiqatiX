@@ -18,6 +18,7 @@ const baseBusiness = {
     whatsappUrl: 'https://wa.me/201000000000',
     address: 'شارع عام',
     google_maps_url: 'https://maps.google.com/?q=1',
+    additionalContactPhones: ['01012345678', '+201098765432'],
   },
   provider: { verified: true },
   branches: [{ id: 'branch-1' }],
@@ -50,6 +51,7 @@ test('accepts explicitly published active businesses and current public prices',
   assert.equal(result[0].items[0].price, 25);
   assert.equal(result[0].publicPhone, '01000000000');
   assert.equal(result[0].whatsappUrl, 'https://wa.me/201000000000');
+  assert.deepEqual(result[0].additionalContactPhones, ['01012345678', '+201098765432']);
 });
 
 test('rejects inactive and unpublished customer businesses but allows platform-owned showcase cards', () => {
@@ -77,6 +79,7 @@ test('hides all contact fields unless consent and its audit evidence are both tr
   assert.equal(business.whatsappUrl, '');
   assert.equal(business.address, '');
   assert.equal(business.mapsUrl, '');
+  assert.deepEqual(business.additionalContactPhones, []);
 });
 
 test('does not expose unapproved, inactive or stale item prices', () => {
