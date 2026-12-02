@@ -4,6 +4,7 @@ import { sanitizeActivityModuleOverrides } from "./_shared/activity-module-overr
 import { filterRowsToPubliclyPricedItems, getExplicitlyPublicComparePrice } from "./_shared/public-price-visibility.mjs";
 import { getExplicitPublicContact } from "./_shared/public-contact-visibility.mjs";
 import { sanitizePublicPromotionalImages } from "./_shared/promotional-images.mjs";
+import { sanitizePublicText } from "./_shared/public-text-visibility.mjs";
 
 const CANONICAL_PUBLIC_ORIGIN = "https://mantiqatix.github.io";
 const allowedOrigins = new Set([CANONICAL_PUBLIC_ORIGIN, "https://islamnagy2022-eng.github.io", "http://localhost:3000", "http://localhost:5173", "http://localhost:8080", "http://127.0.0.1:3000", "http://127.0.0.1:5173", "http://127.0.0.1:8080"]);
@@ -26,8 +27,8 @@ const publicCatalogItemMetadata = (value: unknown): Record<string, unknown> => {
   if (typeof rawPublic.show_price === "boolean") catalogPublic.show_price = rawPublic.show_price;
   if (typeof rawPublic.image_url === "string") catalogPublic.image_url = rawPublic.image_url.slice(0, 1500);
   if (typeof rawPublic.image_source === "string") catalogPublic.image_source = rawPublic.image_source.slice(0, 24);
-  if (typeof rawPublic.category === "string") catalogPublic.category = rawPublic.category.slice(0, 100);
-  if (typeof rawPublic.unit === "string") catalogPublic.unit = rawPublic.unit.slice(0, 40);
+  if (typeof rawPublic.category === "string") catalogPublic.category = sanitizePublicText(rawPublic.category, 100);
+  if (typeof rawPublic.unit === "string") catalogPublic.unit = sanitizePublicText(rawPublic.unit, 40);
   const comparePrice = getExplicitlyPublicComparePrice({ metadata: { catalog_public: rawPublic } });
   if (comparePrice !== null) catalogPublic.compare_price = comparePrice;
   const result: Record<string, unknown> = { catalog_public: catalogPublic };
@@ -201,11 +202,11 @@ Deno.serve(async (req: Request) => {
         }
       }
       const profile = business.settings?.catalog_profile || {};
-      const activityName = String(provider?.name_ar || provider?.name_en || business.name);
-      const activityCategory = String(profile.category || business.settings?.category_code || business.settings?.activity_code || (provider?.provider_kind !== "OFFICIAL" ? provider?.provider_kind : ""));
+      const activityName = sanitizePublicText(String(provider?.name_ar || provider?.name_en || business.name), 180) || "نشاط";
+      const activityCategory = sanitizePublicText(String(profile.category || business.settings?.category_code || business.settings?.activity_code || (provider?.provider_kind !== "OFFICIAL" ? provider?.provider_kind : "")), 100);
       const defaultImages = resolveDefaultActivityImages({
         name: activityName,
-        description: String(profile.bio || provider?.description || business.settings?.headline || ""),
+        description: sanitizePublicText(String(profile.bio || provider?.description || business.settings?.headline || ""), 1200),
         category: activityCategory,
       });
       const externalLogoUrl = safeImage(profile.logo_url, officialShowcase);
@@ -221,15 +222,15 @@ Deno.serve(async (req: Request) => {
         activityGroupCode: String(business.settings?.activity_group_code || business.settings?.taxonomy_group_code || ""),
         activityCategoryCode: String(business.settings?.activity_category_code || ""),
         activityClassificationType: String(business.settings?.activity_classification_type || "activity").toLowerCase() === "profession" ? "profession" : "activity",
-        activitySpecialty: String(business.settings?.activity_specialty || ""),
-        profile: { bio: String(profile.bio || provider?.description || business.settings?.headline || ""), governorate: String(profile.governorate || ""), markaz: String(profile.markaz || ""), village: String(profile.village || ""), workingHours: String(profile.working_hours || ""), logoUrl: externalLogoUrl || defaultImages.logoUrl, coverUrl: externalCoverUrl || defaultImages.coverUrl, logo_image_source: String(profile.logo_image_source || ""), cover_image_source: String(profile.cover_image_source || ""), promotionalImages: sanitizePublicPromotionalImages(profile.promotional_images), externalLogoUrl, externalCoverUrl, google_maps_url: publicContact.googleMapsUrl, public_contact_enabled: profile.public_contact_enabled === true, public_contact_consent_audit_verified: profile.public_contact_consent_audit_verified === true, category: activityCategory, phoneDisplay: publicContact.phoneDisplay, whatsappNumber: publicContact.whatsappNumber, whatsappUrl: publicContact.whatsappUrl, address: publicContact.address, additionalContactPhones: publicContact.additionalContactPhones, whatsappPhone },
-        provider: { kind: activityCategory, description: provider?.description || profile.bio || business.settings?.headline || "", slug: provider?.slug || "", verified: Boolean(provider?.is_verified), featured: Boolean(provider?.is_featured) },
+        activitySpecialty: sanitizePublicText(String(business.settings?.activity_specialty || ""), 180),
+        profile: { bio: sanitizePublicText(String(profile.bio || provider?.description || business.settings?.headline || ""), 1200), governorate: sanitizePublicText(String(profile.governorate || ""), 100), markaz: sanitizePublicText(String(profile.markaz || ""), 100), village: sanitizePublicText(String(profile.village || ""), 160), workingHours: sanitizePublicText(String(profile.working_hours || ""), 160), logoUrl: externalLogoUrl || defaultImages.logoUrl, coverUrl: externalCoverUrl || defaultImages.coverUrl, logo_image_source: String(profile.logo_image_source || ""), cover_image_source: String(profile.cover_image_source || ""), promotionalImages: sanitizePublicPromotionalImages(profile.promotional_images), externalLogoUrl, externalCoverUrl, google_maps_url: publicContact.googleMapsUrl, public_contact_enabled: profile.public_contact_enabled === true, public_contact_consent_audit_verified: profile.public_contact_consent_audit_verified === true, category: activityCategory, phoneDisplay: publicContact.phoneDisplay, whatsappNumber: publicContact.whatsappNumber, whatsappUrl: publicContact.whatsappUrl, address: publicContact.address, additionalContactPhones: publicContact.additionalContactPhones, whatsappPhone },
+        provider: { kind: activityCategory, description: sanitizePublicText(String(provider?.description || profile.bio || business.settings?.headline || ""), 1200), slug: provider?.slug || "", verified: Boolean(provider?.is_verified), featured: Boolean(provider?.is_featured) },
         branches: (branches || []).map((entry: any) => ({ id: entry.id, name: entry.name, code: entry.code })),
         selectedBranchId: branchId || null,
         items: items.map((item: any) => ({
           id: item.id, status: String(item.status || "ACTIVE").trim().toUpperCase(),
-          item_type: item.item_type, name_ar: item.name_ar, name_en: item.name_en,
-          description: item.description, metadata: publicCatalogItemMetadata(item.metadata),
+          item_type: item.item_type, name_ar: sanitizePublicText(String(item.name_ar || ""), 180), name_en: sanitizePublicText(String(item.name_en || ""), 180),
+          description: sanitizePublicText(String(item.description || ""), 1200), metadata: publicCatalogItemMetadata(item.metadata),
         })),
         prices: prices.map((price: any) => ({
           catalog_item_id: price.catalog_item_id, branch_id: price.branch_id,
