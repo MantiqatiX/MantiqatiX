@@ -235,3 +235,9 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Exact-head CI and runtime/browser checks are required before marking VERIFIED. This is a public-site content guard, not the Supabase/public-directory integration.
 - Production Supabase, RLS/Auth, Storage, Edge Functions, payments, wallets, and customer/business records remain untouched.
 - Global release gate remains `FULL_PLATFORM_GATE=BLOCKED / NOT CERTIFIED`.
+
+### Public Pages verifier correction — 2026-12-02
+- Exact-head Pages CI run 46862900654 initially failed the new verifier because the public output still contained biz_alnoor_pharmacy and biz_horizon_coffee. The check worked as intended and prevented artifact upload/deployment.
+- Replaced the runtime branch inside the full application with a separate src/public-pages.tsx entry selected by a Pages-only transformIndexHtml hook in vite.config.ts; src/App.tsx was restored byte-for-byte from main.
+- The public verifier still rejects known demo record identifiers. The next exact-head Pages run must prove the dedicated entry actually excludes them.
+- Vercel/local Preview remains on src/main.tsx; no backend or Production data changes.
