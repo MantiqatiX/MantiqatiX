@@ -428,4 +428,37 @@ assert.ok(freeAdminAdHandler.includes('success: false') &&
   !freeAdminAdHandler.includes('fetch('),
   'Free admin ad grants must not publish locally without a successful server-authorized journal entry');
 
+
+const adminQuickActions = read('src/components/admin/AdminQuickActionModal.tsx');
+const adminAdStart = adminQuickActions.indexOf('const handleSaveAd =');
+const adminAdEnd = adminQuickActions.indexOf('\n\n  return (', adminAdStart);
+assert.notEqual(adminAdStart, -1, 'Admin quick-action ad handler must exist');
+assert.notEqual(adminAdEnd, -1, 'Admin quick-action ad handler boundary must exist');
+const adminAdHandler = adminQuickActions.slice(adminAdStart, adminAdEnd);
+assert.ok(adminAdHandler.includes('e.preventDefault()') &&
+  adminAdHandler.includes('لم يتم خصم أي مبلغ أو نشر الإعلان') &&
+  !adminAdHandler.includes('updateSubscriber(') &&
+  !adminAdHandler.includes('updateBusiness(') &&
+  !adminAdHandler.includes('setSuccessMsg('),
+  'Quick ad approval must not debit subscriber wallet or verify/publish an ad locally without the server-authorized finance/advertising contract');
+
+const upgradeBlock = appContext.slice(
+  appContext.indexOf('const upgradeBusinessSectorPackage ='),
+  appContext.indexOf('MEMBER & BUSINESS DIRECT MESSAGING', appContext.indexOf('const upgradeBusinessSectorPackage ='))
+);
+assert.ok(upgradeBlock.includes('success: false') &&
+  upgradeBlock.includes('ترقية الباقات وتغيير حدود الائتمان متوقفان مؤقتًا') &&
+  !upgradeBlock.includes('setBusinesses(') &&
+  !upgradeBlock.includes('fetch('),
+  'Sector package upgrade and credit limit must be server-authorized rather than locally applied');
+const freeAdminAdBlock = appContext.slice(
+  appContext.indexOf('const publishCampaignAsFreeAdminAd ='),
+  appContext.indexOf('// Curated Home Screen Selectors', appContext.indexOf('const publishCampaignAsFreeAdminAd ='))
+);
+assert.ok(freeAdminAdBlock.includes('success: false') &&
+  !freeAdminAdBlock.includes('setAdRequests(') &&
+  !freeAdminAdBlock.includes('performWalletTransaction(') &&
+  !freeAdminAdBlock.includes('fetch('),
+  'Free admin ad grant must not publish locally when its financial journal entry is unavailable');
+
 console.log('SOURCE_SAFETY=PASS');
