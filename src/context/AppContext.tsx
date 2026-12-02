@@ -3129,65 +3129,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const publishCampaignAsFreeAdminAd = (
-    campaignId: string,
-    adType: AdRequestType = 'sponsored_ad',
-    durationDays: number = 14
-  ): { success: boolean; adRequest?: AdRequest; error?: string } => {
-    const campaign = generatedCampaigns.find((c) => c.id === campaignId);
-    if (!campaign) {
-      return { success: false, error: 'الحملة التسويقية غير موجودة.' };
-    }
-
-    const targetBiz = businesses.find((b) => b.id === campaign.businessId);
-    const imageUrl =
-      targetBiz?.coverUrl ||
-      targetBiz?.logoUrl ||
-      'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&auto=format&fit=crop&q=80';
-
-    const newAd: AdRequest = {
-      id: `ad_free_admin_${Date.now()}`,
-      type: adType,
-      title: campaign.headline,
-      description: campaign.sponsoredAdCopy,
-      imageUrl,
-      durationDays,
-      budgetOrPrice: 0,
-      businessId: campaign.businessId,
-      businessName: campaign.businessName,
-      contactPhone: targetBiz?.phone || targetBiz?.ownerWhatsApp || '01010171770',
-      contactWhatsApp: targetBiz?.ownerWhatsApp || targetBiz?.phone || '01010171770',
-      status: 'approved',
-      createdAt: new Date().toISOString().split('T')[0],
-      adminNotes: 'تم التوليد والنشر مجاناً 100% بواسطة منظومة التسويق الذكي للإدارة (0 ج.م)',
-      isFreeAdminSponsored: true,
-      generatedCampaignId: campaign.id,
-      promoCode: campaign.promoCode,
-      ctaText: campaign.ctaText,
-    };
-
-    setAdRequests((prev) => [newAd, ...prev]);
-    void fetch('/api/ads', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newAd),
-    }).catch(() => {});
-    setGeneratedCampaigns((prev) =>
-      prev.map((c) => (c.id === campaign.id ? { ...c, publishedAdId: newAd.id } : c))
-    );
-
-    // Record 0 EGP Free Admin Sponsored Ad Grant in the Admin Wallet Ledger
-    performWalletTransaction({
-      walletId: ADMIN_MAIN_WALLET_ID,
-      type: 'admin_free_ad_grant',
-      amount: 0,
-      description: `نشر إعلان ممول مجاني للإدارة (0 ج.م) لنشاط: ${campaign.businessName} [كود: ${campaign.promoCode}]`,
-      paymentMethod: 'admin_grant',
-      referenceId: newAd.id,
-      isFreeAdminGrant: true,
-    });
-
-    return { success: true, adRequest: newAd };
-  };
+    _campaignId: string,
+    _adType: AdRequestType = 'sponsored_ad',
+    _durationDays: number = 14
+  ): { success: boolean; adRequest?: AdRequest; error?: string } => ({
+    success: false,
+    error: 'المنح الإعلانية المجانية متوقفة مؤقتًا. يلزم اعتماد خادمي موحد يراجع صلاحية الإدارة ويسجل المنحة والإعلان في معاملة واحدة قبل إظهار الإعلان كمعتمد.',
+  });
 
   // Curated Home Screen Selectors & Enterprise State Summary
   const pickedForYouBusinesses = React.useMemo(
