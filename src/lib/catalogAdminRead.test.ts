@@ -46,8 +46,8 @@ const response = {
     },
   ],
   prices: [
-    { catalog_item_id: 'item-a', tenant_id: scope.tenantId, branch_id: null, currency: 'EGP', unit_price: '80', status: 'ACTIVE' },
-    { catalog_item_id: 'item-a', tenant_id: scope.tenantId, branch_id: 'branch-a', currency: 'EGP', unit_price: '95', status: 'ACTIVE' },
+    { catalog_item_id: 'item-a', branch_id: null, currency: 'EGP', unit_price: '80', status: 'ACTIVE' },
+    { catalog_item_id: 'item-a', branch_id: 'branch-a', currency: 'EGP', unit_price: '95', status: 'ACTIVE' },
   ],
   options: [
     { id: 'option-a', catalog_item_id: 'item-a', name_ar: 'وسط', price_delta: '10', status: 'ACTIVE' },
