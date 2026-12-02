@@ -3,9 +3,12 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const html = readFileSync(new URL('../public/404.html', import.meta.url), 'utf8');
-const scriptMatch = html.match(/<script>([\\s\\S]*?)<\\/script>/);
+const scriptStart = html.indexOf('<script>');
+const scriptEnd = html.indexOf('</script>', scriptStart + '<script>'.length);
 
-assert.ok(scriptMatch, 'public/404.html must contain the case-normalization script');
+assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, 'public/404.html must contain the case-normalization script');
+
+const redirectScript = html.slice(scriptStart + '<script>'.length, scriptEnd);
 
 function redirectFor(pathname, search = '', hash = '') {
   let redirectedTo = null;
@@ -21,7 +24,7 @@ function redirectFor(pathname, search = '', hash = '') {
     addEventListener() {},
   };
 
-  runInNewContext(scriptMatch[1], {window});
+  runInNewContext(redirectScript, {window});
   return redirectedTo;
 }
 
