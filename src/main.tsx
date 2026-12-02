@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import {initPublicAnalytics} from './lib/publicAnalytics';
 
 // Tier-1 Google Maps Platform quota & auth listener at module root
 if (typeof window !== 'undefined') {
@@ -18,6 +19,7 @@ if (typeof window !== 'undefined') {
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
+initPublicAnalytics();
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
