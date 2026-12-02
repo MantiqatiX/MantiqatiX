@@ -33,6 +33,9 @@ jobs:
       - name: Verify source safety contracts
         run: npm run verify:source
 
+      - name: Run unit tests
+        run: npm test
+
       - name: TypeScript validation
         run: npm run lint
 
