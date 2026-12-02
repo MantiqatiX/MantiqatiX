@@ -731,15 +731,16 @@ test('All 26 INITIAL_BUSINESSES are real, verified, active, unfrozen, and mapped
 });
 
 test('Role Isolation & Demo Accounts: Customer as Customer, Business as Business (own business only), and Admin as Admin', () => {
-  // 1. Demo Customer Accounts authentication
+  // 1. DEMO customer identities are display fixtures only. Passwords remain
+  // empty until Supabase Auth is wired; legacy hard-coded credentials must fail closed.
   assert.ok(DEMO_CUSTOMER_ACCOUNTS.length >= 3);
+  assert.ok(DEMO_CUSTOMER_ACCOUNTS.every((customer) => customer.password === ''));
+
   const custKarim = authenticateCustomerAccount('karim_customer', 'customer123');
-  assert.ok(custKarim, 'Karim customer account must authenticate by username');
-  assert.equal(custKarim?.fullName, 'كريم الشناوي (عميل)');
+  assert.equal(custKarim, null, 'Passwordless DEMO customer fixture must not authenticate by username');
 
   const custByPhone = authenticateCustomerAccount(DEMO_CUSTOMER_ACCOUNTS[0].phone, 'customer123');
-  assert.ok(custByPhone, 'Customer must authenticate by phone');
-  assert.equal(custByPhone?.id, 'cust_demo_1');
+  assert.equal(custByPhone, null, 'Passwordless DEMO customer fixture must not authenticate by phone');
 
   const custInvalid = authenticateCustomerAccount('karim_customer', 'wrong_pass');
   assert.equal(custInvalid, null, 'Wrong password must reject customer login');
