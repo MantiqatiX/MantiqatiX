@@ -295,3 +295,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - GitHub Pages PR build #118 passed source safety, casing redirect, TypeScript, Pages build and public fixture exclusion; artifact/deploy were skipped for PR.
 - No live second-page record acceptance is possible until approved DEMO listings exist. Owner consent, browser SSO acceptance and all remaining P0 server authorization contracts remain open.
 - No Production Supabase schema/data/Auth/RLS/Storage/Edge Functions, Production Vercel alias/deployment, payment, wallet or settlement data changed.
+
+
+### Vercel isolated Preview deployment — PR #25 (2026-12-02)
+- Created deployment `dpl_7dyboYJDawWqmaDwRCkr39hcXZS3` from branch `integration/demo-supabase-current-main-v2-20261202` and docs/runtime head `e1e6eb79c4bdd4ec416683ba577de4184878e9e9`.
+- Vercel state: `READY`; URL: https://mnti-demo-fkw5511v1-islamnagy2022-6503.vercel.app
+- Branch alias: https://mnti-demo-git-integration-demo-supaba-9961e2-islamnagy2022-6503.vercel.app
+- Preview configuration was read without decrypting the anon key: general Preview uses the isolated DEMO Supabase URL and `VITE_MANTIQATIX_RUNTIME=demo`; no PR25-specific branch env override was present.
+- The deployment logs confirm the correct GitHub branch and commit were cloned and built. Vercel SSO still blocks automated visual/browser acceptance; the user needs to open the preview in an authorized browser session for UI-level acceptance.
+- This is a Preview deployment only; no Production target or alias was changed. Build completed with the known non-blocking 2.58 MB minified JS chunk warning.
