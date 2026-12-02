@@ -310,3 +310,14 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Updated tests to use the actual sanitized price response and added a negative test for optional inactive/future/expired price metadata.
 - Extended `verify-pages-public-build.mjs` to require `apikey` only (no Authorization bearer header) and the separate CORS verification flag.
 - Eight focused mapping/launch-gate tests are present. CI remains `NOT VERIFIED` because the GitHub connector currently returns no Actions runs or status checks for this PR head.
+
+
+## Public Pages release work — 2026-12-02
+
+- Primary branch under review: `feat/public-pages-live-directory-gate-20261202`; PR #27 remains open and draft: https://github.com/MantiqatiX/mantiqatiX/pull/27.
+- A production data response supplied in this session showed phone numbers embedded in free-text business descriptions even while the dedicated audited public-contact fields were false. This was a real response-level disclosure path, not merely a speculative source concern.
+- Added `supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs` and applied `sanitizePublicText` to public business bio/provider description, item names/descriptions, and display labels. Added sanitizer regression tests to `src/lib/publicPagesDirectory.test.ts`.
+- Separately deployed `public-catalog-directory` to Supabase Production as active v24 on 2026-12-02, preserving the existing `verify_jwt=false` contract. Read-back confirmed v24 contains the sanitizer integration and canonical origin. No SQL, data, Auth, RLS or Storage changes were made.
+- Isolated Node sanitizer tests: 3/3 PASS. Full repo CI, Deno type-check and full Pages build are NOT VERIFIED; current PR head `1d5d5328ddcac393bc11cd723ac223d126d72b9f` had no workflow runs or status checks visible when queried.
+- Post-v24 browser-origin GET/OPTIONS and exact CORS headers remain NOT VERIFIED. Keep both public directory GitHub variables false; do not merge/activate until the remaining browser and CI gates pass.
+- Full platform release remains `BLOCKED / NOT CERTIFIED`; this work only prepares the separate public read-only directory.
