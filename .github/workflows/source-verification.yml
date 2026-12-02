@@ -11,6 +11,7 @@ on:
       - 'scripts/**'
       - 'src/**'
       - 'vite.config.ts'
+      - 'supabase/**'
   workflow_dispatch:
 
 permissions:
