@@ -93,42 +93,13 @@ export const WalletModal: React.FC = () => {
       return;
     }
 
-    // If deposit via Paymob/Vodafone Cash/InstaPay, also record Paymob Intention & HMAC receipt
-    if (opType === 'deposit' && opAmount > 0 && opChannel !== 'admin_grant') {
-      try {
-        const intentRes = await fetch('/api/payments/paymob/intention', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            purpose: 'wallet_topup',
-            walletId: currentWallet.id,
-            customerName: currentWallet.ownerName,
-            customerPhone: '01010171770',
-            amountEgp: opAmount,
-            feeEgp: 0,
-            channel: opChannel === 'vodafone_cash' ? 'wallet' : opChannel === 'instapay' ? 'instapay' : 'card',
-          }),
-        });
-        const intentData = await intentRes.json();
-        if (intentData?.intention?.transactionRef) {
-          setOpFeedback({
-            type: 'success',
-            text: `تم شحن المحفظة عبر Paymob بنجاح [مرجع HMAC: ${intentData.intention.transactionRef}] وتحديث الرصيد إلى ${res.transaction?.balanceAfter.toLocaleString('ar-EG')} ج.م`,
-          });
-          setOpDescription('');
-          return;
-        }
-      } catch {
-        // fallback to standard success feedback
-      }
-    }
 
     setOpFeedback({
       type: 'success',
       text:
         opType === 'admin_free_ad_grant'
           ? 'تم اعتماد منحة الإعلان الممول المجاني للإدارة (0 ج.م) وتسجيلها في السجل المالي بنجاح!'
-          : `تم تنفيذ العملية بنجاح وتحديث الرصيد المتاح إلى ${res.transaction?.balanceAfter.toLocaleString('ar-EG')} ج.م`,
+          : `تم تأكيد العملية من الخادم وتحديث الرصيد المتاح إلى ${res.transaction?.balanceAfter.toLocaleString('ar-EG')} ج.م`,
     });
     setOpDescription('');
   };
@@ -152,11 +123,11 @@ export const WalletModal: React.FC = () => {
                 </h2>
                 <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1">
                   <Lock className="w-3 h-3" />
-                  <span>خصوصية تامة — يظهر الرصيد هنا فقط</span>
+                  <span>دفتر الإنتاج غير متصل</span>
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-0.5">
-                إدارة الرصيد، حد الائتمان، سداد الباقات الشهرية (0% عمولات بيعية)، ومنح الإعلانات الممولة المجانية للإدارة
+                بيانات الرصيد المعروضة محلية للمعاينة فقط. الشحن والسحب والتسوية والمنح متوقفة لحين ربط دفتر Supabase المالي المعتمد.
               </p>
             </div>
           </div>
@@ -169,6 +140,10 @@ export const WalletModal: React.FC = () => {
           >
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        <div className="px-5 py-3 bg-amber-50 border-b border-amber-200 text-xs leading-relaxed font-bold text-amber-900">
+          الأرصدة وسجل الحركات الظاهرين هنا بيانات محلية/للمعاينة وليست أرصدة Production مؤكدة. لم يتم ربط دفتر مالي خادمي موثوق بعد؛ لن تُعتمد أي عملية مالية من المتصفح.
         </div>
 
         {/* Wallet Account Selector & Privacy Mask Toggle */}
@@ -428,7 +403,7 @@ export const WalletModal: React.FC = () => {
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>تنفيذ وتوثيق العملية في دفتر الأستاذ المالي</span>
+                <span>محاولة العملية — غير متاح قبل ربط الدفتر المالي المعتمد</span>
               </button>
             </form>
           )}
