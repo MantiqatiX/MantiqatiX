@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mapPublicCatalogDirectoryPayload } from './publicCatalogClient';
+import { buildPublicDirectoryPageUrl, mapPublicCatalogDirectoryPayload } from './publicCatalogClient';
 
 const basePayload = {
   accessMode: 'PUBLIC_DIRECTORY_READ_ONLY',
@@ -59,6 +59,33 @@ test('maps only an explicit public, active directory response', () => {
   assert.equal(result.businesses[0].isPublicReadOnly, true);
   assert.equal(result.products.length, 1);
   assert.equal(result.products[0].price, 120);
+});
+
+
+test('preserves a valid nextCursor for the next directory page', () => {
+  const payload = structuredClone(basePayload);
+  payload.pagination = { pageSize: 20, hasMore: true, nextCursor: 'signed-cursor-2' };
+  const result = mapPublicCatalogDirectoryPayload(payload);
+  assert.deepEqual(result.pagination, {
+    pageSize: 20,
+    hasMore: true,
+    nextCursor: 'signed-cursor-2',
+  });
+});
+
+test('fails closed on an incomplete pagination cursor', () => {
+  const payload = structuredClone(basePayload);
+  payload.pagination = { pageSize: 20, hasMore: true, nextCursor: null };
+  const result = mapPublicCatalogDirectoryPayload(payload);
+  assert.equal(result.pagination.hasMore, false);
+  assert.equal(result.pagination.nextCursor, null);
+});
+
+test('builds a GET URL with a cursor query parameter without changing the endpoint path', () => {
+  const url = new URL(buildPublicDirectoryPageUrl('https://demo.supabase.co/', 'cursor/with+symbols'));
+  assert.equal(url.origin, 'https://demo.supabase.co');
+  assert.equal(url.pathname, '/functions/v1/public-catalog-directory');
+  assert.equal(url.searchParams.get('cursor'), 'cursor/with+symbols');
 });
 
 test('does not expose phone, WhatsApp, address or map without audited consent', () => {
