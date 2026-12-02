@@ -48,6 +48,13 @@ jobs:
       - name: Verify case-normalization redirect logic
         run: node scripts/verify-pages-case-redirect.mjs
 
+      - name: Verify production public directory and set live-data gate
+        id: public_directory_live
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          PUBLIC_DIRECTORY_FAIL_CLOSED: 'true'
+        run: node scripts/verify-public-directory-live.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
@@ -55,9 +62,10 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
-          # Pull requests always build the closed gate; only a main/manual release can opt in.
-          VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED || 'false' }}
-          VITE_PUBLIC_DIRECTORY_CORS_VERIFIED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VITE_PUBLIC_DIRECTORY_CORS_VERIFIED || 'false' }}
+          # The public directory is enabled only when the live preflight + GET
+          # contract passes against the canonical browser origin on main.
+          VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ steps.public_directory_live.outputs.launch_enabled || 'false' }}
+          VITE_PUBLIC_DIRECTORY_CORS_VERIFIED: ${{ steps.public_directory_live.outputs.cors_verified || 'false' }}
           VITE_SUPABASE_ANON_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.VITE_SUPABASE_ANON_KEY || '' }}
 
       - name: Verify public Pages bundle excludes demo fixtures
