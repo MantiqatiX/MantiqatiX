@@ -180,3 +180,13 @@
 - Exact code head `8cccaca2671783344258b90e64cdbc8d21b737d0`: Source Verification #161 PASS (source safety, 173/173 tests, TypeScript, Vite build); GitHub Pages #77 PASS (source safety, path casing, TypeScript, Pages build, public bundle verifier). PR upload/deploy skipped; no live deployment.
 - Fresh AppContext API inventory after this change: 58 fetch call sites / 42 distinct method+route templates. PR #23 matrix has been updated accordingly.
 - PR #21 remains Draft. No Production Supabase/Vercel Production resources, payments, wallets, settlements or customer/business financial records were changed.
+
+
+## Wallet, package-credit and ad-grant containment — 2026-12-02
+- IMPLEMENTED / EXACT-HEAD CI PASS: AppContext.performWalletTransaction now returns a clear failure and does not update local wallet balances, transaction rows, credit usage, or call the legacy wallet API. The WalletModal removed the legacy browser Paymob-intention request and sample recipient, and labels displayed wallet amounts/history as local preview data rather than Production balances.
+- IMPLEMENTED / EXACT-HEAD CI PASS: sector-package upgrade now fails closed; it no longer updates business package, wallet credit limit or local state without a single authenticated server-side transaction. Free admin ad grants also fail closed and no longer create an approved local ad if the journal/grant cannot be recorded.
+- IMPLEMENTED / EXACT-HEAD CI PASS: AdminQuickActionModal's quick ad save no longer changes subscriber.walletBalance or marks a business verified/published locally; it states that the server-authorized ad+ledger transaction is unavailable.
+- Added Source Safety assertions for wallet mutation, Paymob intention removal, sector package/credit-limit containment and ad grant/quick-ad behavior.
+- Exact code head `37faf80adee20041f42f6172eec7004e698cf895` passed Source Verification #172 (source safety, 173/173 tests, TypeScript, Vite build) and GitHub Pages #91 (source safety, case-insensitive paths, TypeScript, Pages build, public bundle verifier). PR artifact/deploy steps were skipped; no website deployment occurred.
+- Fresh AppContext API inventory: 55 `/api/*` fetch call sites / 41 unique method-path templates. `POST /api/orders` and `POST /api/wallets/transaction` are no longer referenced. PR #23 route matrix refreshed to this count.
+- Remaining: implement secure Supabase order-create/status, wallet journal/ledger, platform-admin registry, merchant membership/write matrix, booking/message/notifications and other scoped API contracts. No Production Supabase or Vercel Production resources, payment, wallet, settlement or customer/business financial data were changed.
