@@ -8,7 +8,7 @@ if (!fs.existsSync(sourcePath)) {
 const source = fs.readFileSync(sourcePath, 'utf8');
 const canonicalOrigin = 'https://mantiqatix.github.io';
 const canonicalImageBase = 'https://mantiqatix.github.io/mantiqatiX/';
-const legacyOrigin = 'https://islamnagy2022-eng.github.io';
+const legacyOrigin = 'https://mantiqatix.github.io';
 
 if (!source.includes(`const CANONICAL_PUBLIC_ORIGIN = "${canonicalOrigin}";`)) {
   throw new Error('PUBLIC_DIRECTORY_CANONICAL_ORIGIN_MISSING');
