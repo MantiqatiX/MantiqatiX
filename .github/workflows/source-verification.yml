@@ -64,6 +64,9 @@ jobs:
       - name: Verify catalog administration origin and authentication contract
         run: node scripts/verify-catalog-admin-origin.mjs
 
+      - name: Verify branch-scoped catalog item editing contract
+        run: node scripts/verify-catalog-admin-item-editor.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
