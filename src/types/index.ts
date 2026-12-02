@@ -473,6 +473,8 @@ export type AuthRole =
 
 export interface AuthSession {
   role: AuthRole;
+  supabaseUserId?: string;
+  membershipId?: string;
   subscriberId?: string;
   businessId?: string;
   subscriberName?: string;
