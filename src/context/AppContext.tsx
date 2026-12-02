@@ -1015,7 +1015,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const pendingAuthPromiseRef = useRef<Promise<string | null> | null>(null);
 
   useEffect(() => {
-    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) return;
+    const authClient = supabase;
+    if (!authClient || !isDemoSupabaseRuntime || !isSupabaseConfigured) return;
     let active = true;
 
     const restoreCustomerSession = async (session: Session | null) => {
@@ -1025,7 +1026,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const { data: memberships, error } = await supabase
+      const { data: memberships, error } = await authClient
         .from('user_memberships')
         .select('id,user_id,tenant_id,business_id,branch_id,role,status')
         .eq('user_id', session.user.id)
@@ -1047,11 +1048,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } : { role: 'guest' });
     };
 
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void authClient.auth.getSession().then(({ data, error }) => {
       if (active && !error) void restoreCustomerSession(data.session);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = authClient.auth.onAuthStateChange((event, session) => {
       authTokenRef.current = session?.access_token || null;
       if (event === 'SIGNED_OUT') {
         setAuthSession({ role: 'guest' });
