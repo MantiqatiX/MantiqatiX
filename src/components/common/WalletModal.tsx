@@ -93,42 +93,13 @@ export const WalletModal: React.FC = () => {
       return;
     }
 
-    // If deposit via Paymob/Vodafone Cash/InstaPay, also record Paymob Intention & HMAC receipt
-    if (opType === 'deposit' && opAmount > 0 && opChannel !== 'admin_grant') {
-      try {
-        const intentRes = await fetch('/api/payments/paymob/intention', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            purpose: 'wallet_topup',
-            walletId: currentWallet.id,
-            customerName: currentWallet.ownerName,
-            customerPhone: '01010171770',
-            amountEgp: opAmount,
-            feeEgp: 0,
-            channel: opChannel === 'vodafone_cash' ? 'wallet' : opChannel === 'instapay' ? 'instapay' : 'card',
-          }),
-        });
-        const intentData = await intentRes.json();
-        if (intentData?.intention?.transactionRef) {
-          setOpFeedback({
-            type: 'success',
-            text: `تم شحن المحفظة عبر Paymob بنجاح [مرجع HMAC: ${intentData.intention.transactionRef}] وتحديث الرصيد إلى ${res.transaction?.balanceAfter.toLocaleString('ar-EG')} ج.م`,
-          });
-          setOpDescription('');
-          return;
-        }
-      } catch {
-        // fallback to standard success feedback
-      }
-    }
 
     setOpFeedback({
       type: 'success',
       text:
         opType === 'admin_free_ad_grant'
           ? 'تم اعتماد منحة الإعلان الممول المجاني للإدارة (0 ج.م) وتسجيلها في السجل المالي بنجاح!'
-          : `تم تنفيذ العملية بنجاح وتحديث الرصيد المتاح إلى ${res.transaction?.balanceAfter.toLocaleString('ar-EG')} ج.م`,
+          : `تم تأكيد العملية من الخادم وتحديث الرصيد المتاح إلى ${res.transaction?.balanceAfter.toLocaleString('ar-EG')} ج.م`,
     });
     setOpDescription('');
   };
