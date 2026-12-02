@@ -7,7 +7,6 @@ import {
   LoaderCircle,
   LogIn,
   LogOut,
-  MapPin,
   PackagePlus,
   Power,
   RefreshCw,
@@ -173,7 +172,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     const contactEnabled = profile.public_contact_enabled === true;
     setProfileContactEnabled(contactEnabled);
     setInitialContactEnabled(contactEnabled);
-  }, [selectedWorkspace?.id, refreshKey]);
+  }, [selectedWorkspace, refreshKey]);
 
   if (!isOpen) return null;
 
@@ -313,7 +312,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const visibleCount = selectedWorkspace?.items.filter((item) => item.metadata?.catalog_public?.is_available === true).length || 0;
   const canEditBusinessProfile = Boolean(selectedWorkspace && selectedWorkspace.branchId &&
     !selectedWorkspace.isBranchScoped &&
-    (selectedWorkspace.isPlatformAdmin || ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase())));
+    ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase()));
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6" dir="rtl">
