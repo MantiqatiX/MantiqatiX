@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
-import { sanitizePublicText } from '../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
+import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
   id: 'business-1',
