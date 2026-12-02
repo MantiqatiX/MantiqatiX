@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import type {
   DatabaseBackupSnapshotRecord,
-  FullBackendCollectionsSummary,
   ProductionPhaseReportItem,
   SecurityAuditLogRecord,
 } from '../../utils/productionEnterpriseEngine';
@@ -40,7 +39,6 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   const [phases, setPhases] = useState<ProductionPhaseReportItem[]>([]);
   const [securityAuditLogs, setSecurityAuditLogs] = useState<SecurityAuditLogRecord[]>([]);
   const [backupRecords, setBackupRecords] = useState<DatabaseBackupSnapshotRecord[]>([]);
-  const [collectionsSummary, setCollectionsSummary] = useState<FullBackendCollectionsSummary | null>(null);
   const [schemaVersion, setSchemaVersion] = useState<string>('PRODUCTION_BACKEND_NOT_VERIFIED');
   const [sseConnected, setSseConnected] = useState<boolean>(false);
   const [lastRealtimeEvent, setLastRealtimeEvent] = useState<string>('خدمة البث اللحظي غير مربوطة');
@@ -74,7 +72,6 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
     setPhases([]);
     setSecurityAuditLogs([]);
     setBackupRecords([]);
-    setCollectionsSummary(null);
     setSchemaVersion('PRODUCTION_BACKEND_NOT_VERIFIED');
     setSseConnected(false);
     setLastRealtimeEvent('خدمة البث اللحظي غير مربوطة بعقد Supabase معتمد');
@@ -188,7 +185,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-3 py-1 rounded-full text-[11px] font-black">
+              <span className="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/30 px-3 py-1 rounded-full text-[11px] font-black">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span>مراجعة المراحل الخمس — الاعتماد الإنتاجي غير متاح</span>
               </span>
@@ -201,7 +198,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
               </span>
             </div>
             <h3 className="text-base sm:text-lg font-black text-white">
-              مركز التشغيل المتكامل للمراحل (3 و 4 و 5): البث اللحظي • واتساب السحابي • رفع الملفات • الحماية المؤسسية • النسخ الاحتياطي و PWA
+              مراجعة حالة المراحل (3 و 4 و 5): البث اللحظي • واتساب • رفع الملفات • الحماية • النسخ الاحتياطي و PWA
             </h3>
             <p className="text-xs text-slate-300">
               حالة المراحل والخادم الإنتاجي غير مثبتة. لا يوجد ربط معتمد لهذه اللوحة حتى الآن.
@@ -214,7 +211,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
               data-testid="run-all-5-phases-verification-btn"
               onClick={handleVerifyAllFivePhases}
               disabled={isLoading}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-4 py-2 rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer transition-all"
+              className="bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xs px-4 py-2 rounded-xl border border-amber-300 flex items-center gap-1.5 cursor-pointer transition-all"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>حالة الاعتماد غير متاحة</span>
@@ -263,114 +260,41 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
           </div>
         )}
 
-        {/* 5-Phases Checklist Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-          {phases.map((p) => (
-            <div
-              key={p.phaseNumber}
-              className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-col justify-between gap-2"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md">
-                    المرحلة {p.phaseNumber}
-                  </span>
-                  <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    غير متحقق
-                  </span>
-                </div>
-                <h4 className="font-black text-xs text-slate-900 leading-snug">{p.titleAr}</h4>
-                <p className="text-[10px] text-slate-500 font-bold leading-relaxed">
-                  {p.subtitleAr}
-                </p>
-              </div>
-              <div className="pt-2 border-t border-slate-200/80 text-[10px] font-black text-indigo-700">
-                {p.metricsLabel}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* 22-Collection Live Full-Backend Database Explorer */}
-        {collectionsSummary && (
-          <div
-            data-testid="full-backend-22-collections-grid"
-            className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white border border-emerald-500/40 space-y-3.5 shadow-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
-                  <Database className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="font-black text-xs sm:text-sm text-white">
-                      بيانات قاعدة خلفية غير متاحة للتحقق
-                    </h4>
-                    <span className="bg-emerald-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-md">
-                      غير متصل / غير متحقق
+        {/* 5-Phase Status — no verified report is currently connected */}
+        {phases.length === 0 ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-900">
+            لا توجد تقارير مراحل موثقة من خادم الإنتاج حتى الآن. هذه اللوحة لا تعرض نسب اكتمال تقديرية.
+          </div>
+        ) : (
+          {/* 5-Phases Checklist Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+            {phases.map((p) => (
+              <div
+                key={p.phaseNumber}
+                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-col justify-between gap-2"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="bg-amber-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md">
+                      المرحلة {p.phaseNumber}
+                    </span>
+                    <span className="text-[10px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      غير متحقق
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-300 font-bold">
-                    لا تعتمد ملف JSON المحلي كمصدر إنتاج. يلزم التحقق من الجداول والعقود الفعلية في Supabase.
+                  <h4 className="font-black text-xs text-slate-900 leading-snug">{p.titleAr}</h4>
+                  <p className="text-[10px] text-slate-500 font-bold leading-relaxed">
+                    {p.subtitleAr}
                   </p>
                 </div>
-              </div>
-              <button
-                type="button"
-                data-testid="commit-all-22-collections-btn"
-                onClick={handleVerifyAllFivePhases}
-                disabled={isLoading}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer transition-all"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>تثبيت وحفظ فوري للـ 22 جدولاً في الـ Backend</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-right">
-              {[
-                { label: 'الأنشطة الموثقة', count: collectionsSummary.counts.businesses, api: '/api/businesses' },
-                { label: 'المنتجات والخدمات', count: collectionsSummary.counts.products, api: '/api/products' },
-                { label: 'حسابات المشتركين', count: collectionsSummary.counts.subscribers, api: '/api/subscribers' },
-                { label: 'حسابات العملاء', count: collectionsSummary.counts.customerAccounts, api: '/api/customers' },
-                { label: 'سجلات المبيعات (0%)', count: collectionsSummary.counts.salesRecords, api: '/api/sales' },
-                { label: 'الإعلانات الممولة', count: collectionsSummary.counts.adRequests, api: '/api/ads' },
-                { label: 'طلبات الاشتراك', count: collectionsSummary.counts.subscriptionRequests, api: '/api/subscriptions' },
-                { label: 'رسائل الإدارة', count: collectionsSummary.counts.contactMessages, api: '/api/contact' },
-                { label: 'المحافظ المالية', count: collectionsSummary.counts.wallets, api: '/api/wallets' },
-                { label: 'حركات المحافظ', count: collectionsSummary.counts.walletTransactions, api: '/api/wallets' },
-                { label: 'الحملات التسويقية', count: collectionsSummary.counts.generatedCampaigns, api: '/api/campaigns' },
-                { label: 'مراسلات الأعضاء', count: collectionsSummary.counts.memberDirectMessages, api: '/api/messages' },
-                { label: 'تفاوض MantyGo', count: collectionsSummary.counts.mantygoRequests, api: '/api/mantygo' },
-                { label: 'اليافطات الترويجية', count: collectionsSummary.counts.promotionalSignageBanners, api: '/api/signage' },
-                { label: 'الحجوزات الموحدة', count: collectionsSummary.counts.unifiedBookings, api: '/api/bookings' },
-                { label: 'مراحل التطوير', count: collectionsSummary.counts.businessActiveStagesCount, api: '/api/stages' },
-                { label: 'المنح المجانية', count: collectionsSummary.counts.freeAdminGrantLogs, api: '/api/grants' },
-                { label: 'دفتر كاشير التجار', count: collectionsSummary.counts.merchantLedgerEntries, api: '/api/merchant-hub' },
-                { label: 'سجل ولاء العملاء', count: collectionsSummary.counts.customerLoyaltyRecords, api: '/api/merchant-hub' },
-                { label: 'معاملات Paymob', count: collectionsSummary.counts.paymentIntents, api: '/api/payments/history' },
-                { label: 'التدقيق الأمني', count: collectionsSummary.counts.securityAuditLogs, api: '/api/security/audit-logs' },
-                { label: 'النسخ الاحتياطية', count: collectionsSummary.counts.backupRecords, api: '/api/backups' },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between gap-1"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] font-black text-slate-200 truncate">{item.label}</span>
-                    <span className="text-xs font-black text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded-md">
-                      {item.count}
-                    </span>
-                  </div>
-                  <span className="text-[9px] font-mono text-slate-400 truncate" dir="ltr">
-                    {item.api}
-                  </span>
+                <div className="pt-2 border-t border-slate-200/80 text-[10px] font-black text-indigo-700">
+                  {p.metricsLabel}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
+  
         )}
 
         {/* Interactive Workspaces for Phase 3, Phase 4, Phase 5 */}
@@ -595,7 +519,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                     المرحلة 5: النسخ الاحتياطي وتطبيق PWA
                   </h4>
                   <p className="text-[10px] text-slate-500 font-bold">
-                    نسخ احتياطي بشهادة SHA-256 + تثبيت التطبيق والعمل دون اتصال
+                    النسخ الاحتياطي الإنتاجي غير متاح حاليًا؛ واختبار PWA على جهاز فعلي لم يكتمل
                   </p>
                 </div>
               </div>
