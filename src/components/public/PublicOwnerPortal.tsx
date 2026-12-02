@@ -47,7 +47,9 @@ const friendlyError = (error: unknown): string => {
   if (/BUSINESS_MANAGEMENT_REQUIRED|CATALOG_BUSINESS_LIST_FORBIDDEN/i.test(raw)) return 'لا توجد صلاحية إدارة لهذا النشاط بالحساب الحالي.';
   if (/BRANCH_REQUIRED|BRANCH_SCOPE_FORBIDDEN/i.test(raw)) return 'لا يوجد فرع نشط متاح لهذا الحساب.';
   if (/SUBSCRIPTION_FROZEN|BUSINESS_INACTIVE/i.test(raw)) return 'التعديلات متوقفة بسبب حالة النشاط أو الاشتراك.';
-  if (/CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED/i.test(raw)) return 'تعديل الأسعار متوقف حاليًا حتى اكتمال التحقق المالي.';
+  if (/INVALID_PRICE/i.test(raw)) return 'أدخل سعرًا صحيحًا يساوي صفرًا أو أكثر.';
+  if (/INVALID_CURRENCY/i.test(raw)) return 'اختر عملة صحيحة من العملات المتاحة.';
+  if (/CATALOG_WRITE_FORBIDDEN|CATALOG_ITEM_BRANCH_MISMATCH|BRANCH_BUSINESS_MISMATCH/i.test(raw)) return 'لا تملك صلاحية تعديل سعر هذا الصنف في الفرع المحدد.';
   if (/CATALOG_ITEM_SCOPE_FORBIDDEN/i.test(raw)) return 'هذا الصنف خارج نطاق الفرع المسموح لهذا الحساب.';
   if (/CATALOG_ITEM_CHANGED_REFRESH/i.test(raw)) return 'تم تعديل الصنف في جلسة أخرى. حدّث القائمة ثم أعد المحاولة.';
   if (/INVALID_CATALOG_IMAGE_URL/i.test(raw)) return 'رابط الصورة غير صالح. استخدم رابط HTTPS عام بدون بيانات دخول.';
