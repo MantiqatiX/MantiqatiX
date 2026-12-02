@@ -157,10 +157,11 @@ assert.ok(demoResolutionBlock.includes('publicDirectoryBusinesses[0]') &&
   'DEMO current-business resolution must never fall back to local business records');
 
 const liveOperations = read('src/components/common/LiveOperationsAndOrdersModal.tsx');
-assert.ok(liveOperations.includes('const handleInstantLiveOrderTest = async') &&
-  liveOperations.includes('await submitOrderViaWhatsApp(') &&
-  liveOperations.includes('if (targetBiz.isPublicReadOnly)'),
-  'Legacy live-operations order test must await the async submit handler and refuse public DEMO storefronts');
+assert.ok(!liveOperations.includes('handleInstantLiveOrderTest') &&
+  !liveOperations.includes('submitOrderViaWhatsApp') &&
+  liveOperations.includes('quick-order-not-available-panel') &&
+  liveOperations.includes('إنشاء الطلبات المحلية'),
+  'Live Operations must not create local quick orders or report a successful local order test');
 
 const cartDrawer = read('src/components/cart/CartDrawer.tsx');
 assert.ok(cartDrawer.includes('isPublicReadOnly') &&
