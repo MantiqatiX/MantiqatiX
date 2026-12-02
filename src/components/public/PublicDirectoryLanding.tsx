@@ -81,7 +81,7 @@ const ActivityCard: React.FC<{
                         </div>
                       </div>
                       <div className="shrink-0 text-left text-xs font-black text-slate-800">
-                        {item.price === null ? 'السعر عند الطلب' : `${item.price.toLocaleString('ar-EG')} ${item.currency}`}
+                        {item.price === null ? 'السعر غير معلن' : `${item.price.toLocaleString('ar-EG')} ${item.currency}`}
                         {item.unit ? <p className="mt-1 text-[10px] font-medium text-slate-500">/ {item.unit}</p> : null}
                       </div>
                     </div>
