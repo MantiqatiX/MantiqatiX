@@ -177,3 +177,10 @@
 - `PASS — ISOLATED UNIT TESTS`: 3 Node tests passed for local sanitizer behavior, including Egyptian mobile/Arabic-digit and spaced number cases, email/WhatsApp URL removal and short quantity/year retention.
 - `NOT VERIFIED`: exact-head GitHub Actions, full Pages build, full test suite, Deno type-check and post-v24 live GET/CORS verification remain pending.
 - `BLOCKED`: do not set `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` or `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` to true, do not mark PR #27 ready, and do not merge until the remaining release gates pass.
+
+## Public directory hardening follow-up — 2026-12-02
+- `PASS / DEPLOYED`: Production `public-catalog-directory` advanced from v24 to active v25. Expanded the text sanitizer to remove international phone numbers formatted with spaces, dots, parentheses or hyphens; the v25 source was read back from Supabase.
+- `PASS — LOCAL REGRESSION`: three isolated Node tests pass against the v25 sanitizer source, including the previously missed international formatted-phone case. This is not a substitute for the full repository test suite.
+- `PASS — SOURCE FIX`: corrected the privacy test module import path from `../supabase` to `../../supabase` (the test is in `src/lib`).
+- `NOT VERIFIED`: GitHub Actions, complete 11-test suite, Deno type-check, TypeScript, full Pages build, and post-v25 browser-origin GET/CORS response still have no verification evidence.
+- `BLOCKED`: both public directory activation variables remain false; PR #27 remains draft/unmerged.
