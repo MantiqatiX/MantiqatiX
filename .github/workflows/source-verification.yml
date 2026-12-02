@@ -26,6 +26,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify Pages workflow release and secret gates
+        run: node scripts/verify-pages-workflow-safety.mjs
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -36,7 +39,7 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
- 
+
       - name: Test public directory publication and privacy filters
         run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
 
