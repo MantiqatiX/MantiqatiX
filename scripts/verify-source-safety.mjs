@@ -110,6 +110,23 @@ assert.ok(customerLogin.includes('supabase.auth.signInWithPassword') &&
   customerLogin.includes("role: 'customer'"),
   'Customer login must require Supabase Auth and the caller-owned active customer membership');
 
+const demoOrderCreate = read('supabase/functions/demo-order-create/index.ts');
+const demoOrderGuard = read('supabase/functions/demo-order-create/guards.ts');
+assert.ok(demoOrderCreate.includes('hasExactlyOneActiveDemoCustomerMembership') &&
+  demoOrderCreate.includes('isPubliclyOrderableDemoItem') &&
+  demoOrderCreate.includes('catalog_public_enabled !== true') &&
+  demoOrderGuard.includes('row.business_id == null') &&
+  demoOrderGuard.includes('row.branch_id == null'),
+  'DEMO order creation must require one unscoped active CUSTOMER membership and explicit public catalog/item consent');
+
+const demoPublicCatalog = read('supabase/functions/demo-public-catalog/index.ts');
+const demoPublicCatalogGuard = read('supabase/functions/demo-public-catalog/guards.ts');
+assert.ok(demoPublicCatalog.includes('isPublicDemoPurchaseItem') &&
+  demoPublicCatalog.includes('findCurrentPublicDemoPrice') &&
+  demoPublicCatalogGuard.includes('publicMetadata.is_available === true') &&
+  demoPublicCatalogGuard.includes('publicMetadata.show_price === true'),
+  'Public DEMO purchase catalog must return only explicitly available and price-visible items with a current price');
+
 const subscriberLogin = appContext.slice(
   appContext.indexOf('const loginAsSubscriber ='),
   appContext.indexOf('const loginAsAdmin = async')
