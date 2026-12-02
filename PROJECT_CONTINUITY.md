@@ -303,3 +303,13 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Order status still calls the legacy endpoint and is not yet migrated; other wallet operations elsewhere are also not certified. Do not turn them on until verified Auth/membership and audited server-side ledger functions are used.
 - Source validator now asserts the DEMO server path and blocks the legacy client order/finance side effects. Exact code head `8cccaca2671783344258b90e64cdbc8d21b737d0` passed Source Verification #161 (173/173 tests, source safety, TypeScript, Vite build) and Pages #77 (source safety, path casing, TypeScript, Pages build and public bundle verifier). PR-only deployment steps were skipped.
 - Current AppContext inventory is 58 `/api/*` call sites / 42 distinct method-path templates; PR #23 matrix was refreshed. PR #21 remains Draft. Production data/services were not modified.
+
+
+## 2026-12-02 — Wallet and admin ad-grant fail-closed hardening
+
+- AppContext.performWalletTransaction now fails closed with an explicit Arabic message. It does not run the local wallet ledger engine, change balances/transactions/credit usage, or call the retired wallet API. WalletModal shows a visible Production-backend-unavailable banner, calls no browser Paymob-intention endpoint, and labels displayed balances as local preview data only.
+- Sector package upgrades and wallet credit-limit changes now return failure instead of changing business or wallet state locally. Free admin ad grants also return failure rather than publishing a local ad without a verified journal entry.
+- AdminQuickActionModal no longer deducts a subscriber's local walletBalance or marks the business verified when creating a boosted ad; the operation is blocked until the server authorizes the ad and matching ledger entry atomically.
+- Source validator assertions cover all of these boundaries. Exact code head `37faf80adee20041f42f6172eec7004e698cf895` passed Source Verification #172 (173/173 unit tests, source safety, TypeScript, Vite build) and Pages #91 (source safety, case-insensitive path checks, TypeScript, Pages build, public bundle verifier). The PR Pages artifact/deployment steps were skipped.
+- Current AppContext scan: 55 `/api/*` call sites / 41 distinct method-path templates. `POST /api/orders` and `POST /api/wallets/transaction` have been removed from AppContext. PR #23 matrix refreshed.
+- Outstanding: actual Supabase financial journal/ledger and order-create/status contracts remain unintegrated. Do not claim wallet balances or Production data are live, and do not enable these UI actions until positive/negative authorization tests pass. No Production resources were changed.
