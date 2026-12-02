@@ -288,3 +288,10 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Added an independent `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` activation gate. Both this and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` must equal `true`; PR builds force both to false. This prevents accidental visibility while Production still serves old CORS configuration.
 - Fixed `findCurrentPrice` after pre-PR source inspection found a duplicated declaration and missing filter closure. PR CI must still validate the latest head.
 - Status: `IMPLEMENTED / CI PENDING`; full launch remains blocked by the Production Edge Function release/smoke test, plus authorized browser acceptance. No Supabase Production resources or data were changed.
+
+
+## 2026-12-02 — Read-only public catalogue readiness snapshot
+- Aggregate-only query against Production `MANTIQATIX FINAL` (no names, phone numbers, or record contents retrieved): 1 active non-test tenant; 10 active public-directory businesses with active provider profiles; 10 with active branches; 10 owner-published.
+- The selected-branch visibility query found 47 active and available catalog items, 12 current explicitly visible price rows/items across 1 business. These counts do not mean all 47 items will show a price; price visibility is separately controlled.
+- Zero businesses currently satisfy both the public-contact opt-in flag and verified consent audit flag. Public pages must therefore show no phone, WhatsApp, address, or maps contacts until business owners complete the explicit consent flow.
+- This is only a timestamped aggregate data snapshot. It does not grant permission to publish the records or replace the required CORS and browser smoke tests.
