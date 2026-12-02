@@ -103,3 +103,11 @@
 - Changed manifest `id`, `start_url`, `scope` and icon paths to be relative so both repository subpath hosting and root hosting resolve correctly.
 - `NOT VERIFIED`: exact-branch source-safety, TypeScript and Pages build must pass in PR CI; service-worker installation and browser rendering remain runtime checks.
 - `main` and Supabase/Vercel Production remain unchanged.
+
+## Public GitHub Pages data-safety gate — 2026-12-02
+- `IMPLEMENTED / CI PENDING`: public GitHub Pages build is isolated from the local demo application. When Vite `BASE_URL` is `/mantiqatiX/`, the app renders a truthful public-directory readiness page instead of mounting the local AppContext.
+- `IMPLEMENTED / CI PENDING`: public HTML metadata no longer claims that live catalog, checkout, subscription or payment flows are already available.
+- `IMPLEMENTED / CI PENDING`: the Pages workflow runs `verify:pages-public` after the static build. It checks the project base path, requires the readiness gate in the generated bundle, and rejects known seed-business/subscriber identifiers in public JavaScript assets.
+- Reason: current AppContext otherwise initializes public directory state from `INITIAL_BUSINESSES` / `INITIAL_PRODUCTS` and browser localStorage, while GitHub Pages deploys only a static Vite build and does not run the Express `server.ts` API.
+- Vercel Preview remains the development surface and is not changed by this Pages-only gate.
+- `NOT VERIFIED`: exact-head Pages CI must pass; inspect the produced artifact and then verify the deployed origin on mobile. No Supabase Production or Edge change is included.
