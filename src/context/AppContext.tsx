@@ -3223,73 +3223,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const upgradeBusinessSectorPackage = (
-    businessId: string,
-    targetLevel: SectorPackageLevel,
-    paymentMode: 'wallet' | 'admin_free' = 'admin_free'
-  ): { success: boolean; message: string; updatedBusiness?: Business } => {
-    const targetBiz = businesses.find((b) => b.id === businessId);
-    if (!targetBiz) {
-      return { success: false, message: 'لم يتم العثور على النشاط المحدد.' };
-    }
-
-    const blueprint = getSectorDevelopmentBlueprint(targetBiz.functionalGroupId);
-    const tierSpec = blueprint.tiers.find((t) => t.level === targetLevel) || blueprint.tiers[0];
-
-    const isFreeGrant = paymentMode === 'admin_free' || tierSpec.monthlyFeeEgp === 0;
-    const bizWallet =
-      wallets.find((w) => w.ownerType === 'business' && w.ownerId === targetBiz.id) || currentWallet;
-
-    if (!isFreeGrant && bizWallet) {
-      const txRes = performWalletTransaction({
-        walletId: bizWallet.id,
-        type: 'withdrawal',
-        amount: tierSpec.monthlyFeeEgp,
-        description: `ترقية نشاط (${targetBiz.name}) إلى ${tierSpec.name} — قطاع ${blueprint.shortName}`,
-        paymentMethod: 'internal_ledger',
-      });
-      if (!txRes.success) {
-        return {
-          success: false,
-          message: txRes.error || 'رصيد المحفظة غير كافٍ لإتمام الترقية.',
-        };
-      }
-    } else if (isFreeGrant && bizWallet) {
-      performWalletTransaction({
-        walletId: ADMIN_MAIN_WALLET_ID,
-        type: 'admin_free_ad_grant',
-        amount: 0,
-        description: `تفعيل مجاني من الإدارة (0 ج.م): ${tierSpec.name} لنشاط (${targetBiz.name}) — ${blueprint.shortName}`,
-        paymentMethod: 'admin_grant',
-        isFreeAdminGrant: true,
-      });
-    }
-
-    const upgraded = applySectorPackageUpgradeToBusiness(targetBiz, targetLevel);
-    setBusinesses((prev) => prev.map((b) => (b.id === targetBiz.id ? upgraded : b)));
-    void fetch(`/api/businesses/${encodeURIComponent(targetBiz.id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(upgraded),
-    }).catch(() => {});
-    if (sectorDevelopmentTargetBiz?.id === targetBiz.id) {
-      setSectorDevelopmentTargetBiz(upgraded);
-    }
-
-    // Update wallet credit limit to match the new sector package level
-    setWallets((prev) =>
-      prev.map((w) =>
-        w.ownerType === 'business' && w.ownerId === targetBiz.id
-          ? { ...w, creditLimit: tierSpec.creditLimitEgp }
-          : w
-      )
-    );
-
-    return {
-      success: true,
-      message: `تم تفعيل (${tierSpec.name}) لنشاط "${targetBiz.name}" بنجاح وفتح كافة خدمات وأدوات المستوى ${targetLevel}!`,
-      updatedBusiness: upgraded,
-    };
-  };
+    _businessId: string,
+    _targetLevel: SectorPackageLevel,
+    _paymentMode: 'wallet' | 'admin_free' = 'admin_free'
+  ): { success: boolean; message: string; updatedBusiness?: Business } => ({
+    success: false,
+    message: 'ترقية الباقات وتغيير حدود الائتمان متوقفان مؤقتًا. يلزم اعتماد خادمي موثق لعضوية الإدارة/مالك النشاط، وقيد المحفظة أو المنحة، وتحديث حد الائتمان في معاملة واحدة على Supabase قبل تطبيق الترقية.',
+  });
 
   // =========================================================================
   // MEMBER & BUSINESS DIRECT MESSAGING INBOX WITH PRIVACY & LOCATION CONTROLS
