@@ -174,8 +174,9 @@ export async function fetchPublicDirectory(): Promise<PublicDirectoryActivity[]>
   const response = await fetch(PUBLIC_DIRECTORY_FUNCTION_URL, {
     method: 'GET',
     headers: {
+      // The public function uses the publishable key only as an API key.
+      // Authorization is reserved for a real signed-in user's JWT.
       apikey: anonKey,
-      Authorization: `Bearer ${anonKey}`,
       Accept: 'application/json',
     },
     cache: 'no-store',
