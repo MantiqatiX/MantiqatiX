@@ -153,3 +153,9 @@ test('server public-text sanitizer removes formatted and Arabic-digit phone numb
   assert.match(safe, /2 لتر/);
   assert.doesNotMatch(safe, /010 9236 5586|٠١٢٨١٣٦٩٨٦٤/);
 });
+
+
+test('server public-text sanitizer removes international phone numbers with spacing and punctuation', () => {
+  const safe = sanitizePublicText('اتصل: +1 202 555 0199 أو (44) 20-7946-0958 أو 010 9236 5586.');
+  assert.doesNotMatch(safe, /202 555 0199|20-7946-0958|010 9236 5586/);
+});
