@@ -248,8 +248,9 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     setIsSwitchingBranch(true);
     try {
       const nextWorkspace = await loadOwnerCatalogWorkspaceForBranch(session, selectedWorkspace, nextBranchId);
+      const previousWorkspaceId = selectedWorkspace.id;
       setWorkspaces((current) => current.map((workspace) =>
-        workspace.businessId === nextWorkspace.businessId ? nextWorkspace : workspace,
+        workspace.id === previousWorkspaceId ? nextWorkspace : workspace,
       ));
       setSelectedWorkspaceId(nextWorkspace.id);
     } catch (error) {
