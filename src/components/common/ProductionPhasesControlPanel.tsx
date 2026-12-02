@@ -68,8 +68,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   );
   const [isDispatchingWa, setIsDispatchingWa] = useState<boolean>(false);
 
-  // Phase 4: Security Scan & Session Token State
-  const [issuedJwtPreview, setIssuedJwtPreview] = useState<string>('');
+  // Phase 4: Security Scan State — legacy role-token issuance is disabled.
   const [isScanningSecurity, setIsScanningSecurity] = useState<boolean>(false);
 
   // Phase 5: Backup Creation & Restore State
@@ -212,39 +211,11 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   };
 
   const handleRunSecurityScanAndToken = async () => {
-    setIsScanningSecurity(true);
-    try {
-      const [scanRes, tokenRes] = await Promise.all([
-        fetch('/api/security/run-scan', { method: 'POST' }),
-        fetch('/api/auth/session-token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: authSession.subscriberId || 'admin_enterprise',
-            role: authSession.role === 'guest' ? 'subscriber' : authSession.role,
-            businessId: activeBiz?.id,
-            actorName: authSession.subscriberName || activeBiz?.name || 'إدارة MantiqatiX',
-          }),
-        }),
-      ]);
-      const scanData = await scanRes.json();
-      const tokenData = await tokenRes.json();
-      if (tokenData?.token) {
-        setIssuedJwtPreview(tokenData.token);
-      }
-      if (scanData?.success) {
-        setToastMessage({
-          title: 'اكتمل الفحص الأمني الشامل وإصدار رمز الجلسة المشفر (Signed JWT) بنجاح!',
-          subtitle: `${scanData.scanSummary.verifiedCount}/${scanData.scanSummary.totalBusinesses} نشاط موثق • ${scanData.scanSummary.zeroCommissionCount} نشاط بعمولة بيعية 0% • حماية HMAC & JWT مفعلة 100%`,
-          badge: scanData.audit?.signatureHash || 'SHA256 Verified',
-        });
-        await fetchPhasesStatus();
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsScanningSecurity(false);
-    }
+    setToastMessage({
+      title: 'فحص الأمان وإصدار رموز الإدارة غير متاحين من الواجهة القديمة',
+      subtitle: 'تم إيقاف مسار الفحص وإصدار JWT الذي يعتمد على هوية ودور مرسلين من المتصفح. يلزم ربط فحص آمن بهوية Supabase وصلاحيات الإدارة الخاصة قبل إعادة تفعيله.',
+      badge: 'BLOCKED / NOT CERTIFIED',
+    });
   };
 
   const handleCreateDatabaseBackup = async () => {
@@ -737,14 +708,9 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 <span>
                   {isScanningSecurity
                     ? 'جاري الفحص الأمني...'
-                    : 'تشغيل الفحص الأمني الشامل وتوليد JWT'}
+                    : 'عرض حالة تكامل فحص الأمان'}
                 </span>
               </button>
-              {issuedJwtPreview && (
-                <div className="p-2 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[10px] truncate">
-                  Token: {issuedJwtPreview}
-                </div>
-              )}
             </div>
 
             {/* Recent Security Audit Logs */}
