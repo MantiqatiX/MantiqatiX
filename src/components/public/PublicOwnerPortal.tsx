@@ -156,7 +156,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       || selectedWorkspace.branches[0];
     setProfileName(selectedWorkspace.businessName || '');
     setProfileBio(String(profile.bio || ''));
-    setProfilePhone(String(selectedBranch?.phone || ''));
+    setProfilePhone(String(selectedBranch?.phone || profile.phoneDisplay || profile.whatsappNumber || ''));
     setProfileAddress(String(selectedBranch?.address || ''));
     setProfileGovernorate(String(profile.governorate || ''));
     setProfileMarkaz(String(profile.markaz || ''));
@@ -262,6 +262,11 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     if (!session || !selectedWorkspace) return;
     setErrorMessage('');
     setSuccessMessage('');
+    const additionalPhones = profileAdditionalPhones.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+    if (profileContactEnabled && !profilePhone.trim() && additionalPhones.length === 0) {
+      setErrorMessage('لإظهار بيانات التواصل، أدخل رقمًا أساسيًا أو رقمًا إضافيًا واحدًا على الأقل. أو ألغِ الموافقة لإبقاء بيانات التواصل مخفية.');
+      return;
+    }
     setIsSaving(true);
     try {
       await saveOwnerBusinessProfile(session, selectedWorkspace, {
@@ -278,7 +283,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
         facebookUrl: profileFacebookUrl,
         instagramUrl: profileInstagramUrl,
         tiktokUrl: profileTiktokUrl,
-        additionalContactPhones: profileAdditionalPhones.split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
+        additionalContactPhones: additionalPhones,
         promotionalImages: profilePromotionalImages.split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
         ...(profileContactEnabled !== initialContactEnabled ? { publicContactEnabled: profileContactEnabled } : {}),
       });
