@@ -65,6 +65,7 @@ test('rejects inactive and unpublished customer businesses but allows platform-o
   };
   const result = mapPublicDirectoryPayload(payload([unpublished, inactive, showcase]));
   assert.deepEqual(result.map((business) => business.id), ['showcase-1']);
+  assert.deepEqual(result[0].items, [], 'showcase cards without owner catalog publication must not expose items');
 });
 
 test('hides all contact fields unless consent and its audit evidence are both true', () => {
@@ -109,4 +110,18 @@ test('public Pages launch requires both the launch flag and verified canonical C
   assert.equal(isPublicDirectoryLaunchEnabledForConfig({ launchEnabled: 'true', corsVerified: 'false' }), false);
   assert.equal(isPublicDirectoryLaunchEnabledForConfig({ launchEnabled: 'TRUE', corsVerified: 'true' }), false);
   assert.equal(isPublicDirectoryLaunchEnabledForConfig({ launchEnabled: 'true', corsVerified: 'true' }), true);
+});
+
+
+test('rejects WhatsApp and map links outside their approved public hosts', () => {
+  const [business] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    profile: {
+      ...baseBusiness.profile,
+      whatsappUrl: 'https://attacker.example/whatsapp',
+      google_maps_url: 'https://attacker.example/location',
+    },
+  }]));
+  assert.equal(business.whatsappUrl, '');
+  assert.equal(business.mapsUrl, '');
 });
