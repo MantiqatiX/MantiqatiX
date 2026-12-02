@@ -217,7 +217,10 @@ export function filterAuthenticatedCatalogProducts(
   if (params.availableOnly) result = result.filter((product) => product.isAvailable);
   if (params.discountedOnly) result = result.filter((product) => Boolean(product.comparePrice && product.comparePrice > product.price));
   if (params.featuredOnly) result = result.filter((product) => product.isFeatured);
-  if (params.inStockOnly) result = result.filter((product) => product.stockQuantity === null || product.stockQuantity > 0);
+  if (params.inStockOnly) result = result.filter((product) => {
+    const quantity = product.stockQuantity;
+    return quantity == null || quantity > 0;
+  });
   if (params.minPrice !== undefined) result = result.filter((product) => product.price >= params.minPrice!);
   if (params.maxPrice !== undefined) result = result.filter((product) => product.price <= params.maxPrice!);
 
