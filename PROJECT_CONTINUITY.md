@@ -259,3 +259,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 
 - PASS — VERCEL PREVIEW: Deployment `dpl_62HtFa9FziKvXZ4RJDSRtwDuQG6B` reached READY at https://mnti-demo-kbuqazxij-islamnagy2022-6503.vercel.app from application source commit `060ea7d4890cf3d6beec41c4016d26293bb8100c`. Target is Preview only; no production alias/promotion was made.
 - BUILD WARNINGS REMAIN: The Vercel build passes but retains the existing browser `node:crypto` externalization warning, ~2.63 MB entry bundle (>500 KB), and `vite.config.ts` `__dirname` native-loader warning. Keep these as a separate build-splitting/runtime-hardening workstream.
+
+ 
+## Merchant membership scope resolver — 2026-12-02
+
+- PASS — STRICT MEMBERSHIP RESOLUTION: Added `findActiveMerchantMembership` for the authenticated Supabase user. It recognizes only the catalog Edge Function's supported read roles and requires exactly one ACTIVE membership scoped to a concrete tenant and business. Branch scope is retained when present.
+- PASS — FAIL CLOSED: Rejects wrong-user, inactive, customer/unsupported roles, missing tenant/business, tenant-wide unbound OWNER memberships, blank branch IDs, and multiple active business/branch memberships. It never chooses a workspace implicitly.
+- NOT ENABLED — AUTH/UI: This helper is not wired to activate `authSession` or merchant dashboard access. Server-side `catalog-admin` authorization remains authoritative for every private request; platform-root access remains separate.
+- PASS — CI: GitHub Actions run #85 (`46800544873`) on source commit `7b8e6d7ee952466f8429068f1fbd4ef2f4c88bd6`: source safety PASS, 150/150 tests PASS, TypeScript PASS, Vite production build PASS.
+- NOT VERIFIED — USER SESSION: No real owner/manager/staff account was signed in or granted access. Vercel Preview deployment and authorized browser checks remain separate from these pure resolver tests.
