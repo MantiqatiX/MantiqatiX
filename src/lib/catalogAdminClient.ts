@@ -421,7 +421,10 @@ export async function saveOwnerBusinessProfile(
   },
 ): Promise<void> {
   const role = workspace.role.toUpperCase();
-  if (workspace.isBranchScoped || (!workspace.isPlatformAdmin && !['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(role))) {
+  // The production profile RPC requires a direct business-level OWNER,
+  // BUSINESS_OWNER, or ADMIN membership (branch_id IS NULL). Platform-root
+  // authority alone is not enough for this narrower profile mutation.
+  if (workspace.isBranchScoped || !['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(role)) {
     throw new Error('CATALOG_PROFILE_WRITE_FORBIDDEN');
   }
 
