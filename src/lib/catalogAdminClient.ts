@@ -487,6 +487,34 @@ export async function createOwnerCatalogItem(
   });
 }
 
+export async function updateOwnerCatalogItemDetails(
+  session: Session,
+  workspace: OwnerCatalogWorkspace,
+  item: Pick<OwnerCatalogItem, 'id'>,
+  input: { name: string; type: 'PRODUCT' | 'SERVICE'; description: string; sku: string },
+): Promise<void> {
+  const name = input.name.trim();
+  const description = input.description.trim();
+  const sku = input.sku.trim();
+  if (name.length < 2 || name.length > 160) {
+    throw new Error('اسم الصنف يجب أن يكون بين حرفين و160 حرفًا.');
+  }
+  if (description.length > 1200) throw new Error('وصف الصنف يجب ألا يزيد عن 1200 حرف.');
+  if (sku.length > 80) throw new Error('كود الصنف يجب ألا يزيد عن 80 حرفًا.');
+
+  await invokeCatalogAdmin(session, {
+    action: 'ITEM_DETAILS_UPDATE',
+    tenantId: workspace.tenantId,
+    businessId: workspace.businessId,
+    branchId: workspace.branchId || null,
+    catalogItemId: item.id,
+    nameAr: name,
+    itemType: input.type,
+    description,
+    sku,
+  });
+}
+
 export async function setOwnerCatalogItemStatus(
   session: Session,
   workspace: OwnerCatalogWorkspace,
