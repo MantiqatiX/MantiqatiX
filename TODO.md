@@ -190,3 +190,12 @@
 - Exact code head `37faf80adee20041f42f6172eec7004e698cf895` passed Source Verification #172 (source safety, 173/173 tests, TypeScript, Vite build) and GitHub Pages #91 (source safety, case-insensitive paths, TypeScript, Pages build, public bundle verifier). PR artifact/deploy steps were skipped; no website deployment occurred.
 - Fresh AppContext API inventory: 55 `/api/*` fetch call sites / 41 unique method-path templates. `POST /api/orders` and `POST /api/wallets/transaction` are no longer referenced. PR #23 route matrix refreshed to this count.
 - Remaining: implement secure Supabase order-create/status, wallet journal/ledger, platform-admin registry, merchant membership/write matrix, booking/message/notifications and other scoped API contracts. No Production Supabase or Vercel Production resources, payment, wallet, settlement or customer/business financial data were changed.
+
+
+## Disable legacy client-side order status updates — 2026-12-02
+- IMPLEMENTED / EXACT-HEAD CI PASS: AppContext.updateLiveOrderStatus now fails closed and no longer mutates liveOrders locally or calls the retired PUT /api/orders/:id/status endpoint.
+- LiveOperationsAndOrdersModal no longer displays the old start-preparing, out-for-delivery or mark-delivered buttons. It shows an explicit notice that status changes remain unavailable until approved order-status-update enforces verified merchant membership, business/branch scope and allowed transitions.
+- Added Source Safety assertions preventing local order status changes and legacy status API calls/buttons from returning.
+- Exact code/test head `ebd7f79fa9b6ea792476ca2ecb7f94a2bed4038b` passed Source Verification #177 (Source Safety, 173/173 tests, TypeScript, Vite build) and GitHub Pages #99 (Source Safety, path casing, TypeScript, Pages build, public bundle verifier). PR artifact/deploy steps were skipped; no live site deployment occurred.
+- AppContext inventory after status shutdown: 54 `/api/*` fetch call sites / 40 distinct method/path templates. The generic POST order, wallet transaction and order status API paths are no longer referenced.
+- Status migration remains P0; no order status is claimed persisted until server confirmation. No Production resources, payments, wallets, settlements or customer/business records were changed.
