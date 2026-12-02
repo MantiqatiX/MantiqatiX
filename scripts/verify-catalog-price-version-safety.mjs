@@ -43,6 +43,6 @@ assert.match(portal, /type="number" min="0" step="0\.01"/, "price input must rej
 assert.doesNotMatch(portal, /editCurrency/, "owner portal must not expose unconfigured currencies");
 assert.match(portal, /العملة الحالية: جنيه مصري \(EGP\)/, "owner portal must show the production currency");
 assert.match(portal, /اختر فرعًا نشطًا قبل تعديل السعر/, "owner portal must require a selected branch");
-assert.match(portal, /تعديل السعر لا يفعّل عرضه للجمهور/, "price editor must tell owners saving a value does not make it public");
+assert.match(portal, /تعديل السعر يخص هذا الفرع فقط ولا يفعّل عرضه للجمهور\. تظل صلاحية إظهار السعر كما هي\./, "price editor must keep the price private unless separate public consent is enabled");
 
 console.log("CATALOG_PRICE_SAFETY=PASS; per-item/branch serialization, unique versions, branch ownership, authenticated pricing RPC, and visibility remains unchanged");
