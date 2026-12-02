@@ -1,6 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
 import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
+import {
+  buildDemoOrderRequest,
+  buildDemoOrderWhatsAppUrl,
+  parseDemoOrderConfirmation,
+} from '../lib/demoOrderClient';
 import { resolveExactBusinessScope } from '../lib/authenticatedBusinessScope';
 import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
 import type { Session } from '@supabase/supabase-js';
@@ -340,8 +345,19 @@ interface AppContextType {
   setIsCartOpen: (open: boolean) => void;
   submitOrderViaWhatsApp: (
     customer: CustomerOrderData,
-    overrideCartItems?: CartItem[]
-  ) => { success: boolean; url?: string; error?: string; order?: LivePlatformOrder };
+    overrideCartItems?: CartItem[],
+    clientIdempotencyKey?: string
+  ) => Promise<{
+    success: boolean;
+    url?: string;
+    error?: string;
+    order?: LivePlatformOrder;
+    orderNumber?: string;
+    orderId?: string;
+    totalAmount?: number;
+    currency?: string;
+    source?: 'demo' | 'legacy';
+  }>;
   liveOrders: LivePlatformOrder[];
   updateLiveOrderStatus: (orderId: string, nextStatus: OrderFulfillmentStatus) => void;
   isLiveOperationsModalOpen: boolean;
@@ -2473,10 +2489,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCartItems([]);
   };
 
-  const submitOrderViaWhatsApp = (
+  const submitOrderViaWhatsApp = async (
     customer: CustomerOrderData,
-    overrideCartItems?: CartItem[]
-  ): { success: boolean; url?: string; error?: string; order?: LivePlatformOrder } => {
+    overrideCartItems?: CartItem[],
+    clientIdempotencyKey?: string
+  ): Promise<{
+    success: boolean;
+    url?: string;
+    error?: string;
+    order?: LivePlatformOrder;
+    orderNumber?: string;
+    orderId?: string;
+    totalAmount?: number;
+    currency?: string;
+    source?: 'demo' | 'legacy';
+  }> => {
     const effectiveItems =
       Array.isArray(overrideCartItems) && overrideCartItems.length > 0 ? overrideCartItems : cartItems;
 
@@ -2494,6 +2521,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (!customer.customerName.trim() || !customer.customerPhone.trim()) {
       return { success: false, error: 'يرجى كتابة الاسم ورقم الجوال للطلب.' };
+    }
+
+    // Published public DEMO storefronts must never enter the legacy local-order,
+    // wallet, commission, or /api/orders flow below. Submit only through the
+    // authenticated, server-priced DEMO Edge Function.
+    if (currentBusiness.isPublicReadOnly) {
+      if (!isDemoSupabaseRuntime || !isSupabaseConfigured || !supabase) {
+        return { success: false, error: 'متجر DEMO غير متصل بقاعدة بيانات المعاينة المعتمدة.' };
+      }
+      if (authSession.role !== 'customer') {
+        return { success: false, error: 'يجب تسجيل الدخول بحساب عميل معتمد قبل إرسال الطلب.' };
+      }
+      if (customer.paymentMethod === 'paymob' || Number(customer.paymobFee || 0) > 0 || customer.paymobTransactionRef) {
+        return { success: false, error: 'الدفع الإلكتروني غير متاح في بيئة DEMO. اختر الدفع عند الاستلام.' };
+      }
+      if (!currentBusiness.branchId) {
+        return { success: false, error: 'لا يوجد فرع معتمد لهذا المتجر حتى الآن.' };
+      }
+
+      const request = buildDemoOrderRequest({
+        businessId: currentBusiness.id,
+        branchId: currentBusiness.branchId,
+        customer,
+        cartItems: effectiveItems,
+        clientIdempotencyKey: clientIdempotencyKey || crypto.randomUUID(),
+      });
+      if (!request.success || !request.payload) {
+        return { success: false, error: request.error || 'بيانات الطلب غير صالحة.' };
+      }
+
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !sessionData.session?.user || !sessionData.session.access_token) {
+          return { success: false, error: 'انتهت جلسة العميل. سجل الدخول مرة أخرى ثم أعد المحاولة.' };
+        }
+
+        const { data, error } = await supabase.functions.invoke('demo-order-create', {
+          body: request.payload,
+        });
+        if (error) {
+          return { success: false, error: 'تعذر تسجيل الطلب في خادم DEMO. تحقق من نشر النشاط والمنتجات ثم أعد المحاولة.' };
+        }
+
+        const confirmation = parseDemoOrderConfirmation(data);
+        if (!confirmation) {
+          return { success: false, error: 'لم يستقبل الموقع تأكيدًا صالحًا من خادم الطلبات. لم نعرض الطلب على أنه مكتمل.' };
+        }
+
+        const url = buildDemoOrderWhatsAppUrl({
+          ownerPhone: currentBusiness.ownerWhatsApp || '',
+          businessName: currentBusiness.name,
+          orderId: confirmation.orderId,
+          customer,
+          totalAmount: confirmation.totalAmount,
+          currency: confirmation.currency,
+        });
+
+        return {
+          success: true,
+          url,
+          orderId: confirmation.orderId,
+          orderNumber: `DEMO-${confirmation.orderId.slice(0, 8).toUpperCase()}`,
+          totalAmount: confirmation.totalAmount,
+          currency: confirmation.currency,
+          source: 'demo',
+        };
+      } catch {
+        return { success: false, error: 'تعذر الاتصال بخادم الطلبات. لم يتم تأكيد الطلب.' };
+      }
     }
 
     const hasDirectWhatsApp = Boolean(currentBusiness.ownerWhatsApp && currentBusiness.ownerWhatsApp.trim().length > 0);
@@ -2611,7 +2707,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       whatsappLink: url || undefined,
     });
 
-    return { success: true, url, order: createdOrder };
+    return { success: true, url, order: createdOrder, orderNumber: createdOrder.orderNumber, source: 'legacy' };
   };
 
   const updateLiveOrderStatus = (orderId: string, nextStatus: OrderFulfillmentStatus) => {
