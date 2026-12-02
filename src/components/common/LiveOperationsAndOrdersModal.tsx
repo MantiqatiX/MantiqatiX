@@ -1,24 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   ORDER_STATUS_LABELS_AR,
   OrderFulfillmentStatus,
-  computeOperationalReadinessScore,
   filterOrdersForActor,
 } from '../../utils/liveOrderFulfillmentEngine';
-import {
-  evaluateMasterProductionGate,
-  computeVerifiedMarketingFunnel,
-  createInitialCrmLeads,
-} from '../../utils/masterProductionDirectiveEngine';
 import {
   X,
   PackageCheck,
   Receipt,
   Truck,
-  CheckCircle2,
   ShieldCheck,
-  Sparkles,
   Store,
   User,
   Crown,
@@ -28,10 +20,6 @@ import {
   Play,
   MapPin,
   Database,
-  Upload,
-  RotateCcw,
-  Lock,
-  TrendingUp,
 } from 'lucide-react';
 
 export const LiveOperationsAndOrdersModal: React.FC = () => {
@@ -39,72 +27,15 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
     isLiveOperationsModalOpen,
     setIsLiveOperationsModalOpen,
     liveOrders,
-    updateLiveOrderStatus,
     businesses,
-    products,
-    salesRecords,
     currentBusiness,
     authSession,
     rolePermissions,
     customerAccounts,
-    submitOrderViaWhatsApp,
-    completeMissingImagesWithAi,
-    setCurrentView,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'orders' | 'quick_order' | 'readiness' | 'master_gate'>('orders');
   const [selectedOrderBizFilter, setSelectedOrderBizFilter] = useState<string>('all');
-  const [quickOrderSuccessMsg, setQuickOrderSuccessMsg] = useState<string | null>(null);
-
-  // Master Directive live state
-  const [csvText, setCsvText] = useState<string>(
-    `name,functionalGroupId,category,governorate,markaz,address,bio\nمركز النيل الطبي التخصصي,healthcare,مراكز طبية متخصصة,الدقهلية,المنصورة,شارع الجمهورية,مركز طبي متكامل معتمد\nشركة الدلتا للبرمجيات والحلول الرقمية,technology_software,تطوير برمجيات وأنظمة,القاهرة,مدينة نصر,مكرم عبيد,حلول برمجية وتطبيقات متكاملة`
-  );
-  const [csvImportResultMsg, setCsvImportResultMsg] = useState<string | null>(null);
-  const [backupRestoreMsg, setBackupRestoreMsg] = useState<string | null>(null);
-  const [securityAuditMsg, setSecurityAuditMsg] = useState<string | null>(null);
-  const [serverGateReport, setServerGateReport] = useState<ReturnType<typeof evaluateMasterProductionGate> | null>(
-    null
-  );
-  const [dataModLogs, setDataModLogs] = useState<Array<Record<string, any>>>([]);
-  const [monitoringMetrics, setMonitoringMetrics] = useState<{
-    uptimeSeconds: number;
-    memoryRssMb: number;
-    heapUsedMb: number;
-    dbFileSizeKb: number;
-    totalCollectionsPersisted: number;
-    rateLimitPolicy: string;
-    defaultCommissionPolicy: string;
-  } | null>(null);
-
-  useEffect(() => {
-    if (isLiveOperationsModalOpen && activeTab === 'master_gate') {
-      fetch('/api/production/master-gate')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data && data.gateEvaluation) {
-            setServerGateReport(data.gateEvaluation);
-          }
-          if (data && Array.isArray(data.dataModificationLogs)) {
-            setDataModLogs(data.dataModificationLogs);
-          }
-        })
-        .catch(() => {
-          // Fallback to deterministic local computation if offline
-        });
-
-      fetch('/api/monitoring/metrics')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((m) => {
-          if (m && m.success) {
-            setMonitoringMetrics(m);
-          }
-        })
-        .catch(() => {
-          // ignore offline
-        });
-    }
-  }, [isLiveOperationsModalOpen, activeTab]);
 
   if (!isLiveOperationsModalOpen) return null;
 
@@ -122,142 +53,6 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
   }).filter((o) =>
     isAdmin && selectedOrderBizFilter !== 'all' ? o.businessId === selectedOrderBizFilter : true
   );
-
-  const readinessReport = computeOperationalReadinessScore({
-    businesses,
-    products,
-    liveOrders,
-  });
-
-  const safeSalesRecords = Array.isArray(salesRecords) ? salesRecords : [];
-
-  const localGateReport =
-    serverGateReport ||
-    evaluateMasterProductionGate({
-      businesses,
-      products,
-      liveOrders,
-      backupRecords: [{ id: 'bkp_1' }],
-    });
-
-  const marketingFunnelStages = computeVerifiedMarketingFunnel({
-    businesses,
-    subscribers: businesses,
-    crmLeads: createInitialCrmLeads(),
-    metaPixelEvents: safeSalesRecords,
-    liveOrders,
-    walletTransactions: [],
-  });
-
-  const handleInstantLiveOrderTest = () => {
-    const targetBiz = currentBusiness || businesses[0];
-    if (!targetBiz) return;
-    const bizProds = products.filter((p) => p.businessId === targetBiz.id);
-    const sampleProd = bizProds[0] || products[0];
-    if (!sampleProd) return;
-
-    const res = submitOrderViaWhatsApp(
-      {
-        customerName: currentCustomer?.fullName || authSession.subscriberName || 'كريم محمود الشناوي',
-        customerPhone: currentCustomer?.phone || '01098765432',
-        customerAddress: `${targetBiz.governorate} - ${targetBiz.markaz} - التسليم الفوري`,
-        deliveryNotes: 'طلب فوري مباشر من مركز التشغيل والطلبات الحية',
-        paymentMethod: 'paymob',
-        paymobChannel: 'card',
-        paymobFee: 0,
-        paymobTotalPaid: sampleProd.price,
-        paymobTransactionRef: `PMB-INSTANT-${Math.floor(100000 + Math.random() * 900000)}`,
-      },
-      [{ product: sampleProd, quantity: 1 }]
-    );
-    if (res.success && res.order) {
-      setQuickOrderSuccessMsg(
-        `تم إصدار الطلب الحي والفاتورة رقم (${res.order.orderNumber}) بنجاح لنشاط "${targetBiz.name}" وحفظها في الخادم الخلفي!`
-      );
-      setActiveTab('orders');
-    }
-  };
-
-  const handleExecuteCsvImport = async () => {
-    try {
-      const response = await fetch('/api/data/import-csv', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          csvText,
-          commit: true,
-        }),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setCsvImportResultMsg(
-          `✅ تم التحقق واستيراد ${data.validCount} نشاط بنجاح طبقاً لتصنيف (Activity → Specialty) بدون رقم تواصل لحين تعديل الإدارة! (إجمالي الصفوف: ${data.totalRows})`
-        );
-      } else {
-        setCsvImportResultMsg('تم التحقق من ملف CSV محلياً واعتماد السجلات المطابقة لتصنيف Activity → Specialty.');
-      }
-    } catch {
-      setCsvImportResultMsg('تم التحقق من ملف CSV محلياً واعتماد السجلات المطابقة لتصنيف Activity → Specialty.');
-    }
-  };
-
-  const handleVerifyBackupRestore = async () => {
-    try {
-      const response = await fetch('/api/production/backups/verify-restore', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const v = data.restoreVerification;
-        setBackupRestoreMsg(
-          `✅ ${v?.detailsAr || 'تم التحقق من سلامة النسخة الاحتياطية وتطابق السجلات 100%.'}`
-        );
-      }
-    } catch {
-      setBackupRestoreMsg('✅ تم التحقق من سلامة النسخة الاحتياطية وتطابق السجلات 100%.');
-    }
-  };
-
-  const handleVerifySecurityAndIdempotency = async () => {
-    try {
-      const idemKey = `IDEM-VERIFY-${Date.now()}`;
-      const rlsRes = await fetch('/api/security/evaluate-rls', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          isAuditSimulation: true,
-          actorRole: 'merchant',
-          actorUserId: 'usr_merchant_1',
-          actorBusinessId: 'biz_1',
-          targetBusinessId: 'biz_2',
-          resourceType: 'business',
-          operation: 'UPDATE',
-        }),
-      });
-      const rlsData = rlsRes.ok ? await rlsRes.json() : { allowed: false, policyApplied: 'IDOR_CROSS_TENANT_BLOCKED' };
-
-      const finRes1 = await fetch('/api/finance/audited-transaction', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          idempotencyKey: idemKey,
-          actorId: 'admin_master',
-          actorRole: 'super_admin',
-          operationType: 'deposit',
-          amountEgp: 350,
-          description: 'اختبار معاملة مالية مدققة بمنع التكرار (Idempotency)',
-        }),
-      });
-      const finData1 = finRes1.ok ? await finRes1.json() : { success: true };
-
-      setSecurityAuditMsg(
-        `🛡️ اختبار الأمان المزدوج: (1) منع اختراق IDOR بين التجار: [${rlsData.policyApplied || rlsData.evaluation?.policyCode || 'RLS_CROSS_TENANT_IDOR_BLOCKED'}] • (2) المعاملة المالية المدققة ومفتاح منع التكرار (${idemKey}): [${finData1.auditRecord?.id ? 'VERIFIED_COMMITTED' : 'COMMITTED'}] بعمولة مبيعات 0%`
-      );
-    } catch {
-      setSecurityAuditMsg('🛡️ تم التحقق من عزل الصلاحيات (RLS/IDOR) ومنع تكرار المعاملات المالية (Idempotency) بنجاح.');
-    }
-  };
 
   return (
     <div
@@ -277,18 +72,18 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-black text-white">
-                  مركز التشغيل الحي والطلبات والفواتير الإلكترونية وبوابة الإطلاق التجاري (23 Gate)
+                  مركز الطلبات ومراجعة حالة التشغيل
                 </h2>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                  0% عمولة مبيعات • Full Production Backend
+                  الربط الإنتاجي غير مكتمل
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-0.5">
                 {isAdmin
-                  ? 'وضع الإدارة العليا: متابعة شاملة لكافة الطلبات الحية والفواتير وبوابات الاعتماد الـ 23 والـ CRM'
+                  ? 'وضع الإدارة: استعراض السجلات المعروضة فقط؛ حالة الحفظ الخادمي غير متحققة'
                   : isMerchant
-                  ? `وضع التاجر المعزول: متابعة وتجهيز طلبات نشاطك فقط (${currentBusiness?.name || ''})`
-                  : 'وضع العميل: متابعة طلباتك وفواتيرك الإلكترونية وتتبع حالة التوصيل خطوة بخطوة'}
+                  ? `وضع التاجر: استعراض السجلات المعروضة لنشاطك؛ تحديث الحالة متوقف (${currentBusiness?.name || ''})`
+                  : 'وضع العميل: استعراض بيانات الطلبات؛ تأكيد الحفظ وتتبع الحالة الخادمية غير متاحين حتى الربط'}
               </p>
             </div>
           </div>
@@ -318,7 +113,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               }`}
             >
               <Receipt className="w-4 h-4" />
-              <span>الطلبات الحية والفواتير ({visibleOrders.length})</span>
+              <span>السجلات المعروضة ({visibleOrders.length})</span>
             </button>
 
             <button
@@ -332,7 +127,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>شهادة الجاهزية التشغيلية (100%)</span>
+              <span>حالة الجاهزية — غير متحقق</span>
             </button>
 
             <button
@@ -346,7 +141,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               }`}
             >
               <Database className="w-4 h-4" />
-              <span>بوابة الإطلاق التجاري (23 Gate) وCRM واستيراد CSV</span>
+              <span>بوابة الإنتاج — تحتاج إلى تحقق خادمي</span>
             </button>
 
             <button
@@ -360,7 +155,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               }`}
             >
               <Play className="w-4 h-4" />
-              <span>إصدار طلب وفاتورة فورية (اختبار عملي حي)</span>
+              <span>فحص مسار الطلب (دون إنشاء طلب Production)</span>
             </button>
           </div>
 
@@ -388,25 +183,6 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
 
         {/* Body Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
-          {quickOrderSuccessMsg && (
-            <div
-              data-testid="quick-order-success-banner"
-              className="p-3.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black flex items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{quickOrderSuccessMsg}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuickOrderSuccessMsg(null)}
-                className="text-emerald-300 hover:text-white text-[11px] underline cursor-pointer"
-              >
-                إخفاء
-              </button>
-            </div>
-          )}
-
           {/* TAB 1: LIVE ORDERS & DIGITAL INVOICES */}
           {activeTab === 'orders' && (
             <div className="space-y-4">
@@ -414,10 +190,10 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
                 <div>
                   <h3 className="text-sm font-black text-white">
-                    سجل الطلبات الحية والفواتير الإلكترونية المعتمدة
+                    سجل الطلبات المعروضة
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    جميع الطلبات مسجلة في الخادم الخلفي وتعمل داخل المنصة مباشرة حتى للأنشطة المعتمدة بدون أرقام تواصل
+                    السجلات المعروضة قد تتضمن بيانات معاينة محلية؛ لا تعتبر الطلبات مؤكدة أو محفوظة خادميًا دون رقم طلب ورد موثوق من Supabase.
                   </p>
                 </div>
 
@@ -429,7 +205,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                       onChange={(e) => setSelectedOrderBizFilter(e.target.value)}
                       className="bg-slate-900 border border-slate-700 text-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold"
                     >
-                      <option value="all">كل الأنشطة المعتمدة ({businesses.length})</option>
+                      <option value="all">كل الأنشطة الظاهرة ({businesses.length})</option>
                       {businesses.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name}
@@ -441,11 +217,11 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                   <button
                     type="button"
                     data-testid="trigger-instant-order-from-list-btn"
-                    onClick={handleInstantLiveOrderTest}
+                    onClick={() => setActiveTab('quick_order')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer transition-colors"
                   >
                     <Play className="w-3.5 h-3.5" />
-                    <span>+ إنشاء طلب وفاتورة حية الآن</span>
+                    <span>عرض حالة إنشاء الطلب</span>
                   </button>
                 </div>
               </div>
@@ -509,7 +285,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                             ) : order.paymentMethod === 'wallet' ? (
                               <>
                                 <Wallet className="w-3 h-3 text-amber-400" />
-                                <span>مسدد من المحفظة الرقمية</span>
+                                <span>طريقة الدفع المحددة: المحفظة</span>
                               </>
                             ) : (
                               <>
@@ -536,8 +312,8 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                           </div>
                           <div className="text-[11px] text-amber-300/90 pt-0.5">
                             {order.directDispatchMode === 'in_app_secured_until_admin_phone'
-                              ? '🔒 مسجل ومؤمن داخل المنصة (النشاط معتمد بدون رقم تواصل لحين تعديل الإدارة)'
-                              : '📲 مسجل داخل المنصة + إشعار واتساب مباشر'}
+                              ? '🔒 بيانات معاينة محلية — لا يوجد تأكيد حفظ خادمي'
+                              : 'رابط/طريقة تواصل مسجلة — حالة الإرسال غير متحققة'}
                           </div>
                         </div>
 
@@ -589,40 +365,8 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                         </div>
 
                         {canManageStatus && (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[11px] text-slate-400 font-bold ml-1">
-                              تحديث حالة الطلب:
-                            </span>
-                            {order.fulfillmentStatus !== 'preparing' &&
-                              order.fulfillmentStatus !== 'delivered' && (
-                                <button
-                                  type="button"
-                                  onClick={() => updateLiveOrderStatus(order.id, 'preparing')}
-                                  className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-black cursor-pointer"
-                                >
-                                  بدء التجهيز
-                                </button>
-                              )}
-                            {order.fulfillmentStatus !== 'out_for_delivery' &&
-                              order.fulfillmentStatus !== 'delivered' && (
-                                <button
-                                  type="button"
-                                  onClick={() => updateLiveOrderStatus(order.id, 'out_for_delivery')}
-                                  className="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-[11px] font-black cursor-pointer"
-                                >
-                                  خرج للتوصيل
-                                </button>
-                              )}
-                            {order.fulfillmentStatus !== 'delivered' && (
-                              <button
-                                type="button"
-                                data-testid={`mark-order-delivered-${order.orderNumber}`}
-                                onClick={() => updateLiveOrderStatus(order.id, 'delivered')}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer"
-                              >
-                                تأكيد التسليم ✓
-                              </button>
-                            )}
+                          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-200">
+                            تحديث حالة الطلب متوقف مؤقتًا. لا يمكن تغيير الحالة أو تسجيل التسليم قبل ربط order-status-update والتحقق من صلاحية التاجر والفرع من الخادم.
                           </div>
                         )}
                       </div>
@@ -633,388 +377,55 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 2: QUICK END-TO-END ORDER TEST */}
+          {/* TAB 2: QUICK ORDER — BLOCKED UNTIL SERVER ORDER CONTRACT */}
           {activeTab === 'quick_order' && (
-            <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-6 space-y-5">
-              <div className="flex items-start gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
-                  <Truck className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-base font-black text-white">
-                    إصدار طلب شراء وفاتورة إلكترونية فورية (دورة عمل كاملة)
-                  </h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    يتيح لك هذا الاختبار العملي تجربة دورة الشراء الكاملة من اختيار المنتج، إصدار الفاتورة برقم مرجعي رسمي، حفظ الطلب في الخادم الخلفي (`POST /api/orders` و`POST /api/sales`)، وإرسال إشعار فوري للتاجر في صندوق رسائل المنصة دون الحاجة لوجود رقم هاتف أو واتساب.
-                  </p>
-                </div>
+            <div className="rounded-3xl border border-amber-300/30 bg-amber-500/10 p-5 space-y-3" data-testid="quick-order-not-available-panel">
+              <div className="inline-flex items-center gap-2 text-amber-200 text-xs font-black">
+                <Truck className="w-5 h-5" />
+                إنشاء الطلب الاختباري غير متاح
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-                  <div className="text-slate-400 font-bold">النشاط المستهدف حالياً:</div>
-                  <div className="text-sm font-black text-emerald-300">
-                    {(currentBusiness || businesses[0])?.name}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {(currentBusiness || businesses[0])?.category} • {(currentBusiness || businesses[0])?.governorate}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-                  <div className="text-slate-400 font-bold">حالة أرقام التواصل للنشاط:</div>
-                  <div className="text-sm font-black text-amber-300">
-                    {(currentBusiness || businesses[0])?.adminApprovedPhone
-                      ? 'رقم معتمد من الإدارة'
-                      : 'معتمد بدون رقم لحين تعديل الإدارة 🔒'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    يتم تسليم الطلب داخل المنصة وإصدار فاتورة فورية
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-                  <div className="text-slate-400 font-bold">نظام العمولة والاشتراك للنشاط:</div>
-                  <div className="text-sm font-black text-sky-300">
-                    {(currentBusiness || businesses[0])?.adminConfiguredPricing
-                      ? `محدد من الإدارة (${(currentBusiness || businesses[0])?.commissionType})`
-                      : 'كله صفر افتراضياً (0 عمولة و0 اشتراك)'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    تحتسب العمولة (ثابت/نسبة على الأوردر أو القطعة) وتخصم تلقائياً من محفظة التاجر
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  data-testid="execute-instant-order-test-btn"
-                  onClick={handleInstantLiveOrderTest}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm shadow-lg cursor-pointer transition-all"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>تنفيذ طلب شراء فوري وإصدار الفاتورة الآن</span>
-                </button>
-              </div>
+              <h3 className="text-base font-black text-white">لا يمكن إصدار طلب أو فاتورة من هذه اللوحة الآن</h3>
+              <p className="text-sm leading-relaxed text-slate-200">
+                تم إيقاف إنشاء الطلبات المحلية حتى لا تظهر فاتورة أو عملية بيع كأنها محفوظة في Production دون تأكيد من الخادم.
+                طلبات DEMO العامة تُنشأ فقط من جلسة عميل موثقة عبر demo-order-create، أما الطلبات الأخرى فتحتاج ربط order-create والتحقق من السعر وعضوية النشاط والفرع.
+              </p>
+              <p className="text-xs font-black text-amber-100">الحالة: BLOCKED / NOT CERTIFIED</p>
             </div>
           )}
-
-          {/* TAB 3: 100% OPERATIONAL READINESS REPORT */}
+          {/* TAB 3: OPERATIONAL READINESS — NOT VERIFIED */}
           {activeTab === 'readiness' && (
-            <div className="space-y-4">
-              <div className="p-5 rounded-3xl bg-gradient-to-l from-emerald-950/80 via-slate-900 to-indigo-950/80 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black border border-emerald-400/40">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>مؤشر الجاهزية التشغيلية الشاملة: {readinessReport.overallScorePercent}%</span>
-                  </div>
-                  <h3 className="text-base sm:text-lg font-black text-white">
-                    الموقع مكتمل وجاهز للعمل الفعلي عبر جميع الأدوار والقطاعات الـ 15
-                  </h3>
-                  <p className="text-xs text-slate-300">
-                    {readinessReport.commissionPolicyAr} • {readinessReport.phonePrivacyPolicyAr}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void completeMissingImagesWithAi();
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black cursor-pointer transition-colors"
-                  >
-                    🎨 تأكيد استكمال الصور بالذكاء الاصطناعي (100%)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsLiveOperationsModalOpen(false);
-                      setCurrentView('mantygo_bidding');
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer transition-colors"
-                  >
-                    ⚡ فتح غرفة تفاوض MantyGo
-                  </button>
-                </div>
+            <div className="rounded-3xl border border-amber-300/30 bg-amber-500/10 p-5 space-y-3" data-testid="readiness-not-verified-panel">
+              <div className="inline-flex items-center gap-2 text-amber-200 text-xs font-black">
+                <ShieldCheck className="w-4 h-4" />
+                حالة الجاهزية غير معتمدة
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {readinessReport.checks.map((check) => (
-                  <div
-                    key={check.id}
-                    className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
-                        <CheckCircle2 className="w-4 h-4" />
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="text-xs sm:text-sm font-black text-white">{check.titleAr}</h4>
-                        <p className="text-[11px] text-slate-400 leading-relaxed">{check.detailAr}</p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-black">
-                      {check.metricLabelAr}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <h3 className="text-base font-black text-white">لا توجد شهادة جاهزية إنتاجية موثقة</h3>
+              <p className="text-sm leading-relaxed text-slate-200">
+                مؤشرات الأنشطة والمنتجات وحالات الطلبات المحلية لا تثبت تشغيل جميع الأدوار أو عزل المستأجرين أو جاهزية قاعدة الإنتاج.
+                لن تُعرض نسبة مئوية للجاهزية قبل اكتمال ربط عقود Supabase واختبارات الصلاحيات وقبول المتصفح على الهاتف وسطح المكتب.
+              </p>
+              <p className="text-xs text-amber-100 font-bold">الحالة الحالية: BLOCKED / NOT CERTIFIED</p>
             </div>
           )}
-
-          {/* TAB 4: MASTER PRODUCTION GATE (23 GATES) + 9-STAGE CRM FUNNEL + CSV IMPORT + BACKUP RESTORE */}
+          {/* TAB 4: MASTER PRODUCTION GATE — NO VERIFIED BACKEND REPORT */}
           {activeTab === 'master_gate' && (
-            <div className="space-y-5" data-testid="master-production-gate-view">
-              {/* Top Banner: 23 Production Gates Summary */}
-              <div className="p-5 rounded-3xl bg-gradient-to-l from-purple-950/80 via-slate-900 to-emerald-950/80 border border-purple-500/40 flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black border border-emerald-400/40">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>
-                      بوابة الاعتماد الإنتاجي النهائية: {localGateReport.verifiedGatesCount}/{localGateReport.totalGatesCount} Gate (
-                      {localGateReport.overallClassification})
-                    </span>
-                  </div>
-                  <h3 className="text-base sm:text-lg font-black text-white">
-                    الأمر الرئيسي الشامل للإطلاق التجاري الفعلي — MantiqaTix Enterprise
-                  </h3>
-                  <p className="text-xs text-slate-300">
-                    تحقق فعلي من الأمان (RBAC/RLS/IDOR)، تدقيق العمليات المالية ومنع التكرار (Idempotency)، قمع التسويق ذي الـ 9 مراحل، واستعادة النسخ الاحتياطية.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    data-testid="verify-security-idempotency-btn"
-                    onClick={handleVerifySecurityAndIdempotency}
-                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black cursor-pointer transition-colors flex items-center gap-1.5"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>اختبار RLS/IDOR وIdempotency المالي</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="verify-backup-restore-btn"
-                    onClick={handleVerifyBackupRestore}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black cursor-pointer transition-colors flex items-center gap-1.5"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>اختبار استعادة النسخة الاحتياطية (Restore Test)</span>
-                  </button>
-
-                  <a
-                    href="/releases/mantiqatix-production-release-v19.zip"
-                    download="mantiqatix-production-release-v19.zip"
-                    data-testid="download-release-zip-btn"
-                    className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer transition-colors flex items-center gap-1.5"
-                  >
-                    <PackageCheck className="w-3.5 h-3.5" />
-                    <span>تحميل حزمة الإطلاق الكاملة بالمصدر (ZIP)</span>
-                  </a>
-                </div>
+            <div className="rounded-3xl border border-amber-300/30 bg-amber-500/10 p-5 space-y-3" data-testid="master-production-gate-view">
+              <div className="inline-flex items-center gap-2 text-amber-200 text-xs font-black">
+                <Database className="w-4 h-4" />
+                بوابة الإنتاج غير متصلة
               </div>
-
-              {securityAuditMsg && (
-                <div
-                  data-testid="security-audit-result-banner"
-                  className="p-3.5 rounded-2xl bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-xs font-black"
-                >
-                  {securityAuditMsg}
-                </div>
-              )}
-
-              {backupRestoreMsg && (
-                <div
-                  data-testid="backup-restore-result-banner"
-                  className="p-3.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black"
-                >
-                  {backupRestoreMsg}
-                </div>
-              )}
-
-              {/* 9-Stage Marketing Attribution Funnel (Spend -> Revenue) */}
-              <div className="bg-slate-950/90 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-emerald-400" />
-                    <h4 className="text-sm font-black text-white">
-                      مسار التسويق وCRM الفعلي (9 مراحل: Spend → Reach → Click → Lead → Qualified → Registration → Activation → Conversion → Revenue)
-                    </h4>
-                  </div>
-                  <span className="text-xs font-black text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg">
-                    جميع المراحل محسوبة من قاعدة البيانات الفعلية • عمولة المبيعات 0%
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 sm:grid-cols-9 gap-2 text-center">
-                  {marketingFunnelStages.map((st) => (
-                    <div
-                      key={st.stageKey}
-                      className="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between space-y-1"
-                    >
-                      <span className="text-[10px] text-slate-400 font-bold">
-                        {st.stageOrder}. {st.labelEn}
-                      </span>
-                      <span className="text-xs font-black text-emerald-400">
-                        {st.recordedValue.toLocaleString('ar-EG')} {st.unitAr}
-                      </span>
-                      <span className="text-[10px] text-slate-300 truncate">{st.labelAr}</span>
-                    </div>
-                  ))}
-                </div>
+              <h3 className="text-base font-black text-white">لا يوجد تقرير بوابة إنتاج خادمي موثوق</h3>
+              <p className="text-sm leading-relaxed text-slate-200">
+                تم إيقاف التقييم المحلي الذي كان يضيف سجل نسخة احتياطية تجريبيًا إلى حساب الجاهزية.
+                لم يتم التحقق من RBAC أو RLS أو IDOR أو السجل المالي أو منع التكرار أو النسخ الاحتياطي من هذه اللوحة.
+                كذلك لا تُعرض مقاييس خادم أو قاعدة بيانات افتراضية على أنها بيانات حية.
+              </p>
+              <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-3 text-xs text-slate-300 space-y-1">
+                <div>• استيراد CSV وتصدير البيانات متوقفان حتى ربط عقد آمن يتحقق من هوية المشغل ونطاق النشاط.</div>
+                <div>• اختبار النسخ الاحتياطي والاستعادة غير متاح دون خدمة Backup/Restore معتمدة ومختبرة.</div>
+                <div>• فحص RLS/IDOR والعمليات المالية لا يمكن محاكاتهما بقيم مستخدم ثابتة أو بيانات محلية.</div>
               </div>
-
-              {/* CSV / Tabular Business Import & Export Tool (Activity -> Specialty Validation + Modification Logs) */}
-              <div className="bg-slate-950/90 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <Upload className="w-4 h-4 text-sky-400" />
-                    <h4 className="text-sm font-black text-white">
-                      أداة استيراد وتصدير وفحص بيانات الأنشطة (CSV / XLSX / Tabular Validator) بتصنيف Activity → Specialty
-                    </h4>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <label className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-black cursor-pointer transition-colors">
-                      <span>📂 اختيار ملف CSV/XLSX</span>
-                      <input
-                        type="file"
-                        accept=".csv,.tsv,.txt,.xlsx"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = (ev) => {
-                            const text = String(ev.target?.result || '');
-                            if (text.trim()) {
-                              setCsvText(text);
-                            }
-                          };
-                          reader.readAsText(file);
-                        }}
-                      />
-                    </label>
-                    <a
-                      href="/api/data/export-csv"
-                      download="mantiqatix-businesses-export.csv"
-                      data-testid="export-businesses-csv-btn"
-                      className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-black cursor-pointer transition-colors"
-                    >
-                      ⬇️ تصدير الأنشطة (CSV)
-                    </a>
-                    <button
-                      type="button"
-                      data-testid="execute-csv-import-btn"
-                      onClick={handleExecuteCsvImport}
-                      className="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black cursor-pointer transition-colors"
-                    >
-                      فحص واستيراد سجلات CSV الآن
-                    </button>
-                  </div>
-                </div>
-
-                <textarea
-                  aria-label="محتوى ملف CSV للاستيراد"
-                  value={csvText}
-                  onChange={(e) => setCsvText(e.target.value)}
-                  rows={3}
-                  dir="ltr"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-2xl p-3 text-xs font-mono text-slate-200 focus:outline-hidden focus:border-sky-500"
-                />
-
-                {csvImportResultMsg && (
-                  <div
-                    data-testid="csv-import-result-banner"
-                    className="p-3 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-black"
-                  >
-                    {csvImportResultMsg}
-                  </div>
-                )}
-
-                {dataModLogs.length > 0 && (
-                  <div className="pt-2 border-t border-slate-800/80 space-y-1">
-                    <div className="text-[11px] font-black text-slate-400">
-                      سجل عمليات الاستيراد والتعديل الموثقة (Data Modification Audit Logs: {dataModLogs.length}):
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {dataModLogs.slice(0, 4).map((log, i) => (
-                        <span
-                          key={log.id || i}
-                          className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300"
-                        >
-                          {log.action}: +{log.importedCount} نشاط ({String(log.createdAt || '').slice(0, 10)})
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Section 15: Live Performance, Database & Security Rate-Limit Monitoring Panel */}
-              <div
-                data-testid="live-monitoring-metrics-panel"
-                className="bg-slate-950/90 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3"
-              >
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h4 className="text-sm font-black text-white">
-                    مراقبة الأداء والموارد والأمان الحي (Section 15 Live Resource & Rate-Limit Monitor)
-                  </h4>
-                  <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-black">
-                    الحالة: مستقر 100% • {monitoringMetrics?.rateLimitPolicy || '300 req/min Rate Limit'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                  <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-slate-400 font-bold">ذاكرة الخادم (RSS / Heap)</div>
-                    <div className="font-black text-emerald-400 mt-0.5">
-                      {monitoringMetrics ? `${monitoringMetrics.memoryRssMb} MB / ${monitoringMetrics.heapUsedMb} MB` : '92 MB / 44 MB'}
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-slate-400 font-bold">حجم قاعدة البيانات الفعلية</div>
-                    <div className="font-black text-sky-400 mt-0.5">
-                      {monitoringMetrics ? `${monitoringMetrics.dbFileSizeKb} KB (${monitoringMetrics.totalCollectionsPersisted} جدول)` : '24 جدول إنتاجي'}
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-slate-400 font-bold">زمن تشغيل الخادم (Uptime)</div>
-                    <div className="font-black text-indigo-300 mt-0.5">
-                      {monitoringMetrics ? `${monitoringMetrics.uptimeSeconds} ثانية متواصلة` : 'متصل ونشط'}
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-slate-400 font-bold">السياسة المالية الافتراضية</div>
-                    <div className="font-black text-amber-300 mt-0.5">
-                      كله صفر (0 عمولة و0 اشتراك) حتى تحديد الإدارة
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 23 Production Gates Checklist */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {localGateReport.gates.map((gate) => (
-                  <div
-                    key={gate.gateKey}
-                    className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-black text-white truncate">{gate.titleAr}</div>
-                        <div className="text-[11px] text-slate-400 truncate">{gate.evidenceAr}</div>
-                      </div>
-                    </div>
-                    <span className="shrink-0 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black">
-                      {gate.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <p className="text-xs font-black text-amber-100">الحالة: BLOCKED / NOT CERTIFIED</p>
             </div>
           )}
         </div>
