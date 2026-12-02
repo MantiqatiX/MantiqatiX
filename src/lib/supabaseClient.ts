@@ -1,23 +1,37 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseProjectRef, resolveSupabaseUrl } from '../utils/supabaseRuntimeConfig';
 
 // Official Production Supabase Project Reference: moyhiluyhjsujhwlyeuu
 export const OFFICIAL_SUPABASE_PROJECT_REF = 'moyhiluyhjsujhwlyeuu';
 export const OFFICIAL_SUPABASE_URL = 'https://moyhiluyhjsujhwlyeuu.supabase.co';
 
-// Read from environment or fallback to official URL
-const supabaseUrl =
-  (typeof process !== 'undefined' && (process.env?.SUPABASE_URL || process.env?.VITE_SUPABASE_URL)) ||
-  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPABASE_URL) ||
-  OFFICIAL_SUPABASE_URL;
+const runtimeEnv = (typeof import.meta !== 'undefined' ? (import.meta as any).env : {}) || {};
+const runtimeMode = String(runtimeEnv.VITE_MANTIQATIX_RUNTIME || '').trim().toLowerCase();
+const configuredSupabaseUrl = runtimeMode === 'demo'
+  ? runtimeEnv.VITE_SUPABASE_URL
+  : (
+      (typeof process !== 'undefined' && (process.env?.SUPABASE_URL || process.env?.VITE_SUPABASE_URL)) ||
+      runtimeEnv.VITE_SUPABASE_URL
+    );
 
-// This shared client is safe for browser use: privileged service-role credentials
-// are server-only and must never be read by a browser-importable module.
-const supabaseKey =
-  (typeof import.meta !== 'undefined' &&
-    (import.meta as any).env?.VITE_SUPABASE_ANON_KEY) ||
-  (typeof process !== 'undefined' &&
-    (process.env?.VITE_SUPABASE_ANON_KEY || process.env?.SUPABASE_ANON_KEY)) ||
-  '';
+// The DEMO runtime is pinned to the isolated MantiqatiX-DEMO project. A missing
+// or unexpected DEMO URL disables Supabase instead of falling back to Production.
+const supabaseUrl = resolveSupabaseUrl({
+  runtimeMode,
+  configuredUrl: configuredSupabaseUrl,
+  fallbackUrl: OFFICIAL_SUPABASE_URL,
+});
+
+// Privileged service-role credentials must never be read by this browser module.
+// DEMO builds accept only the explicitly configured public anon key.
+const supabaseKey = runtimeMode === 'demo'
+  ? String(runtimeEnv.VITE_SUPABASE_ANON_KEY || '')
+  : (
+      runtimeEnv.VITE_SUPABASE_ANON_KEY ||
+      (typeof process !== 'undefined' &&
+        (process.env?.VITE_SUPABASE_ANON_KEY || process.env?.SUPABASE_ANON_KEY)) ||
+      ''
+    );
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
 
@@ -31,7 +45,8 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   : null;
 
 /**
- * Returns connection status and diagnostic details
+ * Returns connection status and diagnostic details without hardcoding the
+ * Production project reference when a Preview build uses the DEMO backend.
  */
 export function getSupabaseConnectionStatus(): {
   configured: boolean;
@@ -40,12 +55,18 @@ export function getSupabaseConnectionStatus(): {
   projectHost: string;
   projectRef: string;
 } {
+  let projectHost = '';
+  try {
+    projectHost = supabaseUrl ? new URL(supabaseUrl).host : '';
+  } catch {
+    projectHost = '';
+  }
   return {
     configured: isSupabaseConfigured,
     urlProvided: Boolean(supabaseUrl),
     keyProvided: Boolean(supabaseKey),
-    projectHost: supabaseUrl ? new URL(supabaseUrl).host : '',
-    projectRef: OFFICIAL_SUPABASE_PROJECT_REF,
+    projectHost,
+    projectRef: getSupabaseProjectRef(supabaseUrl),
   };
 }
 
