@@ -50,15 +50,26 @@ export const CartDrawer: React.FC = () => {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [orderSentSuccess, setOrderSentSuccess] = useState(false);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [clientIdempotencyKey, setClientIdempotencyKey] = useState(() => crypto.randomUUID());
   const [completedOrderDetails, setCompletedOrderDetails] = useState<{
     whatsappUrl?: string;
     orderNumber?: string;
+    orderId?: string;
+    source: 'demo' | 'legacy';
+    currency?: string;
     method: 'cod' | 'paymob';
     channel?: PaymobChannel;
     fee: number;
     total: number;
     ref?: string;
   } | null>(null);
+
+  React.useEffect(() => {
+    // Keep one key for the exact cart/customer payload so safe retries reuse
+    // the server idempotency record; edits create a new request identity.
+    setClientIdempotencyKey(crypto.randomUUID());
+  }, [cartItems, customerName, customerPhone, customerAddress, deliveryNotes]);
 
   React.useEffect(() => {
     if (!isCartOpen) return;
@@ -74,7 +85,7 @@ export const CartDrawer: React.FC = () => {
 
   // Paymob Payment Method State
   const paymobConfig = currentBusiness?.paymobConfig;
-  const isPaymobAllowed = Boolean(paymobConfig?.enabled);
+  const isPaymobAllowed = Boolean(paymobConfig?.enabled) && !currentBusiness?.isPublicReadOnly;
 
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'paymob'>('cod');
   const [paymobChannel, setPaymobChannel] = useState<PaymobChannel>('card');
@@ -126,7 +137,7 @@ export const CartDrawer: React.FC = () => {
       setIsPaymobModalOpen(true);
     } else {
       // Standard Cash on Delivery
-      executeOrderSubmission({
+      void executeOrderSubmission({
         method: 'cod',
         fee: 0,
         total: subtotal,
@@ -135,34 +146,47 @@ export const CartDrawer: React.FC = () => {
   };
 
   // Execute WhatsApp order dispatch
-  const executeOrderSubmission = (details: {
+  const executeOrderSubmission = async (details: {
     method: 'cod' | 'paymob';
     channel?: PaymobChannel;
     fee: number;
     total: number;
     ref?: string;
   }) => {
-    const result = submitOrderViaWhatsApp({
-      customerName,
-      customerPhone,
-      customerAddress,
-      deliveryNotes,
-      paymentMethod: details.method,
-      paymobChannel: details.channel,
-      paymobFee: details.fee,
-      paymobTotalPaid: details.total,
-      paymobTransactionRef: details.ref,
-    });
+    if (isSubmittingOrder) return;
+    setIsSubmittingOrder(true);
+    setErrorMessage('');
+    try {
+      const result = await submitOrderViaWhatsApp({
+        customerName,
+        customerPhone,
+        customerAddress,
+        deliveryNotes,
+        paymentMethod: details.method,
+        paymobChannel: details.channel,
+        paymobFee: details.fee,
+        paymobTotalPaid: details.total,
+        paymobTransactionRef: details.ref,
+      }, undefined, clientIdempotencyKey);
 
-    if (result.success) {
-      setCompletedOrderDetails({
-        whatsappUrl: result.url || '',
-        orderNumber: result.order?.orderNumber,
-        ...details,
-      });
-      setOrderSentSuccess(true);
-    } else {
-      setErrorMessage(result.error || 'حدث خطأ أثناء إرسال الطلب.');
+      if (result.success) {
+        setCompletedOrderDetails({
+          whatsappUrl: result.url || '',
+          orderNumber: result.orderNumber || result.order?.orderNumber,
+          orderId: result.orderId,
+          source: result.source || 'legacy',
+          currency: result.currency || adminSettings.currency,
+          ...details,
+          total: Number.isFinite(result.totalAmount) ? Number(result.totalAmount) : details.total,
+        });
+        setOrderSentSuccess(true);
+      } else {
+        setErrorMessage(result.error || 'حدث خطأ أثناء إرسال الطلب.');
+      }
+    } catch {
+      setErrorMessage('تعذر الاتصال بخادم الطلبات. لم يتم تأكيد الطلب.');
+    } finally {
+      setIsSubmittingOrder(false);
     }
   };
 
@@ -237,7 +261,7 @@ export const CartDrawer: React.FC = () => {
       setIsProcessingPaymob(false);
       setIsPaymobModalOpen(false);
 
-      executeOrderSubmission({
+      await executeOrderSubmission({
         method: 'paymob',
         channel: paymobChannel,
         fee: paymobFee,
