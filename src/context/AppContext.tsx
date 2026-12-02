@@ -380,7 +380,7 @@ interface AppContextType {
   resetToDefaultData: () => void;
   isOfficialLiveProduction: boolean;
   lastLiveSyncTimestamp: string;
-  commitCurrentDataAsOfficialLive: () => Promise<{ success: boolean; committedAt: string }>;
+  commitCurrentDataAsOfficialLive: () => Promise<{ success: boolean; committedAt: string; error?: string }>;
 
   // Financial & Sales Reports
   salesRecords: SaleRecord[];
@@ -637,7 +637,6 @@ const STORAGE_KEYS = {
   WALLET_TXS: 'mantiqatix_wallet_txs_v8',
   CAMPAIGNS: 'mantiqatix_marketing_campaigns_v8',
   MEMBER_MESSAGES: 'mantiqatix_member_messages_v8',
-  ADOPTED_BASELINE: 'mantiqatix_official_live_baseline_v8',
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -1548,28 +1547,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSubscribers(adoptedSubs);
     setAdRequests(adoptedAds);
 
-    const nowStr = new Date().toLocaleString('ar-EG');
-    setLastLiveSyncTimestamp(nowStr);
-    void fetch('/api/production-state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        isOfficialProduction: true,
-        committedAt: nowStr,
-        businesses: adoptedList,
-        products,
-        subscribers: adoptedSubs,
-        adminSettings,
-        salesRecords,
-        adRequests: adoptedAds,
-        contactMessages,
-        subscriptionRequests,
-        wallets,
-        walletTransactions,
-        generatedCampaigns,
-        memberDirectMessages,
-      }),
-    }).catch(() => {});
+
   };
 
   const addBusiness = (data: Omit<Business, 'id' | 'createdAt'>): string => {
@@ -2735,125 +2713,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const [lastLiveSyncTimestamp, setLastLiveSyncTimestamp] = useState<string>(() => {
-    try {
-      const baseline = localStorage.getItem(STORAGE_KEYS.ADOPTED_BASELINE);
-      if (baseline) {
-        const parsed = JSON.parse(baseline);
-        if (parsed?.committedAt) return parsed.committedAt;
-      }
-    } catch {
-      // ignore
-    }
-    return new Date().toLocaleString('ar-EG');
-  });
-
-  const [isBackendHydrated, setIsBackendHydrated] = useState<boolean>(false);
-
-  // Hydrate from authoritative backend database on startup
-  useEffect(() => {
-    let isMounted = true;
-    fetch('/api/production-state')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isMounted) return;
-        const snap = data?.snapshot;
-        if (snap && Array.isArray(snap.businesses) && snap.businesses.length > 0) {
-          const normalizedSnapBiz = snap.businesses.map((b: Business) => {
-            const staticImages = ensureBusinessStaticImages(b.logoUrl, b.coverUrl, b.functionalGroupId);
-            const hasAdminPhone = Boolean(b.adminApprovedPhone);
-            const pricing = normalizeBusinessCommissionAndSubscription(b, true);
-            return {
-              ...b,
-              ...pricing,
-              ownerWhatsApp: hasAdminPhone ? (b.ownerWhatsApp || '') : '',
-              phone: hasAdminPhone ? (b.phone || '') : '',
-              adminApprovedPhone: hasAdminPhone,
-              customLinks: (b.customLinks || []).filter((l) => hasAdminPhone || l.type === 'link'),
-              logoUrl: staticImages.logoUrl,
-              coverUrl: staticImages.coverUrl,
-              isVerified: true,
-              verificationStatus: 'verified',
-              isFrozen: false,
-              paymentStatus: 'paid',
-            };
-          });
-          const rawSnapProducts =
-            Array.isArray(snap.products) && snap.products.length > 0 ? snap.products : INITIAL_PRODUCTS;
-          const aiCompletedSnap = completeAllMissingImagesWithAi(normalizedSnapBiz, rawSnapProducts);
-          setBusinesses(aiCompletedSnap.businesses);
-          setProducts(aiCompletedSnap.products);
-          if (Array.isArray(snap.subscribers) && snap.subscribers.length > 0) {
-            setSubscribers(snap.subscribers);
-          }
-          if (Array.isArray(snap.customerAccounts) && snap.customerAccounts.length > 0) {
-            setCustomerAccounts(snap.customerAccounts);
-          }
-          if (snap.adminSettings && typeof snap.adminSettings === 'object') {
-            setAdminSettings((prev) => ({
-              ...prev,
-              ...snap.adminSettings,
-              functionalGroups: mergeFunctionalGroups(snap.adminSettings.functionalGroups, DEFAULT_FUNCTIONAL_GROUPS),
-            }));
-          }
-          if (Array.isArray(snap.salesRecords) && snap.salesRecords.length > 0) {
-            setSalesRecords(snap.salesRecords);
-          }
-          if (Array.isArray(snap.adRequests) && snap.adRequests.length > 0) {
-            setAdRequests(snap.adRequests);
-          }
-          if (Array.isArray(snap.contactMessages) && snap.contactMessages.length > 0) {
-            setContactMessages(snap.contactMessages);
-          }
-          if (Array.isArray(snap.subscriptionRequests) && snap.subscriptionRequests.length > 0) {
-            setSubscriptionRequests(snap.subscriptionRequests);
-          }
-          if (Array.isArray(snap.wallets) && snap.wallets.length > 0) {
-            setWallets(snap.wallets);
-          }
-          if (Array.isArray(snap.walletTransactions) && snap.walletTransactions.length > 0) {
-            setWalletTransactions(snap.walletTransactions);
-          }
-          if (Array.isArray(snap.generatedCampaigns) && snap.generatedCampaigns.length > 0) {
-            setGeneratedCampaigns(snap.generatedCampaigns);
-          }
-          if (Array.isArray(snap.memberDirectMessages) && snap.memberDirectMessages.length > 0) {
-            setMemberDirectMessages(snap.memberDirectMessages);
-          }
-          if (Array.isArray(snap.promotionalSignageBanners) && snap.promotionalSignageBanners.length > 0) {
-            setPromotionalSignageBanners(snap.promotionalSignageBanners);
-          }
-          if (Array.isArray(snap.unifiedBookings) && snap.unifiedBookings.length > 0) {
-            setUnifiedBookings(snap.unifiedBookings);
-          }
-          if (Array.isArray(snap.freeAdminGrantLogs) && snap.freeAdminGrantLogs.length > 0) {
-            setFreeAdminGrantLogs(snap.freeAdminGrantLogs);
-          }
-          if (snap.deferredCommissionConfig && typeof snap.deferredCommissionConfig === 'object') {
-            setDeferredCommissionConfig(snap.deferredCommissionConfig);
-          }
-          if (snap.metaPixelConfig && typeof snap.metaPixelConfig === 'object') {
-            setMetaPixelConfig(snap.metaPixelConfig);
-          }
-          if (Array.isArray(snap.metaPixelEvents) && snap.metaPixelEvents.length > 0) {
-            setMetaPixelEvents(snap.metaPixelEvents);
-          }
-          if (Array.isArray(snap.liveOrders) && snap.liveOrders.length > 0) {
-            setLiveOrders(snap.liveOrders);
-          }
-          if (snap.committedAt) {
-            setLastLiveSyncTimestamp(snap.committedAt);
-          }
-        }
-        setIsBackendHydrated(true);
-      })
-      .catch(() => {
-        if (isMounted) setIsBackendHydrated(true);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  // The legacy full-state API returns HTTP 410. Do not label local preview data as Production.
+  const lastLiveSyncTimestamp = 'لم يتم التحقق من اتصال قاعدة الإنتاج';
 
   // Global Real-Time WebSocket / SSE synchronization across Orders, Messages & Catalog
   useEffect(() => {
@@ -4392,87 +4253,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
-  const commitCurrentDataAsOfficialLive = async (): Promise<{ success: boolean; committedAt: string }> => {
-    const committedAt = new Date().toLocaleString('ar-EG');
-    const snapshot = {
-      isOfficialProduction: true,
-      committedAt,
-      businesses,
-      products,
-      subscribers,
-      customerAccounts,
-      adminSettings,
-      salesRecords,
-      adRequests,
-      contactMessages,
-      subscriptionRequests,
-      wallets,
-      walletTransactions,
-      generatedCampaigns,
-      memberDirectMessages,
-      promotionalSignageBanners,
-      unifiedBookings,
-      businessActiveStages,
-      freeAdminGrantLogs,
-      deferredCommissionConfig,
-      metaPixelConfig,
-      metaPixelEvents,
-    };
-    try {
-      localStorage.setItem(STORAGE_KEYS.ADOPTED_BASELINE, JSON.stringify(snapshot));
-      setLastLiveSyncTimestamp(committedAt);
-      await fetch('/api/production-state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(snapshot),
-      });
-    } catch {
-      // ignore network error if offline
-    }
-    return { success: true, committedAt };
-  };
-
-  useEffect(() => {
-    if (!isBackendHydrated) return;
-    const timer = setTimeout(() => {
-      void commitCurrentDataAsOfficialLive();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [
-    isBackendHydrated,
-    businesses,
-    products,
-    subscribers,
-    customerAccounts,
-    salesRecords,
-    adRequests,
-    contactMessages,
-    subscriptionRequests,
-    wallets,
-    walletTransactions,
-    generatedCampaigns,
-    memberDirectMessages,
-    promotionalSignageBanners,
-    unifiedBookings,
-    businessActiveStages,
-    freeAdminGrantLogs,
-  ]);
+  const commitCurrentDataAsOfficialLive = async (): Promise<{ success: boolean; committedAt: string; error?: string }> => ({
+    success: false,
+    committedAt: '',
+    error: 'لم يتم ربط حفظ واعتماد البيانات بعقود Supabase الإنتاجية المعتمدة. بيانات المعاينة ليست بيانات إنتاج.',
+  });
 
   const resetToDefaultData = () => {
-    try {
-      const savedBaseline = localStorage.getItem(STORAGE_KEYS.ADOPTED_BASELINE);
-      if (savedBaseline) {
-        const parsed = JSON.parse(savedBaseline);
-        if (parsed.businesses?.length) setBusinesses(parsed.businesses);
-        if (parsed.products?.length) setProducts(parsed.products);
-        if (parsed.subscribers?.length) setSubscribers(parsed.subscribers);
-        if (parsed.adminSettings) setAdminSettings(parsed.adminSettings);
-        return;
-      }
-    } catch {
-      // ignore
-    }
-    void commitCurrentDataAsOfficialLive();
+    setBusinesses(INITIAL_BUSINESSES);
+    setProducts(INITIAL_PRODUCTS);
+    setSubscribers(INITIAL_SUBSCRIBERS);
+    setAdminSettings(INITIAL_ADMIN_SETTINGS);
   };
 
   return (
@@ -4579,7 +4370,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         downloadBackupFile,
         importBackupJSON,
         resetToDefaultData,
-        isOfficialLiveProduction: true,
+        isOfficialLiveProduction: false,
         lastLiveSyncTimestamp,
         commitCurrentDataAsOfficialLive,
         salesRecords,
