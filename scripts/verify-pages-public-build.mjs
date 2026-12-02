@@ -10,6 +10,11 @@ if (!fs.existsSync(path.join(distDir, 'index.html'))) {
 if (!fs.existsSync(assetsDir)) {
   throw new Error('PUBLIC_PAGES_ASSETS_MISSING: dist/assets was not generated.');
 }
+for (const requiredAsset of ['manifest.json', 'sw.js']) {
+  if (!fs.existsSync(path.join(distDir, requiredAsset))) {
+    throw new Error(`PUBLIC_PAGES_PWA_ASSET_MISSING: dist/${requiredAsset} was not generated.`);
+  }
+}
 
 const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
 if (!html.includes('/mantiqatiX/assets/')) {
@@ -26,6 +31,9 @@ if (jsFiles.length === 0) {
 const bundle = jsFiles.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 if (!bundle.includes('الدليل العام قيد التجهيز')) {
   throw new Error('PUBLIC_PAGES_GATE_MISSING: the public launch gate is absent from the bundle.');
+}
+if (!bundle.includes('sw.js') || !bundle.includes('serviceWorker')) {
+  throw new Error('PUBLIC_PAGES_SERVICE_WORKER_REGISTRATION_MISSING: the public entry does not register the scoped service worker.');
 }
 
 const forbiddenDemoMarkers = [
