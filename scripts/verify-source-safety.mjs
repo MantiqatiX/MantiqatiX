@@ -294,4 +294,31 @@ assert.ok(server.includes('process.env.MANTIQATIX_PREVIEW_ADMIN_PASSWORD ||'),
 assert.ok(!server.includes("trimmedPass !== 'admin'") && !server.includes("trimmedPass !== '01010171770'"),
   'Hard-coded admin password bypasses must be removed');
 
+
+const productionContext = appContext.slice(
+  appContext.indexOf('const commitCurrentDataAsOfficialLive = async'),
+  appContext.indexOf('const resetToDefaultData =')
+);
+assert.ok(!appContext.includes('/api/production-state') &&
+  !appContext.includes('STORAGE_KEYS.ADOPTED_BASELINE') &&
+  !appContext.includes('isBackendHydrated'),
+  'Frontend must not hydrate or persist full production-state snapshots through the retired R7 API or browser baseline');
+assert.ok(appContext.includes('isOfficialLiveProduction: false'),
+  'The app must not declare local preview data to be official Production data');
+assert.ok(productionContext.includes('success: false') && productionContext.includes('error:'),
+  'The legacy full-state commit action must fail closed until approved Supabase persistence exists');
+
+const productionPhasesPanel = read('src/components/common/ProductionPhasesControlPanel.tsx');
+assert.ok(!productionPhasesPanel.includes('/api/production/commit-all') &&
+  !productionPhasesPanel.includes('/api/security/run-scan'),
+  'The five-phase UI must not invoke retired full-state commit or unverified legacy scan endpoints');
+assert.ok(productionPhasesPanel.includes('BLOCKED / NOT CERTIFIED') &&
+  !productionPhasesPanel.includes('100% Production Ready'),
+  'The five-phase UI must show the blocked release state instead of a false Production Ready claim');
+
+const enterpriseDashboard = read('src/components/admin/UnifiedEnterpriseDashboard.tsx');
+assert.ok(enterpriseDashboard.includes('غير معتمدة للإنتاج') &&
+  !enterpriseDashboard.includes('بيانات فعلية 100%'),
+  'The enterprise dashboard must label preview data accurately until Production persistence is verified');
+
 console.log('SOURCE_SAFETY=PASS');
