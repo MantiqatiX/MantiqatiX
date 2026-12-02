@@ -40,7 +40,7 @@ if (jsFiles.length === 0) {
 }
 
 const bundle = jsFiles.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
-if (!bundle.includes('دليل الأنشطة والخدمات في مصر') || !bundle.includes('واجهة الدليل العام جاهزة')) {
+if (!bundle.includes('كل ما تبحث عنه من') || !bundle.includes('واجهة الدليل العام جاهزة') || !bundle.includes('دليل المجالات والقطاعات الاقتصادية')) {
   throw new Error('PUBLIC_PAGES_LANDING_MISSING: the public directory landing page or its closed-launch notice is absent from the bundle.');
 }
 if (!bundle.includes('PUBLIC_DIRECTORY_READ_ONLY') || !bundle.includes('public-catalog-directory')) {
