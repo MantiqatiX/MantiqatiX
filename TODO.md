@@ -81,3 +81,18 @@
 | 12 | **القسم 16–19:** بوابات الإطلاق الـ 23 (`23/23 VERIFIED`)، حزمة الإطلاق الكاملة المضغوطة (`ZIP`)، والتقرير النهائي الشامل | `NOT VERIFIED` | `public/releases/mantiqatix-production-release-v19.zip`, `MANTIQATIX_MASTER_FINAL_REPORT.md` |
 
 - `SOURCE CHANGE / CI PENDING`: تعطيل واجهتي قراءة وكتابة الإشعارات القديمة لأنهما لا تفرضان هوية أو نطاق جمهور موثوق؛ لا تُعاد الخدمة إلا عبر قناة إشعارات مصادق عليها مع تصفية حسب الدور/النشاط واختبارات صلاحيات.
+
+
+## Manty public directory reuse — 2026-12-02
+
+- `PASS — IMPLEMENTED`: Reused Manty's public `public-catalog-directory` read pattern via `src/lib/publicCatalogClient.ts`, enabled only for the isolated DEMO runtime and only using the public Supabase anon client.
+- `PASS — READ-ONLY ISOLATION`: public directory businesses/products live in separate AppContext collections; they are not stored in editable business/product arrays, not included in `/api/production-state` autosave, and not routed to old `/api/*` catalog-management calls.
+- `PASS — PRIVACY/PRICE FILTERS`: public phone/WhatsApp/address/maps require both `public_contact_enabled` and `public_contact_consent_audit_verified`; products require ACTIVE, `catalog_public.is_available=true`, `show_price=true`, and a current branch/global price.
+- `PASS — STOREFRONT GUARDS`: public read-only projections hide owner/admin, ad activation, wallet, booking/payment and sector-management controls. `?store=` links resolve after the public directory fetch by ID/slug/business code.
+- `PASS — CI`: GitHub Actions run #56 (`46793578397`) completed successfully: source safety PASS; tests 128/128 PASS; TypeScript PASS; Vite production build PASS.
+- `PASS — PREVIEW`: Vercel deployment `dpl_2LfCm1mvz8ZnoFehqjmocLk2YoeC` reached READY at `https://mnti-demo-dqxbl37pd-islamnagy2022-6503.vercel.app`; this is Preview on existing project `mnti-demo` only.
+- `BLOCKED — DEMO PUBLICATION`: the single synthetic DEMO business still has `catalog_public_enabled` unset. No publication was done; the public directory correctly returns no activity until an authorized owner/platform administrator approves publication.
+- `NOT VERIFIED — BROWSER`: Vercel SSO prevents this agent from performing authorized manual browser checks. Mobile/desktop directory → storefront → cart/WhatsApp tests remain to be completed by an authenticated team session.
+- `NOT COMPLETE — FULL API`: this is a public read-only integration only. Auth, merchant/admin writes, product mutation, order status, booking, messages, notifications, telemetry and the other legacy `/api/*` routes remain under issue #15.
+- `BUILD WARNINGS`: Vercel Preview is READY but still reports a browser `node:crypto` externalization warning and a 2.6 MB entry chunk (>500 KB). Keep PR #14's lazy-loading/build-splitting track open.
+- **Safety:** no Production env vars, aliases/domains, Supabase Production DB/schema/data/Auth/RLS/Storage/Edge Functions, payments, wallets or financial data were modified. No Production deployment was promoted.
