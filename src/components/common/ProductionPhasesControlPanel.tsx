@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Radio,
   Download,
-  ExternalLink,
   Smartphone,
   FileCheck2,
   KeyRound,
@@ -21,10 +20,8 @@ import {
 import type {
   DatabaseBackupSnapshotRecord,
   FullBackendCollectionsSummary,
-  MediaAssetRecord,
   ProductionPhaseReportItem,
   SecurityAuditLogRecord,
-  WhatsAppCloudDispatchRecord,
 } from '../../utils/productionEnterpriseEngine';
 
 interface ProductionPhasesControlPanelProps {
@@ -36,19 +33,17 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   mode = 'merchant',
   targetBusinessId,
 }) => {
-  const { businesses, currentBusiness, updateBusiness, authSession, commitCurrentDataAsOfficialLive } = useApp();
+  const { businesses, currentBusiness, commitCurrentDataAsOfficialLive } = useApp();
   const activeBiz =
     businesses.find((b) => b.id === targetBusinessId) || currentBusiness || businesses[0];
 
   const [phases, setPhases] = useState<ProductionPhaseReportItem[]>([]);
-  const [mediaAssets, setMediaAssets] = useState<MediaAssetRecord[]>([]);
-  const [whatsappDispatches, setWhatsappDispatches] = useState<WhatsAppCloudDispatchRecord[]>([]);
   const [securityAuditLogs, setSecurityAuditLogs] = useState<SecurityAuditLogRecord[]>([]);
   const [backupRecords, setBackupRecords] = useState<DatabaseBackupSnapshotRecord[]>([]);
   const [collectionsSummary, setCollectionsSummary] = useState<FullBackendCollectionsSummary | null>(null);
-  const [schemaVersion, setSchemaVersion] = useState<string>('production-v15-complete-full-backend');
+  const [schemaVersion, setSchemaVersion] = useState<string>('PRODUCTION_BACKEND_NOT_VERIFIED');
   const [sseConnected, setSseConnected] = useState<boolean>(false);
-  const [lastRealtimeEvent, setLastRealtimeEvent] = useState<string>('متصل بالبث اللحظي SSE');
+  const [lastRealtimeEvent, setLastRealtimeEvent] = useState<string>('خدمة البث اللحظي غير مربوطة');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<{
     title: string;
@@ -62,7 +57,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   const [isUploading, setIsUploading] = useState<boolean>(false);
 
   // Phase 3: WhatsApp Cloud Dispatch State
-  const [waPhone, setWaPhone] = useState<string>(activeBiz?.ownerWhatsApp || '01010171770');
+  const [waPhone, setWaPhone] = useState<string>(activeBiz?.ownerWhatsApp || '');
   const [waMessage, setWaMessage] = useState<string>(
     `إشعار رسمي من منصة MantiqatiX: نشاط "${activeBiz?.name || ''}" مفعل وموثق بنظام الباقات الشهرية (بدون عمولات بيعية 0%).`
   );
@@ -79,8 +74,6 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
   const fetchPhasesStatus = async () => {
     setIsLoading(false);
     setPhases([]);
-    setMediaAssets([]);
-    setWhatsappDispatches([]);
     setSecurityAuditLogs([]);
     setBackupRecords([]);
     setCollectionsSummary(null);
@@ -203,7 +196,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
               </span>
               <span className="inline-flex items-center gap-1.5 bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 px-3 py-1 rounded-full text-[11px] font-black">
                 <Radio className={`w-3.5 h-3.5 ${sseConnected ? 'text-emerald-400 animate-pulse' : 'text-amber-300'}`} />
-                <span>{sseConnected ? lastRealtimeEvent : 'البث اللحظي المباشر نشط'}</span>
+                <span>{sseConnected ? lastRealtimeEvent : 'البث اللحظي غير متصل'}</span>
               </span>
               <span className="text-[11px] font-mono text-slate-300 bg-white/10 px-2.5 py-0.5 rounded-lg">
                 {schemaVersion}
@@ -213,7 +206,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
               مركز التشغيل المتكامل للمراحل (3 و 4 و 5): البث اللحظي • واتساب السحابي • رفع الملفات • الحماية المؤسسية • النسخ الاحتياطي و PWA
             </h3>
             <p className="text-xs text-slate-300">
-              جميع المراحل الخمس مفعلة ومربوطة بالخادم الخلفي الدائم بنظام الباقات والاشتراك الشهري فقط (بدون عمولات بيعية 0%).
+              حالة المراحل والخادم الإنتاجي غير مثبتة. لا يوجد ربط معتمد لهذه اللوحة حتى الآن.
             </p>
           </div>
 
@@ -226,7 +219,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
               className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-4 py-2 rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer transition-all"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>اعتماد وفحص المراحل الـ 5 بالكامل (100%)</span>
+              <span>حالة الاعتماد غير متاحة</span>
             </button>
             <button
               type="button"
@@ -286,7 +279,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                   </span>
                   <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" />
-                    مكتملة 100%
+                    غير متحقق
                   </span>
                 </div>
                 <h4 className="font-black text-xs text-slate-900 leading-snug">{p.titleAr}</h4>
@@ -315,14 +308,14 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="font-black text-xs sm:text-sm text-white">
-                      مستكشف جداول قاعدة البيانات الخلفية الحية (Full Backend • {collectionsSummary.totalCollectionsPersisted} جدول فعلي معتمد)
+                      بيانات قاعدة خلفية غير متاحة للتحقق
                     </h4>
                     <span className="bg-emerald-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-md">
-                      مرتبط بالـ Backend 100% ✓
+                      غير متصل / غير متحقق
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-300 font-bold">
-                    جميع الجداول الـ 22 محفوظة فعلياً على الخادم في <span className="font-mono text-emerald-300">.data/production-live-db.json</span> ومربوطة بمسارات REST API مباشرة
+                    لا تعتمد ملف JSON المحلي كمصدر إنتاج. يلزم التحقق من الجداول والعقود الفعلية في Supabase.
                   </p>
                 </div>
               </div>
@@ -396,7 +389,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                     المرحلة 3: رفع الصور وبوابة واتساب
                   </h4>
                   <p className="text-[10px] text-slate-500 font-bold">
-                    رفع مباشر لشعار/غلاف النشاط + إشعارات WhatsApp Cloud
+                    رفع الصور عبر Supabase Storage وإشعارات Cloud API لم يتم ربطهما بعد
                   </p>
                 </div>
               </div>
@@ -484,7 +477,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                   <span>بوابة إشعارات WhatsApp Cloud API</span>
                 </span>
                 <span className="text-[10px] font-mono text-slate-400">
-                  {whatsappDispatches.length} مرسل
+                  إرسال Cloud API غير متاح
                 </span>
               </div>
               <input
@@ -511,17 +504,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                   <Send className="w-3.5 h-3.5" />
                   <span>{isDispatchingWa ? 'جاري الإرسال...' : 'إرسال وتوثيق إشعار واتساب'}</span>
                 </button>
-                {whatsappDispatches[0]?.whatsappDirectUrl && (
-                  <a
-                    href={whatsappDispatches[0].whatsappDirectUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs py-2 px-2.5 rounded-xl flex items-center gap-1"
-                    title="فتح الرابط المباشر على واتساب"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                )}
+
               </div>
             </div>
           </div>
@@ -538,12 +521,12 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                     المرحلة 4: الحماية المؤسسية وسجل التدقيق
                   </h4>
                   <p className="text-[10px] text-slate-500 font-bold">
-                    توقيع الجلسات JWT + تشفير SHA-256 + سجل الرقابة الأمني
+                    صلاحيات Supabase وسجل التدقيق قيد الربط والاختبار
                   </p>
                 </div>
               </div>
               <span className="bg-indigo-100 text-indigo-800 text-[10px] font-black px-2 py-0.5 rounded-md">
-                محمي 100%
+                الحماية غير متحققة
               </span>
             </div>
 
@@ -558,7 +541,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 </span>
               </div>
               <p className="text-[11px] text-slate-600 leading-relaxed">
-                يتحقق الماسح الأمني من عزل صلاحيات المشتركين، سلامة تواقيع Paymob HMAC، وتطبيق عمولة بيعية 0% على جميع الـ 26 نشاطاً.
+                لا يوجد فحص إنتاجي متصل بهذه اللوحة. يلزم اختبار الصلاحيات وعزل النشاط والفرع قبل اعتمادها.
               </p>
               <button
                 type="button"
@@ -619,7 +602,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 </div>
               </div>
               <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-md">
-                PWA مفعل
+                اختبار PWA غير مكتمل
               </span>
             </div>
 
@@ -628,10 +611,10 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
               <div className="flex items-center justify-between text-xs font-black text-slate-800">
                 <span className="flex items-center gap-1.5">
                   <FileCheck2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>إنشاء نسخة احتياطية رسمية (Snapshot)</span>
+                  <span>إنشاء نسخة احتياطية إنتاجية</span>
                 </span>
                 <span className="text-[10px] font-mono text-slate-500">
-                  {backupRecords.length} نسخ محفوظة
+                  لا توجد نسخ إنتاجية موثقة
                 </span>
               </div>
               <input
@@ -651,7 +634,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 >
                   <Download className="w-3.5 h-3.5 text-amber-400" />
                   <span>
-                    {isCreatingBackup ? 'جاري المعالجة...' : 'حفظ نسخة مشفرة (SHA-256)'}
+                    {isCreatingBackup ? 'جاري المعالجة...' : 'غير متاح — لا توجد خدمة Backup معتمدة'}
                   </span>
                 </button>
                 <label
@@ -664,6 +647,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                     type="file"
                     accept="application/json,.json"
                     onChange={handleImportBackupFile}
+                    disabled
                     className="hidden"
                   />
                 </label>
@@ -676,7 +660,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 <span>سجل النسخ الاحتياطية الموثقة</span>
                 <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                   <Smartphone className="w-3 h-3" />
-                  Manifest & SW جاهز
+                  ملفات PWA موجودة — التثبيت والعمل دون اتصال غير مختبرين
                 </span>
               </div>
               <div className="space-y-1.5 max-h-44 overflow-y-auto">
@@ -732,11 +716,11 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
               <h4 className="font-black text-xs sm:text-sm text-slate-900">
-                قائمة المهام التنفيذية الشاملة للنسخة الإنتاجية الكاملة (15 / 15 مهمة مكتملة 100%)
+                قائمة المهام التنفيذية — عناصرها غير معتمدة بعد
               </h4>
             </div>
             <span className="bg-emerald-600 text-white text-[11px] font-black px-3 py-1 rounded-full">
-              جميع المراحل (1 - 5) منتهية ومفعلة بالكامل ✓
+              لا توجد شهادة اكتمال للمراحل الخمس
             </span>
           </div>
 
@@ -790,13 +774,13 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 <div className="flex items-center justify-between font-black text-emerald-900 border-b border-slate-100 pb-1">
                   <span>{group.phase}</span>
                   <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                    3/3 مكتمل ✓
+                    3 عناصر — تحتاج إلى اختبار
                   </span>
                 </div>
                 <ul className="space-y-1 text-[10px] text-slate-700 font-bold">
                   {group.items.map((it, idx) => (
                     <li key={idx} className="flex items-start gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0 mt-0.5" />
+                      <Lock className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
                       <span>{it}</span>
                     </li>
                   ))}
