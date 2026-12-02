@@ -403,7 +403,7 @@ export const WalletModal: React.FC = () => {
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>تنفيذ وتوثيق العملية في دفتر الأستاذ المالي</span>
+                <span>محاولة العملية — غير متاح قبل ربط الدفتر المالي المعتمد</span>
               </button>
             </form>
           )}
