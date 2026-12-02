@@ -68,11 +68,14 @@ const findCurrentPrice = (itemId: string, branchId: string, prices: unknown[], n
   const candidates = prices.map(asRow).filter((price) => {
     if (asText(price.catalog_item_id) !== itemId || asText(price.status).toUpperCase() !== 'ACTIVE') return false;
     if (price.branch_id != null && asText(price.branch_id) !== branchId) return false;
+
     const start = price.effective_from ? Date.parse(String(price.effective_from)) : 0;
-    const end = price.effective_to ? Date.parse(String(price.effective_to)) : Number.POSITIVE_INFINITY;
     const hasEnd = price.effective_to !== null && price.effective_to !== undefined && String(price.effective_to).trim() !== '';
     const end = hasEnd ? Date.parse(String(price.effective_to)) : Number.POSITIVE_INFINITY;
+
     return Number.isFinite(start) && start <= nowMs && (!hasEnd || (Number.isFinite(end) && end >= nowMs));
+  });
+
   candidates.sort((a, b) =>
     Number(asText(b.branch_id) === branchId) - Number(asText(a.branch_id) === branchId) ||
     Number(b.version || 0) - Number(a.version || 0)
