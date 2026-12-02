@@ -229,3 +229,7 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - `BUILD WARNINGS`: build still reports the existing browser `node:crypto` externalization warning and a ~2.68 MB JS entry chunk (>500 KB), as well as the Vite `__dirname` native-config warning. Keep the lazy-loading/build-splitting work tracked separately.
 - **Safety:** no Supabase schema, Auth users, Auth settings, memberships, RLS policies, DB rows, Production environment variables, Production deployment or aliases were changed. The only database operation was read-only inspection of existing schemas, membership rows/counts, privileges and policies.
 - `NOT VERIFIED — AUTH REDIRECT`: the exposed Supabase project connector does not expose the Auth URL-configuration allow-list. The app requests reset links to the current Preview origin, but actual email delivery and redirect acceptance must be confirmed from Supabase Auth settings and an authorized mailbox/browser; no Auth URL settings were changed.
+
+## Auth follow-up — 2026-12-02
+- Final customer-membership guard: query only `CUSTOMER`, at most two rows; require exactly one active, unscoped row for the authenticated user. Failed session refresh clears the UI role to Guest.
+- CI run #67 (`46796145205`) passed 134/134 tests, source safety, TypeScript and Vite build. Preview `dpl_9Pf3m7vxH8PCP7qmvftjWEuhYzqj` READY: https://mnti-demo-qhpq7ul83-islamnagy2022-6503.vercel.app (Preview only).
