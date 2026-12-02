@@ -9,6 +9,9 @@ on:
       - '.env.example'
       - 'package.json'
       - 'scripts/**'
+      - 'src/**'
+      - 'vite.config.ts'
+      - 'supabase/**'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +35,9 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
+
+      - name: Run unit tests
+        run: npm test
 
       - name: TypeScript validation
         run: npm run lint
