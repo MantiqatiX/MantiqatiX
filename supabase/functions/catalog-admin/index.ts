@@ -49,7 +49,6 @@ function resolveDefaultActivityImages(input: Omit<DefaultImageInput, "kind">) {
 const CANONICAL_PUBLIC_ORIGIN = "https://mantiqatix.github.io";
 const allowedOrigins = new Set([
   CANONICAL_PUBLIC_ORIGIN,
-  "https://islamnagy2022-eng.github.io",
   "http://localhost:3000",
   "http://localhost:5173",
 ]);
