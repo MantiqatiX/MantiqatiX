@@ -157,3 +157,14 @@
 - DEMO listing/price publication remains blocked pending explicit owner consent; no test order was created. Merchant and platform-admin access remain disabled pending separate authorization contracts. Wallet, finance, order-status and other privileged writes remain fail-closed.
 - No Supabase Production schema/data/Auth/RLS/Storage/Edge Function, Vercel Production deployment/alias, payment, wallet, settlement or customer/business financial records were changed.
 - PR #25 remains Draft. Browser acceptance remains unverified because Vercel Preview SSO requires an authorized human session. Full Production remains `BLOCKED / NOT CERTIFIED`.
+
+
+### Public directory server pagination — 2026-12-02 (PR #25)
+- Replaced first-page-only DEMO directory loading with user-triggered keyset pagination through the signed `nextCursor` returned by the current `public-catalog-directory` Edge Function.
+- The public adapter validates pagination metadata, builds a cursor-safe GET URL, sends only the public anon key, omits cookies, and requests the next page only after the visitor presses "عرض المزيد".
+- AppContext stores the cursor/hasMore/loading state outside mutable local/admin data, prevents overlapping page requests, and merges pages by business/product id.
+- DirectoryView retains the initial 20-row display and now fetches the next server page when the current page is exhausted. The same button can still reveal additional locally filtered rows without making duplicate network calls.
+- Added tests for cursor parsing, incomplete cursor fail-closed behavior and URL encoding. Source Verification #194: 176/176 tests pass, source guard and directory asset/path verifier pass, all three Deno Edge checks pass, TypeScript passes and Vite build passes.
+- Pages PR build #118: PASS for source guard, case redirect, TypeScript, Pages build and public bundle fixture exclusion; artifact upload/deploy skipped as expected for a PR.
+- Exact code head: `60b4d60b82eab8cc79b7c596fea31ccb76ba30d0`. CI: https://github.com/MantiqatiX/mantiqatiX/actions/runs/46896043843 and https://github.com/MantiqatiX/mantiqatiX/actions/runs/46896044036.
+- Actual server-side pagination integration is implemented; runtime page-two acceptance with live public records remains blocked until the DEMO owner publishes an approved listing. No owner publication, test order or Production change was made.
