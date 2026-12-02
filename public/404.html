@@ -7,21 +7,36 @@
     <script>
       (function () {
         var canonicalPrefix = '/mantiqatiX/';
-        var path = window.location.pathname;
         var prefixWithoutSlash = canonicalPrefix.slice(0, -1);
+        var path = window.location.pathname;
+        var lowerPath = path.toLowerCase();
+        var lowerPrefix = prefixWithoutSlash.toLowerCase();
+        var matchesProjectPath =
+          lowerPath === lowerPrefix ||
+          lowerPath.indexOf(lowerPrefix + '/') === 0;
 
-        // Normalize the project path without changing the rest of the URL.
-        if (path.slice(0, prefixWithoutSlash.length).toLowerCase() === prefixWithoutSlash.toLowerCase()) {
+        // GitHub Pages paths are case-sensitive. Normalize only the project
+        // path and preserve the remaining route, query string, and fragment.
+        if (matchesProjectPath) {
           var suffix = path.slice(prefixWithoutSlash.length);
+          if (suffix.charAt(0) === '/') {
+            suffix = suffix.slice(1);
+          }
+
           var canonicalPath = canonicalPrefix + suffix;
           if (path !== canonicalPath) {
-            window.location.replace(canonicalPath + window.location.search + window.location.hash);
+            window.location.replace(
+              canonicalPath + window.location.search + window.location.hash
+            );
             return;
           }
         }
 
         window.addEventListener('DOMContentLoaded', function () {
-          document.getElementById('home').href = canonicalPrefix;
+          var homeLink = document.getElementById('home');
+          if (homeLink) {
+            homeLink.href = canonicalPrefix;
+          }
         });
       })();
     </script>
