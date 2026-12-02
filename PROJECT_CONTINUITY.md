@@ -262,3 +262,9 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Updated only the tracked source to make `https://mantiqatix.github.io` the canonical CORS origin/fallback and `https://mantiqatix.github.io/mantiqatiX/` the image base. The former hostname remains as a compatibility allowlist entry.
 - Added `npm run verify:public-directory-paths` and included `supabase/**` in source-verification triggers.
 - No Edge Function deployment was made. Active Production remains version 22. Any deployment must be separately reviewed and authorized after CI and a smoke test.
+
+### 2026-12-02 — Migrate default public directory assets into primary repository
+- Confirmed the 18 legacy SVG paths referenced by Production `public-catalog-directory` were absent from `MantiqatiX/mantiqatiX` but present in `MantiqatiX/Manty/apps/catalog-frontend/public/legacy/`.
+- Copied the matching verified SVG files into `public/legacy/activity/` and `public/legacy/activities/` on the PR #22 branch. No other Manty application code was copied in this asset transfer.
+- Extended `verify:public-directory-paths` with an exact required-file list so future deletions/renames fail CI.
+- The Production Edge Function v22 still has the old image base until a separately reviewed deployment; the branch source points to the new Pages path. No Supabase writes/deployment occurred.
