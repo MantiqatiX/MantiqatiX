@@ -42,6 +42,21 @@ const safeHttps = (value: unknown): string => {
   }
 };
 
+const safeAllowedHostUrl = (value: unknown, allowedHosts: string[]): string => {
+  const candidate = String(value || '').trim();
+  if (!candidate || candidate.length > 1200) return '';
+  try {
+    const url = new URL(candidate);
+    return url.protocol === 'https:' &&
+      allowedHosts.includes(url.hostname.toLowerCase()) &&
+      !url.username && !url.password && !url.port
+      ? url.toString()
+      : '';
+  } catch {
+    return '';
+  }
+};
+
 const inferGroup = (code: string, category: string): FunctionalGroupId => {
   const normalized = code.trim().toLowerCase();
   if (GROUP_BY_CODE[normalized]) return GROUP_BY_CODE[normalized];
@@ -76,12 +91,12 @@ const mapPublicBusiness = (raw: any): Business | null => {
   const name = String(raw.name || provider.name || 'نشاط تجاري');
   const activityGroupCode = String(raw.activityGroupCode || '');
   const whatsappNumber = publicContactEnabled ? String(profile.whatsappNumber || profile.whatsappPhone || '') : '';
-  const publicPhone = publicContactEnabled ? String(profile.phoneDisplay || profile.phoneDisplay || '') : '';
+  const publicPhone = publicContactEnabled ? String(profile.phoneDisplay || profile.whatsappNumber || '') : '';
   const mapsUrl = publicContactEnabled ? safeHttps(profile.google_maps_url) : '';
-  const facebookUrl = safeHttps(profile.facebookUrl);
-  const instagramUrl = safeHttps(profile.instagramUrl);
-  const tiktokUrl = safeHttps(profile.tiktokUrl);
-  const websiteUrl = safeHttps(profile.websiteUrl);
+  const facebookUrl = safeAllowedHostUrl(profile.facebookUrl, ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com', 'www.fb.com', 'fb.me']);
+  const instagramUrl = safeAllowedHostUrl(profile.instagramUrl, ['instagram.com', 'www.instagram.com', 'instagr.am', 'www.instagr.am']);
+  const tiktokUrl = safeAllowedHostUrl(profile.tiktokUrl, ['tiktok.com', 'www.tiktok.com', 'm.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com']);
+  const websiteUrl = '';
   const socialLinks = Object.assign([], {
     facebook: facebookUrl,
     instagram: instagramUrl,
