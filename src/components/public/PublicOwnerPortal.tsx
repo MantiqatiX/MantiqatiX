@@ -206,7 +206,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       setSku('');
       setUnit('');
       setSuccessMessage('تم إرسال الصنف إلى قاعدة البيانات بنجاح.');
-      refresh();
+      setRefreshKey((value) => value + 1);
     } catch (error) {
       setErrorMessage(friendlyError(error));
     } finally {
@@ -222,7 +222,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     try {
       await setOwnerCatalogItemStatus(session, selectedWorkspace, itemId, nextStatus);
       setSuccessMessage(nextStatus === 'ACTIVE' ? 'تم تفعيل ظهور الصنف.' : 'تم إيقاف ظهور الصنف.');
-      refresh();
+      setRefreshKey((value) => value + 1);
     } catch (error) {
       setErrorMessage(friendlyError(error));
     } finally {
