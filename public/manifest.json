@@ -1,10 +1,10 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "MantiqatiX - منصة الأنشطة التجارية والذكاء الاصطناعي",
   "short_name": "MantiqatiX",
-  "description": "منصة MantiqatiX المتكاملة لـ 15 قطاعاً اقتصادياً وخدمياً في مصر مع مديول الذكاء الاصطناعي وإشعارات العروض الفورية للممولين.",
-  "start_url": "/",
-  "scope": "/",
+  "description": "منصة MantiqatiX للأنشطة التجارية والكتالوجات الذكية في مصر.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "dir": "rtl",
@@ -13,25 +13,25 @@
   "background_color": "#0f172a",
   "icons": [
     {
-      "src": "/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png",
+      "src": "./assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png",
       "sizes": "192x192 512x512 1024x1024",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-192x192.png",
+      "src": "./pwa-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-512x512.png",
+      "src": "./pwa-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/pwa-maskable-512x512.png",
+      "src": "./pwa-maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

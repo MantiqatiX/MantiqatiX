@@ -217,3 +217,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Current status: `PASS — CI AND GITHUB PAGES DEPLOY`; direct independent browser rendering on the user's phone remains `NOT VERIFIED`.
 - Hosting boundary: GitHub Pages is static hosting and does not run Express `server.ts` or legacy `/api/*`. A successful frontend render does not certify backend APIs, merchant auth, catalog writes or Production readiness.
 - No changes to main, PR #17, Supabase Production, Vercel Production aliases, database/Auth/RLS/Storage/Edge Functions, payments, wallets or customer/business records.
+
+
+## PWA project-base-path hardening — 2026-12-02
+- Work branch: `fix/pages-pwa-basepath-20261202`, created from current `main` after successful PR #18 deployment.
+- Scope: mobile viewport, Vite base-aware manifest/icon metadata, base-aware service-worker registration and scope-relative service-worker asset/cache/navigation/notification URLs.
+- Reason: PR #18 corrected production bundling and deployment to `/mantiqatiX/`, but the checked-in PWA files still used origin-root paths (`/`), and the viewport remained fixed at 1360px.
+- Release safety: keep `main` unchanged until exact-head PR CI passes; do not touch Supabase Production, Vercel Production, customer records, payment or financial data.
+- Verification required: source safety, TypeScript, GitHub Pages build, then browser checks for HTML, JS/CSS assets, manifest, service-worker registration and mobile viewport.
+- Current status: `IMPLEMENTED / NOT VERIFIED` pending exact-branch CI and browser confirmation.
