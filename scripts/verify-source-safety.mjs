@@ -91,22 +91,37 @@ assert.ok(!loginUi.includes('أدخل بريد Google GMAIL الخاص بك لل
 assert.ok(loginUi.includes('تسجيل الدخول والتسجيل متوقفان مؤقتًا'),
   'Local registration must stay closed until Supabase Auth is integrated');
 
-const contextLogin = appContext.slice(
+const adminLogin = appContext.slice(
   appContext.indexOf('const loginAsAdmin = async'),
-  appContext.indexOf('const logout', appContext.indexOf('const loginAsAdmin = async'))
+  appContext.indexOf('const requestPasswordReset', appContext.indexOf('const loginAsAdmin = async'))
 );
-assert.ok(contextLogin.includes('await fetch') || contextLogin.includes('await response.json'),
-  'Admin UI state must only follow a server-verified login response');
-assert.ok(contextLogin.includes('!response.ok || !result?.success || !result?.token'),
-  'Admin login must reject unsuccessful or tokenless server responses');
+assert.ok(adminLogin.includes('دخول إدارة المنصة غير متاح عبر كلمة مرور محلية') &&
+  !adminLogin.includes('/api/auth/login') &&
+  !adminLogin.includes("setAuthSession({ role: 'admin'"),
+  'Admin role must remain closed until independent platform-admin verification is connected');
+
 const customerLogin = appContext.slice(
   appContext.indexOf('const loginAsCustomer ='),
+  appContext.indexOf('const loginAsSubscriber =')
+);
+assert.ok(customerLogin.includes('supabase.auth.signInWithPassword') &&
+  customerLogin.includes(".from('user_memberships')") &&
+  customerLogin.includes('findActiveCustomerMembership') &&
+  customerLogin.includes("role: 'customer'"),
+  'Customer login must require Supabase Auth and the caller-owned active customer membership');
+
+const subscriberLogin = appContext.slice(
+  appContext.indexOf('const loginAsSubscriber ='),
   appContext.indexOf('const loginAsAdmin = async')
 );
-assert.ok(customerLogin.includes('تسجيل دخول العملاء المحلي متوقف') &&
-  customerLogin.includes('تسجيل دخول أصحاب الأنشطة المحلي متوقف') &&
-  !customerLogin.includes('setAuthSession('),
-  'Customer/subscriber preview login must not grant roles before Supabase Auth verification');
+assert.ok(subscriberLogin.includes('دخول صاحب النشاط متوقف مؤقتًا') &&
+  !subscriberLogin.includes("setAuthSession({ role: 'subscriber'"),
+  'Subscriber access must remain closed until backend-owned business data and writes are ready');
+
+assert.ok(appContext.includes('supabase.auth.resetPasswordForEmail') &&
+  appContext.includes('supabase.auth.updateUser({ password })') &&
+  appContext.includes('supabase.auth.refreshSession'),
+  'Recovery and refresh controls must use actual Supabase Auth operations');
 
 const serverGuardStart = server.indexOf('const legacyRouteLocks');
 const serverGuardEnd = server.indexOf('app.use((req, res, next)', serverGuardStart);
