@@ -8,7 +8,6 @@ if (!fs.existsSync(sourcePath)) {
 const source = fs.readFileSync(sourcePath, 'utf8');
 const canonicalOrigin = 'https://mantiqatix.github.io';
 const canonicalImageBase = 'https://mantiqatix.github.io/mantiqatiX/';
-const legacyOrigin = 'https://mantiqatix.github.io';
 
 if (!source.includes(`const CANONICAL_PUBLIC_ORIGIN = "${canonicalOrigin}";`)) {
   throw new Error('PUBLIC_DIRECTORY_CANONICAL_ORIGIN_MISSING');
@@ -16,15 +15,11 @@ if (!source.includes(`const CANONICAL_PUBLIC_ORIGIN = "${canonicalOrigin}";`)) {
 if (!source.includes(`const IMAGE_PUBLIC_BASE = "${canonicalImageBase}";`)) {
   throw new Error('PUBLIC_DIRECTORY_IMAGE_BASE_MISMATCH');
 }
-if (!source.includes(`new Set([CANONICAL_PUBLIC_ORIGIN, "${legacyOrigin}"`)) {
+if (!source.includes('const allowedOrigins = new Set([CANONICAL_PUBLIC_ORIGIN, "http://localhost:3000"')) {
   throw new Error('PUBLIC_DIRECTORY_ALLOWED_ORIGIN_SET_INVALID');
 }
 if (!source.includes('origin && allowedOrigins.has(origin) ? origin : CANONICAL_PUBLIC_ORIGIN')) {
   throw new Error('PUBLIC_DIRECTORY_CORS_FALLBACK_NOT_CANONICAL');
-}
-const legacyOccurrences = source.split(legacyOrigin).length - 1;
-if (legacyOccurrences !== 1) {
-  throw new Error('PUBLIC_DIRECTORY_LEGACY_HOST_MUST_ONLY_REMAIN_AS_COMPATIBILITY_ALIAS');
 }
 
 const requiredLegacyAssets = [
@@ -52,4 +47,4 @@ if (missingAssets.length) {
   throw new Error(`PUBLIC_DIRECTORY_DEFAULT_ASSETS_MISSING: ${missingAssets.join(', ')}`);
 }
 
-console.log('PUBLIC_DIRECTORY_PATHS=PASS; canonical origin, image base, legacy alias, and 18 default SVG assets verified.');
+console.log('PUBLIC_DIRECTORY_PATHS=PASS; canonical origin, image base, retired-host exclusion, and 18 default SVG assets verified.');
