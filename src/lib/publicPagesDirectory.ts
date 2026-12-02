@@ -36,7 +36,7 @@ const asRow = (value: unknown): Row =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 
 const asText = (value: unknown, limit = 1200): string =>
-  typeof value === 'string' ? value.replace(/[\\u0000-\\u001F\\u007F]/g, '').trim().slice(0, limit) : '';
+  typeof value === 'string' ? value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, limit) : '';
 
 const safeHttps = (value: unknown): string => {
   const candidate = asText(value, 1500);
@@ -70,9 +70,9 @@ const findCurrentPrice = (itemId: string, branchId: string, prices: unknown[], n
     if (price.branch_id != null && asText(price.branch_id) !== branchId) return false;
     const start = price.effective_from ? Date.parse(String(price.effective_from)) : 0;
     const end = price.effective_to ? Date.parse(String(price.effective_to)) : Number.POSITIVE_INFINITY;
-    return Number.isFinite(start) && start <= nowMs && Number.isFinite(end) && end >= nowMs;
-  });
-
+    const hasEnd = price.effective_to !== null && price.effective_to !== undefined && String(price.effective_to).trim() !== '';
+    const end = hasEnd ? Date.parse(String(price.effective_to)) : Number.POSITIVE_INFINITY;
+    return Number.isFinite(start) && start <= nowMs && (!hasEnd || (Number.isFinite(end) && end >= nowMs));
   candidates.sort((a, b) =>
     Number(asText(b.branch_id) === branchId) - Number(asText(a.branch_id) === branchId) ||
     Number(b.version || 0) - Number(a.version || 0)
