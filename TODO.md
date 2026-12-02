@@ -130,3 +130,11 @@
 - Vercel/local Preview app remains on `src/main.tsx`; no Supabase Production/Auth/RLS/Storage/Edge/payments/customer records were changed by PR #20.
 - Runtime browser and phone verification remain pending because the public Pages URL was not accessible to the remote inspection tool. Ask the user to verify the rendered readiness page on a phone; do not claim visual testing passed.
 - Full release remains blocked pending approved public listing source/consent, real directory/catalog integration, and API/auth acceptance gates.
+
+
+## Selective DEMO Supabase/Auth integration refreshed on current main — 2026-12-02
+- `IMPLEMENTED / EXACT-HEAD CI PENDING`: transplanted the source and test changes from the stale PR #17 branch onto a clean branch based on current `main` (`d878c0f47ae6aa7610703591cc1dd124fb2b5c62`).
+- Preserved the current GitHub Pages public entry, PWA scope, case-insensitive project-path handling, and public demo-data verifier. Merged the ESM-safe Vite alias and retained both `test` and `verify:pages-public` package scripts.
+- Included DEMO-only Supabase URL/key pinning, public catalog read adapter, customer Auth/membership resolver, private catalog read adapter, strict business/branch projection, demo order/public-catalog Edge Function source, and focused unit tests.
+- Merchant OWNER/MANAGER/STAFF and platform-admin login remain closed. The single synthetic DEMO listing remains unpublished until explicit owner consent and approved item visibility/pricing are set through the authorized workflow.
+- No Production Supabase, customer records, payments, wallets, or financial settings were changed. The branch is a review candidate only; exact-head CI and authenticated browser acceptance are still required.
