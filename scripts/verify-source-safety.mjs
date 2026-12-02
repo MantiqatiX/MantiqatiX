@@ -321,4 +321,38 @@ assert.ok(enterpriseDashboard.includes('غير معتمدة للإنتاج') &&
   !enterpriseDashboard.includes('بيانات فعلية 100%'),
   'The enterprise dashboard must label preview data accurately until Production persistence is verified');
 
+
+const phasesPanel = read('src/components/common/ProductionPhasesControlPanel.tsx');
+for (const legacyPath of [
+  '/api/production/phases-status',
+  '/api/realtime/stream',
+  '/api/uploads',
+  '/api/whatsapp/dispatch',
+  '/api/backups/create',
+  '/api/backups/restore',
+  '/api/backups/import',
+  '/api/backups/',
+]) {
+  assert.ok(!phasesPanel.includes(legacyPath),
+    'Production phases panel must not call retired/unapproved R7 endpoint: ' + legacyPath);
+}
+for (const falseClaim of [
+  'البث اللحظي المباشر نشط',
+  'مكتملة 100%',
+  '15 / 15 مهمة مكتملة 100%',
+  'جميع المراحل (1 - 5) منتهية ومفعلة بالكامل',
+  'محمي 100%',
+  'PWA مفعل',
+  '01010171770',
+]) {
+  assert.ok(!phasesPanel.includes(falseClaim),
+    'Production phases panel must not show an unverified status or sample recipient: ' + falseClaim);
+}
+assert.ok(phasesPanel.includes('https://wa.me/') &&
+  phasesPanel.includes('MANUAL HANDOFF — NOT SENT BY PLATFORM'),
+  'WhatsApp panel must only provide an explicit manual handoff, not claim Cloud API dispatch or delivery');
+assert.ok(phasesPanel.includes('BLOCKED / NOT CERTIFIED') &&
+  phasesPanel.includes('لم يتم إنشاء نسخة احتياطية'),
+  'Backup actions must fail closed and clearly state that no Production backup was created');
+
 console.log('SOURCE_SAFETY=PASS');
