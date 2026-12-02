@@ -145,3 +145,14 @@
 - This removes the previous dependency on the old Manty/Pages hostname for default activity and catalog imagery. The image URLs now resolve under `https://mantiqatix.github.io/mantiqatiX/legacy/...`.
 - Extended `verify:public-directory-paths` to fail CI if any of the 18 referenced SVG files are missing.
 - No production Edge deployment was made; the tracked source is staged for review only.
+ 
+## Public GitHub Pages directory integration — 2026-12-02
+- `IMPLEMENTED / CI PENDING`: added an isolated public Pages directory client and landing page; it calls only the read-only Production `public-catalog-directory` Edge Function with the anon/publishable key.
+- `IMPLEMENTED / CI PENDING`: the page is disabled by default. Pull-request builds always force `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED=false`; the live Pages build can be enabled only through an explicit GitHub Actions repository variable after the Production Edge release is separately reviewed.
+- `IMPLEMENTED / CI PENDING`: added a pure response mapper and tests for active/public business filtering, platform showcase handling, explicit item availability, current/visible prices and audited public-contact consent.
+- `IMPLEMENTED / CI PENDING`: the public page shows 20 activities initially, offers client-side “عرض المزيد” increments, and has search/category filters and public catalog details. It has no fallback to local seeds or DEMO.
+- `IMPLEMENTED / CI PENDING`: Pages verifier now requires the read-only directory client and rejects demo fixtures plus privileged secret references in the public bundle. Deployment is restricted to `main`.
+- `WAIT / NOT VERIFIED`: keep the launch variable false until the currently deployed Production Edge Function is confirmed to allow `https://mantiqatix.github.io` via CORS. The repository-tracked Edge Function source is not proof of deployment.
+- **No Production mutation:** no Supabase database, Auth, RLS, Storage, Edge Function, Vercel Production, payment, wallet, settlement, customer or business record was changed.
+- **Next exact action:** run the new PR CI; after review, deploy the updated public directory Edge Function only with separate owner authorization, verify GET/CORS from the canonical Pages origin, then enable the Pages flag and anon key.
+- Full platform remains `BLOCKED / NOT CERTIFIED`; merchant/admin authorization, catalog writes, orders, payments and financial contracts remain separate P0 gates.
