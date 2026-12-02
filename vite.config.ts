@@ -5,6 +5,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this repository under /mantiqatiX/; local and Vercel builds stay at /.
+    base: process.env.GITHUB_PAGES === 'true' ? '/mantiqatiX/' : '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
