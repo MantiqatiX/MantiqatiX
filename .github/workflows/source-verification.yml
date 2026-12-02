@@ -58,6 +58,12 @@ jobs:
       - name: Type-check public directory Edge Function
         run: deno check --no-lock supabase/functions/public-catalog-directory/index.ts
 
+      - name: Type-check authenticated catalog administration Edge Function
+        run: deno check --no-lock supabase/functions/catalog-admin/index.ts
+
+      - name: Verify catalog administration origin and authentication contract
+        run: node scripts/verify-catalog-admin-origin.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
