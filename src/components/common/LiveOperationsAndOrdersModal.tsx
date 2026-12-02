@@ -29,17 +29,14 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
     setIsLiveOperationsModalOpen,
     liveOrders,
     businesses,
-    products,
     currentBusiness,
     authSession,
     rolePermissions,
     customerAccounts,
-    submitOrderViaWhatsApp,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'orders' | 'quick_order' | 'readiness' | 'master_gate'>('orders');
   const [selectedOrderBizFilter, setSelectedOrderBizFilter] = useState<string>('all');
-  const [quickOrderSuccessMsg, setQuickOrderSuccessMsg] = useState<string | null>(null);
 
   if (!isLiveOperationsModalOpen) return null;
 
@@ -57,37 +54,6 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
   }).filter((o) =>
     isAdmin && selectedOrderBizFilter !== 'all' ? o.businessId === selectedOrderBizFilter : true
   );
-
-  const handleInstantLiveOrderTest = async () => {
-    const targetBiz = currentBusiness || businesses[0];
-    if (!targetBiz) return;
-    if (targetBiz.isPublicReadOnly) {
-      setQuickOrderSuccessMsg('اختبار إنشاء الطلب من لوحة العمليات غير متاح لمتجر DEMO العام. تُرسل طلبات DEMO فقط من جلسة عميل موثقة وبموافقة نشر صريحة.');
-      return;
-    }
-    const bizProds = products.filter((p) => p.businessId === targetBiz.id);
-    const sampleProd = bizProds[0] || products[0];
-    if (!sampleProd) return;
-
-    const res = await submitOrderViaWhatsApp(
-      {
-        customerName: currentCustomer?.fullName || authSession.subscriberName || 'عميل اختبار',
-        customerPhone: currentCustomer?.phone || '',
-        customerAddress: `${targetBiz.governorate} - ${targetBiz.markaz} - التسليم الفوري`,
-        deliveryNotes: 'اختبار من مركز التشغيل والطلبات الحية',
-        paymentMethod: 'cod',
-      },
-      [{ product: sampleProd, quantity: 1 }]
-    );
-    if (res.success && res.order) {
-      setQuickOrderSuccessMsg(
-        `تم إنشاء طلب اختبار رقم (${res.order.orderNumber}) للنشاط "${targetBiz.name}".`
-      );
-      setActiveTab('orders');
-    } else {
-      setQuickOrderSuccessMsg(res.error || 'لم يتم إنشاء طلب الاختبار.');
-    }
-  };
 
   return (
     <div
@@ -115,10 +81,10 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               </div>
               <p className="text-xs text-slate-300 mt-0.5">
                 {isAdmin
-                  ? 'وضع الإدارة العليا: متابعة شاملة لكافة الطلبات الحية والفواتير وبوابات الاعتماد الـ 23 والـ CRM'
+                  ? 'وضع الإدارة: استعراض السجلات المعروضة فقط؛ حالة الحفظ الخادمي غير متحققة'
                   : isMerchant
-                  ? `وضع التاجر المعزول: متابعة وتجهيز طلبات نشاطك فقط (${currentBusiness?.name || ''})`
-                  : 'وضع العميل: متابعة طلباتك وفواتيرك الإلكترونية وتتبع حالة التوصيل خطوة بخطوة'}
+                  ? `وضع التاجر: استعراض السجلات المعروضة لنشاطك؛ تحديث الحالة متوقف (${currentBusiness?.name || ''})`
+                  : 'وضع العميل: استعراض بيانات الطلبات؛ تأكيد الحفظ وتتبع الحالة الخادمية غير متاحين حتى الربط'}
               </p>
             </div>
           </div>
@@ -218,25 +184,6 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
 
         {/* Body Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
-          {quickOrderSuccessMsg && (
-            <div
-              data-testid="quick-order-success-banner"
-              className="p-3.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-black flex items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{quickOrderSuccessMsg}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuickOrderSuccessMsg(null)}
-                className="text-emerald-300 hover:text-white text-[11px] underline cursor-pointer"
-              >
-                إخفاء
-              </button>
-            </div>
-          )}
-
           {/* TAB 1: LIVE ORDERS & DIGITAL INVOICES */}
           {activeTab === 'orders' && (
             <div className="space-y-4">
@@ -244,10 +191,10 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
                 <div>
                   <h3 className="text-sm font-black text-white">
-                    سجل الطلبات الحية والفواتير الإلكترونية المعتمدة
+                    سجل الطلبات المعروضة
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    جميع الطلبات مسجلة في الخادم الخلفي وتعمل داخل المنصة مباشرة حتى للأنشطة المعتمدة بدون أرقام تواصل
+                    السجلات المعروضة قد تتضمن بيانات معاينة محلية؛ لا تعتبر الطلبات مؤكدة أو محفوظة خادميًا دون رقم طلب ورد موثوق من Supabase.
                   </p>
                 </div>
 
@@ -259,7 +206,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                       onChange={(e) => setSelectedOrderBizFilter(e.target.value)}
                       className="bg-slate-900 border border-slate-700 text-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold"
                     >
-                      <option value="all">كل الأنشطة المعتمدة ({businesses.length})</option>
+                      <option value="all">كل الأنشطة الظاهرة ({businesses.length})</option>
                       {businesses.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name}
@@ -271,7 +218,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                   <button
                     type="button"
                     data-testid="trigger-instant-order-from-list-btn"
-                    onClick={handleInstantLiveOrderTest}
+                    onClick={() => setActiveTab('quick_order')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer transition-colors"
                   >
                     <Play className="w-3.5 h-3.5" />
@@ -339,7 +286,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                             ) : order.paymentMethod === 'wallet' ? (
                               <>
                                 <Wallet className="w-3 h-3 text-amber-400" />
-                                <span>مسدد من المحفظة الرقمية</span>
+                                <span>طريقة الدفع المحددة: المحفظة</span>
                               </>
                             ) : (
                               <>
@@ -366,8 +313,8 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                           </div>
                           <div className="text-[11px] text-amber-300/90 pt-0.5">
                             {order.directDispatchMode === 'in_app_secured_until_admin_phone'
-                              ? '🔒 مسجل ومؤمن داخل المنصة (النشاط معتمد بدون رقم تواصل لحين تعديل الإدارة)'
-                              : '📲 مسجل داخل المنصة + إشعار واتساب مباشر'}
+                              ? '🔒 بيانات معاينة محلية — لا يوجد تأكيد حفظ خادمي'
+                              : 'رابط/طريقة تواصل مسجلة — حالة الإرسال غير متحققة'}
                           </div>
                         </div>
 
@@ -431,73 +378,21 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 2: QUICK END-TO-END ORDER TEST */}
+          {/* TAB 2: QUICK ORDER — BLOCKED UNTIL SERVER ORDER CONTRACT */}
           {activeTab === 'quick_order' && (
-            <div className="bg-slate-950/80 border border-slate-800 rounded-3xl p-6 space-y-5">
-              <div className="flex items-start gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
-                  <Truck className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-base font-black text-white">
-                    إصدار طلب شراء وفاتورة إلكترونية فورية (دورة عمل كاملة)
-                  </h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    يتيح لك هذا الاختبار العملي تجربة دورة الشراء الكاملة من اختيار المنتج، إصدار الفاتورة برقم مرجعي رسمي، إرسال الطلب إلى عقد خادمي معتمد بعد اكتمال التوصيل، وإرسال إشعار فوري للتاجر في صندوق رسائل المنصة دون الحاجة لوجود رقم هاتف أو واتساب.
-                  </p>
-                </div>
+            <div className="rounded-3xl border border-amber-300/30 bg-amber-500/10 p-5 space-y-3" data-testid="quick-order-not-available-panel">
+              <div className="inline-flex items-center gap-2 text-amber-200 text-xs font-black">
+                <Truck className="w-5 h-5" />
+                إنشاء الطلب الاختباري غير متاح
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-                  <div className="text-slate-400 font-bold">النشاط المستهدف حالياً:</div>
-                  <div className="text-sm font-black text-emerald-300">
-                    {(currentBusiness || businesses[0])?.name}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {(currentBusiness || businesses[0])?.category} • {(currentBusiness || businesses[0])?.governorate}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-                  <div className="text-slate-400 font-bold">حالة أرقام التواصل للنشاط:</div>
-                  <div className="text-sm font-black text-amber-300">
-                    {(currentBusiness || businesses[0])?.adminApprovedPhone
-                      ? 'رقم معتمد من الإدارة'
-                      : 'معتمد بدون رقم لحين تعديل الإدارة 🔒'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    يتم تسليم الطلب داخل المنصة وإصدار فاتورة فورية
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
-                  <div className="text-slate-400 font-bold">نظام العمولة والاشتراك للنشاط:</div>
-                  <div className="text-sm font-black text-sky-300">
-                    {(currentBusiness || businesses[0])?.adminConfiguredPricing
-                      ? `محدد من الإدارة (${(currentBusiness || businesses[0])?.commissionType})`
-                      : 'كله صفر افتراضياً (0 عمولة و0 اشتراك)'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    تحتسب العمولة (ثابت/نسبة على الأوردر أو القطعة) وتخصم تلقائياً من محفظة التاجر
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  data-testid="execute-instant-order-test-btn"
-                  onClick={handleInstantLiveOrderTest}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm shadow-lg cursor-pointer transition-all"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>تنفيذ طلب شراء فوري وإصدار الفاتورة الآن</span>
-                </button>
-              </div>
+              <h3 className="text-base font-black text-white">لا يمكن إصدار طلب أو فاتورة من هذه اللوحة الآن</h3>
+              <p className="text-sm leading-relaxed text-slate-200">
+                تم إيقاف إنشاء الطلبات المحلية حتى لا تظهر فاتورة أو عملية بيع كأنها محفوظة في Production دون تأكيد من الخادم.
+                طلبات DEMO العامة تُنشأ فقط من جلسة عميل موثقة عبر demo-order-create، أما الطلبات الأخرى فتحتاج ربط order-create والتحقق من السعر وعضوية النشاط والفرع.
+              </p>
+              <p className="text-xs font-black text-amber-100">الحالة: BLOCKED / NOT CERTIFIED</p>
             </div>
           )}
-
           {/* TAB 3: OPERATIONAL READINESS — NOT VERIFIED */}
           {activeTab === 'readiness' && (
             <div className="rounded-3xl border border-amber-300/30 bg-amber-500/10 p-5 space-y-3" data-testid="readiness-not-verified-panel">
