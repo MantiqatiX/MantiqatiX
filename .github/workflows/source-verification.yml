@@ -10,6 +10,9 @@ on:
       - 'package.json'
       - 'scripts/**'
       - 'supabase/**'
+      - 'src/public-pages.tsx'
+      - 'src/components/public/**'
+      - 'src/lib/publicPagesDirectory*'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +36,9 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
+ 
+      - name: Test public directory publication and privacy filters
+        run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
 
       - name: Verify public directory Pages origin and assets
         run: npm run verify:public-directory-paths
