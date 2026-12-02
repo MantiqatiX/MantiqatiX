@@ -95,7 +95,6 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [editImageSource, setEditImageSource] = useState('auto');
   const [priceEditingItemId, setPriceEditingItemId] = useState('');
   const [editPriceValue, setEditPriceValue] = useState('');
-  const [editPriceCurrency, setEditPriceCurrency] = useState('EGP');
 
   const [profileName, setProfileName] = useState('');
   const [profileBio, setProfileBio] = useState('');
@@ -350,6 +349,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
 
   const beginEditItem = (item: OwnerCatalogWorkspace['items'][number]) => {
     const catalogPublic = item.metadata?.catalog_public || {};
+    setPriceEditingItemId('');
     setEditingItemId(item.id);
     setEditName(item.name_ar || item.name_en || '');
     setEditType(String(item.item_type).toUpperCase() === 'SERVICE' ? 'SERVICE' : 'PRODUCT');
@@ -396,7 +396,6 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     setEditingItemId('');
     setPriceEditingItemId(item.id);
     setEditPriceValue(item.price == null ? '' : String(item.price));
-    setEditPriceCurrency((item.currency || 'EGP').toUpperCase());
     setErrorMessage('');
     setSuccessMessage('');
   };
@@ -418,7 +417,6 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     try {
       await updateOwnerCatalogItemPrice(session, selectedWorkspace, item.id, {
         unitPrice,
-        currency: editPriceCurrency,
       });
       setPriceEditingItemId('');
       setSuccessMessage('تم تسجيل السعر الجديد لهذا الفرع، مع الاحتفاظ بسجل الإصدارات السابق.');
@@ -778,15 +776,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                                 <label className="text-xs font-bold text-slate-700">السعر الجديد للفرع المحدد
                                   <input type="number" min="0" step="0.001" required value={editPriceValue} onChange={(event) => setEditPriceValue(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="0.00" />
                                 </label>
-                                <label className="text-xs font-bold text-slate-700">العملة
-                                  <select value={editPriceCurrency} onChange={(event) => setEditPriceCurrency(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600">
-                                    <option value="EGP">جنيه مصري EGP</option>
-                                    <option value="SAR">ريال سعودي SAR</option>
-                                    <option value="AED">درهم إماراتي AED</option>
-                                    <option value="USD">دولار أمريكي USD</option>
-                                    <option value="KWD">دينار كويتي KWD</option>
-                                  </select>
-                                </label>
+                                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-black text-slate-700">العملة: جنيه مصري (EGP)</div>
                                 <div className="flex items-end gap-2">
                                   <button type="button" onClick={() => setPriceEditingItemId('')} disabled={isSaving} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600">إلغاء</button>
                                   <button type="submit" disabled={isSaving || !editPriceValue.trim()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-black text-white disabled:opacity-50"><Save className="h-3.5 w-3.5" /> {isSaving ? 'جارٍ الحفظ...' : 'حفظ السعر'}</button>
