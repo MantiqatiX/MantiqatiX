@@ -152,3 +152,4 @@
 - NOT ENABLED — AUTH/UI: This helper is not wired to activate `authSession` or merchant dashboard access. Server-side `catalog-admin` authorization remains authoritative for every private request; platform-root access remains separate.
 - PASS — CI: GitHub Actions run #85 (`46800544873`) on source commit `7b8e6d7ee952466f8429068f1fbd4ef2f4c88bd6`: source safety PASS, 150/150 tests PASS, TypeScript PASS, Vite production build PASS.
 - NOT VERIFIED — USER SESSION: No real owner/manager/staff account was signed in or granted access. Vercel Preview deployment and authorized browser checks remain separate from these pure resolver tests.
+- PASS — PREVIEW: Vercel deployment `dpl_2MMm4c97qELVjxUwLSuwT3j4Nn5e` is READY at https://mnti-demo-azwh8k8qh-islamnagy2022-6503.vercel.app from source commit `7b8e6d7ee952466f8429068f1fbd4ef2f4c88bd6`. Target is Preview only; no Production alias or promotion was made.
