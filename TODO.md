@@ -94,3 +94,17 @@
 - `NOT VERIFIED`: المعاينة محمية بـVercel SSO، ولم يتم إكمال فحص بصري يدوي. يلزم اختبار الصفحة الرئيسية والدخول والكتالوج والسلة وطلب واتساب والخريطة ولوحة التاجر والأدمن على الهاتف والكمبيوتر.
 - `TODO / P1`: إكمال الفحص البصري والتشغيلي عبر مستخدم مسجل في Vercel SSO؛ التحقق من تدفقات الدخول، وإضافة/تعديل عناصر الكتالوج، وإرسال طلب واتساب، والتنقل في الخريطة ولوحات الإدارة.
 - **Production:** لا دمج للـPR أو نشر إنتاجي أو تغيير نطاق؛ لا تغييرات على Supabase أو Auth أو RLS أو Storage أو Edge Functions أو المدفوعات. حالة بوابة الإنتاج تبقى `BLOCKED / NOT CERTIFIED`.
+
+
+## Vercel source and preview verification — 2026-12-02
+
+- `PASS — GITHUB`: Branch `perf/lazy-route-loading-and-frontend-ci-20261201` exists in the primary repository. Latest observed Preview commit: `62d9e99b4f82821c3ac6f52e2229fc0dad89aada`.
+- `PASS — CI`: GitHub Actions workflow run `46699030771` completed `success` for that exact commit.
+- `PASS — VERCEL PREVIEW`: Existing project `mnti-demo` produced deployment `dpl_F3VTW6qSdxFCMjZto5UrLA7Xa39w` with state `READY` from the primary repository's work branch. No new Vercel project was created.
+- `BLOCKED — ENVIRONMENT SCOPE`: The latest work branch has no branch-scoped Preview environment variables. The Vercel API rejected a Preview-only DEMO variable setup with `Branch ... not found in the connected Git repository`, even though GitHub branch lookup and the Vercel Preview deployment confirm the branch. No environment variables were changed.
+- `NOT VERIFIED — RUNTIME`: `src/lib/supabaseClient.ts` requires `VITE_SUPABASE_ANON_KEY` to instantiate the browser client. Since no variables are scoped to this branch, the current Preview cannot yet be treated as a verified Supabase-connected test environment.
+- `MIGRATION IN PROGRESS`: Vercel's linked-project context identifies the primary repository as `MantiqatiX/MantiqatiX`; the existing Production deployment is still from the legacy `islamnagy2022-eng/MantiqatiX` repository at commit `dc9bcf05658692f17a65e614d6cc27c883a1e78a`. The new-source Preview has not been promoted to Production.
+- `KEEP DRAFT`: PR #14 remains open. Do not merge or promote until the Git connection/branch recognition is reconciled, DEMO-only Preview variables are confirmed, and manual guest/login/catalog/cart-WhatsApp/map/merchant-admin checks pass on mobile and desktop.
+- **Safety:** Production aliases, domains, production environment variables, SSO protection, Supabase Production data/Auth/RLS/Storage/Edge Functions, payments and financial records were not changed.
+
+**Next exact action:** In Vercel project `mnti-demo` → Settings → Git, verify/reconnect the primary repository `MantiqatiX/mantiqatiX` so Vercel recognizes the existing work branch; then create only branch-scoped Preview variables for the isolated DEMO Supabase project and redeploy the exact PR head.
