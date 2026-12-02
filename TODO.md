@@ -170,3 +170,13 @@
 - Added source-safety assertions preventing retired R7 calls and unverified completion claims from returning to the panel.
 - Exact-head code validated: 32bef7046d9cfa8236d06c5ae26dcba64e072896. Source Verification #157: source safety PASS; 173/173 tests PASS; TypeScript PASS; Vite build PASS. GitHub Pages #73: source safety PASS; case-insensitive path test PASS; TypeScript PASS; Pages build PASS; public bundle verifier PASS. Artifact upload/deploy skipped because this is a PR workflow.
 - PR #21 stays Draft. Remaining merchant/admin/catalog/order/messaging/booking/telemetry/API migration and authorized browser acceptance remain open. No Production Supabase or Vercel Production resources, payment, wallet, settlement, or customer/business data were changed.
+
+
+## Disable legacy non-DEMO client order and finance flow — 2026-12-02
+- IMPLEMENTED / EXACT-HEAD CI PASS: the AppContext order handler keeps public DEMO checkout on the authenticated demo-order-create Edge Function, but non-DEMO order creation now fails closed with a clear message until the approved order-create contract is integrated.
+- Removed the legacy browser-side createLivePlatformOrder call, POST /api/orders fire-and-forget request, client-side commission deduction, POST /api/wallets/transaction calls, and automatic sale-record creation from the shared checkout handler. This prevents local/optimistic order success and client-side financial ledger mutation.
+- Order status still references the old PUT endpoint and remains a separate P0 migration item. The Wallet Management/Admin flows elsewhere are not fully migrated; keep their API calls blocked until they use verified Supabase identity/membership and audited server-side journal/ledger operations.
+- Added source-safety assertions requiring DEMO Edge Function usage and preventing the legacy local order/wallet/sales side effects from returning to the customer order handler.
+- Exact code head `8cccaca2671783344258b90e64cdbc8d21b737d0`: Source Verification #161 PASS (source safety, 173/173 tests, TypeScript, Vite build); GitHub Pages #77 PASS (source safety, path casing, TypeScript, Pages build, public bundle verifier). PR upload/deploy skipped; no live deployment.
+- Fresh AppContext API inventory after this change: 58 fetch call sites / 42 distinct method+route templates. PR #23 matrix has been updated accordingly.
+- PR #21 remains Draft. No Production Supabase/Vercel Production resources, payments, wallets, settlements or customer/business financial records were changed.
