@@ -46,6 +46,9 @@ jobs:
       - name: Verify public directory Pages origin and assets
         run: npm run verify:public-directory-paths
 
+      - name: Verify production public directory CORS and publication contract
+        run: node scripts/verify-public-directory-live.mjs
+
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:

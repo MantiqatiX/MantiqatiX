@@ -202,22 +202,24 @@ export const PUBLIC_DIRECTORY_FUNCTION_URL =
   'https://moyhiluyhjsujhwlyeuu.supabase.co/functions/v1/public-catalog-directory';
 
 /**
- * Calls only the public GET endpoint. The anon key is a publishable browser key;
- * no service-role or other privileged credential is accepted by this module.
+ * The public directory Edge Function has verify_jwt=false and independently
+ * enforces its read-only publication and consent rules on the server.
+ * A publishable key may be sent when configured, but the public GET endpoint
+ * does not require a caller credential. Never send a service-role key or JWT.
  */
+export function buildPublicDirectoryRequestHeaders(publishableKey?: string): Record<string, string> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const key = asText(publishableKey, 500);
+  if (key) headers.apikey = key;
+  return headers;
+}
+
 export async function fetchPublicDirectory(): Promise<PublicDirectoryActivity[]> {
   if (!isPublicDirectoryLaunchEnabled) return [];
-  const anonKey = String(runtimeEnv.VITE_SUPABASE_ANON_KEY || '').trim();
-  if (!anonKey) throw new Error('PUBLIC_DIRECTORY_ANON_KEY_MISSING');
 
   const response = await fetch(PUBLIC_DIRECTORY_FUNCTION_URL, {
     method: 'GET',
-    headers: {
-      // The public function uses the publishable key only as an API key.
-      // Authorization is reserved for a real signed-in user's JWT.
-      apikey: anonKey,
-      Accept: 'application/json',
-    },
+    headers: buildPublicDirectoryRequestHeaders(runtimeEnv.VITE_SUPABASE_ANON_KEY),
     cache: 'no-store',
     credentials: 'omit',
   });
