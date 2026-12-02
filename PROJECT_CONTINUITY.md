@@ -254,3 +254,11 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Vercel/local Preview app remains on `src/main.tsx`; no Supabase Production/Auth/RLS/Storage/Edge/payments/customer records were changed by PR #20.
 - Runtime browser and phone verification remain pending because the public Pages URL was not accessible to the remote inspection tool. Ask the user to verify the rendered readiness page on a phone; do not claim visual testing passed.
 - Full release remains blocked pending approved public listing source/consent, real directory/catalog integration, and API/auth acceptance gates.
+
+
+## 2026-12-02 — DEMO integration refreshed over latest main
+- Created `integration/demo-supabase-current-main-20261202` from current `main` commit `d878c0f47ae6aa7610703591cc1dd124fb2b5c62` rather than merging the stale PR #17 branch (90 commits ahead / 11 behind, divergent history).
+- Transplanted PR #17's scoped DEMO integration files and tests while preserving the merged GitHub Pages deployment/public holding page, PWA paths, case-insensitive repository-path normalization, and public bundle verifier.
+- Merged the Vite config changes manually: retain the Pages-only `/mantiqatiX/` base and public entry transformer; use `import.meta.dirname` for the alias. Merged package scripts so `npm test` and `verify:pages-public` both remain available.
+- Exact-head CI for this refreshed branch is pending. The original PR #17 run `46803686977` passed 173 tests, TypeScript and build on its older head, but does not certify this refreshed branch.
+- Release boundary unchanged: read-only DEMO directory/Auth/customer slices only; merchant/admin capabilities remain closed pending backend contract coverage and authorized browser tests. Production Supabase resources and financial/customer data remain untouched.
