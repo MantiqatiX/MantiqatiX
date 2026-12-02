@@ -4,6 +4,14 @@ import path from 'node:path';
 const distDir = path.resolve('dist');
 const assetsDir = path.join(distDir, 'assets');
 
+if (!fs.existsSync(path.join(distDir, '404.html'))) {
+  throw new Error('PUBLIC_PAGES_404_MISSING: dist/404.html must be included in the GitHub Pages artifact.');
+}
+const fallbackHtml = fs.readFileSync(path.join(distDir, '404.html'), 'utf8');
+if (!fallbackHtml.includes('window.location.replace') || !fallbackHtml.includes("canonicalPrefix = '/mantiqatiX/'")) {
+  throw new Error('PUBLIC_PAGES_404_HANDLER_MISSING: the custom 404 must normalize the repository path.');
+}
+
 if (!fs.existsSync(path.join(distDir, 'index.html'))) {
   throw new Error('PUBLIC_PAGES_BUILD_MISSING: dist/index.html was not generated.');
 }
