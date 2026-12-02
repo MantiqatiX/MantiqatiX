@@ -7,7 +7,21 @@ export default defineConfig(() => {
   return {
     // GitHub Pages serves this repository under /mantiqatiX/; local and Vercel builds stay at /.
     base: process.env.GITHUB_PAGES === 'true' ? '/mantiqatiX/' : '/',
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      ...(process.env.GITHUB_PAGES === 'true'
+        ? [{
+            name: 'mantiqatix-github-pages-public-entry',
+            transformIndexHtml(html: string) {
+              return html.replace(
+                'src="/src/main.tsx"',
+                'src="/src/public-pages.tsx"',
+              );
+            },
+          }]
+        : []),
+      react(),
+      tailwindcss(),
+    ],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
