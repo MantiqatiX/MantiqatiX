@@ -10,11 +10,10 @@
         var path = window.location.pathname;
         var prefixWithoutSlash = canonicalPrefix.slice(0, -1);
 
-        // GitHub Pages is case-sensitive for project paths. Normalize only
-        // the repository path, preserving the remaining route, query, and hash.
+        // Normalize the project path without changing the rest of the URL.
         if (path.slice(0, prefixWithoutSlash.length).toLowerCase() === prefixWithoutSlash.toLowerCase()) {
           var suffix = path.slice(prefixWithoutSlash.length);
-          var canonicalPath = canonicalPrefix + suffix.replace(/^\\//, '');
+          var canonicalPath = canonicalPrefix + suffix;
           if (path !== canonicalPath) {
             window.location.replace(canonicalPath + window.location.search + window.location.hash);
             return;
@@ -22,8 +21,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', function () {
-          var link = document.getElementById('home');
-          link.href = canonicalPrefix;
+          document.getElementById('home').href = canonicalPrefix;
         });
       })();
     </script>
