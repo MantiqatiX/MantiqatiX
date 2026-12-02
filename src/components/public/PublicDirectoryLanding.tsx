@@ -29,14 +29,15 @@ import {
   Factory,
   type LucideIcon,
 } from 'lucide-react';
-const LazyPublicOwnerPortal = React.lazy(() =>
-  import('./PublicOwnerPortal').then(({ PublicOwnerPortal }) => ({ default: PublicOwnerPortal })),
-);
 import {
   fetchPublicDirectory,
   isPublicDirectoryLaunchEnabled,
   type PublicDirectoryActivity,
 } from '../../lib/publicPagesDirectory';
+
+const LazyPublicOwnerPortal = React.lazy(() =>
+  import('./PublicOwnerPortal').then(({ PublicOwnerPortal }) => ({ default: PublicOwnerPortal })),
+);
 
 const BRAND_LOGO = '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png';
 
