@@ -110,3 +110,10 @@
 - `BUILD WARNINGS`: build still reports the existing browser `node:crypto` externalization warning and a ~2.68 MB JS entry chunk (>500 KB), as well as the Vite `__dirname` native-config warning. Keep the lazy-loading/build-splitting work tracked separately.
 - **Safety:** no Supabase schema, Auth users, Auth settings, memberships, RLS policies, DB rows, Production environment variables, Production deployment or aliases were changed. The only database operation was read-only inspection of existing schemas, membership rows/counts, privileges and policies.
 - `NOT VERIFIED — AUTH REDIRECT`: the exposed Supabase project connector does not expose the Auth URL-configuration allow-list. The app requests reset links to the current Preview origin, but actual email delivery and redirect acceptance must be confirmed from Supabase Auth settings and an authorized mailbox/browser; no Auth URL settings were changed.
+
+## Customer membership fail-closed tightening — 2026-12-02
+
+- Membership queries now filter `role='CUSTOMER'` and cap the result at two rows. Exactly one row is required; zero or two rows rejects customer access. This avoids treating a truncated 100-row response as proof of a unique membership.
+- A failed `refreshSession()` now also resets the UI role to guest and returns navigation to the public directory.
+- GitHub Actions run #67 (`46796145205`) on commit `8642bde95e44cb77af297fd3451b855ff28660e1`: source verification PASS; 134/134 tests PASS; TypeScript PASS; Vite build PASS.
+- Vercel Preview `dpl_9Pf3m7vxH8PCP7qmvftjWEuhYzqj` is READY at `https://mnti-demo-qhpq7ul83-islamnagy2022-6503.vercel.app`; deployment target is Preview only.
