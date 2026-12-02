@@ -211,7 +211,9 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Changes staged on the working branch:
   - `vite.config.ts`: set Vite `base` to `/mantiqatiX/` only when `GITHUB_PAGES=true`; keep `/` for development/Vercel.
   - `.github/workflows/deploy-github-pages.yml`: run source safety, TypeScript and production build; upload `dist` and deploy Pages on pushes to `main`; run the Pages-targeted build on pull requests but skip deployment there.
-- Verification plan: open a PR, inspect exact-head GitHub Actions result, then confirm the public page and asset paths after the approved main-branch deployment.
-- Current status: `IMPLEMENTED / NOT VERIFIED` until PR CI and live browser validation succeed. The Pages API configuration could not be read through the available GitHub connector; the repository API reports `has_pages=true`, but the configured Pages build source is not independently confirmed.
+- PR #18 was merged by squash to `main` at `d9de76c63acde9d3649f42cf6af089f1ead3ec62`.
+- Exact-head PR CI run `46833544488` on `51b7e2edcae3f3cdb6a8bcd22537dfa3a34a43c3` completed SUCCESS: source safety, TypeScript and the Pages-targeted Vite build passed.
+- Main deployment run `46833692064` on merge commit `d9de76c63acde9d3649f42cf6af089f1ead3ec62` completed SUCCESS. The deploy log reports `Reported success!` and resolves the live URL to `https://mantiqatix.github.io/mantiqatiX/`.
+- Current status: `PASS — CI AND GITHUB PAGES DEPLOY`; direct independent browser rendering on the user's phone remains `NOT VERIFIED`.
 - Hosting boundary: GitHub Pages is static hosting and does not run Express `server.ts` or legacy `/api/*`. A successful frontend render does not certify backend APIs, merchant auth, catalog writes or Production readiness.
 - No changes to main, PR #17, Supabase Production, Vercel Production aliases, database/Auth/RLS/Storage/Edge Functions, payments, wallets or customer/business records.
