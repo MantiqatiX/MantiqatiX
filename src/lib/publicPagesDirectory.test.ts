@@ -32,10 +32,8 @@ const baseBusiness = {
     branch_id: 'branch-1',
     currency: 'EGP',
     unit_price: 25,
-    version: 1,
-    status: 'ACTIVE',
-    effective_from: '2026-01-01T00:00:00.000Z',
-    effective_to: null,
+    // The deployed Edge Function returns a sanitized price projection:
+    // catalog_item_id, branch_id, currency and unit_price only.
   }],
 };
 
@@ -124,4 +122,18 @@ test('rejects WhatsApp and map links outside their approved public hosts', () =>
   }]));
   assert.equal(business.whatsappUrl, '');
   assert.equal(business.mapsUrl, '');
+});
+
+
+test('validates optional price status and effective dates when supplied', () => {
+  const invalid = {
+    ...baseBusiness,
+    prices: [
+      { ...baseBusiness.prices[0], status: 'INACTIVE' },
+      { ...baseBusiness.prices[0], effective_from: '2027-01-01T00:00:00.000Z' },
+      { ...baseBusiness.prices[0], effective_to: '2026-01-01T00:00:00.000Z' },
+    ],
+  };
+  const [business] = mapPublicDirectoryPayload(payload([invalid]), new Date('2026-12-02T00:00:00.000Z'));
+  assert.equal(business.items[0].price, null);
 });
