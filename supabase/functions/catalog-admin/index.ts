@@ -106,7 +106,7 @@ const sanitizeOwnerContactPhones = (value: unknown): string[] => {
 };
 
 const mutationActions = new Set([
-  "BUSINESS_PROFILE_UPSERT", "ITEM_PRICE_UPSERT", "ITEM_STATUS_UPDATE",
+  "BUSINESS_PROFILE_UPSERT", "ITEM_PRICE_UPSERT", "ITEM_STATUS_UPDATE", "ITEM_DETAILS_UPDATE",
   "WAREHOUSE_CREATE", "STOCK_ADJUST", "ITEM_UPSERT", "PRICE_UPSERT", "SETTINGS_UPSERT",
 ]);
 
@@ -727,6 +727,75 @@ Deno.serve(async (req: Request) => {
       });
       if (error) throw error;
       return out(origin, data);
+    }
+
+    if (action === "ITEM_DETAILS_UPDATE") {
+      if (!isUuid(body.catalogItemId)) return out(origin, { error: "INVALID_CATALOG_ITEM_ID" }, 400);
+      if (!branchId || !safeBranch(branchId)) return out(origin, { error: "BRANCH_REQUIRED" }, 400);
+
+      const nameAr = String(body.nameAr || "").trim();
+      const description = String(body.description || "").trim();
+      const sku = String(body.sku || "").trim();
+      const itemType = String(body.itemType || "").toUpperCase();
+
+      if (nameAr.length < 2 || nameAr.length > 160) {
+        return out(origin, { error: "INVALID_CATALOG_ITEM_NAME" }, 400);
+      }
+      if (description.length > 1200) {
+        return out(origin, { error: "INVALID_CATALOG_ITEM_DESCRIPTION" }, 400);
+      }
+      if (sku.length > 80) {
+        return out(origin, { error: "INVALID_CATALOG_ITEM_SKU" }, 400);
+      }
+      if (!["PRODUCT", "SERVICE"].includes(itemType)) {
+        return out(origin, { error: "INVALID_CATALOG_ITEM_TYPE" }, 400);
+      }
+
+      const { data: existingItem, error: existingItemError } = await service
+        .from("catalog_items")
+        .select("id,branch_id")
+        .eq("id", body.catalogItemId)
+        .eq("tenant_id", tenantId)
+        .eq("business_id", businessId)
+        .maybeSingle();
+      if (existingItemError) throw existingItemError;
+      if (!existingItem) return out(origin, { error: "CATALOG_ITEM_NOT_FOUND" }, 404);
+
+      // A branch-scoped member can edit only items owned by that exact branch.
+      // Business-wide owners may also edit shared (branch_id IS NULL) items.
+      const hasBusinessWideMembership = businessMemberships.some((membership: any) => !membership.branch_id);
+      if (!scopedPlatformMembership) {
+        const itemBranchId = existingItem.branch_id == null ? null : String(existingItem.branch_id);
+        if (itemBranchId !== null && itemBranchId !== branchId) {
+          return out(origin, { error: "BRANCH_SCOPE_FORBIDDEN" }, 403);
+        }
+        if (itemBranchId === null && !hasBusinessWideMembership) {
+          return out(origin, { error: "BRANCH_SCOPE_FORBIDDEN" }, 403);
+        }
+      }
+
+      const patch = {
+        name_ar: nameAr,
+        item_type: itemType,
+        description: description || null,
+        sku: sku || null,
+        updated_at: new Date().toISOString(),
+      };
+      let updateQuery = service.from("catalog_items")
+        .update(patch)
+        .eq("id", body.catalogItemId)
+        .eq("tenant_id", tenantId)
+        .eq("business_id", businessId);
+      updateQuery = existingItem.branch_id == null
+        ? updateQuery.is("branch_id", null)
+        : updateQuery.eq("branch_id", existingItem.branch_id);
+      const { data: updatedItem, error: updateError } = await updateQuery
+        .select("id,name_ar,item_type,description,sku,status,updated_at")
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!updatedItem) return out(origin, { error: "CATALOG_ITEM_NOT_FOUND" }, 404);
+
+      return out(origin, { item: updatedItem });
     }
 
     if (action === "WAREHOUSE_CREATE") {
