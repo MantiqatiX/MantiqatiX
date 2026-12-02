@@ -21,7 +21,8 @@ createRoot(document.getElementById('root')!).render(<App />);
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    const appBasePath = import.meta.env.BASE_URL;
+    navigator.serviceWorker.register(`${appBasePath}sw.js`, {scope: appBasePath}).catch(() => {
       // Service worker registration optional in restricted iframe environments
     });
   });
