@@ -170,3 +170,10 @@
 
 - `IMPLEMENTED / CI PENDING`: adjusted price mapping to match the actual Production Edge response, which intentionally emits only `catalog_item_id`, `branch_id`, `currency`, and `unit_price` after server-side visibility/effective-date filtering. The tests now use that exact sanitized shape and separately reject stale/inactive prices when metadata is present.
 - `IMPLEMENTED / CI PENDING`: extended the Pages bundle verifier to require `apikey`-only public requests and the independent CORS verification gate.
+
+
+## Public Pages directory hardening — 2026-12-02
+- `IMPLEMENTED / DEPLOYED`: Supabase Production `public-catalog-directory` advanced to active v24. Server-side `sanitizePublicText` strips phone-like sequences, contact-labelled lines, emails and direct contact URLs from public activity/item descriptions and selected labels. This closes the observed bypass where profile/provider descriptions exposed phone numbers while dedicated public-contact consent fields were false.
+- `PASS — ISOLATED UNIT TESTS`: 3 Node tests passed for local sanitizer behavior, including Egyptian mobile/Arabic-digit and spaced number cases, email/WhatsApp URL removal and short quantity/year retention.
+- `NOT VERIFIED`: exact-head GitHub Actions, full Pages build, full test suite, Deno type-check and post-v24 live GET/CORS verification remain pending.
+- `BLOCKED`: do not set `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` or `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` to true, do not mark PR #27 ready, and do not merge until the remaining release gates pass.
