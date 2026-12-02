@@ -208,10 +208,11 @@ async function readWorkspace(
   membership: OwnerMembership,
   business: Record<string, any> | null,
   platformAdmin: boolean,
+  branchIdOverride?: string | null,
 ): Promise<OwnerCatalogWorkspace> {
   const businessId = textValue(business?.id) || textValue(membership.business_id);
   const tenantId = textValue(business?.tenantId) || textValue(business?.tenant_id) || membership.tenant_id;
-  const requestedBranchId = membership.branch_id || null;
+  const requestedBranchId = branchIdOverride !== undefined ? branchIdOverride : membership.branch_id || null;
   const payload = await invokeCatalogAdmin(session, {
     action: 'CATALOG_READ',
     tenantId,
@@ -396,6 +397,44 @@ export async function loadOwnerCatalogWorkspaces(session: Session): Promise<Owne
     }
   }));
   return results.filter((workspace): workspace is OwnerCatalogWorkspace => workspace !== null);
+}
+
+/**
+ * Reload the same business workspace for another branch.
+ * This is offered only for business-wide memberships; the Edge Function still
+ * validates the requested branch against the user's active database membership.
+ */
+export async function loadOwnerCatalogWorkspaceForBranch(
+  session: Session,
+  workspace: OwnerCatalogWorkspace,
+  branchId: string,
+): Promise<OwnerCatalogWorkspace> {
+  if (workspace.isBranchScoped) throw new Error('BRANCH_SCOPE_SWITCH_FORBIDDEN');
+  const selectedBranch = workspace.branches.find((branch) => branch.id === branchId);
+  if (!selectedBranch) throw new Error('BRANCH_SCOPE_FORBIDDEN');
+
+  const membership: OwnerMembership = {
+    id: 'branch-switch:' + workspace.businessId,
+    tenant_id: workspace.tenantId,
+    business_id: workspace.businessId,
+    branch_id: null,
+    role: workspace.role,
+    status: 'ACTIVE',
+    permissions: workspace.permissions,
+  };
+
+  return readWorkspace(
+    session,
+    membership,
+    {
+      id: workspace.businessId,
+      tenantId: workspace.tenantId,
+      name: workspace.businessName,
+      status: workspace.businessStatus,
+    },
+    workspace.isPlatformAdmin,
+    branchId,
+  );
 }
 
 export async function saveOwnerBusinessProfile(
