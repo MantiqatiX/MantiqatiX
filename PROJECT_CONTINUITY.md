@@ -321,3 +321,11 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Isolated Node sanitizer tests: 3/3 PASS. Full repo CI, Deno type-check and full Pages build are NOT VERIFIED; current PR head `1d5d5328ddcac393bc11cd723ac223d126d72b9f` had no workflow runs or status checks visible when queried.
 - Post-v24 browser-origin GET/OPTIONS and exact CORS headers remain NOT VERIFIED. Keep both public directory GitHub variables false; do not merge/activate until the remaining browser and CI gates pass.
 - Full platform release remains `BLOCKED / NOT CERTIFIED`; this work only prepares the separate public read-only directory.
+
+## Public directory v25 follow-up — 2026-12-02
+
+- Fixed the sanitizer regression test import path to correctly resolve the root `supabase/` directory from `src/lib`.
+- The added international phone test exposed a gap for spaced international formats; the rule was expanded and deployed as Production Edge Function version 25. Active metadata and source read-back confirm v25.
+- 3/3 isolated Node sanitizer checks passed locally against the v25 sanitizer implementation. This does not certify the complete repo tests or Deno compile.
+- Latest PR #27 head after the source/test fix: `b76aca6bc1c6fc48cf8e0154d0c179160c4140aa`; PR remains draft and unmerged. GitHub returned no Actions runs/status checks.
+- No post-v25 endpoint request or browser-origin CORS evidence is available yet. Keep the public Pages feature flags disabled. Full platform gate remains `BLOCKED / NOT CERTIFIED`.
