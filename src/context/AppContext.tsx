@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
 import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
+import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
+import { findActiveCustomerMembership } from '../lib/supabaseMembershipAuth';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -180,9 +182,13 @@ interface AppContextType {
 
   // Authentication & Session
   authSession: AuthSession;
-  loginAsCustomer: (identifier: string, passwordInput?: string) => { success: boolean; error?: string };
+  loginAsCustomer: (identifier: string, passwordInput?: string) => Promise<{ success: boolean; error?: string }>;
   loginAsSubscriber: (identifier: string, password: string) => { success: boolean; error?: string };
   loginAsAdmin: (password: string) => Promise<{ success: boolean; error?: string }>;
+  isPasswordRecovery: boolean;
+  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
+  completePasswordRecovery: (password: string) => Promise<{ success: boolean; error?: string }>;
+  refreshAuthSession: () => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   demoCustomerAccounts: DemoCustomerAccount[];
   customerAccounts: DemoCustomerAccount[];
@@ -991,10 +997,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return result;
   };
 
-  // Auth Session State
-  // A localStorage role is presentation data, never an authenticated session.
-  // Until Supabase Auth is wired to the UI, always start as guest and clear old roles.
+  // Auth roles are derived only from a verified Supabase session and the caller's
+  // own active membership row. Local storage never grants a role.
   const [authSession, setAuthSession] = useState<AuthSession>({ role: 'guest' });
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   useEffect(() => {
     try {
       localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
@@ -1003,17 +1009,76 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
-  // In-memory signed session token (never stored in localStorage/sessionStorage)
+  // Access tokens stay in Supabase Auth storage and in this in-memory request ref.
   const authTokenRef = useRef<string | null>(null);
   const pendingAuthPromiseRef = useRef<Promise<string | null> | null>(null);
 
-  const getAuthHeaders = useCallback(async (extra: Record<string, string> = {}): Promise<Record<string, string>> => {
-    if (!authTokenRef.current && pendingAuthPromiseRef.current) {
-      try {
-        await pendingAuthPromiseRef.current;
-      } catch {
-        // fallback to HttpOnly cookie session
+  useEffect(() => {
+    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) return;
+    let active = true;
+
+    const restoreCustomerSession = async (session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session'] | null) => {
+      authTokenRef.current = session?.access_token || null;
+      if (!session?.user) {
+        if (active) setAuthSession({ role: 'guest' });
+        return;
       }
+
+      const { data: memberships, error } = await supabase
+        .from('user_memberships')
+        .select('id,user_id,tenant_id,business_id,branch_id,role,status')
+        .eq('user_id', session.user.id)
+        .eq('status', 'ACTIVE')
+        .limit(100);
+
+      if (!active) return;
+      const customerMembership = error
+        ? null
+        : findActiveCustomerMembership(memberships, session.user.id);
+
+      // Restore only the least-privilege customer experience. Owner/manager/staff
+      // workspaces stay closed until their private catalog and write APIs are wired.
+      setAuthSession(customerMembership ? {
+        role: 'customer',
+        supabaseUserId: session.user.id,
+        membershipId: customerMembership.id,
+        userEmail: session.user.email || undefined,
+      } : { role: 'guest' });
+    };
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !error) void restoreCustomerSession(data.session);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      authTokenRef.current = session?.access_token || null;
+      if (event === 'SIGNED_OUT') {
+        setAuthSession({ role: 'guest' });
+        setIsPasswordRecovery(false);
+        return;
+      }
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setIsLoginModalOpen(true);
+      }
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        // Avoid awaiting another Supabase call while the Auth event lock is held.
+        setTimeout(() => {
+          if (active) void restoreCustomerSession(session);
+        }, 0);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const getAuthHeaders = useCallback(async (extra: Record<string, string> = {}): Promise<Record<string, string>> => {
+    if (!authTokenRef.current && supabase && isDemoSupabaseRuntime && isSupabaseConfigured) {
+      const { data } = await supabase.auth.getSession();
+      authTokenRef.current = data.session?.access_token || null;
     }
     const headers: Record<string, string> = {
       'X-Requested-With': 'XMLHttpRequest',
@@ -1247,59 +1312,119 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  // Authentication Handlers (Backed by Live Backend Server Auth & Session JWT)
-  const loginAsCustomer = (_identifier: string, _passwordInput?: string) => {
-    return {
-      success: false,
-      error: 'تسجيل دخول العملاء المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وتأكيد ملف العميل.',
-    };
-  };
-
-  const loginAsSubscriber = (_identifier: string, _password: string) => {
-    return {
-      success: false,
-      error: 'تسجيل دخول أصحاب الأنشطة المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وعضوية النشاط.',
-    };
-  };
-
-  const loginAsAdmin = async (passwordInput: string) => {
-    if (!passwordInput.trim()) {
-      return { success: false, error: 'أدخل كلمة المرور المعتمدة.' };
+  // Customer login uses Supabase Auth plus the user's own RLS-protected membership.
+  // No role can be supplied by the browser or inferred from a local account record.
+  const loginAsCustomer = async (identifier: string, passwordInput?: string) => {
+    const email = String(identifier || '').trim().toLowerCase();
+    const password = String(passwordInput || '');
+    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !password) {
+      return { success: false, error: 'أدخل البريد الإلكتروني وكلمة المرور.' };
+    }
+    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
+      return { success: false, error: 'تسجيل الدخول الفعلي غير متاح في بيئة التشغيل الحالية.' };
     }
 
-    // The legacy backend accepts this only in an explicitly enabled non-production
-    // preview. Production startup is blocked and real production auth must use
-    // Supabase Auth + server-side membership/permission checks.
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        credentials: 'include',
-        body: JSON.stringify({ roleType: 'admin', password: passwordInput }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.success || !result?.token) {
-        return {
-          success: false,
-          error: result?.message || result?.error || 'تسجيل دخول الإدارة غير متاح في هذه البيئة.',
-        };
-      }
-
-      authTokenRef.current = result.token;
-      pendingAuthPromiseRef.current = Promise.resolve(result.token as string);
-      setAuthSession({ role: 'admin' });
-      setCurrentView('super_admin');
-      setIsLoginModalOpen(false);
-      return { success: true };
-    } catch {
-      return { success: false, error: 'تعذر الاتصال بخادم المصادقة.' };
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user || !data.session) {
+      return { success: false, error: 'تعذر تسجيل الدخول. راجع البريد وكلمة المرور أو حالة الحساب.' };
     }
+
+    authTokenRef.current = data.session.access_token;
+    const { data: memberships, error: membershipError } = await supabase
+      .from('user_memberships')
+      .select('id,user_id,tenant_id,business_id,branch_id,role,status')
+      .eq('user_id', data.user.id)
+      .eq('status', 'ACTIVE')
+      .limit(100);
+
+    const customerMembership = membershipError
+      ? null
+      : findActiveCustomerMembership(memberships, data.user.id);
+    if (!customerMembership) {
+      await supabase.auth.signOut();
+      authTokenRef.current = null;
+      return {
+        success: false,
+        error: membershipError
+          ? 'تعذر التحقق من عضوية الحساب. لم يتم فتح أي صلاحيات.'
+          : 'الحساب لا يملك عضوية عميل نشطة منفردة. تواصل مع إدارة المنصة.',
+      };
+    }
+
+    setAuthSession({
+      role: 'customer',
+      supabaseUserId: data.user.id,
+      membershipId: customerMembership.id,
+      userEmail: data.user.email || email,
+    });
+    setCurrentView('directory');
+    setIsLoginModalOpen(false);
+    return { success: true };
+  };
+
+  // Merchant access stays disabled until the private business projection and
+  // catalog mutations are served exclusively by the authenticated backend.
+  const loginAsSubscriber = (_identifier: string, _password: string) => ({
+    success: false,
+    error: 'دخول صاحب النشاط متوقف مؤقتًا حتى اكتمال ربط بيانات النشاط والكتالوج وعمليات التعديل بالخادم.',
+  });
+
+  // Platform-admin access must come from the independent platform-admin registry,
+  // never from a local password or a tenant membership role.
+  const loginAsAdmin = async (_passwordInput: string) => ({
+    success: false,
+    error: 'دخول إدارة المنصة غير متاح عبر كلمة مرور محلية. يلزم ربط تحقق صلاحية المنصة المستقل أولًا.',
+  });
+
+  const requestPasswordReset = async (emailInput: string) => {
+    const email = String(emailInput || '').trim().toLowerCase();
+    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return { success: false, error: 'أدخل بريدًا إلكترونيًا صحيحًا أولًا.' };
+    }
+    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
+      return { success: false, error: 'استعادة كلمة المرور غير متاحة في بيئة التشغيل الحالية.' };
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    });
+    return error
+      ? { success: false, error: 'تعذر إرسال رابط إعادة التعيين. راجع إعدادات البريد وعناوين إعادة التوجيه.' }
+      : { success: true };
+  };
+
+  const completePasswordRecovery = async (password: string) => {
+    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured || !isPasswordRecovery) {
+      return { success: false, error: 'افتح رابط استعادة كلمة المرور المرسل إلى بريدك أولًا.' };
+    }
+    if (password.length < 8) {
+      return { success: false, error: 'كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.' };
+    }
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return { success: false, error: 'تعذر تحديث كلمة المرور. أعد فتح رابط الاستعادة.' };
+    setIsPasswordRecovery(false);
+    setIsLoginModalOpen(false);
+    return { success: true };
+  };
+
+  const refreshAuthSession = async () => {
+    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
+      return { success: false, error: 'تجديد الجلسة غير متاح في بيئة التشغيل الحالية.' };
+    }
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data.session) {
+      authTokenRef.current = null;
+      return { success: false, error: 'لا توجد جلسة صالحة لتجديدها. سجّل الدخول مرة أخرى.' };
+    }
+    authTokenRef.current = data.session.access_token;
+    return { success: true };
   };
 
   const logout = () => {
     authTokenRef.current = null;
     pendingAuthPromiseRef.current = null;
-    void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    if (supabase && isDemoSupabaseRuntime && isSupabaseConfigured) {
+      void supabase.auth.signOut();
+    }
     setAuthSession({ role: 'guest' });
     setCurrentView('directory');
   };
@@ -4219,6 +4344,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loginAsCustomer,
         loginAsSubscriber,
         loginAsAdmin,
+        isPasswordRecovery,
+        requestPasswordReset,
+        completePasswordRecovery,
+        refreshAuthSession,
         logout,
         demoCustomerAccounts: customerAccounts,
         customerAccounts,
