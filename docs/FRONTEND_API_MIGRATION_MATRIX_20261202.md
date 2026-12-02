@@ -111,16 +111,19 @@ For each route, require: anonymous/invalid token negative tests; customer, owner
 `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`
 
 
-## Latest order-flow retirement cross-check — 2026-12-02
+## Latest order-flow, wallet and ad-grant containment cross-check — 2026-12-02
 
+Exact validated runtime/source head `37faf80adee20041f42f6172eec7004e698cf895` passed:
+- Source Verification #172: source safety PASS, 173/173 tests, TypeScript PASS, Vite build PASS.
+- GitHub Pages #91: source safety PASS, case-insensitive Pages paths PASS, TypeScript PASS, Pages build PASS, public bundle verifier PASS.
+- PR-only artifact upload/deploy steps were skipped; no live site deployment occurred.
 
-Order-flow code checkpoint `8cccaca2671783344258b90e64cdbc8d21b737d0` passed Source Verification #161 (source safety, 173/173 tests, TypeScript, Vite build) and Pages #77. After wallet hardening, the latest validated code head `37faf80adee20041f42f6172eec7004e698cf895` passed Source Verification #172 (source safety, 173/173 tests, TypeScript, Vite build) and Pages #91 (source safety, case-insensitive paths, TypeScript, Pages build, public bundle verifier). PR-only artifact/deploy steps were skipped; no live site deployment occurred.
+The latest AppContext scan is 55 `/api/*` fetch call sites / 41 distinct method-path templates. Compared with Main, six templates were removed: customer login/logout, full-state production read/write, generic legacy order creation and direct wallet transaction POST.
 
-Finance remains out of scope for client-side mutation. The 41 remaining route templates
+Public DEMO order creation remains server-authoritative through `demo-order-create`; non-DEMO order creation fails closed pending a reviewed `order-create` integration. Wallet operations fail closed in the AppContext service, and there are no direct `setWallets` / `setWalletTransactions` calls. WalletModal no longer calls the legacy browser Paymob-intention endpoint and labels cached balances/history as local preview data.
 
+Sector-package upgrade and credit-limit updates are blocked pending an atomic server-side business/ledger operation. Free admin ad grants and the AdminQuickAction local subscriber-balance debit/advertisement approval flow are also blocked until one authorized server transaction can record the financial journal and ad approval together.
 
-## Wallet mutation retirement cross-check — 2026-12-02
+The 41 remaining method/path templates still require individual Supabase contract mapping and positive/negative role, tenant, business and branch tests before reactivation. Order-status, remaining catalog/business writes, subscriptions, messages, bookings, notifications, telemetry and other admin workflows remain open P0 work.
 
-A fresh AppContext scan after wallet and admin-ad workflows were hardened now finds 55 `/api/*` fetch call sites and 41 distinct method/path templates.
-
-Order creation remains split:
+No Production Supabase data/schema/Auth/RLS/Storage/Edge Functions, Vercel Production deployment, payments, wallets, settlements or customer/business financial records were changed.
