@@ -1,14 +1,17 @@
-const CACHE_NAME = 'mantiqatix-pwa-v13';
-const OFFICIAL_LOGO_ICON = '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png';
+const CACHE_NAME = 'mantiqatix-pwa-v14';
+const APP_SCOPE_URL = self.registration.scope;
+const appUrl = (path = '') => new URL(String(path).replace(/^\/+/, ''), APP_SCOPE_URL).toString();
+const OFFICIAL_LOGO_ICON = appUrl('assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png');
+const API_PATH_PREFIX = new URL('api/', APP_SCOPE_URL).pathname;
 const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
+  appUrl(''),
+  appUrl('index.html'),
+  appUrl('manifest.json'),
   OFFICIAL_LOGO_ICON,
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
+  appUrl('pwa-192x192.png'),
+  appUrl('pwa-512x512.png'),
+  appUrl('pwa-maskable-512x512.png'),
+  appUrl('apple-touch-icon.png'),
 ];
 
 self.addEventListener('install', (event) => {
@@ -21,7 +24,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((key) => key.startsWith('mantiqatix-pwa-') && key !== CACHE_NAME).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();
@@ -30,66 +33,67 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.origin === self.location.origin && url.pathname.startsWith(API_PATH_PREFIX)) return;
+
   event.respondWith(
     fetch(event.request).catch(() =>
-      caches.match(event.request).then((res) => res || caches.match('/'))
+      caches.match(event.request).then((response) => response || caches.match(appUrl('')))
     )
   );
 });
 
-// Handle Web Push notifications & in-app smart sponsor push broadcasts on Android/Desktop PWA
+// Handle Web Push notifications and in-app smart sponsor push broadcasts.
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'MantiqatiX — عرض ممول ذكي 🔥',
-    body: 'تم إطلاق عرض خصم حصري جديد لمستخدمي تطبيق الأندرويد.',
+    title: 'MantiqatiX — عرض ممول ذكي',
+    body: 'تم إطلاق عرض جديد لمستخدمي MantiqatiX.',
     icon: OFFICIAL_LOGO_ICON,
     badge: OFFICIAL_LOGO_ICON,
-    data: { url: '/' },
+    data: {url: appUrl('')},
   };
   try {
     if (event.data) {
       const parsed = event.data.json();
-      payload = { ...payload, ...parsed };
+      payload = {...payload, ...parsed};
     }
   } catch {
-    // fallback to default payload
+    // Keep the safe default payload when push data is malformed.
   }
 
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: payload.icon || OFFICIAL_LOGO_ICON,
-      badge: payload.badge || OFFICIAL_LOGO_ICON,
+      icon: payload.icon ? appUrl(payload.icon) : OFFICIAL_LOGO_ICON,
+      badge: payload.badge ? appUrl(payload.badge) : OFFICIAL_LOGO_ICON,
       dir: 'rtl',
       lang: 'ar',
       vibrate: [200, 100, 200],
-      data: payload.data || { url: '/' },
+      data: payload.data || {url: appUrl('')},
     })
   );
 });
 
-// Allow immediate triggering from client via postMessage for smart sponsor notifications
+// Allow an authenticated client flow to request an in-app notification.
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SHOW_SMART_SPONSOR_NOTIFICATION') {
-    const { title, body, couponCode, targetUrl } = event.data.payload || {};
-    self.registration.showNotification(title || 'عرض ذكي من MantiqatiX 🔥', {
-      body: body || 'احجز الآن واستفد من خصم خاص لمستخدمي تطبيق الأندرويد.',
+    const {title, body, couponCode, targetUrl} = event.data.payload || {};
+    self.registration.showNotification(title || 'عرض ذكي من MantiqatiX', {
+      body: body || 'تم نشر عرض جديد.',
       icon: OFFICIAL_LOGO_ICON,
       badge: OFFICIAL_LOGO_ICON,
       dir: 'rtl',
       lang: 'ar',
       tag: `sponsor-push-${Date.now()}`,
-      data: { url: targetUrl || '/', couponCode },
+      data: {url: appUrl(targetUrl || ''), couponCode},
     });
   }
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  const targetUrl = (event.notification.data && event.notification.data.url) || appUrl('');
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+    self.clients.matchAll({type: 'window', includeUncontrolled: true}).then((clientList) => {
       for (const client of clientList) {
         if ('focus' in client) {
           return client.focus();
