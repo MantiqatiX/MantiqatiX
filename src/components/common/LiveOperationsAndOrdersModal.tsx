@@ -149,32 +149,34 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
     walletTransactions: [],
   });
 
-  const handleInstantLiveOrderTest = () => {
+  const handleInstantLiveOrderTest = async () => {
     const targetBiz = currentBusiness || businesses[0];
     if (!targetBiz) return;
+    if (targetBiz.isPublicReadOnly) {
+      setQuickOrderSuccessMsg('اختبار إنشاء الطلب من لوحة العمليات غير متاح لمتجر DEMO العام. تُرسل طلبات DEMO فقط من جلسة عميل موثقة وبموافقة نشر صريحة.');
+      return;
+    }
     const bizProds = products.filter((p) => p.businessId === targetBiz.id);
     const sampleProd = bizProds[0] || products[0];
     if (!sampleProd) return;
 
-    const res = submitOrderViaWhatsApp(
+    const res = await submitOrderViaWhatsApp(
       {
-        customerName: currentCustomer?.fullName || authSession.subscriberName || 'كريم محمود الشناوي',
-        customerPhone: currentCustomer?.phone || '01098765432',
+        customerName: currentCustomer?.fullName || authSession.subscriberName || 'عميل اختبار',
+        customerPhone: currentCustomer?.phone || '',
         customerAddress: `${targetBiz.governorate} - ${targetBiz.markaz} - التسليم الفوري`,
-        deliveryNotes: 'طلب فوري مباشر من مركز التشغيل والطلبات الحية',
-        paymentMethod: 'paymob',
-        paymobChannel: 'card',
-        paymobFee: 0,
-        paymobTotalPaid: sampleProd.price,
-        paymobTransactionRef: `PMB-INSTANT-${Math.floor(100000 + Math.random() * 900000)}`,
+        deliveryNotes: 'اختبار من مركز التشغيل والطلبات الحية',
+        paymentMethod: 'cod',
       },
       [{ product: sampleProd, quantity: 1 }]
     );
     if (res.success && res.order) {
       setQuickOrderSuccessMsg(
-        `تم إصدار الطلب الحي والفاتورة رقم (${res.order.orderNumber}) بنجاح لنشاط "${targetBiz.name}" وحفظها في الخادم الخلفي!`
+        `تم إنشاء طلب اختبار رقم (${res.order.orderNumber}) للنشاط "${targetBiz.name}".`
       );
       setActiveTab('orders');
+    } else {
+      setQuickOrderSuccessMsg(res.error || 'لم يتم إنشاء طلب الاختبار.');
     }
   };
 
