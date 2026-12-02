@@ -110,3 +110,12 @@ For each route, require: anonymous/invalid token negative tests; customer, owner
 **Release status:** `FRONTEND_API_INVENTORY=IMPLEMENTED / SOURCE ONLY`  
 `API_MIGRATION=IN PROGRESS`  
 `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`
+
+
+## Latest order-flow retirement cross-check — 2026-12-02
+
+A fresh scan of PR #21 AppContext blob `43f6d7c21af7e579946344859a72fce0911c9b8d` confirms **58 API fetch call sites / 42 distinct method-path templates**. The generic `POST /api/orders` template is absent. Public DEMO checkout remains on the server-priced `demo-order-create` function; non-DEMO order creation fails closed until the approved order-create contract is wired. Browser-side order creation, commission deduction, wallet mutation and automatic sale creation were removed from the shared customer order handler.
+
+Exact runtime/source head `8cccaca2671783344258b90e64cdbc8d21b737d0` passed Source Verification #161 (source safety, 173/173 unit tests, TypeScript, Vite build) and Pages #77 (source safety, case-insensitive path checks, TypeScript, Pages build, public bundle verifier). After recording the evidence, the two documentation-only commits on the current PR #21 head also passed Source Verification #162 and Pages #79. PR workflow artifact/deploy steps were skipped; no live website deployment occurred.
+
+Finance remains out of scope for client-side mutation. The 42 route templates still listed above require individual Supabase contract review and positive/negative scope testing before reactivation.
