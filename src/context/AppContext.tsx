@@ -4,7 +4,12 @@ import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
 import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
 import type { Session } from '@supabase/supabase-js';
 import { findActiveCustomerMembership } from '../lib/supabaseMembershipAuth';
-import { fetchAuthenticatedBusinessCatalog } from '../lib/catalogAdminRead';
+import {
+  fetchAuthenticatedBusinessCatalog,
+  type CatalogAdminBusinessProjection,
+  type CatalogAdminBranch,
+  type CatalogAdminProviderProjection,
+} from '../lib/catalogAdminRead';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -296,6 +301,12 @@ interface AppContextType {
     stats: CatalogStatsSummary | null;
     total: number;
     totalFiltered: number;
+    business?: CatalogAdminBusinessProjection | null;
+    provider?: CatalogAdminProviderProjection | null;
+    branches?: CatalogAdminBranch[];
+    selectedBranchId?: string;
+    catalogReadiness?: string;
+    message?: string;
   }>;
 
   // Subscriber Actions & Direct Password Assignment
@@ -2235,6 +2246,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           stats: result.stats,
           total: result.total,
           totalFiltered: result.totalFiltered,
+          business: result.business,
+          provider: result.provider,
+          branches: result.branches,
+          selectedBranchId: result.selectedBranchId,
+          catalogReadiness: result.catalogReadiness,
+          message: result.message,
         };
       }
 
