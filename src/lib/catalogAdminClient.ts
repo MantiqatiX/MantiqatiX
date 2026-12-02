@@ -1,0 +1,401 @@
+import type { Session } from '@supabase/supabase-js';
+import {
+  OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
+  OFFICIAL_SUPABASE_URL,
+  isSupabaseConfigured,
+  supabase,
+} from './supabaseClient';
+
+const CATALOG_ADMIN_URL = OFFICIAL_SUPABASE_URL + '/functions/v1/catalog-admin';
+
+export interface OwnerMembership {
+  id: string;
+  tenant_id: string;
+  business_id: string | null;
+  branch_id: string | null;
+  role: string;
+  status: string;
+  permissions: Record<string, unknown> | null;
+}
+
+export interface OwnerCatalogItem {
+  id: string;
+  name_ar: string;
+  name_en?: string | null;
+  description?: string | null;
+  item_type: 'PRODUCT' | 'SERVICE' | string;
+  sku?: string | null;
+  status: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED' | string;
+  tax_rate?: number;
+  metadata?: Record<string, any>;
+  branch_id?: string | null;
+  price?: number | null;
+  currency?: string;
+}
+
+export interface OwnerCatalogWorkspace {
+  id: string;
+  tenantId: string;
+  businessId: string;
+  branchId: string;
+  businessName: string;
+  businessStatus: string;
+  role: string;
+  profile: Record<string, any>;
+  provider: Record<string, any> | null;
+  branches: Array<{ id: string; name: string; code: string }>;
+  items: OwnerCatalogItem[];
+  permissions: Record<string, unknown> | null;
+  canManageCatalog: boolean;
+  isPlatformAdmin: boolean;
+  readiness?: string;
+  message?: string;
+}
+
+const READ_ROLES = new Set([
+  'OWNER', 'BUSINESS_OWNER', 'ADMIN', 'MANAGER', 'EMPLOYEE', 'STAFF',
+  'SERVICE_PROVIDER', 'PROVIDER_OWNER', 'PROVIDER_ADMIN', 'BRANCH_MANAGER',
+]);
+const WRITE_ROLES = new Set([
+  'OWNER', 'BUSINESS_OWNER', 'ADMIN', 'MANAGER',
+  'PROVIDER_OWNER', 'PROVIDER_ADMIN', 'BRANCH_MANAGER',
+]);
+
+const rowObject = (value: unknown): Record<string, any> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, any>
+    : {};
+
+const textValue = (value: unknown): string =>
+  typeof value === 'string' ? value.trim() : '';
+
+const isPlatformRoot = (membership: OwnerMembership): boolean => {
+  const permissions = rowObject(membership.permissions);
+  return membership.role.toUpperCase() === 'SUPER_ADMIN' &&
+    permissions.scope === 'PLATFORM' &&
+    permissions.full_control === true;
+};
+
+export function isSupabaseOwnerPortalAvailable(): boolean {
+  return Boolean(isSupabaseConfigured && supabase);
+}
+
+export async function getOwnerPortalSession(): Promise<Session | null> {
+  if (!supabase) throw new Error('SUPABASE_CLIENT_NOT_CONFIGURED');
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!data.session) return null;
+
+  // Validate the persisted session with Auth before using its access token.
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user || userData.user.is_anonymous) {
+    await supabase.auth.signOut().catch(() => undefined);
+    return null;
+  }
+  return data.session;
+}
+
+export async function signInOwnerPortal(email: string, password: string): Promise<Session> {
+  if (!supabase) throw new Error('SUPABASE_CLIENT_NOT_CONFIGURED');
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password) throw new Error('EMAIL_AND_PASSWORD_REQUIRED');
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: normalizedEmail,
+    password,
+  });
+  if (error) throw error;
+  if (!data.session || !data.user || data.user.is_anonymous) {
+    throw new Error('AUTH_SESSION_NOT_CREATED');
+  }
+  return data.session;
+}
+
+export async function signOutOwnerPortal(): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+export function subscribeToOwnerPortalAuth(
+  callback: (session: Session | null) => void,
+): () => void {
+  if (!supabase) return () => undefined;
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session && !session.user.is_anonymous ? session : null);
+  });
+  return () => data.subscription.unsubscribe();
+}
+
+async function invokeCatalogAdmin(
+  session: Session,
+  body: Record<string, unknown>,
+): Promise<Record<string, any>> {
+  const response = await fetch(CATALOG_ADMIN_URL, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + session.access_token,
+      apikey: OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
+    },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+    credentials: 'omit',
+  });
+
+  let payload: Record<string, any>;
+  try {
+    payload = rowObject(await response.json());
+  } catch {
+    throw new Error('CATALOG_ADMIN_RESPONSE_INVALID');
+  }
+  if (!response.ok) {
+    const error = textValue(payload.message) || textValue(payload.error) || 'CATALOG_ADMIN_REQUEST_FAILED';
+    throw new Error(error);
+  }
+  return payload;
+}
+
+function canManageCatalog(membership: OwnerMembership, platformAdmin: boolean, business: Record<string, any>): boolean {
+  if (platformAdmin) return true;
+  const role = membership.role.toUpperCase();
+  if (!WRITE_ROLES.has(role)) return false;
+  const permissions = rowObject(membership.permissions);
+  const modules = rowObject(permissions.modules);
+  const catalog = modules.CATALOG;
+  if (permissions.account_restricted === true || permissions.catalog === false || catalog === false) return false;
+  if (permissions.catalog_write === false || permissions.catalog_read_only === true) return false;
+  if (rowObject(catalog).write === false) return false;
+  if (Array.isArray(catalog) &&
+      !catalog.some((action) => ['create', 'update', 'approve', 'manage'].includes(String(action)))) return false;
+
+  const bizcatalog = rowObject(business.bizcatalog);
+  return String(business.status || '').toUpperCase() === 'ACTIVE' &&
+    bizcatalog.isFrozen !== true &&
+    String(bizcatalog.paymentStatus || '').toLowerCase() !== 'frozen';
+}
+
+function choosePrice(itemId: string, branchId: string, prices: unknown[]): { price: number | null; currency: string } {
+  const rows = (Array.isArray(prices) ? prices : [])
+    .map(rowObject)
+    .filter((price) => textValue(price.catalog_item_id) === itemId &&
+      (!price.branch_id || textValue(price.branch_id) === branchId) &&
+      textValue(price.status).toUpperCase() === 'ACTIVE')
+    .sort((a, b) =>
+      Number(textValue(b.branch_id) === branchId) - Number(textValue(a.branch_id) === branchId) ||
+      Number(b.version || 0) - Number(a.version || 0)
+    );
+  const selected = rows[0];
+  if (!selected) return { price: null, currency: 'EGP' };
+  const value = Number(selected.unit_price);
+  return {
+    price: Number.isFinite(value) && value >= 0 ? value : null,
+    currency: textValue(selected.currency) || 'EGP',
+  };
+}
+
+async function readWorkspace(
+  session: Session,
+  membership: OwnerMembership,
+  business: Record<string, any> | null,
+  platformAdmin: boolean,
+): Promise<OwnerCatalogWorkspace> {
+  const businessId = textValue(business?.id) || textValue(membership.business_id);
+  const tenantId = textValue(business?.tenantId) || textValue(business?.tenant_id) || membership.tenant_id;
+  const requestedBranchId = membership.branch_id || null;
+  const payload = await invokeCatalogAdmin(session, {
+    action: 'CATALOG_READ',
+    tenantId,
+    businessId,
+    ...(requestedBranchId ? { branchId: requestedBranchId } : {}),
+  });
+
+  const businessData = rowObject(payload.business);
+  const branches = Array.isArray(payload.branches)
+    ? payload.branches.map((branch: unknown) => {
+        const value = rowObject(branch);
+        return {
+          id: textValue(value.id),
+          name: textValue(value.name) || 'فرع',
+          code: textValue(value.code),
+        };
+      }).filter((branch: { id: string }) => Boolean(branch.id))
+    : [];
+  const selectedBranchId = textValue(payload.selectedBranchId) || requestedBranchId || '';
+  const prices = Array.isArray(payload.prices) ? payload.prices : [];
+  const items: OwnerCatalogItem[] = Array.isArray(payload.items)
+    ? payload.items.map((raw: unknown) => {
+        const item = rowObject(raw);
+        const id = textValue(item.id);
+        const chosen = choosePrice(id, selectedBranchId, prices);
+        return {
+          id,
+          name_ar: textValue(item.name_ar),
+          name_en: textValue(item.name_en),
+          description: textValue(item.description),
+          item_type: textValue(item.item_type).toUpperCase() || 'PRODUCT',
+          sku: textValue(item.sku),
+          status: textValue(item.status).toUpperCase() || 'ACTIVE',
+          tax_rate: Number(item.tax_rate || 0),
+          metadata: rowObject(item.metadata),
+          branch_id: textValue(item.branch_id) || null,
+          price: chosen.price,
+          currency: chosen.currency,
+        };
+      }).filter((item: OwnerCatalogItem) => Boolean(item.id))
+    : [];
+
+  const membershipForWrite: OwnerMembership = {
+    ...membership,
+    business_id: businessId,
+    tenant_id: tenantId,
+  };
+
+  return {
+    id: businessId + ':' + selectedBranchId,
+    tenantId,
+    businessId,
+    branchId: selectedBranchId,
+    businessName: textValue(businessData.name) || textValue(business?.name) || 'نشاط',
+    businessStatus: textValue(businessData.status) || textValue(business?.status) || 'ACTIVE',
+    role: membership.role,
+    profile: rowObject(businessData.profile),
+    provider: payload.provider ? rowObject(payload.provider) : null,
+    branches,
+    items,
+    permissions: membership.permissions,
+    canManageCatalog: canManageCatalog(membershipForWrite, platformAdmin, {
+      status: businessData.status || business?.status,
+      bizcatalog: businessData.bizcatalog || business?.bizcatalog,
+    }),
+    isPlatformAdmin: platformAdmin,
+    readiness: textValue(payload.catalogReadiness),
+    message: textValue(payload.message),
+  };
+}
+
+/**
+ * Resolve workspaces from the current user's own RLS-visible memberships.
+ * Final business and catalogue authorization is repeated by catalog-admin.
+ */
+export async function loadOwnerCatalogWorkspaces(session: Session): Promise<OwnerCatalogWorkspace[]> {
+  if (!supabase) throw new Error('SUPABASE_CLIENT_NOT_CONFIGURED');
+  const { data, error } = await supabase
+    .from('user_memberships')
+    .select('id,tenant_id,business_id,branch_id,role,status,permissions')
+    .eq('user_id', session.user.id)
+    .eq('status', 'ACTIVE')
+    .limit(250);
+
+  if (error) throw error;
+  const memberships: OwnerMembership[] = (data || []).map((raw: unknown) => {
+    const value = rowObject(raw);
+    return {
+      id: textValue(value.id),
+      tenant_id: textValue(value.tenant_id),
+      business_id: textValue(value.business_id) || null,
+      branch_id: textValue(value.branch_id) || null,
+      role: textValue(value.role).toUpperCase(),
+      status: textValue(value.status).toUpperCase(),
+      permissions: rowObject(value.permissions),
+    };
+  }).filter((m) => m.id && m.tenant_id && m.status === 'ACTIVE');
+
+  const platformAdmin = memberships.some(isPlatformRoot);
+  const scopedRequests: Array<{ membership: OwnerMembership; business?: Record<string, any> | null }> = [];
+  const seenScope = new Set<string>();
+
+  const addScope = (membership: OwnerMembership, business?: Record<string, any> | null) => {
+    const businessId = textValue(business?.id) || textValue(membership.business_id);
+    const branchId = membership.branch_id || '';
+    if (!businessId) return;
+    const key = businessId + ':' + branchId;
+    if (seenScope.has(key)) return;
+    seenScope.add(key);
+    scopedRequests.push({ membership, business: business || null });
+  };
+
+  for (const membership of memberships) {
+    const role = membership.role;
+    if (!READ_ROLES.has(role)) continue;
+    if (membership.business_id) {
+      addScope(membership);
+      continue;
+    }
+    if (role === 'OWNER' && !membership.branch_id) {
+      const response = await invokeCatalogAdmin(session, {
+        action: 'BUSINESS_LIST',
+        tenantId: membership.tenant_id,
+      });
+      for (const row of Array.isArray(response.businesses) ? response.businesses : []) {
+        addScope(membership, rowObject(row));
+      }
+    }
+  }
+
+  if (platformAdmin) {
+    const response = await invokeCatalogAdmin(session, { action: 'BUSINESS_LIST' });
+    const platformMembership = memberships.find(isPlatformRoot)!;
+    for (const row of Array.isArray(response.businesses) ? response.businesses : []) {
+      addScope(platformMembership, rowObject(row));
+    }
+  }
+
+  const results = await Promise.all(scopedRequests.map(async ({ membership, business }) => {
+    try {
+      return await readWorkspace(session, membership, business || null, platformAdmin);
+    } catch (error) {
+      // One revoked or read-only membership must not prevent the remaining
+      // workspaces from loading. Do not reveal data for a scope the server denies.
+      if (error instanceof Error && /FORBIDDEN|RESTRICTED|NOT_FOUND|SCOPE/i.test(error.message)) return null;
+      throw error;
+    }
+  }));
+  return results.filter((workspace): workspace is OwnerCatalogWorkspace => workspace !== null);
+}
+
+export async function createOwnerCatalogItem(
+  session: Session,
+  workspace: OwnerCatalogWorkspace,
+  input: { name: string; type: 'PRODUCT' | 'SERVICE'; category: string; description: string; sku: string; unit: string },
+): Promise<void> {
+  const name = input.name.trim();
+  if (name.length < 2 || name.length > 160) throw new Error('اسم الصنف يجب أن يكون بين حرفين و160 حرفًا.');
+  const metadata = {
+    catalog_public: {
+      is_available: true,
+      show_price: false,
+      category: input.category.trim().slice(0, 100),
+      unit: input.unit.trim().slice(0, 40),
+    },
+  };
+  await invokeCatalogAdmin(session, {
+    action: 'ITEM_UPSERT',
+    tenantId: workspace.tenantId,
+    businessId: workspace.businessId,
+    branchId: workspace.branchId || null,
+    itemType: input.type,
+    nameAr: name,
+    description: input.description.trim().slice(0, 1200),
+    sku: input.sku.trim().slice(0, 80) || null,
+    taxRate: 0,
+    metadata,
+  });
+}
+
+export async function setOwnerCatalogItemStatus(
+  session: Session,
+  workspace: OwnerCatalogWorkspace,
+  itemId: string,
+  status: 'ACTIVE' | 'INACTIVE',
+): Promise<void> {
+  await invokeCatalogAdmin(session, {
+    action: 'ITEM_STATUS_UPDATE',
+    tenantId: workspace.tenantId,
+    businessId: workspace.businessId,
+    branchId: workspace.branchId || null,
+    catalogItemId: itemId,
+    status,
+  });
+}
