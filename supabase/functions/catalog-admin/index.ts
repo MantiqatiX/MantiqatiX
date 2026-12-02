@@ -94,6 +94,17 @@ const normalizeSocialUrl = (value: unknown, _platform: SocialPlatform): string |
   }
 };
 
+const sanitizeOwnerContactPhones = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry: unknown) => String(entry || "").trim())
+    .filter((phone: string) => {
+      const digits = phone.replace(/\D/g, "");
+      return digits.length >= 10 && digits.length <= 15;
+    })
+    .slice(0, 20);
+};
+
 const mutationActions = new Set([
   "BUSINESS_PROFILE_UPSERT", "ITEM_PRICE_UPSERT", "ITEM_STATUS_UPDATE",
   "WAREHOUSE_CREATE", "STOCK_ADJUST", "ITEM_UPSERT", "PRICE_UPSERT", "SETTINGS_UPSERT",
@@ -384,6 +395,7 @@ Deno.serve(async (req: Request) => {
               logo_image_source: String(profile.logo_image_source || ""),
               cover_image_source: String(profile.cover_image_source || ""),
                promotionalImages: sanitizePublicPromotionalImages(profile.promotional_images),
+              additionalContactPhones: sanitizeOwnerContactPhones(profile.additional_contact_phones),
               google_maps_url: String(profile.google_maps_url || ""),
               facebookUrl: String(profile.facebook_url || ""),
               instagramUrl: String(profile.instagram_url || ""),
@@ -494,6 +506,7 @@ Deno.serve(async (req: Request) => {
             logo_image_source: String(profile.logo_image_source || ""),
             cover_image_source: String(profile.cover_image_source || ""),
                promotionalImages: sanitizePublicPromotionalImages(profile.promotional_images),
+              additionalContactPhones: sanitizeOwnerContactPhones(profile.additional_contact_phones),
             google_maps_url: String(profile.google_maps_url || ""),
             facebookUrl: String(profile.facebook_url || ""),
             instagramUrl: String(profile.instagram_url || ""),
