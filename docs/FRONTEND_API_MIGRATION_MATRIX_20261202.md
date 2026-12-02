@@ -2,7 +2,7 @@
 
 **Repository:** `MantiqatiX/mantiqatiX`  
 **Primary branch snapshot:** `main` at `aa7ffa99dab848b2efc069d759425e9e9e8eba3e`  
-**PR #21 current AppContext snapshot:** blob `43f6d7c21af7e579946344859a72fce0911c9b8d` (latest code head under validation `8cccaca2671783344258b90e64cdbc8d21b737d0`)  
+**PR #21 current AppContext snapshot:** blob `dfcac3a5b348823838c6f1db9fc42a719cec428` (latest validated code head `37faf80adee20041f42f6172eec7004e698cf895`)  
 **Purpose:** Identify the frontend's remaining dependency on the legacy R7 `/api/*` surface and define a safe Supabase migration order. This is a source inventory and plan, not a claim that the routes are secure, deployed, or functionally migrated.
 
 ## Executive result
@@ -12,9 +12,9 @@ A source scan of `src/context/AppContext.tsx` found:
 | Snapshot | `fetch` call sites referencing `/api/*` | Distinct HTTP method + route templates |
 |---|---:|---:|
 | Main at `aa7ffa99` | 66 | 47 |
-| PR #21 after full-state, generic order and client wallet mutation retirement | 57 | 41 |
+| PR #21 after full-state, order, wallet, package and ad-grant containment | 55 | 41 |
 
-The six distinct route templates removed from AppContext relative to Main are `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/production-state`, `POST /api/production-state`, `POST /api/orders`, and `POST /api/wallets/transaction`. Customer login/logout uses Supabase Auth. Full-state hydration/autosave and generic legacy order creation have been removed; non-DEMO order creation fails closed until the approved server contract is implemented. Browser-side wallet operations also fail closed pending a trusted Supabase journal/ledger contract. This does **not** implement merchant/admin authorization or complete Production persistence.
+The six distinct route templates removed from AppContext relative to Main are `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/production-state`, `POST /api/production-state`, `POST /api/orders`, and `POST /api/wallets/transaction`. Customer login/logout uses Supabase Auth. Full-state autosave, generic non-DEMO local order creation and browser wallet mutations are removed. Non-DEMO order creation, wallet transactions, package-credit upgrades and free admin ad grants now fail closed until authorized Supabase contracts are in place. This does **not** implement merchant/admin authorization or complete Production persistence.
 
 A fresh lexical scan of `server.ts` at blob `b0bcce3599d6f2733fe111b1abd7facf00a7612a` found **136 Express route declarations**: GET 48, POST 64, PUT 11, PATCH 6, DELETE 7. An older inventory document records 139 routes from an earlier scan. Use 136 as the current-main source count for this snapshot; neither number is a count of unique user-facing business workflows or a vulnerability count.
 
@@ -32,11 +32,11 @@ These are narrow DEMO/read paths, not a general API rewrite:
 | Public DEMO cart order submission | `demo-order-create` Edge Function | Requires authenticated customer and server publication/branch/item/price gates; server calculates total and validates response. |
 | DEMO checkout payment | No Paymob or wallet mutation | WhatsApp handoff is optional after server acceptance; no payment is collected. |
 
-The PR removes the generic legacy `POST /api/orders` call from the order submission handler. Public DEMO continues to use `demo-order-create`; non-DEMO order creation now fails closed until the approved `order-create` contract, membership scope, authoritative pricing and idempotency are integrated. The legacy order-status `PUT` path, remaining wallet/sales routes, and business/admin modules are not yet migrated. Keep PR #21 Draft until its release gates pass.
+The PR removes generic legacy `POST /api/orders` and `POST /api/wallets/transaction` calls from AppContext. Public DEMO continues to use `demo-order-create`; non-DEMO order creation and wallet transactions now fail closed pending approved server contracts, verified membership and audited pricing/ledger behavior. Sector package upgrades, wallet credit-limit changes and free admin ad grants are also disabled until server-authorized atomic transactions exist. The legacy order-status `PUT` route and other business/admin API modules remain unmigrated. Keep PR #21 Draft until its release gates pass.
 
 ## Remaining frontend API route templates in PR #21
 
-These 41 method/path templates remain referenced in `AppContext.tsx` after full-state, generic order-create and client wallet mutation retirement in PR #21. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
+These 41 method/path templates remain referenced in `AppContext.tsx` after retiring full-state persistence, generic local order creation and client-side wallet mutation. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
 
 Compared with Main, six templates are no longer referenced in AppContext: the two auth routes (customer sign-in uses Supabase Auth), the two full-state production-state routes, `POST /api/orders` (legacy local order creation removed; non-DEMO order submission fails closed), and `POST /api/wallets/transaction` (client-side wallet balance mutation removed and wallet operations fail closed pending a server ledger contract).
 
@@ -100,7 +100,7 @@ For each route, require: anonymous/invalid token negative tests; customer, owner
 ## Evidence and limitations
 
 - Main source snapshot: `src/context/AppContext.tsx` blob `25ca3648331ee078b183b40680f00962e261eeec`; `server.ts` blob `b0bcce3599d6f2733fe111b1abd7facf00a7612a`.
-- PR #21 AppContext snapshot: blob `26874b247e2b5f228df786a5d83200b0a660e85e`; latest code head under CI `ea610064696ca3b180a446678a5d0d206b989182`.
+- PR #21 AppContext snapshot: blob `dfcac3a5b348823838c6f1db9fc42a719cec428`; latest validated code head `37faf80adee20041f42f6172eec7004e698cf895`.
 - Existing R7 security inventory: `docs/R7_API_SECURITY_INVENTORY_20261201.md`; it is an earlier static review and must be kept as historical evidence. Its 139 declaration count is superseded for this current-main snapshot by the fresh 136 count recorded above.
 - Existing integration map: `docs/MANTY_SUPABASE_INTEGRATION_MAP_20261201.md`; read its Edge Function behavior and price-write restriction before implementing adapters.
 - This matrix scans the central `AppContext.tsx` API call sites. It does not claim a whole-repository call-site audit, successful endpoint runtime tests, a live Preview acceptance test, or a Production release.
@@ -114,13 +114,13 @@ For each route, require: anonymous/invalid token negative tests; customer, owner
 ## Latest order-flow retirement cross-check — 2026-12-02
 
 
-Exact runtime/source head `8cccaca2671783344258b90e64cdbc8d21b737d0` passed Source Verification #161 (source safety, 173/173 unit tests, TypeScript, Vite build) and Pages #77 (source safety, case-insensitive path checks, TypeScript, Pages build, public bundle verifier). After recording the evidence, the two documentation-only commits on the current PR #21 head also passed Source Verification #162 and Pages #79. PR workflow artifact/deploy steps were skipped; no live website deployment occurred.
+Order-flow code checkpoint `8cccaca2671783344258b90e64cdbc8d21b737d0` passed Source Verification #161 (source safety, 173/173 tests, TypeScript, Vite build) and Pages #77. After wallet hardening, the latest validated code head `37faf80adee20041f42f6172eec7004e698cf895` passed Source Verification #172 (source safety, 173/173 tests, TypeScript, Vite build) and Pages #91 (source safety, case-insensitive paths, TypeScript, Pages build, public bundle verifier). PR-only artifact/deploy steps were skipped; no live site deployment occurred.
 
-Finance remains out of scope for client-side mutation. The 42 route templates still listed above require individual Supabase contract review and positive/negative scope testing before reactivation.
+Finance remains out of scope for client-side mutation. The 41 remaining route templates
 
 
 ## Wallet mutation retirement cross-check — 2026-12-02
 
-A fresh AppContext scan after the wallet hardening now finds 57 `/api/*` fetch call sites and 41 distinct method/path templates. The generic `POST /api/wallets/transaction` caller was removed from the context. `performWalletTransaction` now returns an explicit failure and does not update browser wallet balances/transactions until a verified Supabase journal/ledger function is integrated. The WalletModal no longer invokes the legacy browser Paymob-intention route and labels displayed wallet data as local preview, not a Production balance.
+A fresh AppContext scan after wallet and admin-ad workflows were hardened now finds 55 `/api/*` fetch call sites and 41 distinct method/path templates.
 
-Order creation also remains split: public DEMO uses `demo-order-create`; non-DEMO checkout returns a blocked message and no longer creates local order/sale/wallet effects. Order status and other wallet/admin APIs remain separate open P0 migration items.
+Order creation remains split:
