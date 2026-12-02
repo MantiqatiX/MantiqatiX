@@ -16,8 +16,9 @@ assert.match(migration, /CATALOG_ITEM_BRANCH_MISMATCH/, "branch-owned items must
 assert.match(migration, /auth\.uid\(\) IS NULL/, "price RPC must require a signed-in user");
 assert.match(migration, /CATALOG_WRITE_FORBIDDEN/, "price RPC must enforce membership authorization");
 
-assert.doesNotMatch(edge, /CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED|RC486_PRODUCTION_VERIFICATION_REQUIRED/, "price write fail-closed gate must be removed only after migration verification");
-assert.match(edge, /"PRICE_UPSERT"/, "price writes must remain in the catalog mutation allowlist");
+assert.doesNotMatch(edge, /CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED|RC486_PRODUCTION_VERIFICATION_REQUIRED/, "legacy blanket price write gate must be removed after migration verification");
+assert.match(edge, /action === "ITEM_PRICE_UPSERT"[\\s\\S]{0,250}CATALOG_ITEM_AND_PRICE_UPSERT_DISABLED/, "legacy combined item-and-price updates must remain closed until metadata preservation is verified");
+assert.match(edge, /"PRICE_UPSERT"/, "existing-item price updates must remain in the catalog mutation allowlist");
 const priceActionStart = edge.indexOf('if (action === "PRICE_UPSERT")');
 assert.notEqual(priceActionStart, -1, "authenticated edge function must handle price updates");
 const priceAction = edge.slice(priceActionStart, edge.indexOf('if (action === "SETTINGS_UPSERT")', priceActionStart));
