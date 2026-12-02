@@ -21,13 +21,19 @@ for (const option of [
   'disable_session_recording: true',
   "persistence: 'memory'",
   'opt_out_persistence_by_default: true',
+  'disable_capture_url_hashes: true',
+  'save_referrer: false',
+  'save_campaign_params: false',
+  'before_send: (event) =>',
+  "properties['$current_url'] = `${parsed.origin}${parsed.pathname}`;",
+  "'$initial_current_url', '$session_entry_url', '$referrer', '$referring_domain'",
 ]) {
   assert.ok(analytics.includes(option), `Missing privacy setting: ${option}`);
 }
 assert.ok(analytics.includes("client.capture('public_page_view'") &&
   analytics.includes('path: window.location.pathname'),
   'Only the explicit public page-view event and path may be captured');
-assert.ok(!/identify\\s*\\(/.test(analytics), 'No user identity call may be added');
+assert.ok(!analytics.includes('posthog.identify(') && !analytics.includes('client.identify('), 'No user identity call may be added');
 assert.ok(main.includes('initPublicAnalytics()'), 'Main app must initialize the gated analytics helper');
 assert.ok(pages.includes('initPublicAnalytics()'), 'GitHub Pages entry must initialize the gated analytics helper');
 assert.ok(envExample.includes('VITE_POSTHOG_PRIVACY_APPROVED="false"'),
