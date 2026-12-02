@@ -6,7 +6,7 @@ The GitHub Pages entry is a read-only public directory client, but it is **disab
 
 ## Required prerequisites before activation
 
-1. `public-catalog-directory` was separately deployed to Production as version 25 on 2026-12-02. The deployment preserved `verify_jwt=false` and includes all relative `_shared` dependencies, including the public-text sanitizer. Version 24 is confirmed active by Supabase function metadata and its source was read back.
+1. `public-catalog-directory` was separately deployed to Production as version 25 on 2026-12-02. The deployment preserved `verify_jwt=false` and includes all relative `_shared` dependencies, including the public-text sanitizer. Version 25 is confirmed active by Supabase function metadata and its source was read back.
 2. The active source allowlists the canonical Pages origin `https://mantiqatix.github.io`, handles `OPTIONS`, allows `GET, OPTIONS`, and uses the corrected image asset base `/mantiqatiX/`. The CORS header is source-verified, but the post-v25 browser-origin preflight/GET has NOT yet been captured as HTTP evidence.
 3. From a browser served at `https://mantiqatix.github.io/mantiqatiX/`, perform a GET smoke test. Require HTTP 200, `Access-Control-Allow-Origin: https://mantiqatix.github.io`, and JSON `accessMode: PUBLIC_DIRECTORY_READ_ONLY`. Confirm that unsupported origins and non-GET requests are rejected.
 4. Inspect the response for the expected publication boundaries: customer-owned businesses require `catalog_public_enabled=true`; products require explicit `catalog_public.is_available=true`; prices require `catalog_public.show_price=true` plus a current active price; contact information requires both `public_contact_enabled=true` and `public_contact_consent_audit_verified=true`. Platform-owned showcase cards follow their separate source flag. Version 24 additionally strips phone-like values, email addresses, direct URLs and contact-labelled lines from public names/descriptions, item descriptions, category/unit labels; only dedicated contact fields can carry approved contact data.
@@ -41,7 +41,7 @@ Pull requests run the workflow/secret-boundary guard, pure response-mapping test
 - `PASS — UNIT TESTS`: 3 isolated Node tests passed for Egyptian mobile numbers, spaced numbers, Arabic digits, emails, WhatsApp URLs, and retention of short measurements/year values. Full repository CI, Deno check and Pages build are not implied by this isolated test.
 - `NOT VERIFIED — LIVE CORS`: no post-v25 browser-origin GET/OPTIONS response headers have been captured yet. The environment executing this review could not resolve the Supabase host for a direct curl, so no HTTP header claim is made.
 - `BLOCKED — PAGE ACTIVATION`: keep `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` false until live CORS/GET test, exact-head CI and human page acceptance pass.
-- `NOT VERIFIED — CI`: GitHub currently returns no Actions runs or commit-status checks for current PR head `b76aca6bc1c6fc48cf8e0154d0c179160c4140aa`.
+- `NOT VERIFIED — CI`: At the time of this status update, GitHub returned no Actions runs or commit-status checks for PR #27.
 
 
 ## Follow-up hardening — 2026-12-02, v25
@@ -50,5 +50,7 @@ Pull requests run the workflow/secret-boundary guard, pure response-mapping test
 - `PASS — LOCAL REGRESSION`: 3 isolated Node tests pass against the v25 sanitizer source: contact-channel line/email/Egyptian mobile removal; spaced and Arabic-digit phone removal while preserving 250 g, 2 L and a four-digit year; international phone numbers with spaces, dots, parentheses or hyphens.
 - `PASS — TEST IMPORT FIX`: corrected the test import to `../../supabase/functions/...` because the test resides in `src/lib`.
 - `NOT VERIFIED`: no post-v25 browser-origin GET/OPTIONS or CORS response headers have been captured; no post-deployment GET invocation appears in the currently available function logs.
-- `NOT VERIFIED`: no GitHub Actions run or commit status was returned for latest PR head `b76aca6bc1c6fc48cf8e0154d0c179160c4140aa`. Exact-head Deno check, all 11 repository tests, TypeScript and Pages build remain unverified.
+- `NOT VERIFIED`: no GitHub Actions run or commit status was returned for PR #27 at the time of this status update. Exact-head Deno check, all 11 repository tests, TypeScript and Pages build remain unverified.
 - `BLOCKED`: leave both directory activation variables false; PR #27 remains draft and unmerged.
+
+- `PASS — LOCAL CORS LOGIC`: 3/3 isolated Node checks passed for canonical-origin allowlisting, non-reflection of an untrusted origin, and preflight allowance of `apikey`. This tests the local response-header logic only; live HTTP/browser CORS remains NOT VERIFIED.
