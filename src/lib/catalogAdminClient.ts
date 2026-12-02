@@ -566,20 +566,20 @@ export async function saveOwnerCatalogItemPrice(
   session: Session,
   workspace: OwnerCatalogWorkspace,
   itemId: string,
-  input: { price: number; currency: string },
+  input: { price: number },
 ): Promise<void> {
   if (!workspace.canManageCatalog) throw new Error('CATALOG_READ_ONLY');
+  if (!workspace.branchId) throw new Error('BRANCH_REQUIRED');
+  if (!itemId) throw new Error('INVALID_CATALOG_ITEM_ID');
   if (!Number.isFinite(input.price) || input.price < 0) throw new Error('INVALID_PRICE');
-  const currency = input.currency.trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(currency)) throw new Error('INVALID_CURRENCY');
 
   await invokeCatalogAdmin(session, {
     action: 'PRICE_UPSERT',
     tenantId: workspace.tenantId,
     businessId: workspace.businessId,
-    branchId: workspace.branchId || null,
+    branchId: workspace.branchId,
     catalogItemId: itemId,
-    currency,
+    currency: 'EGP',
     unitPrice: input.price,
     effectiveFrom: new Date().toISOString(),
     effectiveTo: null,
