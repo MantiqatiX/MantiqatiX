@@ -164,3 +164,13 @@
 - NOT ENABLED — MERCHANT LOGIN: This patch only hardens scope resolution if a subscriber session exists. It does not activate login or authorize any merchant dashboard route or write.
 - BUILD WARNINGS: Existing `node:crypto` browser externalization, ~2.63 MB entry JS bundle (>500 KB), and Vite `__dirname` native-config warnings remain.
 - SAFETY: No Supabase schema, database rows, Auth settings, memberships, RLS, Edge Functions, Production settings/aliases, payments or wallet records were changed.
+
+ 
+## Browser build warning cleanup — 2026-12-02
+
+- PASS — NODE CRYPTO REMOVED FROM CLIENT BUNDLE: Replaced the two synchronous SHA-256 calls in `masterProductionDirectiveEngine.ts` with the local browser-compatible `sha256Hex` implementation. The digest remains SHA-256 and the existing synchronous function contracts are preserved.
+- PASS — KNOWN-VECTOR TESTS: Added five checks: empty input, `abc`, Arabic UTF-8, multi-block input and the standard quick-brown-fox vector. CI run #93 (`46801199640`) passed 160/160 tests, source safety, TypeScript and Vite build.
+- PASS — VITE CONFIG: Replaced `__dirname` in the native ESM Vite config with `import.meta.dirname`. Added `vite.config.ts` to the source-verification workflow path filters so config changes trigger CI. Run #95 (`46801444073`) passed the same 160/160 tests, source safety, TypeScript and Vite build.
+- PASS — CURRENT PREVIEW: Vercel deployment `dpl_HjpZVTjvC1mx1CFMgeP8fEoMGNZx` reached READY at https://mnti-demo-ogzeqk0rw-islamnagy2022-6503.vercel.app from source commit `13b9d3f6d9365bc7dd73005a78b2ae833edb0267`. Its build log no longer contains the browser `node:crypto` externalization warning or Vite `__dirname` warning.
+- REMAINING BUILD WARNING: The main minified JavaScript output is about 2.63 MB (>500 KB). Keep dynamic route/component splitting in the separate performance track; this update did not suppress the warning or misreport it as fixed.
+- SAFETY: No Supabase schema/data/Auth/RLS, payments, wallet, production aliases or production deployment was changed.
