@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
   if (!branch) return reply({ error: "DEMO_BRANCH_NOT_FOUND" }, 404, origin);
 
   const { data: rawItems, error: itemsError } = await admin.from("catalog_items")
-    .select("id,name_ar,description,item_type,branch_id,metadata,status,created_at")
+    .select("id,tenant_id,business_id,name_ar,description,item_type,branch_id,metadata,status,created_at")
     .eq("tenant_id", "MNTY-PLATFORM").eq("business_id", businessId).eq("status", "ACTIVE")
     .order("created_at", { ascending: false }).limit(500);
   if (itemsError) return reply({ error: "PUBLIC_CATALOG_ITEMS_FAILED" }, 500, origin);
