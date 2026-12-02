@@ -104,7 +104,7 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
     const selectedBranchId = asText(business.selectedBranchId) || asText(branchRows[0]?.id);
     const contactConsented = profile.public_contact_enabled === true &&
       profile.public_contact_consent_audit_verified === true;
-    const rawItems = Array.isArray(business.items) ? business.items.map(asRow) : [];
+    const rawItems = isOwnerPublished && business.operationallyAvailable !== false && Array.isArray(business.items) ? business.items.map(asRow) : [];
     const rawPrices = Array.isArray(business.prices) ? business.prices : [];
 
     const items: PublicDirectoryItem[] = rawItems.flatMap((item): PublicDirectoryItem[] => {
