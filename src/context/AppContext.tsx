@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
+import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -197,6 +198,9 @@ interface AppContextType {
   // Data Collections
   businesses: Business[];
   products: Product[];
+  /** Published public-only directory projections; never included in admin persistence. */
+  publicDirectoryBusinesses: Business[];
+  publicDirectoryProducts: Product[];
   subscribers: Subscriber[];
   adminSettings: AdminSettings;
 
@@ -695,6 +699,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
+  // Public directory projections are kept separate from mutable/local business state.
+  const [publicDirectoryBusinesses, setPublicDirectoryBusinesses] = useState<Business[]>([]);
+  const [publicDirectoryProducts, setPublicDirectoryProducts] = useState<Product[]>([]);
+
   const [subscribers, setSubscribers] = useState<Subscriber[]>(() =>
     INITIAL_SUBSCRIBERS.map((subscriber) => ({
       ...subscriber,
@@ -1147,12 +1155,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(STORAGE_KEYS.SUB_REQUESTS, JSON.stringify(subscriptionRequests));
   }, [subscriptionRequests]);
 
-  // Tenant Isolation logic: Subscriber (Business Owner) is strictly locked to their own assigned business
+  // Tenant Isolation logic: merchants remain pinned to their own mutable business.
+  // Visitors/admins may open a published public projection, which is kept separate from local admin data.
   const currentBusiness = (() => {
     if (authSession.role === 'subscriber' && authSession.businessId) {
       return businesses.find((b) => b.id === authSession.businessId) || businesses[0];
     }
-    return businesses.find((b) => b.id === selectedBusinessId) || businesses[0];
+    return publicDirectoryBusinesses.find((b) => b.id === selectedBusinessId)
+      || businesses.find((b) => b.id === selectedBusinessId)
+      || publicDirectoryBusinesses[0]
+      || businesses[0];
   })();
 
   const accessibleBusinesses = React.useMemo(
@@ -1165,7 +1177,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [authSession.role]
   );
 
-  const businessProducts = products.filter((p) => p.businessId === currentBusiness?.id);
+  const businessProducts = currentBusiness?.isPublicReadOnly
+    ? publicDirectoryProducts.filter((p) => p.businessId === currentBusiness.id)
+    : products.filter((p) => p.businessId === currentBusiness?.id);
+
+  // Reuse Manty's GET-only public catalog directory. Its results never enter the
+  // writable businesses/products state or the legacy production-state autosave.
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPublicCatalogDirectory().then((snapshot) => {
+      if (cancelled) return;
+      setPublicDirectoryBusinesses(snapshot.businesses);
+      setPublicDirectoryProducts(snapshot.products);
+    }).catch((error) => {
+      if (!cancelled) {
+        console.warn('Public catalog directory is unavailable in this runtime:', error instanceof Error ? error.message : 'UNKNOWN');
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   // Taxonomy Category Handlers
   const addCategory = (data: { name: string; functionalGroupId: FunctionalGroupId; description?: string }): ActivityCategory => {
@@ -4190,6 +4220,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsUserProfileModalOpen,
         businesses,
         products,
+        publicDirectoryBusinesses,
+        publicDirectoryProducts,
         subscribers,
         adminSettings,
         updateBusiness,
