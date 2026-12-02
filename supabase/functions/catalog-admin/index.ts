@@ -200,6 +200,15 @@ Deno.serve(async (req: Request) => {
 
   const action = String(body.action || "").toUpperCase();
 
+  // Keep the older combined item+price mutation closed until its metadata
+  // merge is aligned with the safer ITEM_DETAILS_UPDATE path. Existing-item
+  // price updates are available through the separately guarded PRICE_UPSERT.
+  if (action === "ITEM_PRICE_UPSERT") {
+    return out(origin, {
+      error: "CATALOG_ITEM_AND_PRICE_UPSERT_DISABLED",
+      reason: "ITEM_METADATA_PRESERVATION_REQUIRED",
+    }, 503);
+  }
   if (action === "PRICE_UPSERT" && !isUuid(body.catalogItemId)) {
     return out(origin, { error: "INVALID_CATALOG_ITEM_ID" }, 400);
   }
