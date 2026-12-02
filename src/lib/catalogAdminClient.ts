@@ -43,8 +43,9 @@ export interface OwnerCatalogWorkspace {
   role: string;
   profile: Record<string, any>;
   provider: Record<string, any> | null;
-  branches: Array<{ id: string; name: string; code: string }>;
+  branches: Array<{ id: string; name: string; code: string; phone: string; address: string }>;
   items: OwnerCatalogItem[];
+  isBranchScoped: boolean;
   permissions: Record<string, unknown> | null;
   canManageCatalog: boolean;
   isPlatformAdmin: boolean;
@@ -226,6 +227,8 @@ async function readWorkspace(
           id: textValue(value.id),
           name: textValue(value.name) || 'فرع',
           code: textValue(value.code),
+          phone: textValue(value.phone),
+          address: textValue(value.address),
         };
       }).filter((branch: { id: string }) => Boolean(branch.id))
     : [];
@@ -271,6 +274,7 @@ async function readWorkspace(
     provider: payload.provider ? rowObject(payload.provider) : null,
     branches,
     items,
+    isBranchScoped: Boolean(membership.branch_id),
     permissions: membership.permissions,
     canManageCatalog: canManageCatalog(membershipForWrite, platformAdmin, {
       status: businessData.status || business?.status,
@@ -392,6 +396,63 @@ export async function loadOwnerCatalogWorkspaces(session: Session): Promise<Owne
     }
   }));
   return results.filter((workspace): workspace is OwnerCatalogWorkspace => workspace !== null);
+}
+
+export async function saveOwnerBusinessProfile(
+  session: Session,
+  workspace: OwnerCatalogWorkspace,
+  input: {
+    name: string;
+    bio: string;
+    phone: string;
+    address: string;
+    governorate: string;
+    markaz: string;
+    village: string;
+    workingHours: string;
+    logoUrl: string;
+    coverUrl: string;
+    facebookUrl: string;
+    instagramUrl: string;
+    tiktokUrl: string;
+    additionalContactPhones: string[];
+    promotionalImages: string[];
+    publicContactEnabled?: boolean;
+  },
+): Promise<void> {
+  const role = workspace.role.toUpperCase();
+  if (workspace.isBranchScoped || (!workspace.isPlatformAdmin && !['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(role))) {
+    throw new Error('CATALOG_PROFILE_WRITE_FORBIDDEN');
+  }
+
+  const body: Record<string, unknown> = {
+    action: 'BUSINESS_PROFILE_UPSERT',
+    tenantId: workspace.tenantId,
+    businessId: workspace.businessId,
+    branchId: workspace.branchId || null,
+    name: input.name.trim().slice(0, 200),
+    bio: input.bio.trim().slice(0, 3000),
+    phone: input.phone.trim().slice(0, 40),
+    address: input.address.trim().slice(0, 500),
+    governorate: input.governorate.trim().slice(0, 100),
+    markaz: input.markaz.trim().slice(0, 100),
+    village: input.village.trim().slice(0, 100),
+    workingHours: input.workingHours.trim().slice(0, 300),
+    logoUrl: input.logoUrl.trim().slice(0, 1500),
+    coverUrl: input.coverUrl.trim().slice(0, 1500),
+    publicEnabled: workspace.profile.publicEnabled === true,
+    facebookUrl: input.facebookUrl.trim(),
+    instagramUrl: input.instagramUrl.trim(),
+    tiktokUrl: input.tiktokUrl.trim(),
+    additionalContactPhones: input.additionalContactPhones,
+    promotionalImages: input.promotionalImages,
+  };
+
+  if (typeof input.publicContactEnabled === 'boolean') {
+    body.publicContactEnabled = input.publicContactEnabled;
+  }
+
+  await invokeCatalogAdmin(session, body);
 }
 
 export async function createOwnerCatalogItem(
