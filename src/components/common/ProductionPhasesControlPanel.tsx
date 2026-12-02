@@ -58,9 +58,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
 
   // Phase 3: WhatsApp Cloud Dispatch State
   const [waPhone, setWaPhone] = useState<string>(activeBiz?.ownerWhatsApp || '');
-  const [waMessage, setWaMessage] = useState<string>(
-    `إشعار رسمي من منصة MantiqatiX: نشاط "${activeBiz?.name || ''}" مفعل وموثق بنظام الباقات الشهرية (بدون عمولات بيعية 0%).`
-  );
+  const [waMessage, setWaMessage] = useState<string>(`رسالة من منصة MantiqatiX بخصوص نشاط ${activeBiz?.name || ''}.`);
   const [isDispatchingWa, setIsDispatchingWa] = useState<boolean>(false);
 
   // Phase 4: Security Scan State — legacy role-token issuance is disabled.
@@ -393,8 +391,8 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                   </p>
                 </div>
               </div>
-              <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded-md">
-                نشط
+              <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-md">
+                غير متاح
               </span>
             </div>
 
@@ -464,7 +462,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                   }
                   className="bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs px-3 py-1.5 rounded-xl cursor-pointer"
                 >
-                  {isUploading ? 'جاري الرفع...' : 'حفظ بالخادم'}
+                  {isUploading ? 'جاري الرفع...' : 'غير متاح — ربط Supabase Storage مطلوب'}
                 </button>
               </div>
             </div>
@@ -484,7 +482,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 type="text"
                 value={waPhone}
                 onChange={(e) => setWaPhone(e.target.value)}
-                placeholder="رقم واتساب المستلم (مثال: 01010171770)"
+                placeholder="رقم واتساب المستلم بصيغة دولية أو محلية"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold"
               />
               <textarea
@@ -502,7 +500,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                   className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{isDispatchingWa ? 'جاري الإرسال...' : 'إرسال وتوثيق إشعار واتساب'}</span>
+                  <span>{isDispatchingWa ? 'جاري الإرسال...' : 'فتح واتساب للإرسال اليدوي'}</span>
                 </button>
 
               </div>
@@ -534,7 +532,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
               <div className="flex items-center justify-between text-xs font-black text-slate-800">
                 <span className="flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-amber-600" />
-                  <span>فحص الأمان وإصدار رمز الجلسة المشفر</span>
+                  <span>فحص أمان الصلاحيات</span>
                 </span>
                 <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                   HMAC-SHA256
@@ -657,7 +655,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
             {/* Recent Backups List + PWA Status */}
             <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between text-xs font-black text-slate-800">
-                <span>سجل النسخ الاحتياطية الموثقة</span>
+                <span>سجل النسخ الاحتياطية — لا توجد بيانات إنتاج موثقة</span>
                 <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
                   <Smartphone className="w-3 h-3" />
                   ملفات PWA موجودة — التثبيت والعمل دون اتصال غير مختبرين
@@ -747,7 +745,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                 items: [
                   'البث اللحظي الحي للطلبات وعروض MantyGo (SSE)',
                   'رفع وحفظ الصور والملفات مباشرة على الخادم',
-                  'بوابة إشعارات WhatsApp Cloud API الموثقة',
+                  'بوابة WhatsApp Cloud API — غير مفعلة',
                 ],
               },
               {
