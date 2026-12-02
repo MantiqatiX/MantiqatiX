@@ -39,7 +39,7 @@ jobs:
       - name: Verify source safety
         run: npm run verify:source
 
-      - name: Verify case-insensitive Pages path redirects
+      - name: Verify case-normalization redirect logic
         run: node scripts/verify-pages-case-redirect.mjs
 
       - name: TypeScript validation
@@ -74,18 +74,12 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Smoke-test live GitHub Pages casing variants
+      - name: Smoke-test canonical Pages URL and deployed 404 fallback
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         shell: bash
         run: |
           set -euo pipefail
-
-          url_without_slash="${PAGE_URL%/}"
-          rest="${url_without_slash#*://}"
-          host="${rest%%/*}"
-          canonical_path="/${rest#*/}"
-          origin="https://${host}"
 
           canonical_status="$(curl -L -sS -o /tmp/mantiqatix-canonical.html -w '%{http_code}' "${PAGE_URL}")"
           if [[ "${canonical_status}" != "200" ]]; then
@@ -98,21 +92,22 @@ jobs:
             exit 1
           fi
 
-          for variant in MANTIQATIX MantiqatiX mANTiQAtiX mantiqatix; do
-            response_file="$(mktemp)"
-            status="$(curl -L -sS -o "${response_file}" -w '%{http_code}' "${origin}/${variant}/")"
+          # GitHub resolves the leading project slug before serving repository
+          # content. An alternate case in that leading slug receives GitHub's
+          # account-level "Site not found" response, not this repository's 404.html.
+          # The redirect algorithm itself is tested by the Node.js unit test above.
+          fallback_url="${PAGE_URL%/}/404.html"
+          fallback_status="$(curl -L -sS -o /tmp/mantiqatix-404.html -w '%{http_code}' "${fallback_url}")"
+          if [[ "${fallback_status}" != "200" ]]; then
+            echo "Project 404 fallback returned HTTP ${fallback_status}"
+            exit 1
+          fi
 
-            if grep -q 'window.location.replace' "${response_file}" && grep -q "canonicalPrefix = '/mantiqatiX/'" "${response_file}"; then
-              echo "PASS: /${variant}/ serves the case-normalization page (HTTP ${status})"
-            elif [[ "${status}" == "200" ]] && grep -q 'id="root"' "${response_file}"; then
-              echo "PASS: /${variant}/ is served as the application (HTTP 200)"
-            else
-              echo "FAIL: /${variant}/ did not serve the app or the custom redirect page (HTTP ${status})"
-              cat "${response_file}"
-              exit 1
-            fi
+          if ! grep -q 'window.location.replace' /tmp/mantiqatix-404.html || ! grep -q "canonicalPrefix = '/mantiqatiX/'" /tmp/mantiqatix-404.html; then
+            echo "Deployed 404 fallback is missing the project-path normalization handler"
+            exit 1
+          fi
 
-            rm -f "${response_file}"
-          done
-
-          echo "GitHub Pages live casing smoke test passed."
+          echo "PASS: canonical GitHub Pages URL serves the app shell (HTTP ${canonical_status})"
+          echo "PASS: project 404 fallback is deployed with the normalization handler (HTTP ${fallback_status})"
+          echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."
