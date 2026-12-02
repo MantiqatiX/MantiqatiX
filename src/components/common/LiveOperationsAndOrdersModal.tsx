@@ -10,7 +10,6 @@ import {
   PackageCheck,
   Receipt,
   Truck,
-  CheckCircle2,
   ShieldCheck,
   Store,
   User,
@@ -114,7 +113,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
               }`}
             >
               <Receipt className="w-4 h-4" />
-              <span>الطلبات الحية والفواتير ({visibleOrders.length})</span>
+              <span>السجلات المعروضة ({visibleOrders.length})</span>
             </button>
 
             <button
@@ -222,7 +221,7 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer transition-colors"
                   >
                     <Play className="w-3.5 h-3.5" />
-                    <span>+ إنشاء طلب وفاتورة حية الآن</span>
+                    <span>عرض حالة إنشاء الطلب</span>
                   </button>
                 </div>
               </div>
