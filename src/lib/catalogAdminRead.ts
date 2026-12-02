@@ -332,21 +332,23 @@ export async function fetchAuthenticatedBusinessCatalog(
   }
   if (!scope.tenantId || !scope.businessId) return emptyResult('CATALOG_SCOPE_REQUIRED');
 
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError || !sessionData.session?.user || !sessionData.session.access_token) {
-    return emptyResult('AUTH_REQUIRED');
-  }
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session?.user || !sessionData.session.access_token) {
+      return emptyResult('AUTH_REQUIRED');
+    }
 
-  const { data, error } = await supabase.functions.invoke('catalog-admin', {
-    body: {
-      action: 'CATALOG_READ',
-      tenantId: scope.tenantId,
-      businessId: scope.businessId,
-      ...(scope.branchId ? { branchId: scope.branchId } : {}),
-    },
-  });
-  if (error) {
-    return emptyResult('CATALOG_READ_FAILED');
+    const { data, error } = await supabase.functions.invoke('catalog-admin', {
+      body: {
+        action: 'CATALOG_READ',
+        tenantId: scope.tenantId,
+        businessId: scope.businessId,
+        ...(scope.branchId ? { branchId: scope.branchId } : {}),
+      },
+    });
+    if (error) return emptyResult('CATALOG_READ_FAILED');
+    return mapCatalogAdminReadResponse(data, scope, params);
+  } catch {
+    return emptyResult('CATALOG_READ_UNAVAILABLE');
   }
-  return mapCatalogAdminReadResponse(data, scope, params);
 }
