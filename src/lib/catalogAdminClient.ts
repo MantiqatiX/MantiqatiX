@@ -487,31 +487,39 @@ export async function createOwnerCatalogItem(
   });
 }
 
-export async function updateOwnerCatalogItemDetails(
+export async function updateOwnerCatalogItem(
   session: Session,
   workspace: OwnerCatalogWorkspace,
-  item: Pick<OwnerCatalogItem, 'id'>,
-  input: { name: string; type: 'PRODUCT' | 'SERVICE'; description: string; sku: string },
+  itemId: string,
+  input: {
+    name: string;
+    type: 'PRODUCT' | 'SERVICE';
+    category: string;
+    description: string;
+    sku: string;
+    unit: string;
+    imageUrl: string;
+    imageSource: string;
+  },
 ): Promise<void> {
+  if (!workspace.canManageCatalog) throw new Error('CATALOG_READ_ONLY');
   const name = input.name.trim();
-  const description = input.description.trim();
-  const sku = input.sku.trim();
-  if (name.length < 2 || name.length > 160) {
-    throw new Error('اسم الصنف يجب أن يكون بين حرفين و160 حرفًا.');
-  }
-  if (description.length > 1200) throw new Error('وصف الصنف يجب ألا يزيد عن 1200 حرف.');
-  if (sku.length > 80) throw new Error('كود الصنف يجب ألا يزيد عن 80 حرفًا.');
+  if (name.length < 2 || name.length > 180) throw new Error('اسم الصنف يجب أن يكون بين حرفين و180 حرفًا.');
 
   await invokeCatalogAdmin(session, {
     action: 'ITEM_DETAILS_UPDATE',
     tenantId: workspace.tenantId,
     businessId: workspace.businessId,
     branchId: workspace.branchId || null,
-    catalogItemId: item.id,
+    catalogItemId: itemId,
     nameAr: name,
     itemType: input.type,
-    description,
-    sku,
+    category: input.category.trim().slice(0, 100),
+    description: input.description.trim().slice(0, 1200),
+    sku: input.sku.trim().slice(0, 80),
+    unit: input.unit.trim().slice(0, 40),
+    imageUrl: input.imageUrl.trim().slice(0, 1500),
+    imageSource: input.imageSource,
   });
 }
 
