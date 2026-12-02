@@ -329,7 +329,7 @@ export const LoginModal: React.FC = () => {
             {/* 1-Click Official Business Accounts */}
             <div className="space-y-2">
               <div className="text-xs font-black text-slate-800">
-                حسابات الأنشطة المرجعية (سيتم تفعيل الدخول بعد ربط Supabase Auth):
+                تسجيل دخول التجار مغلق حاليًا لحين اكتمال صلاحيات الخادم وربط جميع عمليات الكتالوج.
               </div>
               <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
                 {subscribers.map((sub) => {
@@ -372,6 +372,7 @@ export const LoginModal: React.FC = () => {
               </div>
             </div>
 
+            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">تسجيل دخول صاحب النشاط غير متاح في هذه النسخة. سيتم فتحه فقط بعد اكتمال صلاحيات النشاط والفرع وعمليات الحفظ والتعديل على الخادم.</div>
             <form onSubmit={handleSubscriberSubmit} className="space-y-3 pt-2 border-t border-slate-100">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
@@ -383,6 +384,7 @@ export const LoginModal: React.FC = () => {
                     <input
                       type="email"
                       required
+                      disabled
                       autoComplete="username"
                       dir="ltr"
                       value={identifier}
@@ -401,6 +403,7 @@ export const LoginModal: React.FC = () => {
                     <input
                       type="password"
                       required
+                      disabled
                       dir="ltr"
                       value={subscriberPassword}
                       onChange={(e) => setSubscriberPassword(e.target.value)}
@@ -412,6 +415,7 @@ export const LoginModal: React.FC = () => {
 
               <button
                 type="submit"
+                disabled
                 className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>تسجيل الدخول كصاحب نشاط (يظهر نشاطه فقط)</span>
@@ -424,66 +428,18 @@ export const LoginModal: React.FC = () => {
         {/* TAB 3: ADMIN ROLE */}
         {activeTab === 'admin' && !isPasswordRecovery && (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-1">
-              <div className="font-black flex items-center gap-1.5 text-amber-900">
-                <Crown className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>صلاحيات إدارة المنصة الشاملة (الأدمن كأدمن):</span>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+              <div className="flex items-center gap-2 font-black text-sm">
+                <Crown className="h-4 w-4 text-amber-700" />
+                إدارة المنصة غير متاحة حاليًا
               </div>
-              <p className="text-[11px] text-amber-900 leading-relaxed font-semibold">
-                تحكم كامل في كافة الـ {businesses.length} نشاطاً تجارياً، التوثيق، المنح المجانية، المحفظة العامة، الإعلانات الممولة، وصندوق رسائل الإدارة.
+              <p className="mt-2 text-xs leading-6">
+                تم إيقاف دخول Super Admin وكلمات المرور المحلية. لن يتم منح صلاحيات عامة إلا بعد التحقق المستقل من سجل مسؤولي المنصة على الخادم.
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={handleInstantAdminLogin}
-              className="w-full py-3.5 px-4 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 hover:from-slate-800 hover:to-slate-950 text-amber-400 font-black text-xs rounded-2xl border border-amber-500/40 shadow-lg transition-all cursor-pointer flex items-center justify-between"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black">
-                  <Crown className="w-4 h-4" />
-                </div>
-                <div className="text-right">
-                  <div className="text-white font-black text-xs">
-                    دخول فوري كأدمن المنصة (Super Admin)
-                  </div>
-                  <div className="text-[10px] text-amber-300 font-bold">
-                    بضغطة واحدة • صلاحية كاملة على جميع الأنشطة والمحافظ
-                  </div>
-                </div>
-              </div>
-              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2.5 py-1 rounded-lg">
-                دخول كأدمن ←
-              </span>
-            </button>
-
-            <form onSubmit={handleAdminSubmit} className="space-y-3 pt-2 border-t border-slate-100">
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 mb-1">
-                  كلمة مرور إدارة المنصة (الافتراضية للتجربة: admin)
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    required
-                    dir="ltr"
-                    placeholder="admin"
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-10 pl-3 py-2.5 text-xs text-right text-slate-900 font-semibold"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <span>دخول لوحة إدارة المنصة</span>
-                <ShieldCheck className="w-4 h-4 text-amber-400" />
-              </button>
-            </form>
+            <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-6 text-slate-700">
+              لا يوجد دخول فوري أو كلمة مرور تجريبية لإدارة المنصة في هذه النسخة.
+            </div>
           </div>
         )}
 
