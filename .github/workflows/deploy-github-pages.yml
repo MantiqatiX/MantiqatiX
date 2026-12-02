@@ -47,6 +47,9 @@ jobs:
         env:
           GITHUB_PAGES: 'true'
 
+      - name: Verify public Pages bundle excludes demo fixtures
+        run: npm run verify:pages-public
+
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

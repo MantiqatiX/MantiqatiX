@@ -226,3 +226,22 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Release safety: keep `main` unchanged until exact-head PR CI passes; do not touch Supabase Production, Vercel Production, customer records, payment or financial data.
 - Verification required: source safety, TypeScript, GitHub Pages build, then browser checks for HTML, JS/CSS assets, manifest, service-worker registration and mobile viewport.
 - Current status: `IMPLEMENTED / NOT VERIFIED` pending exact-branch CI and browser confirmation.
+
+## 2026-12-02 — Public Pages demo-data safeguard
+- Work branch: `fix/public-pages-seed-data-gate-20261202`.
+- Current root app's `AppContext` loads `INITIAL_BUSINESSES` / `INITIAL_PRODUCTS` and falls back to browser localStorage. The root GitHub Pages deployment is a static Vite artifact and does not run the Express API in `server.ts`; it cannot safely represent that local state as the live public directory.
+- Public Pages build now renders a dedicated readiness page when `import.meta.env.BASE_URL === '/mantiqatiX/'`. The Vercel/local preview build (base `/`) continues to use the existing development application.
+- Added a post-build verifier requiring the readiness page and correct base path, and rejecting known seeded business/subscriber markers from public JS assets.
+- Exact-head CI and runtime/browser checks are required before marking VERIFIED. This is a public-site content guard, not the Supabase/public-directory integration.
+- Production Supabase, RLS/Auth, Storage, Edge Functions, payments, wallets, and customer/business records remain untouched.
+- Global release gate remains `FULL_PLATFORM_GATE=BLOCKED / NOT CERTIFIED`.
+
+### Public Pages verifier correction — 2026-12-02
+- Exact-head Pages CI run 46862900654 initially failed the new verifier because the public output still contained biz_alnoor_pharmacy and biz_horizon_coffee. The check worked as intended and prevented artifact upload/deployment.
+- Replaced the runtime branch inside the full application with a separate src/public-pages.tsx entry selected by a Pages-only transformIndexHtml hook in vite.config.ts; src/App.tsx was restored byte-for-byte from main.
+- The public verifier still rejects known demo record identifiers. The next exact-head Pages run must prove the dedicated entry actually excludes them.
+- Vercel/local Preview remains on src/main.tsx; no backend or Production data changes.
+
+### Final Pages entry details — 2026-12-02
+- Dedicated public entry now registers the service worker using Vite BASE_URL and the same subpath scope. The post-build verifier additionally requires manifest.json and sw.js, checks manifest id/start_url/scope are relative, confirms the full demo entry was replaced, and validates the scope-relative v14 service worker is present.
+- Local/Vercel Preview remains on the existing main entry. No change to Supabase or live data.
