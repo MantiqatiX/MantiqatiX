@@ -20,6 +20,17 @@ const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
 if (!html.includes('/mantiqatiX/assets/')) {
   throw new Error('PUBLIC_PAGES_BASE_PATH_INVALID: built assets must resolve under /mantiqatiX/.');
 }
+if (html.includes('/src/main.tsx')) {
+  throw new Error('PUBLIC_PAGES_WRONG_ENTRY: the full demo application entry was not replaced.');
+}
+const manifest = JSON.parse(fs.readFileSync(path.join(distDir, 'manifest.json'), 'utf8'));
+if (manifest.start_url !== './' || manifest.scope !== './' || manifest.id !== './') {
+  throw new Error('PUBLIC_PAGES_MANIFEST_SCOPE_INVALID: manifest paths must remain relative to the project site.');
+}
+const serviceWorker = fs.readFileSync(path.join(distDir, 'sw.js'), 'utf8');
+if (!serviceWorker.includes('self.registration.scope') || !serviceWorker.includes('mantiqatix-pwa-v14')) {
+  throw new Error('PUBLIC_PAGES_SERVICE_WORKER_SCOPE_INVALID: expected scope-relative PWA cache logic is missing.');
+}
 
 const jsFiles = fs.readdirSync(assetsDir)
   .filter((name) => name.endsWith('.js'))
