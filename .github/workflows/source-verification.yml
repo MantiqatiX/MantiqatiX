@@ -61,6 +61,9 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Verify catalog item details updates preserve price and visibility
+        run: node scripts/verify-catalog-item-edit-contract.mjs
+
       - name: Verify catalog administration origin and authentication contract
         run: node scripts/verify-catalog-admin-origin.mjs
 
