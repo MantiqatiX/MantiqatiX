@@ -329,3 +329,5 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - 3/3 isolated Node sanitizer checks passed locally against the v25 sanitizer implementation. This does not certify the complete repo tests or Deno compile.
 - Latest PR #27 head after the source/test fix: `b76aca6bc1c6fc48cf8e0154d0c179160c4140aa`; PR remains draft and unmerged. GitHub returned no Actions runs/status checks.
 - No post-v25 endpoint request or browser-origin CORS evidence is available yet. Keep the public Pages feature flags disabled. Full platform gate remains `BLOCKED / NOT CERTIFIED`.
+
+- Local verification follow-up: the Pages workflow secret/activation guard passed when executed against the current workflow contents; the CORS header logic passed 3/3 isolated checks. No live network CORS test or GitHub Actions run was returned, so launch remains blocked pending those external verifications.
