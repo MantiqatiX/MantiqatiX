@@ -117,3 +117,7 @@
 - Corrected implementation: restore src/App.tsx unchanged and use a dedicated src/public-pages.tsx entry selected only by the GitHub Pages build's Vite HTML transform. Vercel/local Preview keeps src/main.tsx.
 - The bundle verifier remains strict; it must pass without removing the known seed markers from the denylist.
 - Status remains IMPLEMENTED / CI PENDING until the next exact-head checks pass.
+
+### Final Pages entry details — 2026-12-02
+- Dedicated public entry now registers the service worker using Vite BASE_URL and the same subpath scope. The post-build verifier additionally requires manifest.json and sw.js, checks manifest id/start_url/scope are relative, confirms the full demo entry was replaced, and validates the scope-relative v14 service worker is present.
+- Local/Vercel Preview remains on the existing main entry. No change to Supabase or live data.
