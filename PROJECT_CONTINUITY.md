@@ -226,3 +226,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Release safety: keep `main` unchanged until exact-head PR CI passes; do not touch Supabase Production, Vercel Production, customer records, payment or financial data.
 - Verification required: source safety, TypeScript, GitHub Pages build, then browser checks for HTML, JS/CSS assets, manifest, service-worker registration and mobile viewport.
 - Current status: `IMPLEMENTED / NOT VERIFIED` pending exact-branch CI and browser confirmation.
+
+## 2026-12-02 — Public Pages demo-data safeguard
+- Work branch: `fix/public-pages-seed-data-gate-20261202`.
+- Current root app's `AppContext` loads `INITIAL_BUSINESSES` / `INITIAL_PRODUCTS` and falls back to browser localStorage. The root GitHub Pages deployment is a static Vite artifact and does not run the Express API in `server.ts`; it cannot safely represent that local state as the live public directory.
+- Public Pages build now renders a dedicated readiness page when `import.meta.env.BASE_URL === '/mantiqatiX/'`. The Vercel/local preview build (base `/`) continues to use the existing development application.
+- Added a post-build verifier requiring the readiness page and correct base path, and rejecting known seeded business/subscriber markers from public JS assets.
+- Exact-head CI and runtime/browser checks are required before marking VERIFIED. This is a public-site content guard, not the Supabase/public-directory integration.
+- Production Supabase, RLS/Auth, Storage, Edge Functions, payments, wallets, and customer/business records remain untouched.
+- Global release gate remains `FULL_PLATFORM_GATE=BLOCKED / NOT CERTIFIED`.
