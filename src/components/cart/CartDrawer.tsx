@@ -344,22 +344,28 @@ export const CartDrawer: React.FC = () => {
                   <CheckCircle className="w-8 h-8" />
                 </div>
                 <h3 className="font-black text-lg text-emerald-950">
-                  {completedOrderDetails.method === 'paymob'
+                  {completedOrderDetails.source === 'demo'
+                    ? 'تم تسجيل طلبك في بيئة DEMO بنجاح'
+                    : completedOrderDetails.method === 'paymob'
                     ? 'تم سداد الطلب بنجاح عبر Paymob وإرسال التفاصيل!'
                     : 'تم تأكيد طلبك وإرساله عبر الواتساب!'}
                 </h3>
 
                 <div className="bg-white p-3.5 rounded-2xl border border-emerald-300 text-right space-y-1.5 text-xs shadow-xs">
                   <div className="flex items-center justify-between text-slate-700">
-                    <span>رقم الفاتورة الإلكترونية:</span>
+                    <span>{completedOrderDetails.source === 'demo' ? 'معرّف طلب DEMO:' : 'رقم الفاتورة الإلكترونية:'}</span>
                     <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                      {completedOrderDetails.orderNumber || 'MX-2026-LIVE'}
+                      {completedOrderDetails.source === 'demo'
+                        ? (completedOrderDetails.orderId || completedOrderDetails.orderNumber || 'غير متاح')
+                        : (completedOrderDetails.orderNumber || 'MX-2026-LIVE')}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>سياسة عمولة المنصة:</span>
-                    <span className="font-black text-emerald-700">0% عمولة (اشتراك صافي)</span>
-                  </div>
+                  {completedOrderDetails.source !== 'demo' && (
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>سياسة عمولة المنصة:</span>
+                      <span className="font-black text-emerald-700">0% عمولة (اشتراك صافي)</span>
+                    </div>
+                  )}
                   {completedOrderDetails.method === 'paymob' && (
                     <>
                       <div className="flex items-center justify-between text-slate-500 font-semibold pt-1 border-t border-slate-100">
@@ -383,40 +389,44 @@ export const CartDrawer: React.FC = () => {
                   <div className="flex items-center justify-between text-emerald-800 font-black pt-1 border-t border-slate-100">
                     <span>إجمالي قيمة الطلب:</span>
                     <span className="text-sm font-black text-emerald-700">
-                      {completedOrderDetails.total.toFixed(2)} {adminSettings.currency}
+                      {completedOrderDetails.total.toFixed(2)} {completedOrderDetails.currency || adminSettings.currency}
                     </span>
                   </div>
                 </div>
 
                 <p className="text-xs text-emerald-800 leading-relaxed">
-                  {currentBusiness?.ownerWhatsApp ? (
-                    <>
-                      تم إرسال كافة تفاصيل الفاتورة وحالة السداد إلى لوحة تحكم النشاط وواتساب صاحب النشاط (
-                      <span dir="ltr" className="font-bold">{currentBusiness.ownerWhatsApp}</span>
-                      ).
-                    </>
-                  ) : (
-                    <>
-                      تم تسجيل الطلب وإصدار الفاتورة الإلكترونية وإرسال إشعار فوري إلى لوحة تحكم النشاط ({currentBusiness?.name}) وصندوق رسائل المنصة بنجاح.
-                    </>
-                  )}
+                  {completedOrderDetails.source === 'demo'
+                    ? 'تم قبول الطلب وحساب الإجمالي من قاعدة بيانات DEMO. لم يتم تحصيل أي مبلغ إلكتروني، ولم يتم إنشاء فاتورة أو حركة مالية إنتاجية.'
+                    : currentBusiness?.ownerWhatsApp ? (
+                      <>
+                        تم إرسال كافة تفاصيل الفاتورة وحالة السداد إلى لوحة تحكم النشاط وواتساب صاحب النشاط (
+                        <span dir="ltr" className="font-bold">{currentBusiness.ownerWhatsApp}</span>
+                        ).
+                      </>
+                    ) : (
+                      <>
+                        تم تسجيل الطلب وإصدار الفاتورة الإلكترونية وإرسال إشعار فوري إلى لوحة تحكم النشاط ({currentBusiness?.name}) وصندوق رسائل المنصة بنجاح.
+                      </>
+                    )}
                 </p>
 
-                <button
-                  type="button"
-                  data-testid="open-live-order-tracker-from-cart-btn"
-                  onClick={() => {
-                    clearCart();
-                    setOrderSentSuccess(false);
-                    setCompletedOrderDetails(null);
-                    setIsCartOpen(false);
-                    setIsLiveOperationsModalOpen(true);
-                  }}
-                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>📦 فتح تتبع الطلب والفاتورة الإلكترونية الحية</span>
-                </button>
+                {completedOrderDetails.source !== 'demo' && (
+                  <button
+                    type="button"
+                    data-testid="open-live-order-tracker-from-cart-btn"
+                    onClick={() => {
+                      clearCart();
+                      setOrderSentSuccess(false);
+                      setCompletedOrderDetails(null);
+                      setIsCartOpen(false);
+                      setIsLiveOperationsModalOpen(true);
+                    }}
+                    className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>📦 فتح تتبع الطلب والفاتورة الإلكترونية الحية</span>
+                  </button>
+                )}
 
                 {completedOrderDetails.whatsappUrl && (
                   <a
@@ -426,7 +436,7 @@ export const CartDrawer: React.FC = () => {
                     className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
-                    <span>فتح محادثة الواتساب مباشرة</span>
+                    <span>{completedOrderDetails.source === 'demo' ? 'فتح واتساب وإرسال تفاصيل الطلب' : 'فتح محادثة الواتساب مباشرة'}</span>
                   </a>
                 )}
 
@@ -796,7 +806,9 @@ export const CartDrawer: React.FC = () => {
               <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span>
-                  {paymentMethod === 'paymob'
+                  {currentBusiness?.isPublicReadOnly
+                    ? 'سيتم التحقق من عضوية العميل وتوافر المنتجات والسعر على خادم DEMO. لا يوجد دفع إلكتروني أو خصم من محفظة.'
+                    : paymentMethod === 'paymob'
                     ? 'سيتم دفع المبلغ بأمان عبر Paymob وإرسال الفاتورة فوراً للنشاط.'
                     : currentBusiness?.ownerWhatsApp
                     ? `سيتم تحويل هذا الطلب مباشرة إلى واتساب النشاط (${currentBusiness.ownerWhatsApp}).`
@@ -808,13 +820,19 @@ export const CartDrawer: React.FC = () => {
               <button
                 type="submit"
                 form="order-form"
-                className={`w-full py-3.5 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer text-white ${
+                disabled={isSubmittingOrder}
+                className={`w-full py-3.5 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer text-white disabled:cursor-wait disabled:opacity-60 ${
                   paymentMethod === 'paymob'
                     ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/25'
                     : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
                 }`}
               >
-                {paymentMethod === 'paymob' ? (
+                {isSubmittingOrder ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <span>جاري التحقق وتسجيل الطلب...</span>
+                  </>
+                ) : paymentMethod === 'paymob' ? (
                   <>
                     <CreditCard className="w-4 h-4" />
                     <span>المتابعة للدفع عبر Paymob ({finalTotal.toFixed(2)} {adminSettings.currency})</span>
@@ -822,7 +840,7 @@ export const CartDrawer: React.FC = () => {
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>{currentBusiness?.ownerWhatsApp ? 'إرسال الطلب لواتساب صاحب النشاط' : 'تأكيد وإرسال الطلب للنشاط'}</span>
+                    <span>{currentBusiness?.isPublicReadOnly ? 'التحقق وتسجيل طلب DEMO' : currentBusiness?.ownerWhatsApp ? 'إرسال الطلب لواتساب صاحب النشاط' : 'تأكيد وإرسال الطلب للنشاط'}</span>
                   </>
                 )}
               </button>
