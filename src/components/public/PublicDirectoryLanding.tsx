@@ -5,22 +5,6 @@ import {
   type PublicDirectoryActivity,
 } from '../../lib/publicPagesDirectory';
 
-const Gate = () => (
-  <main lang="ar" dir="rtl" className="min-h-screen flex items-center justify-center bg-slate-950 px-5 py-12 text-white">
-    <section className="w-full max-w-2xl rounded-3xl border border-white/10 bg-white/[0.04] p-7 text-center shadow-2xl sm:p-12">
-      <p className="mb-4 text-xs font-bold tracking-[0.18em] text-emerald-300">MANTIQATIX · الدليل العام</p>
-      <h1 className="mb-5 text-3xl font-black leading-tight sm:text-4xl">الدليل العام قيد التجهيز</h1>
-      <p className="mx-auto max-w-xl text-sm leading-8 text-slate-300 sm:text-base">
-        نجهز عرض الأنشطة والكتالوجات التي تم اعتماد نشرها من أصحابها والتحقق من مصدر بياناتها.
-      </p>
-      <p className="mx-auto mt-3 max-w-xl text-sm leading-8 text-slate-400">
-        لن نعرض بيانات تجريبية أو أسعاراً أو وسائل تواصل غير مصرح بها.
-      </p>
-      <div className="mt-8 border-t border-white/10 pt-5 text-xs text-slate-500">نسخة المعاينة والتطوير منفصلة عن الموقع العام.</div>
-    </section>
-  </main>
-);
-
 const ErrorState = () => (
   <section role="alert" className="mx-auto max-w-xl rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center text-amber-950">
     <h2 className="text-lg font-black">الدليل غير متاح حاليًا</h2>
@@ -144,7 +128,6 @@ export const PublicDirectoryLanding: React.FC = () => {
     });
   }, [activities, category, search]);
 
-  if (!isPublicDirectoryLaunchEnabled) return <Gate />;
 
   return (
     <main lang="ar" dir="rtl" className="min-h-screen bg-slate-50 text-slate-900">
@@ -163,6 +146,15 @@ export const PublicDirectoryLanding: React.FC = () => {
           {!loading && !failed ? <p className="mt-4 text-xs text-slate-400">عدد الأنشطة المتاحة للجمهور: {activities.length}</p> : null}
         </div>
       </header>
+
+      {!isPublicDirectoryLaunchEnabled ? (
+        <section className="mx-auto max-w-6xl px-5 pt-6">
+          <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-right text-amber-950">
+            <h2 className="text-base font-black">واجهة الدليل العام جاهزة</h2>
+            <p className="mt-2 text-sm leading-7">نعمل حاليًا على تفعيل عرض الأنشطة والكتالوجات المصرح بنشرها فقط بعد استكمال التحقق من الاتصال. لن نعرض بيانات تجريبية أو أسعارًا أو وسائل تواصل غير معتمدة.</p>
+          </div>
+        </section>
+      ) : null}
 
       <section className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
         {loading ? <div role="status" className="py-16 text-center text-sm font-bold text-slate-500">جارٍ تحميل الدليل العام...</div> : null}
