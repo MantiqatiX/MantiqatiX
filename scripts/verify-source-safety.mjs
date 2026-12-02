@@ -147,8 +147,11 @@ assert.ok(cartDrawer.includes('isPublicReadOnly') &&
   cartDrawer.includes('!currentBusiness?.isPublicReadOnly') &&
   cartDrawer.includes('await submitOrderViaWhatsApp') &&
   cartDrawer.includes('clientIdempotencyKey') &&
-  cartDrawer.includes('disabled={isSubmittingOrder}'),
-  'Public DEMO checkout must be async, idempotent, single-submit, and must not enable Paymob');
+  cartDrawer.includes('disabled={isSubmittingOrder}') &&
+  cartDrawer.includes('disabled={isSubmittingOrder}\n                            onClick={() => updateCartQuantity(product.id, quantity - 1)}') &&
+  cartDrawer.includes('disabled={isSubmittingOrder}\n                            onClick={() => updateCartQuantity(product.id, quantity + 1)}') &&
+  cartDrawer.includes('disabled={isSubmittingOrder}\n                        onClick={() => removeFromCart(product.id)}'),
+  'Public DEMO checkout must be async, idempotent, locked during submission, and must not enable Paymob');
 
 const demoOrderCreate = read('supabase/functions/demo-order-create/index.ts');
 const demoOrderGuard = read('supabase/functions/demo-order-create/guards.ts');
