@@ -337,6 +337,9 @@ export const DirectoryView: React.FC = () => {
     products: localProducts,
     publicDirectoryBusinesses,
     publicDirectoryProducts,
+    publicDirectoryHasMore,
+    publicDirectoryLoadingMore,
+    loadMorePublicDirectory,
     functionalGroups,
     selectedFunctionalGroupFilter,
     setSelectedFunctionalGroupFilter,
@@ -1573,17 +1576,29 @@ export const DirectoryView: React.FC = () => {
             })}
           </div>
 
-          {filteredBusinesses.length > visibleCount && (
+          {(filteredBusinesses.length > visibleCount || (isDemoSupabaseRuntime && publicDirectoryHasMore)) && (
             <div className="flex justify-center pt-4">
               <button
                 type="button"
                 data-testid="directory-load-more-businesses-btn"
-                onClick={() => setVisibleCount((prev) => prev + 20)}
-                className="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-lg cursor-pointer transition-all flex items-center gap-2 border border-emerald-500/40"
+                disabled={publicDirectoryLoadingMore}
+                onClick={() => {
+                  if (visibleCount < filteredBusinesses.length) {
+                    setVisibleCount((prev) => prev + 20);
+                    return;
+                  }
+                  if (isDemoSupabaseRuntime && publicDirectoryHasMore) {
+                    void loadMorePublicDirectory().then((loaded) => {
+                      if (loaded) setVisibleCount((prev) => prev + 20);
+                    });
+                  }
+                }}
+                className="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-wait text-white font-black text-xs sm:text-sm shadow-lg cursor-pointer transition-all flex items-center gap-2 border border-emerald-500/40"
               >
                 <span>
-                  عرض المزيد من الأنشطة والخدمات (+20 سجل • متبقي {filteredBusinesses.length - visibleCount} من أصل{' '}
-                  {filteredBusinesses.length})
+                  {publicDirectoryLoadingMore
+                    ? 'جاري تحميل المزيد من الأنشطة...'
+                    : 'عرض المزيد من الأنشطة والخدمات (+20 سجل)'}
                 </span>
               </button>
             </div>
