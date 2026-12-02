@@ -153,3 +153,14 @@
 - PASS — CI: GitHub Actions run #85 (`46800544873`) on source commit `7b8e6d7ee952466f8429068f1fbd4ef2f4c88bd6`: source safety PASS, 150/150 tests PASS, TypeScript PASS, Vite production build PASS.
 - NOT VERIFIED — USER SESSION: No real owner/manager/staff account was signed in or granted access. Vercel Preview deployment and authorized browser checks remain separate from these pure resolver tests.
 - PASS — PREVIEW: Vercel deployment `dpl_2MMm4c97qELVjxUwLSuwT3j4Nn5e` is READY at https://mnti-demo-azwh8k8qh-islamnagy2022-6503.vercel.app from source commit `7b8e6d7ee952466f8429068f1fbd4ef2f4c88bd6`. Target is Preview only; no Production alias or promotion was made.
+
+ 
+## Authenticated merchant scope isolation — 2026-12-02
+
+- PASS — NO CROSS-BUSINESS FALLBACK: Added `resolveExactBusinessScope` and changed `AppContext.currentBusiness` so a subscriber session resolves only the exact business ID attached to that session. Missing or duplicate local matches return no business; the first local business is never substituted.
+- PASS — ACCESSIBLE LIST: Existing `getAccessibleBusinessesForRole` already returns only the explicitly scoped business for subscribers and an empty list when the session lacks a business ID; the current-business lookup now follows the same fail-closed rule.
+- PASS — TESTS / CI: GitHub Actions run #90 (`46800841477`) on source commit `51237b84acc9597af31962cc45a8c0d17dfee750`: source safety PASS, 155/155 tests PASS, TypeScript PASS, Vite production build PASS.
+- PASS — VERCEL PREVIEW: Deployment `dpl_4QzM27W6SXnJaG7ab54LVRjMH5GF` reached READY at https://mnti-demo-cvehibutd-islamnagy2022-6503.vercel.app from the same source commit. Target remains Preview only.
+- NOT ENABLED — MERCHANT LOGIN: This patch only hardens scope resolution if a subscriber session exists. It does not activate login or authorize any merchant dashboard route or write.
+- BUILD WARNINGS: Existing `node:crypto` browser externalization, ~2.63 MB entry JS bundle (>500 KB), and Vite `__dirname` native-config warnings remain.
+- SAFETY: No Supabase schema, database rows, Auth settings, memberships, RLS, Edge Functions, Production settings/aliases, payments or wallet records were changed.
