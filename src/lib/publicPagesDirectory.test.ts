@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
+import { buildPublicDirectoryRequestHeaders, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
@@ -158,4 +158,15 @@ test('server public-text sanitizer removes formatted and Arabic-digit phone numb
 test('server public-text sanitizer removes international phone numbers with spacing and punctuation', () => {
   const safe = sanitizePublicText('اتصل: +1 202 555 0199 أو (44) 20-7946-0958 أو 010 9236 5586.');
   assert.doesNotMatch(safe, /202 555 0199|20-7946-0958|010 9236 5586/);
+});
+
+
+test('public GET works without a caller credential and uses a publishable key only when supplied', () => {
+  assert.deepEqual(buildPublicDirectoryRequestHeaders(), { Accept: 'application/json' });
+  assert.deepEqual(buildPublicDirectoryRequestHeaders(''), { Accept: 'application/json' });
+  assert.deepEqual(buildPublicDirectoryRequestHeaders(' sb_publishable_example '), {
+    Accept: 'application/json',
+    apikey: 'sb_publishable_example',
+  });
+  assert.equal('Authorization' in buildPublicDirectoryRequestHeaders('sb_publishable_example'), false);
 });
