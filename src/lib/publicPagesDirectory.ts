@@ -160,8 +160,20 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
   return result;
 }
 
+export function isPublicDirectoryLaunchEnabledForConfig(config: {
+  launchEnabled?: string;
+  corsVerified?: string;
+}): boolean {
+  // Two independent explicit switches are required. The second is set only after
+  // the currently deployed Edge Function has passed the canonical-origin CORS test.
+  return config.launchEnabled === 'true' && config.corsVerified === 'true';
+}
+
 const runtimeEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
-export const isPublicDirectoryLaunchEnabled = runtimeEnv.VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED === 'true';
+export const isPublicDirectoryLaunchEnabled = isPublicDirectoryLaunchEnabledForConfig({
+  launchEnabled: runtimeEnv.VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED,
+  corsVerified: runtimeEnv.VITE_PUBLIC_DIRECTORY_CORS_VERIFIED,
+});
 export const PUBLIC_DIRECTORY_FUNCTION_URL =
   'https://moyhiluyhjsujhwlyeuu.supabase.co/functions/v1/public-catalog-directory';
 
