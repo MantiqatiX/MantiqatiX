@@ -266,7 +266,6 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
             لا توجد تقارير مراحل موثقة من خادم الإنتاج حتى الآن. هذه اللوحة لا تعرض نسب اكتمال تقديرية.
           </div>
         ) : (
-          {/* 5-Phases Checklist Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             {phases.map((p) => (
               <div
@@ -279,7 +278,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                       المرحلة {p.phaseNumber}
                     </span>
                     <span className="text-[10px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" />
+                      <Lock className="w-3 h-3" />
                       غير متحقق
                     </span>
                   </div>
