@@ -168,3 +168,12 @@
 - Pages PR build #118: PASS for source guard, case redirect, TypeScript, Pages build and public bundle fixture exclusion; artifact upload/deploy skipped as expected for a PR.
 - Exact code head: `60b4d60b82eab8cc79b7c596fea31ccb76ba30d0`. CI: https://github.com/MantiqatiX/mantiqatiX/actions/runs/46896043843 and https://github.com/MantiqatiX/mantiqatiX/actions/runs/46896044036.
 - Actual server-side pagination integration is implemented; runtime page-two acceptance with live public records remains blocked until the DEMO owner publishes an approved listing. No owner publication, test order or Production change was made.
+
+
+### Vercel isolated Preview deployment — PR #25 (2026-12-02)
+- Created deployment `dpl_7dyboYJDawWqmaDwRCkr39hcXZS3` from branch `integration/demo-supabase-current-main-v2-20261202` and docs/runtime head `e1e6eb79c4bdd4ec416683ba577de4184878e9e9`.
+- Vercel state: `READY`; URL: https://mnti-demo-fkw5511v1-islamnagy2022-6503.vercel.app
+- Branch alias: https://mnti-demo-git-integration-demo-supaba-9961e2-islamnagy2022-6503.vercel.app
+- Preview configuration was read without decrypting the anon key: general Preview uses the isolated DEMO Supabase URL and `VITE_MANTIQATIX_RUNTIME=demo`; no PR25-specific branch env override was present.
+- The deployment logs confirm the correct GitHub branch and commit were cloned and built. Vercel SSO still blocks automated visual/browser acceptance; the user needs to open the preview in an authorized browser session for UI-level acceptance.
+- This is a Preview deployment only; no Production target or alias was changed. Build completed with the known non-blocking 2.58 MB minified JS chunk warning.
