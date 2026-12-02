@@ -69,13 +69,6 @@ const rowObject = (value: unknown): Record<string, any> =>
 const textValue = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
 
-const isPlatformRoot = (membership: OwnerMembership): boolean => {
-  const permissions = rowObject(membership.permissions);
-  return membership.role.toUpperCase() === 'SUPER_ADMIN' &&
-    permissions.scope === 'PLATFORM' &&
-    permissions.full_control === true;
-};
-
 export function isSupabaseOwnerPortalAvailable(): boolean {
   return Boolean(isSupabaseConfigured && supabase);
 }
@@ -302,10 +295,18 @@ export async function loadOwnerCatalogWorkspaces(session: Session): Promise<Owne
     };
   }).filter((m) => m.id && m.tenant_id && m.status === 'ACTIVE');
 
-  const platformAdmin = memberships.some(isPlatformRoot);
+  // Platform authority comes only from the private admin registry, exposed
+  // through this authenticated, server-side checked RPC. Never infer it from
+  // editable membership role/permission JSON supplied to the browser.
+  const { data: platformAdminResult, error: platformAdminError } =
+    await supabase.rpc('mnty_can_platform_admin');
+  if (platformAdminError) throw platformAdminError;
+  const platformAdmin = platformAdminResult === true;
+
   const scopedRequests: Array<{ membership: OwnerMembership; business?: Record<string, any> | null }> = [];
   const scopeIndex = new Map<string, number>();
   const rolePriority: Record<string, number> = {
+    SUPER_ADMIN: 10,
     OWNER: 7, BUSINESS_OWNER: 7, ADMIN: 7, MANAGER: 6,
     PROVIDER_OWNER: 6, PROVIDER_ADMIN: 6, BRANCH_MANAGER: 5,
     EMPLOYEE: 3, STAFF: 3, SERVICE_PROVIDER: 3,
@@ -348,7 +349,19 @@ export async function loadOwnerCatalogWorkspaces(session: Session): Promise<Owne
 
   if (platformAdmin) {
     const response = await invokeCatalogAdmin(session, { action: 'BUSINESS_LIST' });
-    const platformMembership = memberships.find(isPlatformRoot)!;
+    // A registered platform administrator may not have a tenant/business
+    // membership row at all. Build an internal scope marker only after the
+    // trusted RPC confirms platform authority; the Edge Function confirms it
+    // again before returning any workspace data.
+    const platformMembership: OwnerMembership = {
+      id: 'registered-platform-admin',
+      tenant_id: '',
+      business_id: null,
+      branch_id: null,
+      role: 'SUPER_ADMIN',
+      status: 'ACTIVE',
+      permissions: null,
+    };
     for (const row of Array.isArray(response.businesses) ? response.businesses : []) {
       addScope(platformMembership, rowObject(row));
     }
