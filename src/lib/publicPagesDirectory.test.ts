@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapPublicDirectoryPayload } from './publicPagesDirectory';
+import { isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
 
 const baseBusiness = {
   id: 'business-1',
@@ -100,4 +100,13 @@ test('does not expose unapproved, inactive or stale item prices', () => {
 
 test('requires the strict read-only response contract', () => {
   assert.throws(() => mapPublicDirectoryPayload({ businesses: [] }), /PUBLIC_DIRECTORY_RESPONSE_INVALID/);
+});
+
+
+test('public Pages launch requires both the launch flag and verified canonical CORS flag', () => {
+  assert.equal(isPublicDirectoryLaunchEnabledForConfig({}), false);
+  assert.equal(isPublicDirectoryLaunchEnabledForConfig({ launchEnabled: 'true' }), false);
+  assert.equal(isPublicDirectoryLaunchEnabledForConfig({ launchEnabled: 'true', corsVerified: 'false' }), false);
+  assert.equal(isPublicDirectoryLaunchEnabledForConfig({ launchEnabled: 'TRUE', corsVerified: 'true' }), false);
+  assert.equal(isPublicDirectoryLaunchEnabledForConfig({ launchEnabled: 'true', corsVerified: 'true' }), true);
 });
