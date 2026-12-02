@@ -218,6 +218,9 @@ interface AppContextType {
   /** Published public-only directory projections; never included in admin persistence. */
   publicDirectoryBusinesses: Business[];
   publicDirectoryProducts: Product[];
+  publicDirectoryHasMore: boolean;
+  publicDirectoryLoadingMore: boolean;
+  loadMorePublicDirectory: () => Promise<boolean>;
   subscribers: Subscriber[];
   adminSettings: AdminSettings;
 
@@ -735,6 +738,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Public directory projections are kept separate from mutable/local business state.
   const [publicDirectoryBusinesses, setPublicDirectoryBusinesses] = useState<Business[]>([]);
   const [publicDirectoryProducts, setPublicDirectoryProducts] = useState<Product[]>([]);
+  const [publicDirectoryHasMore, setPublicDirectoryHasMore] = useState(false);
+  const [publicDirectoryNextCursor, setPublicDirectoryNextCursor] = useState<string | null>(null);
+  const [publicDirectoryLoadingMore, setPublicDirectoryLoadingMore] = useState(false);
+  const publicDirectoryLoadLock = useRef(false);
+
+  const loadMorePublicDirectory = useCallback(async (): Promise<boolean> => {
+    if (
+      !isDemoSupabaseRuntime ||
+      !publicDirectoryHasMore ||
+      !publicDirectoryNextCursor ||
+      publicDirectoryLoadLock.current
+    ) {
+      return false;
+    }
+
+    publicDirectoryLoadLock.current = true;
+    setPublicDirectoryLoadingMore(true);
+    try {
+      const page = await fetchPublicCatalogDirectory(publicDirectoryNextCursor);
+      setPublicDirectoryBusinesses((previous) => {
+        const byId = new Map(previous.map((business) => [business.id, business]));
+        for (const business of page.businesses) byId.set(business.id, business);
+        return Array.from(byId.values());
+      });
+      setPublicDirectoryProducts((previous) => {
+        const byId = new Map(previous.map((product) => [product.id, product]));
+        for (const product of page.products) byId.set(product.id, product);
+        return Array.from(byId.values());
+      });
+      setPublicDirectoryHasMore(page.pagination.hasMore);
+      setPublicDirectoryNextCursor(page.pagination.nextCursor);
+      return page.businesses.length > 0 || page.pagination.hasMore;
+    } catch (error) {
+      console.warn('Could not load the next public directory page:', error instanceof Error ? error.message : 'UNKNOWN');
+      return false;
+    } finally {
+      publicDirectoryLoadLock.current = false;
+      setPublicDirectoryLoadingMore(false);
+    }
+  }, [publicDirectoryHasMore, publicDirectoryNextCursor]);
 
   const [subscribers, setSubscribers] = useState<Subscriber[]>(() =>
     INITIAL_SUBSCRIBERS.map((subscriber) => ({
@@ -1288,6 +1331,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cancelled) return;
       setPublicDirectoryBusinesses(snapshot.businesses);
       setPublicDirectoryProducts(snapshot.products);
+      setPublicDirectoryHasMore(snapshot.pagination.hasMore);
+      setPublicDirectoryNextCursor(snapshot.pagination.nextCursor);
 
       // Resolve direct public storefront links after the backend directory arrives.
       // The initial AppContext state can only resolve seed/local businesses.
@@ -4043,6 +4088,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         products,
         publicDirectoryBusinesses,
         publicDirectoryProducts,
+        publicDirectoryHasMore,
+        publicDirectoryLoadingMore,
+        loadMorePublicDirectory,
         subscribers,
         adminSettings,
         updateBusiness,
