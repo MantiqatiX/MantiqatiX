@@ -103,6 +103,13 @@ export const CartDrawer: React.FC = () => {
   const [walletPhone, setWalletPhone] = useState('');
   const [walletOtp, setWalletOtp] = useState('');
 
+  React.useEffect(() => {
+    if (currentBusiness?.isPublicReadOnly) {
+      setPaymentMethod('cod');
+      setIsPaymobModalOpen(false);
+    }
+  }, [currentBusiness?.id, currentBusiness?.isPublicReadOnly]);
+
   if (!isCartOpen) return null;
 
   const { subtotal, totalCount, originalSubtotal } = calculateCartTotals(cartItems);
@@ -543,6 +550,7 @@ export const CartDrawer: React.FC = () => {
                       <input
                         type="text"
                         required
+                        disabled={isSubmittingOrder}
                         placeholder="مثال: محمد عبدالله"
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
@@ -560,6 +568,7 @@ export const CartDrawer: React.FC = () => {
                       <input
                         type="tel"
                         required
+                        disabled={isSubmittingOrder}
                         dir="ltr"
                         placeholder="010xxxxxxxx أو 011xxxxxxxx"
                         value={customerPhone}
@@ -577,6 +586,7 @@ export const CartDrawer: React.FC = () => {
                       <MapPin className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
+                        disabled={isSubmittingOrder}
                         placeholder="المدينة، الحي، الشارع"
                         value={customerAddress}
                         onChange={(e) => setCustomerAddress(e.target.value)}
@@ -593,6 +603,7 @@ export const CartDrawer: React.FC = () => {
                       <FileText className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5" />
                       <textarea
                         rows={2}
+                        disabled={isSubmittingOrder}
                         placeholder="أوقات التوصيل المفضلة، تعليمات التجهيز..."
                         value={deliveryNotes}
                         onChange={(e) => setDeliveryNotes(e.target.value)}
