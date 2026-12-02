@@ -15,9 +15,39 @@ const response = {
   business: {
     id: scope.businessId,
     tenantId: scope.tenantId,
+    organizationId: 'org-demo',
     name: 'نشاط تجريبي',
+    code: 'DEMO-001',
+    status: 'ACTIVE',
+    profile: {
+      bio: 'وصف النشاط',
+      governorate: 'الغربية',
+      markaz: 'طنطا',
+      village: '',
+      workingHours: '9-5',
+      logoUrl: 'https://example.com/logo.png',
+      coverUrl: 'https://example.com/cover.png',
+      promotionalImages: ['https://example.com/promo-1.png'],
+      google_maps_url: 'https://maps.google.com/?q=demo',
+      facebookUrl: 'https://facebook.com/demo',
+      instagramUrl: '',
+      tiktokUrl: '',
+      publicEnabled: false,
+      public_contact_enabled: false,
+      public_contact_consent_audit_verified: false,
+    },
+    bizcatalog: { currency: 'EGP', deliveryFee: 10 },
   },
-  branches: [{ id: 'branch-a', name: 'الفرع الرئيسي' }],
+  provider: {
+    id: 'provider-demo',
+    name: 'نشاط تجريبي',
+    nameAr: 'نشاط تجريبي',
+    kind: 'business',
+    status: 'ACTIVE',
+    verified: false,
+    featured: false,
+  },
+  branches: [{ id: 'branch-a', name: 'الفرع الرئيسي', phone: '01000000000', address: 'طنطا' }],
   selectedBranchId: 'branch-a',
   items: [
     {
@@ -67,6 +97,14 @@ test('maps authenticated CATALOG_READ payload using the branch-specific current 
   assert.equal(result.products[0].variants?.[0].label, 'وسط');
   assert.equal(result.products[0].businessId, scope.businessId);
   assert.equal(result.products[1].isAvailable, false);
+  assert.equal(result.business?.id, scope.businessId);
+  assert.equal(result.business?.tenantId, scope.tenantId);
+  assert.equal(result.business?.profile.governorate, 'الغربية');
+  assert.equal(result.business?.profile.publicContactEnabled, false);
+  assert.equal(result.business?.bizcatalog.currency, 'EGP');
+  assert.equal(result.provider?.id, 'provider-demo');
+  assert.equal(result.branches[0].phone, '01000000000');
+  assert.equal(result.selectedBranchId, 'branch-a');
 });
 
 test('rejects a response from a different tenant or business', () => {
@@ -131,4 +169,43 @@ test('catalog query filters operate only on the mapped business collection', () 
     filterAuthenticatedCatalogProducts(mapped.products, { minPrice: 90, limit: 1 }).map((p) => p.id),
     ['item-a'],
   );
+});
+
+
+test('rejects a selected branch not present in the authorized branch list', () => {
+  const invalid = { ...response, selectedBranchId: 'branch-b' };
+  assert.equal(mapCatalogAdminReadResponse(invalid, scope).success, false);
+});
+
+test('accepts metadata-only business state when no active branch exists', () => {
+  const noBranch = {
+    ...response,
+    branches: [],
+    selectedBranchId: '',
+    items: [],
+    prices: [],
+    options: [],
+    warehouses: [],
+    stockBalances: [],
+    catalogReadiness: 'BRANCH_REQUIRED',
+    message: 'يلزم إعداد فرع قبل إدارة المنتجات والأسعار.',
+  };
+  const result = mapCatalogAdminReadResponse(noBranch, { tenantId: scope.tenantId, businessId: scope.businessId });
+  assert.equal(result.success, true);
+  assert.equal(result.business?.id, scope.businessId);
+  assert.equal(result.catalogReadiness, 'BRANCH_REQUIRED');
+  assert.equal(result.products.length, 0);
+  assert.equal(result.selectedBranchId, '');
+});
+
+test('rejects a malformed authenticated business projection', () => {
+  const invalid = { ...response, business: { ...response.business, profile: null } };
+  assert.equal(mapCatalogAdminReadResponse(invalid, scope).success, false);
+});
+
+test('rejects malformed or duplicate branch entries', () => {
+  const malformed = { ...response, branches: [{ id: 'branch-a', name: '' }] };
+  const duplicate = { ...response, branches: [response.branches[0], response.branches[0]] };
+  assert.equal(mapCatalogAdminReadResponse(malformed, scope).success, false);
+  assert.equal(mapCatalogAdminReadResponse(duplicate, scope).success, false);
 });
