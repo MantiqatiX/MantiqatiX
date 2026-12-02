@@ -9,6 +9,7 @@ on:
       - '.env.example'
       - 'package.json'
       - 'scripts/**'
+      - 'supabase/**'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +33,9 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
+
+      - name: Verify public directory Pages origin and assets
+        run: npm run verify:public-directory-paths
 
       - name: TypeScript validation
         run: npm run lint
