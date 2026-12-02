@@ -129,3 +129,14 @@
 - NOT ENABLED — MERCHANT LOGIN: No owner/manager/staff login was enabled. The app's merchant session resolver and canonical private business projection are not yet connected to all dashboard reads and writes. A successful CATALOG_READ adapter alone is not sufficient to open the local merchant dashboard.
 - NOT VERIFIED — LIVE AUTH BROWSER: Vercel team SSO still blocks the independent browser check with a real authorized merchant account. The edge function's real CATALOG_READ path and negative branch/business tests still need an authorized session test.
 - Safety: No Supabase schema, data, Auth settings, membership rows, RLS policies, Edge Functions, Production environment variables, deployment aliases, payment, wallet or financial data were changed.
+
+ 
+## Authenticated business projection — 2026-12-02
+
+- PASS — BUSINESS PROJECTION: The DEMO `CATALOG_READ` adapter now maps the Edge Function's authenticated business profile, tenant/business identifiers, provider profile, `bizcatalog` and branch list into a dedicated typed projection. It deliberately does not fabricate unrelated billing, wallet or merchant-dashboard fields to create a full legacy `Business` object.
+- PASS — BRANCH VALIDATION: The client rejects missing/mismatched tenant or business IDs, malformed business profiles, malformed/duplicate branch rows and a selected branch absent from the authorized branch list. A valid business with no active branch is represented as metadata-only `BRANCH_REQUIRED`, with no fabricated catalog branch or product rows.
+- PASS — APP CONTEXT: `fetchBusinessCatalog` exposes the private business/provider/branch projection alongside products and catalog status for future authorized workspace wiring.
+- PASS — CI: GitHub Actions run #80 (46800171347), source commit `060ea7d4890cf3d6beec41c4016d26293bb8100c`, passed source safety, 144/144 unit tests, TypeScript and Vite production build.
+- NOT ENABLED — MERCHANT LOGIN: Owner/manager/staff authentication remains deliberately closed. This projection does not complete remaining merchant dashboard reads or writes and is not authorization to enable the workspace.
+- NOT VERIFIED — LIVE AUTH BROWSER: Vercel team SSO still blocks an independent real-user browser test. Verify the business projection with an authorized merchant account before any release gate changes.
+- SAFETY: No Supabase schema, rows, Auth settings, memberships, RLS, Edge Functions, Production environment variables, aliases, payments, wallets or financial data were changed by this source update.
