@@ -37,5 +37,6 @@ assert.match(portal, /updateOwnerCatalogItemPrice/, "the owner portal must call 
 assert.match(portal, /تعديل السعر/, "the owner portal must expose a price edit action");
 assert.match(portal, /السعر الجديد للفرع المحدد/, "the user must be told the price applies to the selected branch");
 assert.match(portal, /لا يتغير سعر فرع آخر أو صلاحية إظهار السعر للعامة/, "price edits must not imply changes to other branches or public price consent");
+assert.match(portal, /العملة: جنيه مصري \(EGP\)/, "the portal must show the currently configured production currency rather than inventing a selectable one");
 
 console.log("CATALOG_PRICE_WRITE_SAFETY=PASS; unique item/branch/version index; transaction lock; authenticated branch-scoped RPC; UI validation; pricing visibility preserved");
