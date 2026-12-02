@@ -13,6 +13,10 @@ The GitHub Pages entry is a read-only public directory client, but it is **disab
 5. Add the Supabase **anon/publishable** key as the GitHub Actions secret `VITE_SUPABASE_ANON_KEY`. Never use `SUPABASE_SERVICE_ROLE_KEY` or any privileged key in a Pages build.
 6. Only after the above checks pass, set BOTH GitHub Actions repository variables `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` to the exact text `true`, then run the Pages workflow or push the approved release commit. The application requires both flags; either flag being absent or false keeps the readiness page closed. To return immediately to the readiness page, set either variable to `false` and rerun the workflow.
 
+## Read-only Production data snapshot (2026-12-02)
+
+An aggregate-only query found 10 active published business records with active provider profiles and branches. The selected-branch view contained 47 active/available catalog items and 12 current visible-price items across one business. No business currently has both the public-contact opt-in flag and its verified consent audit, so phone, WhatsApp, address and map links should not appear. These counts are not consent to publish and may change.
+
 ## Runtime behavior
 
 - The browser calls only the public `GET /functions/v1/public-catalog-directory` endpoint with the anon key. Cookies are omitted and no mutation method is exposed.
