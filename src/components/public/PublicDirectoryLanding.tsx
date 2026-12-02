@@ -29,12 +29,15 @@ import {
   Factory,
   type LucideIcon,
 } from 'lucide-react';
-import { PublicOwnerPortal } from './PublicOwnerPortal';
 import {
   fetchPublicDirectory,
   isPublicDirectoryLaunchEnabled,
   type PublicDirectoryActivity,
 } from '../../lib/publicPagesDirectory';
+
+const LazyPublicOwnerPortal = React.lazy(() =>
+  import('./PublicOwnerPortal').then(({ PublicOwnerPortal }) => ({ default: PublicOwnerPortal })),
+);
 
 const BRAND_LOGO = '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png';
 
@@ -177,6 +180,7 @@ export const PublicDirectoryLanding: React.FC = () => {
   const [expandedId, setExpandedId] = useState('');
   const [activeSector, setActiveSector] = useState<string | null>(null);
   const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
+  const [hasLoadedOwnerPortal, setHasLoadedOwnerPortal] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -259,7 +263,7 @@ export const PublicDirectoryLanding: React.FC = () => {
             <a href="#publishing-policy" className="transition hover:text-emerald-700">ضوابط النشر</a>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
-            <button type="button" onClick={() => setIsOwnerPortalOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800 sm:px-4">
+            <button type="button" onClick={() => { setHasLoadedOwnerPortal(true); setIsOwnerPortalOpen(true); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800 sm:px-4">
               <Store className="h-4 w-4" /> إدارة نشاطك
             </button>
             <a href="#public-activities" className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 sm:px-4">
@@ -455,7 +459,19 @@ export const PublicDirectoryLanding: React.FC = () => {
           <p className="text-[11px] text-slate-400">جميع الحقوق محفوظة © {new Date().getFullYear()} MantiqatiX</p>
         </div>
       </footer>
-      <PublicOwnerPortal isOpen={isOwnerPortalOpen} onClose={() => setIsOwnerPortalOpen(false)} />
+      {hasLoadedOwnerPortal ? (
+        <React.Suspense
+          fallback={isOwnerPortalOpen ? (
+            <div role="status" className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4">
+              <div className="rounded-2xl bg-white px-5 py-4 text-sm font-bold text-slate-700 shadow-xl">
+                جارٍ تحميل لوحة إدارة النشاط...
+              </div>
+            </div>
+          ) : null}
+        >
+          <LazyPublicOwnerPortal isOpen={isOwnerPortalOpen} onClose={() => setIsOwnerPortalOpen(false)} />
+        </React.Suspense>
+      ) : null}
     </div>
   );
 };

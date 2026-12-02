@@ -29,6 +29,9 @@ jobs:
       - name: Verify Pages workflow release and secret gates
         run: node scripts/verify-pages-workflow-safety.mjs
 
+      - name: Verify Pages run concurrency isolation
+        run: node scripts/verify-pages-workflow-concurrency.mjs
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -72,6 +75,9 @@ jobs:
 
       - name: Verify owner portal branch switching contract
         run: node scripts/verify-owner-portal-branch-switcher.mjs
+
+      - name: Verify owner portal deferred loading and session retention
+        run: node scripts/verify-public-owner-portal-lazy-load.mjs
 
       - name: Verify catalogue price version locking and branch safety
         run: node scripts/verify-catalog-price-version-safety.mjs
