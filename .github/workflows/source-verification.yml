@@ -10,6 +10,7 @@ on:
       - 'package.json'
       - 'scripts/**'
       - 'src/**'
+      - 'vite.config.ts'
   workflow_dispatch:
 
 permissions:
