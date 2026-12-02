@@ -24,17 +24,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify Pages workflow release and secret gates
+        run: node scripts/verify-pages-workflow-safety.mjs
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Configure GitHub Pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Test public directory publication and privacy filters
+        run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
 
       - name: Verify source safety
         run: npm run verify:source
@@ -49,18 +55,22 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          # Pull requests always build the closed gate; only a main/manual release can opt in.
+          VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED || 'false' }}
+          VITE_PUBLIC_DIRECTORY_CORS_VERIFIED: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VITE_PUBLIC_DIRECTORY_CORS_VERIFIED || 'false' }}
+          VITE_SUPABASE_ANON_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.VITE_SUPABASE_ANON_KEY || '' }}
 
       - name: Verify public Pages bundle excludes demo fixtures
         run: npm run verify:pages-public
 
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -1,0 +1,233 @@
+export interface PublicDirectoryItem {
+  id: string;
+  name: string;
+  description: string;
+  type: 'product' | 'service';
+  imageUrl: string;
+  unit: string;
+  price: number | null;
+  currency: string;
+}
+
+export interface PublicDirectoryActivity {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  governorate: string;
+  markaz: string;
+  village: string;
+  logoUrl: string;
+  coverUrl: string;
+  isVerified: boolean;
+  isFeatured: boolean;
+  isOfficialShowcase: boolean;
+  publicPhone: string;
+  whatsappUrl: string;
+  address: string;
+  mapsUrl: string;
+  items: PublicDirectoryItem[];
+}
+
+type Row = Record<string, any>;
+
+const asRow = (value: unknown): Row =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
+
+const asText = (value: unknown, limit = 1200): string =>
+  typeof value === 'string' ? value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, limit) : '';
+
+const safeHttps = (value: unknown): string => {
+  const candidate = asText(value, 1500);
+  if (!candidate) return '';
+  try {
+    const url = new URL(candidate);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port
+      ? url.toString()
+      : '';
+  } catch {
+    return '';
+  }
+};
+
+const safeWhatsAppUrl = (value: unknown): string => {
+  const candidate = safeHttps(value);
+  if (!candidate) return '';
+  try {
+    const url = new URL(candidate);
+    return ['wa.me', 'www.whatsapp.com', 'api.whatsapp.com', 'web.whatsapp.com'].includes(url.hostname.toLowerCase())
+      ? url.toString()
+      : '';
+  } catch {
+    return '';
+  }
+};
+
+const safeGoogleMapsUrl = (value: unknown): string => {
+  const candidate = safeHttps(value);
+  if (!candidate) return '';
+  try {
+    const url = new URL(candidate);
+    const host = url.hostname.toLowerCase();
+    const allowedHosts = ['google.com', 'www.google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl'];
+    if (!allowedHosts.includes(host)) return '';
+    if ((host === 'google.com' || host === 'www.google.com') && !url.pathname.startsWith('/maps')) return '';
+    if (host === 'goo.gl' && !url.pathname.startsWith('/maps')) return '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+};
+
+const findCurrentPrice = (itemId: string, branchId: string, prices: unknown[], nowMs: number): Row | null => {
+  const candidates = prices.map(asRow).filter((price) => {
+    if (asText(price.catalog_item_id) !== itemId) return false;
+
+    // The Edge Function has already filtered active/effective prices and returns
+    // only catalog_item_id, branch_id, currency and unit_price. If extra fields
+    // are present, validate them again rather than trusting stale client data.
+    if (price.status != null && asText(price.status).toUpperCase() !== 'ACTIVE') return false;
+    if (price.branch_id != null && asText(price.branch_id) !== branchId) return false;
+
+    const hasStart = price.effective_from !== null && price.effective_from !== undefined && String(price.effective_from).trim() !== '';
+    const start = hasStart ? Date.parse(String(price.effective_from)) : Number.NEGATIVE_INFINITY;
+    const hasEnd = price.effective_to !== null && price.effective_to !== undefined && String(price.effective_to).trim() !== '';
+    const end = hasEnd ? Date.parse(String(price.effective_to)) : Number.POSITIVE_INFINITY;
+
+    return (!hasStart || (Number.isFinite(start) && start <= nowMs)) &&
+      (!hasEnd || (Number.isFinite(end) && end >= nowMs));
+  });
+
+  // The server returns rows ordered by descending price version. Keep that order
+  // while preferring an exact selected-branch price over a business-wide price.
+  candidates.sort((a, b) =>
+    Number(asText(b.branch_id) === branchId) - Number(asText(a.branch_id) === branchId)
+  );
+  return candidates[0] || null;
+};
+
+/**
+ * Converts the whitelisted response from public-catalog-directory into a
+ * read-only projection. It never reads local seed data or browser storage.
+ */
+export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date()): PublicDirectoryActivity[] {
+  const root = asRow(payload);
+  if (root.accessMode !== 'PUBLIC_DIRECTORY_READ_ONLY' || !Array.isArray(root.businesses)) {
+    throw new Error('PUBLIC_DIRECTORY_RESPONSE_INVALID');
+  }
+
+  const nowMs = now.getTime();
+  const result: PublicDirectoryActivity[] = [];
+  for (const value of root.businesses) {
+    const business = asRow(value);
+    const isOfficialShowcase = business.isOfficialShowcase === true;
+    const isOwnerPublished = business.publicEnabled === true && business.catalogPublished === true;
+    if (asText(business.status).toUpperCase() !== 'ACTIVE' || (!isOwnerPublished && !isOfficialShowcase)) continue;
+
+    const profile = asRow(business.profile);
+    const provider = asRow(business.provider);
+    const branchRows = Array.isArray(business.branches) ? business.branches.map(asRow) : [];
+    const selectedBranchId = asText(business.selectedBranchId) || asText(branchRows[0]?.id);
+    const contactConsented = profile.public_contact_enabled === true &&
+      profile.public_contact_consent_audit_verified === true;
+    const rawItems = isOwnerPublished && business.operationallyAvailable !== false && Array.isArray(business.items) ? business.items.map(asRow) : [];
+    const rawPrices = Array.isArray(business.prices) ? business.prices : [];
+
+    const items: PublicDirectoryItem[] = rawItems.flatMap((item): PublicDirectoryItem[] => {
+      if (asText(item.status).toUpperCase() !== 'ACTIVE') return [];
+      const metadata = asRow(item.metadata);
+      const visibility = asRow(metadata.catalog_public);
+      if (visibility.is_available !== true) return [];
+
+      const itemId = asText(item.id);
+      if (!itemId) return [];
+      const showPrice = visibility.show_price === true;
+      const priceRow = showPrice ? findCurrentPrice(itemId, selectedBranchId, rawPrices, nowMs) : null;
+      const amount = priceRow ? Number(priceRow.unit_price) : Number.NaN;
+      const price = Number.isFinite(amount) && amount >= 0 ? amount : null;
+      const itemType = asText(item.item_type).toUpperCase();
+
+      return [{
+        id: itemId,
+        name: asText(item.name_ar) || asText(item.name_en) || 'عنصر كتالوج',
+        description: asText(item.description),
+        type: itemType === 'SERVICE' ? 'service' : 'product',
+        imageUrl: safeHttps(visibility.image_url),
+        unit: asText(visibility.unit, 40),
+        price,
+        currency: priceRow ? (asText(priceRow.currency, 12) || 'EGP') : 'EGP',
+      }];
+    });
+
+    result.push({
+      id: asText(business.id),
+      name: asText(business.name) || asText(provider.name_ar) || 'نشاط',
+      slug: asText(business.slug) || asText(provider.slug) || asText(business.code),
+      category: asText(business.category) || asText(profile.category) || 'خدمات',
+      description: asText(profile.bio) || asText(provider.description),
+      governorate: asText(profile.governorate, 100),
+      markaz: asText(profile.markaz, 100),
+      village: asText(profile.village, 100),
+      logoUrl: safeHttps(profile.logoUrl),
+      coverUrl: safeHttps(profile.coverUrl),
+      isVerified: provider.verified === true,
+      isFeatured: provider.featured === true,
+      isOfficialShowcase,
+      publicPhone: contactConsented ? asText(profile.phoneDisplay, 40) : '',
+      whatsappUrl: contactConsented ? safeWhatsAppUrl(profile.whatsappUrl) : '',
+      address: contactConsented ? asText(profile.address, 500) : '',
+      mapsUrl: contactConsented ? safeGoogleMapsUrl(profile.google_maps_url) : '',
+      items,
+    });
+  }
+  return result;
+}
+
+export function isPublicDirectoryLaunchEnabledForConfig(config: {
+  launchEnabled?: string;
+  corsVerified?: string;
+}): boolean {
+  // Two independent explicit switches are required. The second is set only after
+  // the currently deployed Edge Function has passed the canonical-origin CORS test.
+  return config.launchEnabled === 'true' && config.corsVerified === 'true';
+}
+
+const runtimeEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+export const isPublicDirectoryLaunchEnabled = isPublicDirectoryLaunchEnabledForConfig({
+  launchEnabled: runtimeEnv.VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED,
+  corsVerified: runtimeEnv.VITE_PUBLIC_DIRECTORY_CORS_VERIFIED,
+});
+export const PUBLIC_DIRECTORY_FUNCTION_URL =
+  'https://moyhiluyhjsujhwlyeuu.supabase.co/functions/v1/public-catalog-directory';
+
+/**
+ * Calls only the public GET endpoint. The anon key is a publishable browser key;
+ * no service-role or other privileged credential is accepted by this module.
+ */
+export async function fetchPublicDirectory(): Promise<PublicDirectoryActivity[]> {
+  if (!isPublicDirectoryLaunchEnabled) return [];
+  const anonKey = String(runtimeEnv.VITE_SUPABASE_ANON_KEY || '').trim();
+  if (!anonKey) throw new Error('PUBLIC_DIRECTORY_ANON_KEY_MISSING');
+
+  const response = await fetch(PUBLIC_DIRECTORY_FUNCTION_URL, {
+    method: 'GET',
+    headers: {
+      // The public function uses the publishable key only as an API key.
+      // Authorization is reserved for a real signed-in user's JWT.
+      apikey: anonKey,
+      Accept: 'application/json',
+    },
+    cache: 'no-store',
+    credentials: 'omit',
+  });
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error('PUBLIC_DIRECTORY_RESPONSE_INVALID');
+  }
+  if (!response.ok) throw new Error('PUBLIC_DIRECTORY_REQUEST_FAILED');
+  return mapPublicDirectoryPayload(payload);
+}

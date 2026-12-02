@@ -145,3 +145,54 @@
 - This removes the previous dependency on the old Manty/Pages hostname for default activity and catalog imagery. The image URLs now resolve under `https://mantiqatix.github.io/mantiqatiX/legacy/...`.
 - Extended `verify:public-directory-paths` to fail CI if any of the 18 referenced SVG files are missing.
 - No production Edge deployment was made; the tracked source is staged for review only.
+ 
+## Public GitHub Pages directory integration — 2026-12-02
+- `IMPLEMENTED / CI PENDING`: added an isolated public Pages directory client and landing page; it calls only the read-only Production `public-catalog-directory` Edge Function with the anon/publishable key.
+- `IMPLEMENTED / CI PENDING`: the page is disabled by default. Pull-request builds always force `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED=false`; the live Pages build requires both `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED=true` and `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED=true` after the Production Edge release is separately reviewed.
+- `IMPLEMENTED / CI PENDING`: added a pure response mapper and tests for active/public business filtering, platform showcase handling, explicit item availability, current/visible prices and audited public-contact consent.
+- `IMPLEMENTED / CI PENDING`: the public page shows 20 activities initially, offers client-side “عرض المزيد” increments, and has search/category filters and public catalog details. It has no fallback to local seeds or DEMO.
+- `IMPLEMENTED / CI PENDING`: Pages verifier now requires the read-only directory client and rejects demo fixtures plus privileged secret references in the public bundle. Deployment is restricted to `main`.
+- `WAIT / NOT VERIFIED`: keep the launch variable false until the currently deployed Production Edge Function is confirmed to allow `https://mantiqatix.github.io` via CORS. The repository-tracked Edge Function source is not proof of deployment.
+- **No Production mutation:** no Supabase database, Auth, RLS, Storage, Edge Function, Vercel Production, payment, wallet, settlement, customer or business record was changed.
+- **Next exact action:** run the new PR CI; after review, deploy the updated public directory Edge Function only with separate owner authorization, verify GET/CORS from the canonical Pages origin, then enable the Pages flag and anon key.
+- Full platform remains `BLOCKED / NOT CERTIFIED`; merchant/admin authorization, catalog writes, orders, payments and financial contracts remain separate P0 gates.
+
+- `IMPLEMENTED / CI PENDING`: public Pages activation now requires both `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED=true` and the independent `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED=true`; either missing or false value keeps the public page on the readiness gate.
+- `PASS — LIVE READ ONLY INSPECTION`: Production project `MANTIQATIX FINAL` is `ACTIVE_HEALTHY`; deployed `public-catalog-directory` is active at version 22 with `verify_jwt=false`.
+- `BLOCKED`: live version 22 CORS allows the previous `https://islamnagy2022-eng.github.io` host only and resolves default images under the old `/MantiqatiX/` project path. The tracked source in the repository has the canonical `https://mantiqatix.github.io` origin and lowercase `/mantiqatiX/` image base, but is not deployed. Do not set either activation variable until the separately authorized Edge Function release and canonical-origin smoke test pass.
+- `IMPLEMENTED`: public client sends the publishable/anon key only as `apikey`; it does not misuse it as an `Authorization: Bearer` user JWT.
+
+- `PASS — READ-ONLY CONTENT INVENTORY (2026-12-02)`: Production aggregate query found 1 active non-test tenant, 10 active public-directory businesses with active provider profiles, and 10 with active branches. Of these, all 10 have owner publication enabled. Selected-branch scoping returned 47 active/available items and 12 current visible-price items across 1 business. **Zero** businesses currently satisfy both audited public-contact consent flags, so the public page must not show phone/WhatsApp/address/map links for any business yet. Counts are a timestamped aggregate snapshot, not a publication approval.
+
+- `IMPLEMENTED / CI PENDING`: added `scripts/verify-pages-workflow-safety.mjs` to ensure the publishable key and launch flags reach only non-PR builds on `main`; the anon key must remain empty in pull-request and non-main builds. Both Pages and source-verification workflows run this guard.
+- `IMPLEMENTED`: corrected the workflow expression so `||`` cannot fall through to expose the production Actions secret in a pull-request build. No run for PR #27 has appeared in the GitHub Actions status query; no CI success is claimed.
+- `IMPLEMENTED / CI PENDING`: added defensive HTTPS host checks for WhatsApp and Google Maps links, plus tests that verify malicious external hosts are discarded. Eight mapper/gate tests are present.
+
+- `IMPLEMENTED / CI PENDING`: adjusted price mapping to match the actual Production Edge response, which intentionally emits only `catalog_item_id`, `branch_id`, `currency`, and `unit_price` after server-side visibility/effective-date filtering. The tests now use that exact sanitized shape and separately reject stale/inactive prices when metadata is present.
+- `IMPLEMENTED / CI PENDING`: extended the Pages bundle verifier to require `apikey`-only public requests and the independent CORS verification gate.
+
+
+## Public Pages directory hardening — 2026-12-02
+- `IMPLEMENTED / DEPLOYED`: Supabase Production `public-catalog-directory` advanced to active v24. Server-side `sanitizePublicText` strips phone-like sequences, contact-labelled lines, emails and direct contact URLs from public activity/item descriptions and selected labels. This closes the observed bypass where profile/provider descriptions exposed phone numbers while dedicated public-contact consent fields were false.
+- `PASS — ISOLATED UNIT TESTS`: 3 Node tests passed for local sanitizer behavior, including Egyptian mobile/Arabic-digit and spaced number cases, email/WhatsApp URL removal and short quantity/year retention.
+- `NOT VERIFIED`: exact-head GitHub Actions, full Pages build, full test suite, Deno type-check and post-v24 live GET/CORS verification remain pending.
+- `BLOCKED`: do not set `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` or `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` to true, do not mark PR #27 ready, and do not merge until the remaining release gates pass.
+
+## Public directory hardening follow-up — 2026-12-02
+- `PASS / DEPLOYED`: Production `public-catalog-directory` advanced from v24 to active v25. Expanded the text sanitizer to remove international phone numbers formatted with spaces, dots, parentheses or hyphens; the v25 source was read back from Supabase.
+- `PASS — LOCAL REGRESSION`: three isolated Node tests pass against the v25 sanitizer source, including the previously missed international formatted-phone case. This is not a substitute for the full repository test suite.
+- `PASS — SOURCE FIX`: corrected the privacy test module import path from `../supabase` to `../../supabase` (the test is in `src/lib`).
+- `NOT VERIFIED`: GitHub Actions, complete 11-test suite, Deno type-check, TypeScript, full Pages build, and post-v25 browser-origin GET/CORS response still have no verification evidence.
+- `BLOCKED`: both public directory activation variables remain false; PR #27 remains draft/unmerged.
+
+- `PASS — LOCAL CORS LOGIC`: 3 isolated Node checks passed for the current response-header rules (canonical Pages origin, hostile-origin rejection, and preflight headers including `apikey`). This does not replace the post-v25 HTTP/CORS test from the real Pages origin.
+- `PASS — STATIC WORKFLOW SAFETY`: ran the Pages secret/activation gate verifier against the current workflow contents; it confirmed only non-PR builds on `main` can receive the publishable key or enabled flags. This is source-level validation, not GitHub Actions CI.
+
+## 2026-12-02 — Exact-head CI verification follow-up (20:00 UTC)
+- `PASS — PR #27 HEAD`: commit `60c1612f10e9c1425b57fe9474bba715cad3d2b0` has successful GitHub Actions runs: source verification #203 (`46940244629`) and Pages workflow #127 (`46940244624`).
+- `PASS — 11/11 directory tests`: all publication, consent, price, read-only response, CORS gate, host-validation and text-sanitizer tests passed.
+- `PASS — source verification`: Pages release/secret guard, source-safety checks, public-directory path verification, Deno Edge Function type-check, TypeScript validation and production frontend build all completed successfully.
+- `PASS — Pages PR build`: case-normalization checks (8 cases), TypeScript, static Pages build and public-bundle checks passed. PR build log confirms both launch flags were `false` and the anon key was empty; artifact upload and deploy were correctly skipped for the `pull_request` event.
+- Supabase Production project remains `ACTIVE_HEALTHY`; `public-catalog-directory` is active at version 25 (`verify_jwt=false`). Read-back confirms the canonical CORS origin and `/mantiqatiX/` asset base in deployed source.
+- Live origin GET/OPTIONS HTTP headers still have not been captured. The container could not resolve the Supabase hostname, and no invocation of this function appeared in `function_edge_logs` during 18:00–20:00 UTC on 2026-12-02.
+- Keep both launch variables false and PR #27 unmerged until a browser-origin GET returns HTTP 200 with `accessMode: PUBLIC_DIRECTORY_READ_ONLY` and the exact canonical `Access-Control-Allow-Origin` header. The PR's CI status is now PASS; only the live/browser release gate remains for this directory work.
