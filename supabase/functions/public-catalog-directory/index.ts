@@ -7,7 +7,7 @@ import { sanitizePublicPromotionalImages } from "./_shared/promotional-images.mj
 import { sanitizePublicText } from "./_shared/public-text-visibility.mjs";
 
 const CANONICAL_PUBLIC_ORIGIN = "https://mantiqatix.github.io";
-const allowedOrigins = new Set([CANONICAL_PUBLIC_ORIGIN, "https://islamnagy2022-eng.github.io", "http://localhost:3000", "http://localhost:5173", "http://localhost:8080", "http://127.0.0.1:3000", "http://127.0.0.1:5173", "http://127.0.0.1:8080"]);
+const allowedOrigins = new Set([CANONICAL_PUBLIC_ORIGIN, "http://localhost:3000", "http://localhost:5173", "http://localhost:8080", "http://127.0.0.1:3000", "http://127.0.0.1:5173", "http://127.0.0.1:8080"]);
 const headersFor = (origin: string | null) => ({
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : CANONICAL_PUBLIC_ORIGIN,
