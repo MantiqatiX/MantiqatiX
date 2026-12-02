@@ -92,3 +92,14 @@
 - `NOT VERIFIED`: لم يتوفر تحقق متصفح مستقل من محتوى الصفحة على هاتف المستخدم؛ المطلوب إعادة تحميل الرابط والتحقق بصريًا بعد تحديث ذاكرة التخزين المؤقت.
 - **حدود الاستضافة:** GitHub Pages تستضيف ملفات الواجهة الثابتة فقط؛ لا تشغّل Express `server.ts` أو واجهات `/api/*`. لا يعني إصلاح تحميل الصفحة اعتماد جاهزية وظائف الخادم أو تسجيل التاجر أو الإنتاج الكامل.
 - **السلامة:** تم تحديث `main` فقط عبر دمج PR #18 الخاص بالنشر الثابت؛ ظل PR #17 منفصلًا ومفتوحًا دون دمج. لم يحدث أي تعديل على Supabase أو Vercel Production أو مفاتيح/بيانات الإنتاج.
+
+
+## GitHub Pages PWA base-path hardening — 2026-12-02
+- `IMPLEMENTED / NOT VERIFIED`: created branch `fix/pages-pwa-basepath-20261202` from `main` after PR #18 deployed the static frontend successfully.
+- Changed the viewport to device width for mobile rendering.
+- Made manifest, icon and Open Graph image references honor Vite's `%BASE_URL%` at build time.
+- Registered the service worker under `import.meta.env.BASE_URL` and its matching scope.
+- Updated service-worker cache, fallback, API exclusion and notification URLs to resolve relative to the registration scope; bumped the cache to v14.
+- Changed manifest `id`, `start_url`, `scope` and icon paths to be relative so both repository subpath hosting and root hosting resolve correctly.
+- `NOT VERIFIED`: exact-branch source-safety, TypeScript and Pages build must pass in PR CI; service-worker installation and browser rendering remain runtime checks.
+- `main` and Supabase/Vercel Production remain unchanged.
