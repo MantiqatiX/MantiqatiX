@@ -331,3 +331,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - No post-v25 endpoint request or browser-origin CORS evidence is available yet. Keep the public Pages feature flags disabled. Full platform gate remains `BLOCKED / NOT CERTIFIED`.
 
 - Local verification follow-up: the Pages workflow secret/activation guard passed when executed against the current workflow contents; the CORS header logic passed 3/3 isolated checks. No live network CORS test or GitHub Actions run was returned, so launch remains blocked pending those external verifications.
+
+## 2026-12-02 — Exact-head CI verification follow-up (20:00 UTC)
+- `PASS — PR #27 HEAD`: commit `60c1612f10e9c1425b57fe9474bba715cad3d2b0` has successful GitHub Actions runs: source verification #203 (`46940244629`) and Pages workflow #127 (`46940244624`).
+- `PASS — 11/11 directory tests`: all publication, consent, price, read-only response, CORS gate, host-validation and text-sanitizer tests passed.
+- `PASS — source verification`: Pages release/secret guard, source-safety checks, public-directory path verification, Deno Edge Function type-check, TypeScript validation and production frontend build all completed successfully.
+- `PASS — Pages PR build`: case-normalization checks (8 cases), TypeScript, static Pages build and public-bundle checks passed. PR build log confirms both launch flags were `false` and the anon key was empty; artifact upload and deploy were correctly skipped for the `pull_request` event.
+- Supabase Production project remains `ACTIVE_HEALTHY`; `public-catalog-directory` is active at version 25 (`verify_jwt=false`). Read-back confirms the canonical CORS origin and `/mantiqatiX/` asset base in deployed source.
+- Live origin GET/OPTIONS HTTP headers still have not been captured. The container could not resolve the Supabase hostname, and no invocation of this function appeared in `function_edge_logs` during 18:00–20:00 UTC on 2026-12-02.
+- Keep both launch variables false and PR #27 unmerged until a browser-origin GET returns HTTP 200 with `accessMode: PUBLIC_DIRECTORY_READ_ONLY` and the exact canonical `Access-Control-Allow-Origin` header. The PR's CI status is now PASS; only the live/browser release gate remains for this directory work.
