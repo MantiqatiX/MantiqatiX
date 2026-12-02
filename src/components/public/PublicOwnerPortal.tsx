@@ -8,7 +8,9 @@ import {
   LogIn,
   LogOut,
   PackagePlus,
+  Pencil,
   Power,
+  Save,
   RefreshCw,
   ShieldCheck,
   Store,
@@ -20,6 +22,7 @@ import {
   isSupabaseOwnerPortalAvailable,
   loadOwnerCatalogWorkspaces,
   setOwnerCatalogItemStatus,
+  updateOwnerCatalogItem,
   requestOwnerPortalOtp,
   saveOwnerBusinessProfile,
   signOutOwnerPortal,
@@ -43,6 +46,11 @@ const friendlyError = (error: unknown): string => {
   if (/BRANCH_REQUIRED|BRANCH_SCOPE_FORBIDDEN/i.test(raw)) return 'لا يوجد فرع نشط متاح لهذا الحساب.';
   if (/SUBSCRIPTION_FROZEN|BUSINESS_INACTIVE/i.test(raw)) return 'التعديلات متوقفة بسبب حالة النشاط أو الاشتراك.';
   if (/CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED/i.test(raw)) return 'تعديل الأسعار متوقف حاليًا حتى اكتمال التحقق المالي.';
+  if (/CATALOG_ITEM_SCOPE_FORBIDDEN/i.test(raw)) return 'هذا الصنف خارج نطاق الفرع المسموح لهذا الحساب.';
+  if (/CATALOG_ITEM_CHANGED_REFRESH/i.test(raw)) return 'تم تعديل الصنف في جلسة أخرى. حدّث القائمة ثم أعد المحاولة.';
+  if (/INVALID_CATALOG_IMAGE_URL/i.test(raw)) return 'رابط الصورة غير صالح. استخدم رابط HTTPS عام بدون بيانات دخول.';
+  if (/INVALID_CATALOG_ITEM_DETAILS/i.test(raw)) return 'راجع أطوال القسم والوحدة والوصف وكود الصنف.';
+  if (/INVALID_CATALOG_ITEM_NAME/i.test(raw)) return 'اسم الصنف يجب أن يكون بين حرفين و180 حرفًا.';
   return raw || 'تعذر إكمال العملية. حاول مرة أخرى.';
 };
 
@@ -67,6 +75,16 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [description, setDescription] = useState('');
   const [sku, setSku] = useState('');
   const [unit, setUnit] = useState('');
+
+  const [editingItemId, setEditingItemId] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editType, setEditType] = useState<'PRODUCT' | 'SERVICE'>('PRODUCT');
+  const [editCategory, setEditCategory] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editSku, setEditSku] = useState('');
+  const [editUnit, setEditUnit] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [editImageSource, setEditImageSource] = useState('auto');
 
   const [profileName, setProfileName] = useState('');
   const [profileBio, setProfileBio] = useState('');
@@ -289,6 +307,46 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       });
       setInitialContactEnabled(profileContactEnabled);
       setSuccessMessage('تم حفظ بيانات النشاط في قاعدة البيانات.');
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const beginEditItem = (item: OwnerCatalogWorkspace['items'][number]) => {
+    const catalogPublic = item.metadata?.catalog_public || {};
+    setEditingItemId(item.id);
+    setEditName(item.name_ar || item.name_en || '');
+    setEditType(String(item.item_type).toUpperCase() === 'SERVICE' ? 'SERVICE' : 'PRODUCT');
+    setEditCategory(String(catalogPublic.category || ''));
+    setEditDescription(item.description || '');
+    setEditSku(item.sku || '');
+    setEditUnit(String(catalogPublic.unit || ''));
+    setEditImageUrl(String(catalogPublic.image_url || ''));
+    setEditImageSource(String(catalogPublic.image_source || 'auto'));
+  };
+
+  const handleUpdateItem = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!session || !selectedWorkspace || !editingItemId) return;
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSaving(true);
+    try {
+      await updateOwnerCatalogItem(session, selectedWorkspace, editingItemId, {
+        name: editName,
+        type: editType,
+        category: editCategory,
+        description: editDescription,
+        sku: editSku,
+        unit: editUnit,
+        imageUrl: editImageUrl,
+        imageSource: editImageSource,
+      });
+      setEditingItemId('');
+      setSuccessMessage('تم تحديث بيانات الصنف مع الحفاظ على إعدادات السعر والتوفر.');
       setRefreshKey((value) => value + 1);
     } catch (error) {
       setErrorMessage(friendlyError(error));
@@ -560,22 +618,68 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                     ) : (
                       <div className="divide-y divide-slate-100">
                         {selectedWorkspace.items.map((item) => (
-                          <article key={item.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h4 className="truncate text-sm font-black text-slate-900">{item.name_ar || item.name_en || 'صنف'}</h4>
-                                <span className={'rounded-full px-2 py-0.5 text-[10px] font-bold ' + (item.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600')}>{item.status === 'ACTIVE' ? 'نشط' : item.status === 'INACTIVE' ? 'متوقف' : item.status}</span>
-                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">{item.item_type === 'SERVICE' ? 'خدمة' : 'منتج'}</span>
+                          <article key={item.id} className="p-4">
+                            {editingItemId === item.id ? (
+                              <form onSubmit={handleUpdateItem} className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <h4 className="text-sm font-black text-slate-900">تعديل بيانات الصنف</h4>
+                                  <span className="text-[10px] font-bold text-slate-500">السعر وإعدادات النشر محفوظة كما هي</span>
+                                </div>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                  <label className="text-xs font-bold text-slate-700">اسم الصنف
+                                    <input required minLength={2} maxLength={180} value={editName} onChange={(event) => setEditName(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                                  </label>
+                                  <label className="text-xs font-bold text-slate-700">النوع
+                                    <select value={editType} onChange={(event) => setEditType(event.target.value as 'PRODUCT' | 'SERVICE')} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600">
+                                      <option value="PRODUCT">منتج</option><option value="SERVICE">خدمة</option>
+                                    </select>
+                                  </label>
+                                  <label className="text-xs font-bold text-slate-700">القسم
+                                    <input maxLength={100} value={editCategory} onChange={(event) => setEditCategory(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                                  </label>
+                                  <label className="text-xs font-bold text-slate-700">الوحدة
+                                    <input maxLength={40} value={editUnit} onChange={(event) => setEditUnit(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                                  </label>
+                                  <label className="text-xs font-bold text-slate-700 sm:col-span-2">الوصف
+                                    <textarea rows={2} maxLength={1200} value={editDescription} onChange={(event) => setEditDescription(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white p-3 text-sm font-medium outline-none focus:border-emerald-600" />
+                                  </label>
+                                  <label className="text-xs font-bold text-slate-700">كود الصنف
+                                    <input maxLength={80} value={editSku} onChange={(event) => setEditSku(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                                  </label>
+                                  <label className="text-xs font-bold text-slate-700 sm:col-span-2">رابط الصورة (HTTPS)
+                                    <input type="url" maxLength={1500} value={editImageUrl} onChange={(event) => setEditImageUrl(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="اتركه فارغًا لاستخدام الصورة الافتراضية" />
+                                  </label>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <p className="text-[10px] leading-5 text-slate-500">لن يتم تغيير السعر أو حالة التوفر أو صلاحية عرض السعر.</p>
+                                  <div className="flex items-center gap-2">
+                                    <button type="button" onClick={() => setEditingItemId('')} disabled={isSaving} className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600">إلغاء</button>
+                                    <button type="submit" disabled={isSaving || editName.trim().length < 2} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-black text-white disabled:opacity-50"><Save className="h-3.5 w-3.5" /> {isSaving ? 'جارٍ الحفظ...' : 'حفظ التعديل'}</button>
+                                  </div>
+                                </div>
+                              </form>
+                            ) : (
+                              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h4 className="truncate text-sm font-black text-slate-900">{item.name_ar || item.name_en || 'صنف'}</h4>
+                                    <span className={'rounded-full px-2 py-0.5 text-[10px] font-bold ' + (item.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600')}>{item.status === 'ACTIVE' ? 'نشط' : item.status === 'INACTIVE' ? 'متوقف' : item.status}</span>
+                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">{item.item_type === 'SERVICE' ? 'خدمة' : 'منتج'}</span>
+                                  </div>
+                                  {item.description ? <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{item.description}</p> : null}
+                                  {item.sku ? <p className="mt-1 text-[10px] text-slate-400">SKU: {item.sku}</p> : null}
+                                </div>
+                                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
+                                  <span className="text-xs font-black text-slate-700">{item.price == null ? 'السعر غير محدد' : item.price.toLocaleString('ar-EG') + ' ' + item.currency}</span>
+                                  {selectedWorkspace.canManageCatalog ? (
+                                    <>
+                                      <button type="button" disabled={isSaving} onClick={() => beginEditItem(item)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-black text-slate-700 disabled:opacity-50"><Pencil className="h-3.5 w-3.5" /> تعديل</button>
+                                      <button type="button" disabled={isSaving} onClick={() => void handleAvailability(item.id, item.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')} className={'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[11px] font-black disabled:opacity-50 ' + (item.status === 'ACTIVE' ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}><Power className="h-3.5 w-3.5" /> {item.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}</button>
+                                    </>
+                                  ) : null}
+                                </div>
                               </div>
-                              {item.description ? <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{item.description}</p> : null}
-                              {item.sku ? <p className="mt-1 text-[10px] text-slate-400">SKU: {item.sku}</p> : null}
-                            </div>
-                            <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-                              <span className="text-xs font-black text-slate-700">{item.price == null ? 'السعر غير محدد' : item.price.toLocaleString('ar-EG') + ' ' + item.currency}</span>
-                              {selectedWorkspace.canManageCatalog ? (
-                                <button type="button" disabled={isSaving} onClick={() => void handleAvailability(item.id, item.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')} className={'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[11px] font-black disabled:opacity-50 ' + (item.status === 'ACTIVE' ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}><Power className="h-3.5 w-3.5" /> {item.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}</button>
-                              ) : null}
-                            </div>
+                            )}
                           </article>
                         ))}
                       </div>
