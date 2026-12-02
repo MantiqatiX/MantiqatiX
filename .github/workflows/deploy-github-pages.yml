@@ -48,6 +48,9 @@ jobs:
       - name: Verify case-normalization redirect logic
         run: node scripts/verify-pages-case-redirect.mjs
 
+      - name: Verify owner portal deferred loading and session retention
+        run: node scripts/verify-public-owner-portal-lazy-load.mjs
+
       - name: Verify production public directory and set live-data gate
         id: public_directory_live
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
