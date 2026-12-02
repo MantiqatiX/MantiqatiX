@@ -47,6 +47,14 @@ if (!bundle.includes('PUBLIC_DIRECTORY_READ_ONLY') || !bundle.includes('public-c
   throw new Error('PUBLIC_PAGES_DIRECTORY_CLIENT_MISSING: the read-only public directory client is absent from the bundle.');
 }
 
+const publicDirectorySource = fs.readFileSync(path.resolve('src/lib/publicPagesDirectory.ts'), 'utf8');
+if (!publicDirectorySource.includes('apikey: anonKey') || publicDirectorySource.includes('Authorization:')) {
+  throw new Error('PUBLIC_PAGES_API_KEY_HEADER_INVALID: send the publishable key only with apikey, not as a bearer token.');
+}
+if (!publicDirectorySource.includes('VITE_PUBLIC_DIRECTORY_CORS_VERIFIED')) {
+  throw new Error('PUBLIC_PAGES_CORS_VERIFICATION_GATE_MISSING: the independent CORS release flag is absent.');
+}
+
 const forbiddenPrivilegedMarkers = [
   'SUPABASE_SERVICE_ROLE_KEY',
   'PAYMOB_SECRET_KEY',
