@@ -268,3 +268,18 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Copied the matching verified SVG files into `public/legacy/activity/` and `public/legacy/activities/` on the PR #22 branch. No other Manty application code was copied in this asset transfer.
 - Extended `verify:public-directory-paths` with an exact required-file list so future deletions/renames fail CI.
 - The Production Edge Function v22 still has the old image base until a separately reviewed deployment; the branch source points to the new Pages path. No Supabase writes/deployment occurred.
+
+
+## Supabase integration refreshed on current main — 2026-12-02
+
+- Created clean branch `integration/demo-supabase-current-main-v2-20261202` from current main `0a122972e8dd905953a2fc99e8733d8f8a9862fb`; opened Draft PR #25: https://github.com/MantiqatiX/mantiqatiX/pull/25.
+- Transplanted the reviewed PR #21 application changes and helper/test files onto the current base while retaining the latest main-only Pages readiness gate, deployment workflow, public-directory function source/assets, path verifier and Deno checks.
+- Integrated customer Supabase Auth and active CUSTOMER membership lookup, the read-only public directory projection, verified business/branch-scoped private catalog reads, and isolated DEMO checkout through the server-authoritative `demo-order-create` function.
+- Removed/blocked local full-state persistence, client-selected administrative credentials, client-side generic order creation/status changes, wallet/commission/finance mutations and unsafe legacy panel operations from the changed UI paths.
+- Exact code-head validation at `80328414811c5f75d4bdcf6b80c9ff437aad4ccb`:
+  - Source Verification #188: PASS; 173/173 tests across 6 suites; source safety, public directory path verification, Deno checks for the public directory and both DEMO Edge Functions, TypeScript and frontend build all passed.
+  - GitHub Pages PR build #112: PASS; source safety, path case redirect, TypeScript, Pages-targeted build and public bundle fixture-exclusion passed. PR artifact upload/deployment skipped as expected.
+  - Vite build warning: main application JS chunk is 2.64 MB minified; code splitting/lazy loading is a P1 follow-up, not a CI failure.
+- The DEMO `public-catalog-directory` response was read-only inspected and matches the adapter's top-level shape (`businesses`, `PUBLIC_DIRECTORY_READ_ONLY`); it emits one keyset page at a time. Browser behavior, loading additional cursor pages and visual acceptance remain unverified.
+- DEMO catalog publication and item price/availability flags remain off pending explicit owner consent; no order was created. No Production Supabase resource or Vercel Production deployment/alias, payment or financial data was changed.
+- PR #25 remains Draft; do not merge or promote until owner approval, authorized browser acceptance and remaining P0 contracts are complete. Full Production remains `BLOCKED / NOT CERTIFIED`.
