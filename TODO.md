@@ -119,3 +119,17 @@
 - **Safety:** Environment-variable creation targeted Preview only. No Production environment variables, aliases, domains, SSO protection, Production Supabase database/schema/data/Auth/RLS/Storage/Edge Functions, payment, wallet or settlement data were changed.
 
 **Next exact action:** Have a team-authorized browser session open the new Preview URL and complete guest home, login, business profile, public catalog, cart/WhatsApp order, governorate map, merchant dashboard and admin workflows on mobile and desktop. Keep Production unchanged pending those checks.
+
+## Preview API/runtime architecture gap — 2026-12-02
+
+- `PASS — SOURCE INVENTORY`: `src/context/AppContext.tsx` references multiple `/api/*` endpoints for login/logout, businesses, products/catalog, orders, subscribers, wallets, ads, contact/messages, subscriptions, bookings, campaigns, settings, and production state.
+- `PASS — SOURCE INVENTORY`: root `server.ts` contains 136 Express route declarations, uses the local `.data/production-live-db.json`/seed-data runtime, starts itself via `startServer()`, and does not export a Vercel function handler.
+- `PASS — DEPLOYMENT CONFIG INVENTORY`: the current branch has no root `vercel.json`, `api/index.ts`, `api/server.ts`, `api/[...path].ts`, or `api/[[...path]].ts` entrypoints.
+- `PASS — VERCEL BUILD EVIDENCE`: the current Preview build runs `bun run build` → `vite build`, transforms 2,108 modules and emits `dist/*` assets. It does not show an Express server or API function deployment.
+- `BLOCKED — API RUNTIME`: the browser UI references `/api/*` but the current Vercel Vite build does not deploy the root Express server as a handler. Therefore backend-dependent flows such as authenticated login, catalog writes and order state must be treated as unavailable/unverified in this Preview unless a separate API runtime is connected.
+- `SAFETY BOUNDARY`: `server.ts` deliberately throws `R7_LOCAL_JSON_RUNTIME_NOT_APPROVED` under `NODE_ENV=production`. Do not expose or re-enable this local JSON/seed runtime as a Vercel Production backend. Rebuild supported routes on existing Supabase Edge Function/RPC/RLS contracts with verified Auth/membership and tenant/business/branch scoping.
+- Created GitHub issue #15: https://github.com/MantiqatiX/mantiqatiX/issues/15 — P0 implementation plan and acceptance criteria for connecting Vercel Preview UI to approved Supabase runtime contracts.
+- `NOT VERIFIED — BROWSER`: external page inspection could not reach the SSO-protected Preview. Vercel runtime log query returned no matching warning/error records; this is not evidence that browser flows passed.
+- `FULL PRODUCTION=BLOCKED / NOT CERTIFIED`; PR #14 remains Draft. Production deployment, aliases, production environment, Production Supabase DB/Auth/RLS/Storage/Edge/payment/financial data remain unchanged.
+
+**Next exact action:** implement the P0 plan in issue #15, starting with a read-only public catalog adapter over `public-catalog`, then Supabase Auth/membership and order-create/status. Add role/tenant negative tests before enabling any write operation in Preview.
