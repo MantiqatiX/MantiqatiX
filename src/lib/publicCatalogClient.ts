@@ -6,6 +6,7 @@ export type PublicDirectorySnapshot = {
   businesses: Business[];
   products: Product[];
   accessMode: 'PUBLIC_DIRECTORY_READ_ONLY';
+  pagination: { pageSize: number; hasMore: boolean; nextCursor: string | null };
 };
 
 const GROUP_BY_CODE: Record<string, FunctionalGroupId> = {
@@ -215,21 +216,72 @@ export function mapPublicCatalogDirectoryPayload(payload: any): PublicDirectoryS
       Array.isArray(raw.prices) ? raw.prices : [],
     ));
   }
-  return { businesses, products, accessMode: 'PUBLIC_DIRECTORY_READ_ONLY' };
+  const rawPageSize = Number(payload.pagination?.pageSize);
+  const nextCursor = typeof payload.pagination?.nextCursor === 'string' && payload.pagination.nextCursor.trim()
+    ? payload.pagination.nextCursor
+    : null;
+  const hasMore = payload.pagination?.hasMore === true && Boolean(nextCursor);
+  return {
+    businesses,
+    products,
+    accessMode: 'PUBLIC_DIRECTORY_READ_ONLY',
+    pagination: {
+      pageSize: Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : 20,
+      hasMore,
+      nextCursor: hasMore ? nextCursor : null,
+    },
+  };
 }
 
 /**
  * Reuses Manty's public-directory read contract. This is deliberately a GET-only
  * integration, enabled only for the isolated MantiqatiX-DEMO runtime.
  */
-export async function fetchPublicCatalogDirectory(): Promise<PublicDirectorySnapshot> {
+/**
+ * Builds a query-safe URL for the read-only, keyset-paginated public directory.
+ */
+export function buildPublicDirectoryPageUrl(projectUrl: string, cursor?: string | null): string {
+  const normalizedProjectUrl = String(projectUrl || '').trim().replace(/\\/+$/, '');
+  const endpoint = new URL(`${normalizedProjectUrl}/functions/v1/public-catalog-directory`);
+  if (cursor) endpoint.searchParams.set('cursor', cursor);
+  return endpoint.toString();
+}
+
+/**
+ * Loads one page from the public directory Edge Function. The next page is
+ * requested only when a user chooses "show more"; the anon key is the only
+ * browser credential sent and the function remains GET-only.
+ */
+export async function fetchPublicCatalogDirectory(cursor?: string | null): Promise<PublicDirectorySnapshot> {
   if (!isDemoSupabaseRuntime || !isSupabaseConfigured || !supabase) {
-    return { businesses: [], products: [], accessMode: 'PUBLIC_DIRECTORY_READ_ONLY' };
+    return {
+      businesses: [],
+      products: [],
+      accessMode: 'PUBLIC_DIRECTORY_READ_ONLY',
+      pagination: { pageSize: 20, hasMore: false, nextCursor: null },
+    };
   }
-  const { data, error } = await supabase.functions.invoke('public-catalog-directory', {
+
+  const response = await fetch(buildPublicDirectoryPageUrl(supabase.supabaseUrl, cursor), {
     method: 'GET',
+    headers: {
+      apikey: supabase.supabaseKey,
+      Authorization: `Bearer ${supabase.supabaseKey}`,
+      Accept: 'application/json',
+    },
+    cache: 'no-store',
+    credentials: 'omit',
   });
-  if (error) throw new Error(error.message || 'تعذر تحميل دليل الأنشطة المنشورة');
+
+  let data: any;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('استجابة دليل الأنشطة غير قابلة للقراءة.');
+  }
+  if (!response.ok) {
+    throw new Error(String(data?.message || data?.error || 'تعذر تحميل دليل الأنشطة المنشورة'));
+  }
   if (data?.error) throw new Error(String(data.message || data.error));
   return mapPublicCatalogDirectoryPayload(data);
 }
