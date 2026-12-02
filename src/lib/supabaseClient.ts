@@ -3,6 +3,8 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 // Official Production Supabase Project Reference: moyhiluyhjsujhwlyeuu
 export const OFFICIAL_SUPABASE_PROJECT_REF = 'moyhiluyhjsujhwlyeuu';
 export const OFFICIAL_SUPABASE_URL = 'https://moyhiluyhjsujhwlyeuu.supabase.co';
+// Public browser key: safe for client use; row access is still controlled by RLS and Edge Functions.
+export const OFFICIAL_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_uHibkJqWmePR8IHF7EFPYA_JJaXpFQM';
 
 // Read from environment or fallback to official URL
 const supabaseUrl =
@@ -17,7 +19,7 @@ const supabaseKey =
     (import.meta as any).env?.VITE_SUPABASE_ANON_KEY) ||
   (typeof process !== 'undefined' &&
     (process.env?.VITE_SUPABASE_ANON_KEY || process.env?.SUPABASE_ANON_KEY)) ||
-  '';
+  OFFICIAL_SUPABASE_PUBLISHABLE_KEY;
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
 

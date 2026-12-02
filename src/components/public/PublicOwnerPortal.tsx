@@ -1,0 +1,429 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import {
+  AlertCircle,
+  Building2,
+  CheckCircle2,
+  LoaderCircle,
+  LogIn,
+  LogOut,
+  MapPin,
+  PackagePlus,
+  Power,
+  RefreshCw,
+  ShieldCheck,
+  Store,
+  X,
+} from 'lucide-react';
+import {
+  createOwnerCatalogItem,
+  getOwnerPortalSession,
+  isSupabaseOwnerPortalAvailable,
+  loadOwnerCatalogWorkspaces,
+  setOwnerCatalogItemStatus,
+  requestOwnerPortalOtp,
+  signOutOwnerPortal,
+  verifyOwnerPortalOtp,
+  subscribeToOwnerPortalAuth,
+  type OwnerCatalogWorkspace,
+} from '../../lib/catalogAdminClient';
+
+interface PublicOwnerPortalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const friendlyError = (error: unknown): string => {
+  const raw = error instanceof Error ? error.message : '';
+  if (/Invalid login credentials|invalid_credentials/i.test(raw)) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if (/Email not confirmed/i.test(raw)) return 'البريد الإلكتروني لم يتم تأكيده بعد.';
+  if (/SUPABASE_CLIENT_NOT_CONFIGURED/i.test(raw)) return 'خدمة تسجيل الدخول غير مهيأة حاليًا.';
+  if (/CATALOG_READ_ONLY|CATALOG_ACCESS_RESTRICTED/i.test(raw)) return 'الحساب مسموح له بالاطلاع فقط على هذا النشاط.';
+  if (/BUSINESS_MANAGEMENT_REQUIRED|CATALOG_BUSINESS_LIST_FORBIDDEN/i.test(raw)) return 'لا توجد صلاحية إدارة لهذا النشاط بالحساب الحالي.';
+  if (/BRANCH_REQUIRED|BRANCH_SCOPE_FORBIDDEN/i.test(raw)) return 'لا يوجد فرع نشط متاح لهذا الحساب.';
+  if (/SUBSCRIPTION_FROZEN|BUSINESS_INACTIVE/i.test(raw)) return 'التعديلات متوقفة بسبب حالة النشاط أو الاشتراك.';
+  if (/CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED/i.test(raw)) return 'تعديل الأسعار متوقف حاليًا حتى اكتمال التحقق المالي.';
+  return raw || 'تعذر إكمال العملية. حاول مرة أخرى.';
+};
+
+export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, onClose }) => {
+  const [session, setSession] = useState<Session | null>(null);
+  const [booting, setBooting] = useState(true);
+  const [loadingWorkspaces, setLoadingWorkspaces] = useState(false);
+  const [workspaces, setWorkspaces] = useState<OwnerCatalogWorkspace[]>([]);
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
+  const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpRequested, setOtpRequested] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [name, setName] = useState('');
+  const [type, setType] = useState<'PRODUCT' | 'SERVICE'>('PRODUCT');
+  const [category, setCategory] = useState('');
+  const [description, setDescription] = useState('');
+  const [sku, setSku] = useState('');
+  const [unit, setUnit] = useState('');
+
+  const selectedWorkspace = useMemo(
+    () => workspaces.find((workspace) => workspace.id === selectedWorkspaceId) || workspaces[0] || null,
+    [workspaces, selectedWorkspaceId],
+  );
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let active = true;
+    setBooting(true);
+    setErrorMessage('');
+    const unsubscribe = subscribeToOwnerPortalAuth((nextSession) => {
+      if (active) setSession(nextSession);
+    });
+
+    void getOwnerPortalSession()
+      .then((current) => {
+        if (active) setSession(current);
+      })
+      .catch((error) => {
+        if (active) setErrorMessage(friendlyError(error));
+      })
+      .finally(() => {
+        if (active) setBooting(false);
+      });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !session) {
+      setWorkspaces([]);
+      setSelectedWorkspaceId('');
+      setLoadingWorkspaces(false);
+      return undefined;
+    }
+    let active = true;
+    setLoadingWorkspaces(true);
+    setErrorMessage('');
+    void loadOwnerCatalogWorkspaces(session)
+      .then((rows) => {
+        if (!active) return;
+        setWorkspaces(rows);
+        setSelectedWorkspaceId((current) =>
+          rows.some((row) => row.id === current) ? current : rows[0]?.id || '',
+        );
+      })
+      .catch((error) => {
+        if (active) {
+          setWorkspaces([]);
+          setErrorMessage(friendlyError(error));
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingWorkspaces(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, session?.access_token, refreshKey]);
+
+  if (!isOpen) return null;
+
+  const handleRequestOtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSendingOtp(true);
+    try {
+      await requestOwnerPortalOtp(email);
+      setOtpRequested(true);
+      setSuccessMessage('تم إرسال رمز التحقق إلى البريد الإلكتروني إذا كان الحساب مسجلًا ومفعلًا.');
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsVerifyingOtp(true);
+    try {
+      const nextSession = await verifyOwnerPortalOtp(email, otp);
+      setSession(nextSession);
+      setOtp('');
+      setOtpRequested(false);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setErrorMessage('');
+    try {
+      await signOutOwnerPortal();
+      setSession(null);
+      setWorkspaces([]);
+      setSelectedWorkspaceId('');
+      setSuccessMessage('');
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    }
+  };
+
+  const refresh = () => {
+    setErrorMessage('');
+    setSuccessMessage('');
+    setRefreshKey((value) => value + 1);
+  };
+
+  const handleCreateItem = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!session || !selectedWorkspace) return;
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSaving(true);
+    try {
+      await createOwnerCatalogItem(session, selectedWorkspace, {
+        name,
+        type,
+        category,
+        description,
+        sku,
+        unit,
+      });
+      setName('');
+      setCategory('');
+      setDescription('');
+      setSku('');
+      setUnit('');
+      setSuccessMessage('تم إرسال الصنف إلى قاعدة البيانات بنجاح.');
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleAvailability = async (itemId: string, nextStatus: 'ACTIVE' | 'INACTIVE') => {
+    if (!session || !selectedWorkspace) return;
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSaving(true);
+    try {
+      await setOwnerCatalogItemStatus(session, selectedWorkspace, itemId, nextStatus);
+      setSuccessMessage(nextStatus === 'ACTIVE' ? 'تم تفعيل ظهور الصنف.' : 'تم إيقاف ظهور الصنف.');
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const activeCount = selectedWorkspace?.items.filter((item) => item.status === 'ACTIVE').length || 0;
+  const visibleCount = selectedWorkspace?.items.filter((item) => item.metadata?.catalog_public?.is_available === true).length || 0;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6" dir="rtl">
+      <section role="dialog" aria-modal="true" aria-labelledby="owner-portal-title" className="my-auto flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-2xl">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-white"><Store className="h-5 w-5" /></div>
+            <div className="min-w-0">
+              <h2 id="owner-portal-title" className="text-base font-black text-slate-900 sm:text-lg">بوابة إدارة الأنشطة</h2>
+              <p className="mt-0.5 text-[11px] font-bold text-slate-500">دخول موثق · كتالوج النشاط المرتبط بالحساب فقط</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"><X className="h-4 w-4" /></button>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          {errorMessage ? (
+            <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold leading-6 text-rose-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> <span>{errorMessage}</span>
+            </div>
+          ) : null}
+          {successMessage ? (
+            <div role="status" className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold leading-6 text-emerald-800">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> <span>{successMessage}</span>
+            </div>
+          ) : null}
+
+          {booting ? (
+            <div className="flex min-h-60 items-center justify-center gap-3 text-sm font-bold text-slate-500"><LoaderCircle className="h-5 w-5 animate-spin text-emerald-700" /> التحقق من جلسة الدخول...</div>
+          ) : null}
+
+          {!booting && !session ? (
+            <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+              <div className="mb-5 flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-6 w-6" /></div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">تسجيل دخول صاحب النشاط</h3>
+                  <p className="mt-1 text-xs text-slate-500">استخدم حسابك المعتمد على المنصة</p>
+                </div>
+              </div>
+              {!isSupabaseOwnerPortalAvailable() ? (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">خدمة تسجيل الدخول غير مهيأة على هذا الموقع.</p>
+              ) : (
+                !otpRequested ? (
+                  <form onSubmit={handleRequestOtp} className="space-y-3">
+                    <label className="block text-xs font-black text-slate-700">
+                      البريد الإلكتروني
+                      <input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="name@example.com" />
+                    </label>
+                    <button type="submit" disabled={isSendingOtp || !email.trim()} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                      {isSendingOtp ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} إرسال رمز التحقق
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleVerifyOtp} className="space-y-3">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-6 text-emerald-900">
+                      أدخل رمز التحقق المكون من 6 أرقام المرسل إلى <b dir="ltr">{email.trim().toLowerCase()}</b>.
+                    </div>
+                    <label className="block text-xs font-black text-slate-700">
+                      رمز التحقق
+                      <input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-center text-xl font-black tracking-[0.4em] text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="••••••" />
+                    </label>
+                    <button type="submit" disabled={isVerifyingOtp || otp.length !== 6} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                      {isVerifyingOtp ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} تأكيد الرمز والدخول
+                    </button>
+                    <button type="button" onClick={() => { setOtpRequested(false); setOtp(''); setSuccessMessage(''); }} className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-800">تغيير البريد الإلكتروني</button>
+                  </form>
+                )
+              )}
+              <p className="mt-4 text-[11px] leading-6 text-slate-500">هذه البوابة تستخدم رمز تحقق بالبريد للحسابات الموجودة فقط. لا يتم إنشاء حساب جديد أو منح صلاحيات من داخل هذه النافذة.</p>
+            </div>
+          ) : null}
+
+          {!booting && session ? (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black text-emerald-700">جلسة موثقة عبر Supabase Auth</p>
+                  <p className="mt-1 truncate text-sm font-black text-slate-900">{session.user.email || 'حساب موثق'}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={refresh} disabled={loadingWorkspaces || isSaving} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw className="h-3.5 w-3.5" /> تحديث</button>
+                  <button type="button" onClick={() => void handleSignOut()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white hover:bg-slate-800"><LogOut className="h-3.5 w-3.5" /> خروج</button>
+                </div>
+              </div>
+
+              {loadingWorkspaces ? (
+                <div className="flex min-h-40 items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-500"><LoaderCircle className="h-5 w-5 animate-spin text-emerald-700" /> تحميل العضويات والكتالوجات من قاعدة البيانات...</div>
+              ) : null}
+
+              {!loadingWorkspaces && workspaces.length === 0 ? (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                  <h3 className="text-sm font-black text-amber-950">لا توجد عضوية نشطة لإدارة كتالوج</h3>
+                  <p className="mt-2 text-xs leading-6 text-amber-900">تم التحقق من حسابك، لكن لم يتم العثور على نشاط مرتبط بصلاحية كتالوج نشطة. راجع إدارة المنصة لاعتماد العضوية أو ربط النشاط بالحساب.</p>
+                </div>
+              ) : null}
+
+              {!loadingWorkspaces && workspaces.length > 0 && selectedWorkspace ? (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-bold text-slate-500">النشاط المحدد</p><p className="mt-1 truncate text-base font-black text-slate-900">{selectedWorkspace.businessName}</p><p className="mt-1 text-[10px] font-bold text-slate-500">{selectedWorkspace.role}</p></div>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-bold text-slate-500">إجمالي الأصناف</p><p className="mt-1 text-2xl font-black text-slate-900">{selectedWorkspace.items.length}</p><p className="mt-1 text-[10px] font-bold text-slate-500">نشط: {activeCount} · متاح للعرض: {visibleCount}</p></div>
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-[11px] font-bold text-slate-500">حالة النشر</p><p className="mt-1 text-sm font-black text-slate-900">{selectedWorkspace.profile.publicEnabled ? 'الكتالوج مفعّل للنشر' : 'الكتالوج غير منشور'}</p><p className="mt-1 text-[10px] font-bold text-slate-500">{selectedWorkspace.businessStatus}</p></div>
+                  </div>
+
+                  {workspaces.length > 1 ? (
+                    <label className="block rounded-2xl border border-slate-200 bg-white p-4 text-xs font-black text-slate-700">
+                      اختر النشاط أو الفرع الذي تديره
+                      <select value={selectedWorkspace.id} onChange={(event) => setSelectedWorkspaceId(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600">
+                        {workspaces.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.businessName}{workspace.branches.length ? ' · ' + workspace.branches.find((branch) => branch.id === workspace.branchId)?.name : ''}</option>)}
+                      </select>
+                    </label>
+                  ) : null}
+
+                  {selectedWorkspace.readiness === 'BRANCH_REQUIRED' ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-950">{selectedWorkspace.message || 'يلزم إعداد فرع نشط قبل إدارة الكتالوج.'}</div>
+                  ) : null}
+
+                  {selectedWorkspace.canManageCatalog && selectedWorkspace.branchId ? (
+                    <form onSubmit={handleCreateItem} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                      <div className="mb-4 flex items-center gap-2"><PackagePlus className="h-5 w-5 text-emerald-700" /><div><h3 className="text-sm font-black text-slate-900">إضافة منتج أو خدمة</h3><p className="mt-0.5 text-[11px] text-slate-500">يتم الحفظ في كتالوج النشاط من خلال وظيفة الخادم المصرح بها</p></div></div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="text-xs font-bold text-slate-700">اسم الصنف
+                          <input required minLength={2} maxLength={160} value={name} onChange={(event) => setName(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="اسم المنتج أو الخدمة" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">النوع
+                          <select value={type} onChange={(event) => setType(event.target.value as 'PRODUCT' | 'SERVICE')} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600"><option value="PRODUCT">منتج</option><option value="SERVICE">خدمة</option></select>
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">القسم
+                          <input maxLength={100} value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="القسم" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">الوحدة
+                          <input maxLength={40} value={unit} onChange={(event) => setUnit(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="قطعة، كيلو، خدمة..." />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700 sm:col-span-2">وصف مختصر
+                          <textarea rows={2} maxLength={1200} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 p-3 text-sm font-medium outline-none focus:border-emerald-600" placeholder="وصف المنتج أو الخدمة" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">كود الصنف (اختياري)
+                          <input maxLength={80} value={sku} onChange={(event) => setSku(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="SKU" />
+                        </label>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[10px] leading-5 text-slate-500">لن يتم إدخال سعر تلقائي أو نشر السعر. إضافة وتعديل الأسعار متوقفان في هذه المرحلة.</p>
+                        <button type="submit" disabled={isSaving || !name.trim()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-black text-white hover:bg-emerald-800 disabled:opacity-50"><PackagePlus className="h-4 w-4" /> {isSaving ? 'جارٍ الحفظ...' : 'حفظ الصنف'}</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">هذا الحساب لا يملك حاليًا صلاحية تعديل كتالوج هذا النشاط. تستطيع الاطلاع على البيانات المتاحة فقط.</div>
+                  )}
+
+                  <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+                      <div><h3 className="text-sm font-black text-slate-900">أصناف الكتالوج</h3><p className="mt-1 text-[10px] text-slate-500">بيانات مباشرة من قاعدة البيانات</p></div>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-black text-slate-600">{selectedWorkspace.items.length} صنف</span>
+                    </div>
+                    {selectedWorkspace.items.length === 0 ? (
+                      <div className="p-8 text-center text-xs font-semibold text-slate-500">لا توجد أصناف في هذا الكتالوج بعد.</div>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {selectedWorkspace.items.map((item) => (
+                          <article key={item.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h4 className="truncate text-sm font-black text-slate-900">{item.name_ar || item.name_en || 'صنف'}</h4>
+                                <span className={'rounded-full px-2 py-0.5 text-[10px] font-bold ' + (item.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600')}>{item.status === 'ACTIVE' ? 'نشط' : item.status === 'INACTIVE' ? 'متوقف' : item.status}</span>
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">{item.item_type === 'SERVICE' ? 'خدمة' : 'منتج'}</span>
+                              </div>
+                              {item.description ? <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{item.description}</p> : null}
+                              {item.sku ? <p className="mt-1 text-[10px] text-slate-400">SKU: {item.sku}</p> : null}
+                            </div>
+                            <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                              <span className="text-xs font-black text-slate-700">{item.price == null ? 'السعر غير محدد' : item.price.toLocaleString('ar-EG') + ' ' + item.currency}</span>
+                              {selectedWorkspace.canManageCatalog ? (
+                                <button type="button" disabled={isSaving} onClick={() => void handleAvailability(item.id, item.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')} className={'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[11px] font-black disabled:opacity-50 ' + (item.status === 'ACTIVE' ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}><Power className="h-3.5 w-3.5" /> {item.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}</button>
+                              ) : null}
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-5 py-3 text-[10px] font-semibold text-slate-500 sm:px-7">
+          <span>كل عملية إدارة يعاد التحقق من صلاحيتها في Supabase.</span>
+          <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-emerald-700" /> وصول محدود حسب العضوية</span>
+        </footer>
+      </section>
+    </div>
+  );
+};
