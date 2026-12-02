@@ -21,7 +21,7 @@ assert.match(action, /mergeCatalogItemDetailsMetadata\(existingMetadata/, "the e
 assert.match(action, /updated_at/, "the endpoint must reject stale concurrent writes");
 assert.match(action, /CATALOG_ITEM_CHANGED_REFRESH/, "stale concurrent writes must fail closed");
 assert.doesNotMatch(action, /catalog_item_prices|unit_price/, "item detail edits must not create or update price rows");
-assert.match(edge, /CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED/, "price updates must remain fail-closed");
+assert.doesNotMatch(edge, /CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED/, "price writes are enabled only through the verified version-lock migration");
 
 assert.match(client, /action: 'ITEM_DETAILS_UPDATE'/, "browser client must call the dedicated authenticated action");
 assert.match(portal, /updateOwnerCatalogItem/, "owner portal must call the catalog item edit client");
