@@ -89,9 +89,9 @@ test('fails closed when the response is not marked read-only', () => {
 test('omits products without explicit availability, public-price permission and a matching active price', () => {
   const payload = structuredClone(basePayload);
   payload.businesses[0].items.push(
-    { id: 'hidden-price', status: 'ACTIVE', item_type: 'PRODUCT', name_ar: 'سعر مخفي', metadata: { catalog_public: { is_available: true, show_price: false, category: 'عام' } } },
-    { id: 'not-available', status: 'ACTIVE', item_type: 'PRODUCT', name_ar: 'غير متاح', metadata: { catalog_public: { is_available: false, show_price: true, category: 'عام' } } },
-    { id: 'no-price', status: 'ACTIVE', item_type: 'PRODUCT', name_ar: 'بلا سعر', metadata: { catalog_public: { is_available: true, show_price: true, category: 'عام' } } },
+    { id: 'hidden-price', status: 'ACTIVE', item_type: 'PRODUCT', name_ar: 'سعر مخفي', description: '', metadata: { catalog_public: { is_available: true, show_price: false, category: 'عام' } } },
+    { id: 'not-available', status: 'ACTIVE', item_type: 'PRODUCT', name_ar: 'غير متاح', description: '', metadata: { catalog_public: { is_available: false, show_price: true, category: 'عام' } } },
+    { id: 'no-price', status: 'ACTIVE', item_type: 'PRODUCT', name_ar: 'بلا سعر', description: '', metadata: { catalog_public: { is_available: true, show_price: true, category: 'عام' } } },
   );
   const products = mapPublicCatalogDirectoryPayload(payload).products;
   assert.deepEqual(products.map((product) => product.id), ['item-public']);
