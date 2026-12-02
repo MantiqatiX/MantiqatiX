@@ -3067,7 +3067,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   })();
 
-  const performWalletTransaction = (input: {
+  const performWalletTransaction = (_input: {
     walletId?: string;
     type: WalletTransactionType;
     amount: number;
@@ -3076,41 +3076,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     referenceId?: string;
     isFreeAdminGrant?: boolean;
   }): { success: boolean; error?: string; transaction?: WalletTransaction } => {
-    const targetId = input.walletId || currentWallet?.id || ADMIN_MAIN_WALLET_ID;
-    const targetWallet = wallets.find((w) => w.id === targetId) || wallets[0];
-    if (!targetWallet) {
-      return { success: false, error: 'لم يتم العثور على المحفظة المطلوبة.' };
-    }
-
-    const res = executeWalletLedgerOperation(targetWallet, input);
-    if (!res.success || !res.transaction) {
-      return { success: false, error: res.error };
-    }
-
-    setWallets((prev) => prev.map((w) => (w.id === targetWallet.id ? res.updatedWallet : w)));
-    setWalletTransactions((prev) => [res.transaction!, ...prev]);
-    void fetch('/api/wallets/transaction', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ updatedWallet: res.updatedWallet, transaction: res.transaction }),
-    }).catch(() => {});
-
-    // Sync business credit usage if business wallet
-    if (targetWallet.ownerType === 'business') {
-      setBusinesses((prev) =>
-        prev.map((b) =>
-          b.id === targetWallet.ownerId
-            ? {
-                ...b,
-                usedCredit: res.updatedWallet.usedCredit,
-                usedCreditBalance: res.updatedWallet.usedCredit,
-              }
-            : b
-        )
-      );
-    }
-
-    return { success: true, transaction: res.transaction };
+    return {
+      success: false,
+      error: 'عمليات المحفظة متوقفة مؤقتًا. لا يوجد عقد Supabase مالي معتمد ومختبر لتسجيل القيد والتحقق من الصلاحيات والرصيد من الخادم. لم يتم تعديل الرصيد.',
+    };
   };
 
   // Smart Marketing System State
