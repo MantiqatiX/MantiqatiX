@@ -92,7 +92,6 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [editImageUrl, setEditImageUrl] = useState('');
   const [editImageSource, setEditImageSource] = useState('auto');
   const [editPrice, setEditPrice] = useState('');
-  const [editCurrency, setEditCurrency] = useState('EGP');
 
   const [profileName, setProfileName] = useState('');
   const [profileBio, setProfileBio] = useState('');
@@ -356,7 +355,6 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     setEditImageUrl(String(catalogPublic.image_url || ''));
     setEditImageSource(String(catalogPublic.image_source || 'auto'));
     setEditPrice(typeof item.price === 'number' ? String(item.price) : '');
-    setEditCurrency(item.currency || 'EGP');
   };
 
   const handleUpdateItem = async (event: React.FormEvent) => {
@@ -388,6 +386,10 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
 
   const handleSaveItemPrice = async (itemId: string) => {
     if (!session || !selectedWorkspace || !editingItemId) return;
+    if (!selectedWorkspace.branchId) {
+      setErrorMessage('اختر فرعًا نشطًا قبل تعديل السعر.');
+      return;
+    }
     const price = Number(editPrice);
     if (editPrice.trim() === '' || !Number.isFinite(price) || price < 0) {
       setErrorMessage('أدخل سعرًا صحيحًا أكبر من أو يساوي صفرًا.');
@@ -399,11 +401,9 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     try {
       await saveOwnerCatalogItemPrice(session, selectedWorkspace, itemId, {
         price,
-        currency: editCurrency,
       });
       setSuccessMessage('تم حفظ سعر الصنف لهذا الفرع دون تغيير إعدادات إظهار السعر.');
       setEditPrice(String(price));
-      setEditCurrency(editCurrency.trim().toUpperCase());
       setRefreshKey((value) => value + 1);
     } catch (error) {
       setErrorMessage(friendlyError(error));
@@ -729,21 +729,14 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                                       <label className="text-xs font-bold text-slate-700">السعر
                                         <input type="number" min="0" step="0.01" max="999999999" value={editPrice} onChange={(event) => setEditPrice(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="0.00" />
                                       </label>
-                                      <label className="text-xs font-bold text-slate-700">العملة
-                                        <select value={editCurrency} onChange={(event) => setEditCurrency(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600">
-                                          <option value="EGP">جنيه مصري EGP</option>
-                                          <option value="SAR">ريال سعودي SAR</option>
-                                          <option value="AED">درهم إماراتي AED</option>
-                                          <option value="USD">دولار أمريكي USD</option>
-                                        </select>
-                                      </label>
+                                      <div className="flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-black text-slate-700">العملة الحالية: جنيه مصري (EGP)</div>
                                       <div className="flex items-end">
                                         <button type="button" onClick={() => void handleSaveItemPrice(editingItemId)} disabled={isSaving || editPrice.trim() === '' || !Number.isFinite(Number(editPrice)) || Number(editPrice) < 0} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-black text-emerald-800 hover:bg-emerald-100 disabled:opacity-50">
                                           <Save className="h-3.5 w-3.5" /> حفظ السعر
                                         </button>
                                       </div>
                                     </div>
-                                    <p className="mt-2 text-[10px] leading-5 text-slate-500">تعديل السعر لا يفعّل عرضه للجمهور. تظل صلاحية إظهار السعر كما هي.</p>
+                                    <p className="mt-2 text-[10px] leading-5 text-slate-500">تعديل السعر يخص هذا الفرع فقط ولا يفعّل عرضه للجمهور. تظل صلاحية إظهار السعر كما هي.</p>
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
