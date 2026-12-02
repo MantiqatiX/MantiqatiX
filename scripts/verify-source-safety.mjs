@@ -474,10 +474,10 @@ assert.ok(orderStatusHandler.includes('success: false') &&
   !orderStatusHandler.includes('advanceOrderFulfillmentStatus('),
   'Order status updates must fail closed and must not optimistically change local order state or call the legacy R7 endpoint');
 
-const liveOperations = read('src/components/common/LiveOperationsAndOrdersModal.tsx');
-assert.ok(!liveOperations.includes('updateLiveOrderStatus') &&
-  !liveOperations.includes('mark-order-delivered-') &&
-  liveOperations.includes('تحديث حالة الطلب متوقف مؤقتًا'),
+const liveOrderOperations = read('src/components/common/LiveOperationsAndOrdersModal.tsx');
+assert.ok(!liveOrderOperations.includes('updateLiveOrderStatus') &&
+  !liveOrderOperations.includes('mark-order-delivered-') &&
+  liveOrderOperations.includes('تحديث حالة الطلب متوقف مؤقتًا'),
   'Live order panel must not expose status/delivery buttons until approved order-status-update authorization is connected');
 
 console.log('SOURCE_SAFETY=PASS');
