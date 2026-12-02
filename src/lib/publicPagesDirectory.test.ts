@@ -1,0 +1,103 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mapPublicDirectoryPayload } from './publicPagesDirectory';
+
+const baseBusiness = {
+  id: 'business-1',
+  status: 'ACTIVE',
+  name: 'نشاط تجريبي موافق على النشر',
+  publicEnabled: true,
+  catalogPublished: true,
+  selectedBranchId: 'branch-1',
+  profile: {
+    category: 'تجارة',
+    public_contact_enabled: true,
+    public_contact_consent_audit_verified: true,
+    phoneDisplay: '01000000000',
+    whatsappUrl: 'https://wa.me/201000000000',
+    address: 'شارع عام',
+    google_maps_url: 'https://maps.google.com/?q=1',
+  },
+  provider: { verified: true },
+  branches: [{ id: 'branch-1' }],
+  items: [{
+    id: 'item-1',
+    status: 'ACTIVE',
+    name_ar: 'منتج معلن',
+    item_type: 'PRODUCT',
+    metadata: { catalog_public: { is_available: true, show_price: true, unit: 'قطعة' } },
+  }],
+  prices: [{
+    catalog_item_id: 'item-1',
+    branch_id: 'branch-1',
+    currency: 'EGP',
+    unit_price: 25,
+    version: 1,
+    status: 'ACTIVE',
+    effective_from: '2026-01-01T00:00:00.000Z',
+    effective_to: null,
+  }],
+};
+
+const payload = (businesses: unknown[]) => ({
+  accessMode: 'PUBLIC_DIRECTORY_READ_ONLY',
+  businesses,
+});
+
+test('accepts explicitly published active businesses and current public prices', () => {
+  const result = mapPublicDirectoryPayload(payload([baseBusiness]), new Date('2026-12-02T00:00:00.000Z'));
+  assert.equal(result.length, 1);
+  assert.equal(result[0].name, 'نشاط تجريبي موافق على النشر');
+  assert.equal(result[0].items[0].price, 25);
+  assert.equal(result[0].publicPhone, '01000000000');
+  assert.equal(result[0].whatsappUrl, 'https://wa.me/201000000000');
+});
+
+test('rejects inactive and unpublished customer businesses but allows platform-owned showcase cards', () => {
+  const unpublished = { ...baseBusiness, publicEnabled: false, catalogPublished: false };
+  const inactive = { ...baseBusiness, id: 'business-2', status: 'SUSPENDED' };
+  const showcase = {
+    ...baseBusiness,
+    id: 'showcase-1',
+    publicEnabled: false,
+    catalogPublished: false,
+    isOfficialShowcase: true,
+  };
+  const result = mapPublicDirectoryPayload(payload([unpublished, inactive, showcase]));
+  assert.deepEqual(result.map((business) => business.id), ['showcase-1']);
+});
+
+test('hides all contact fields unless consent and its audit evidence are both true', () => {
+  const withoutConsent = {
+    ...baseBusiness,
+    profile: { ...baseBusiness.profile, public_contact_consent_audit_verified: false },
+  };
+  const [business] = mapPublicDirectoryPayload(payload([withoutConsent]));
+  assert.equal(business.publicPhone, '');
+  assert.equal(business.whatsappUrl, '');
+  assert.equal(business.address, '');
+  assert.equal(business.mapsUrl, '');
+});
+
+test('does not expose unapproved, inactive or stale item prices', () => {
+  const withPrivateItems = {
+    ...baseBusiness,
+    items: [
+      ...baseBusiness.items,
+      { id: 'private', status: 'ACTIVE', name_ar: 'غير معلن', metadata: { catalog_public: { is_available: false, show_price: true } } },
+      { id: 'no-price', status: 'ACTIVE', name_ar: 'بدون سعر معلن', metadata: { catalog_public: { is_available: true, show_price: false } } },
+    ],
+    prices: [
+      ...baseBusiness.prices,
+      { catalog_item_id: 'item-1', branch_id: 'branch-1', currency: 'EGP', unit_price: 999, version: 2, status: 'ACTIVE', effective_from: '2027-01-01T00:00:00.000Z', effective_to: null },
+    ],
+  };
+  const [business] = mapPublicDirectoryPayload(payload([withPrivateItems]), new Date('2026-12-02T00:00:00.000Z'));
+  assert.deepEqual(business.items.map((item) => item.id), ['item-1', 'no-price']);
+  assert.equal(business.items[0].price, 25);
+  assert.equal(business.items[1].price, null);
+});
+
+test('requires the strict read-only response contract', () => {
+  assert.throws(() => mapPublicDirectoryPayload({ businesses: [] }), /PUBLIC_DIRECTORY_RESPONSE_INVALID/);
+});
