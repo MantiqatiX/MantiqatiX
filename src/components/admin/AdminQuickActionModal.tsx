@@ -211,44 +211,7 @@ export const AdminQuickActionModal: React.FC<AdminQuickActionModalProps> = ({
 
   const handleSaveAd = (e: React.FormEvent) => {
     e.preventDefault();
-    const totalCost = adDurationDays * costPerDay;
-
-    if (adPayer === 'subscriber') {
-      const sub = subscribers.find((s) => s.id === adBuyerSubId);
-      if (!sub) {
-        setErrorMsg('يرجى تحديد المشتري / صاحب النشاط المسدد للتكلفة.');
-        return;
-      }
-      const currentBalance = sub.walletBalance || 0;
-      if (currentBalance < totalCost) {
-        setErrorMsg(`رصيد محفظة المشتري (${currentBalance} ج.م) غير كافٍ لتغطية تكلفة الإعلان (${totalCost} ج.م).`);
-        return;
-      }
-
-      updateSubscriber({
-        ...sub,
-        walletBalance: currentBalance - totalCost,
-      });
-    }
-
-    updateBusiness({
-      ...business,
-      isVerified: true,
-      verificationStatus: 'verified',
-    });
-
-    const msg =
-      adPayer === 'admin'
-        ? `تم نشر الإعلان المميز مجاناً من قبل الإدارة لمدة ${adDurationDays} يوماً في واجهة المنصة!`
-        : `تم نشر الإعلان المميز لمدة ${adDurationDays} يوماً وخصم مبلغ ${totalCost} ج.م بنجاح من محفظة المشتري (${
-            subscribers.find((s) => s.id === adBuyerSubId)?.fullName || ''
-          })!`;
-
-    setSuccessMsg(msg);
-    setTimeout(() => {
-      setSuccessMsg('');
-      onClose();
-    }, 1500);
+    setErrorMsg('نشر الإعلان وخصم تكلفته متوقفان مؤقتًا. يلزم عقد خادمي موثوق يتحقق من صلاحية الإدارة/مالك النشاط ويخصم التكلفة من دفتر الأستاذ ويسجل الإعلان في معاملة واحدة. لم يتم خصم أي مبلغ أو نشر الإعلان.');
   };
 
   return (
