@@ -138,3 +138,15 @@
 - Included DEMO-only Supabase URL/key pinning, public catalog read adapter, customer Auth/membership resolver, private catalog read adapter, strict business/branch projection, demo order/public-catalog Edge Function source, and focused unit tests.
 - Merchant OWNER/MANAGER/STAFF and platform-admin login remain closed. The single synthetic DEMO listing remains unpublished until explicit owner consent and approved item visibility/pricing are set through the authorized workflow.
 - No Production Supabase, customer records, payments, wallets, or financial settings were changed. The branch is a review candidate only; exact-head CI and authenticated browser acceptance are still required.
+
+ 
+## Public DEMO checkout — 2026-12-02
+- `IMPLEMENTED / EXACT-HEAD RECHECK PENDING`: the cart for a public read-only DEMO storefront now bypasses local `createLivePlatformOrder`, legacy `/api/orders`, local sales, wallet, and commission mutations. It calls only the authenticated `demo-order-create` Edge Function after requiring a customer session and valid branch-scoped request.
+- Server confirmation and server-calculated total are required before the UI shows success. The client reuses an idempotency key for identical submissions and locks cart/checkout controls while the request is pending.
+- Paymob is disabled for public DEMO storefronts; successful orders show a DEMO receipt and optional click-to-send WhatsApp handoff only. No electronic payment is collected.
+- DEMO directory/current-storefront selection no longer falls back to local seed or stale browser business/product data.
+- Merchant and platform-admin login UI remains closed; quick admin order-test path refuses public read-only DEMO storefronts.
+- PR #21: `integration/demo-supabase-current-main-20261202`; PR #17 closed as superseded.
+- Exact CI before the final guard/documentation refresh: 173/173 tests, source safety, TypeScript, Vite build, Pages build, Pages casing test, and public bundle verifier all passed. Re-run on latest head before merge.
+- BLOCKED: DEMO business publication consent is unset and the sole active item is not explicitly available / price-visible. Do not mutate flags or create orders without an authorized owner publication action.
+- BLOCKED: authorized browser validation (customer sign-in/reset, directory/storefront/cart/WhatsApp, desktop/mobile) and remaining P0 legacy API migration. No Production data/settings were changed.
