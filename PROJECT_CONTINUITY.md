@@ -295,3 +295,10 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - The selected-branch visibility query found 47 active and available catalog items, 12 current explicitly visible price rows/items across 1 business. These counts do not mean all 47 items will show a price; price visibility is separately controlled.
 - Zero businesses currently satisfy both the public-contact opt-in flag and verified consent audit flag. Public pages must therefore show no phone, WhatsApp, address, or maps contacts until business owners complete the explicit consent flow.
 - This is only a timestamped aggregate data snapshot. It does not grant permission to publish the records or replace the required CORS and browser smoke tests.
+
+
+## 2026-12-02 — Pages workflow secret boundary correction
+- A source review caught a GitHub Actions expression that could have fallen through to the production Actions secret when an empty value was chosen for pull requests. It was corrected before any PR workflow run was visible; the new expression supplies the publishable key only when `github.ref == refs/heads/main` and the event is not `pull_request`, otherwise it supplies an empty string.
+- Added `scripts/verify-pages-workflow-safety.mjs` and wired it into the Pages and source-verification workflows. It checks both explicit launch gates and the non-PR/main-only public key boundary.
+- Added response mapper safeguards for Google Maps and WhatsApp hostnames and tests that reject untrusted hosts; official-showcase cards without owner catalog publication are also asserted to contain no items.
+- Seven focused mapper/launch-gate tests are present. CI has not been observed for the latest PR head, so all test/build status remains `NOT VERIFIED` until GitHub Actions reports results.
