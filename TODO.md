@@ -145,3 +145,15 @@
 - This removes the previous dependency on the old Manty/Pages hostname for default activity and catalog imagery. The image URLs now resolve under `https://mantiqatix.github.io/mantiqatiX/legacy/...`.
 - Extended `verify:public-directory-paths` to fail CI if any of the 18 referenced SVG files are missing.
 - No production Edge deployment was made; the tracked source is staged for review only.
+
+
+## Clean Supabase integration refresh — 2026-12-02 (PR #25)
+- Working branch: `integration/demo-supabase-current-main-v2-20261202`, based directly on `main` commit `0a122972e8dd905953a2fc99e8733d8f8a9862fb`.
+- PR: https://github.com/MantiqatiX/mantiqatiX/pull/25
+- The reviewed customer Auth/membership, public directory/storefront read, scoped private catalog read, isolated DEMO order flow and UI fail-closed changes were transplanted onto current `main` without replacing the latest Pages readiness entry, Pages deployment workflow, canonical public-directory source, SVG assets, path verifier or Deno check.
+- Source Verification #188 at runtime/code head `80328414811c5f75d4bdcf6b80c9ff437aad4ccb`: PASS — source safety, 173/173 unit tests (6 suites), public-directory path/assets verification, Deno type-check for `public-catalog-directory`, `demo-order-create` and `demo-public-catalog`, TypeScript and Vite production build.
+- GitHub Pages PR build #112 at the same head: PASS — source safety, case-normalization test, TypeScript, Pages build and public bundle fixture-exclusion verifier. Artifact upload and deployment were correctly skipped for a Pull Request.
+- Build emits a non-blocking oversized JavaScript chunk warning (2.64 MB minified); track code-splitting/lazy-loading as a P1 performance task. This is not a failed build.
+- DEMO listing/price publication remains blocked pending explicit owner consent; no test order was created. Merchant and platform-admin access remain disabled pending separate authorization contracts. Wallet, finance, order-status and other privileged writes remain fail-closed.
+- No Supabase Production schema/data/Auth/RLS/Storage/Edge Function, Vercel Production deployment/alias, payment, wallet, settlement or customer/business financial records were changed.
+- PR #25 remains Draft. Browser acceptance remains unverified because Vercel Preview SSO requires an authorized human session. Full Production remains `BLOCKED / NOT CERTIFIED`.
