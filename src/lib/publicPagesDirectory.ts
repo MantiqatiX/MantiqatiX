@@ -56,9 +56,25 @@ const safeWhatsAppUrl = (value: unknown): string => {
   if (!candidate) return '';
   try {
     const url = new URL(candidate);
-    return ['wa.me', 'www.whatsapp.com', 'api.whatsapp.com'].includes(url.hostname.toLowerCase())
+    return ['wa.me', 'www.whatsapp.com', 'api.whatsapp.com', 'web.whatsapp.com'].includes(url.hostname.toLowerCase())
       ? url.toString()
       : '';
+  } catch {
+    return '';
+  }
+};
+
+const safeGoogleMapsUrl = (value: unknown): string => {
+  const candidate = safeHttps(value);
+  if (!candidate) return '';
+  try {
+    const url = new URL(candidate);
+    const host = url.hostname.toLowerCase();
+    const allowedHosts = ['google.com', 'www.google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl'];
+    if (!allowedHosts.includes(host)) return '';
+    if ((host === 'google.com' || host === 'www.google.com') && !url.pathname.startsWith('/maps')) return '';
+    if (host === 'goo.gl' && !url.pathname.startsWith('/maps')) return '';
+    return url.toString();
   } catch {
     return '';
   }
@@ -153,7 +169,7 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
       publicPhone: contactConsented ? asText(profile.phoneDisplay, 40) : '',
       whatsappUrl: contactConsented ? safeWhatsAppUrl(profile.whatsappUrl) : '',
       address: contactConsented ? asText(profile.address, 500) : '',
-      mapsUrl: contactConsented ? safeHttps(profile.google_maps_url) : '',
+      mapsUrl: contactConsented ? safeGoogleMapsUrl(profile.google_maps_url) : '',
       items,
     });
   }
