@@ -121,3 +121,12 @@
 ### Final Pages entry details — 2026-12-02
 - Dedicated public entry now registers the service worker using Vite BASE_URL and the same subpath scope. The post-build verifier additionally requires manifest.json and sw.js, checks manifest id/start_url/scope are relative, confirms the full demo entry was replaced, and validates the scope-relative v14 service worker is present.
 - Local/Vercel Preview remains on the existing main entry. No change to Supabase or live data.
+
+## Public GitHub Pages deployment verified — 2026-12-02
+- PR #20 merged: https://github.com/MantiqatiX/mantiqatiX/pull/20
+- Main merge commit: `78c4c99bdd71ff4e95df2d2ec8e75259c0f0d45f`.
+- Main deployment run `46864088343` completed successfully: source safety, TypeScript, Vite build, public Pages bundle verifier, artifact upload and Pages deploy all passed.
+- Public Pages now intentionally serves the separate Arabic readiness page instead of bundling the demo AppContext or local seed activities/products. This is a data-safety state, not the directory/catalog launch.
+- Vercel/local Preview app remains on `src/main.tsx`; no Supabase Production/Auth/RLS/Storage/Edge/payments/customer records were changed by PR #20.
+- Runtime browser and phone verification remain pending because the public Pages URL was not accessible to the remote inspection tool. Ask the user to verify the rendered readiness page on a phone; do not claim visual testing passed.
+- Full release remains blocked pending approved public listing source/consent, real directory/catalog integration, and API/auth acceptance gates.
