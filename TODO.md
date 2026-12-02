@@ -166,4 +166,7 @@
 
 - `IMPLEMENTED / CI PENDING`: added `scripts/verify-pages-workflow-safety.mjs` to ensure the publishable key and launch flags reach only non-PR builds on `main`; the anon key must remain empty in pull-request and non-main builds. Both Pages and source-verification workflows run this guard.
 - `IMPLEMENTED`: corrected the workflow expression so `||`` cannot fall through to expose the production Actions secret in a pull-request build. No run for PR #27 has appeared in the GitHub Actions status query; no CI success is claimed.
-- `IMPLEMENTED / CI PENDING`: added defensive HTTPS host checks for WhatsApp and Google Maps links, plus tests that verify malicious external hosts are discarded. Seven mapper/gate tests are present.
+- `IMPLEMENTED / CI PENDING`: added defensive HTTPS host checks for WhatsApp and Google Maps links, plus tests that verify malicious external hosts are discarded. Eight mapper/gate tests are present.
+
+- `IMPLEMENTED / CI PENDING`: adjusted price mapping to match the actual Production Edge response, which intentionally emits only `catalog_item_id`, `branch_id`, `currency`, and `unit_price` after server-side visibility/effective-date filtering. The tests now use that exact sanitized shape and separately reject stale/inactive prices when metadata is present.
+- `IMPLEMENTED / CI PENDING`: extended the Pages bundle verifier to require `apikey`-only public requests and the independent CORS verification gate.
