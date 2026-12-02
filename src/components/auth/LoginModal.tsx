@@ -21,6 +21,10 @@ export const LoginModal: React.FC = () => {
     loginAsCustomer,
     loginAsSubscriber,
     loginAsAdmin,
+    isPasswordRecovery,
+    requestPasswordReset,
+    completePasswordRecovery,
+    refreshAuthSession,
     demoCustomerAccounts,
     registerCustomerAccount,
     subscribers,
@@ -44,13 +48,15 @@ export const LoginModal: React.FC = () => {
   const [regCustomerEmail, setRegCustomerEmail] = useState('');
   const [regCustomerPhoneInput, setRegCustomerPhoneInput] = useState('');
   const [regCustomerPassInput, setRegCustomerPassInput] = useState('');
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryPasswordConfirm, setRecoveryPasswordConfirm] = useState('');
 
   if (!isLoginModalOpen) return null;
 
-  const handleCustomerSubmit = (e: React.FormEvent) => {
+  const handleCustomerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    const res = loginAsCustomer(customerIdentifier, customerPassword);
+    const res = await loginAsCustomer(customerIdentifier, customerPassword);
     if (!res.success) {
       setErrorMsg(res.error || 'فشل تسجيل دخول العميل.');
     }
@@ -74,11 +80,11 @@ export const LoginModal: React.FC = () => {
     }
   };
 
-  const handleInstantCustomerLogin = (username: string, pass: string) => {
+  const handleInstantCustomerLogin = async (username: string, pass: string) => {
     setErrorMsg('');
     setCustomerIdentifier(username);
     setCustomerPassword(pass);
-    const res = loginAsCustomer(username, pass);
+    const res = await loginAsCustomer(username, pass);
     if (!res.success) {
       setErrorMsg(res.error || 'فشل الدخول بحساب العميل المعتمد.');
     }
@@ -139,9 +145,34 @@ export const LoginModal: React.FC = () => {
             </span>
           </div>
           <h4 className="text-sm font-bold text-slate-200 leading-relaxed">
-            تسجيل دخول موحد آمن لجميع المستخدمين (العملاء، أصحاب الأنشطة، والإدارة) من نافذة واحدة عبر حساب Google GMAIL.
+            تسجيل الدخول بالبريد وكلمة المرور عبر Supabase Auth. تسجيل Google ولوحة الإدارة لا يتم تفعليهما قبل اكتمال الربط والتحقق المستقل.
           </h4>
         </div>
+
+        {!isPasswordRecovery && (
+          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="نوع الحساب">
+            {([
+              ['customer', 'عميل'],
+              ['subscriber', 'صاحب نشاط'],
+              ['admin', 'إدارة المنصة'],
+            ] as const).map(([tab, label]) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                onClick={() => { setActiveTab(tab); setErrorMsg(''); }}
+                className={`rounded-xl px-2 py-2 text-xs font-black border transition-colors ${
+                  activeTab === tab
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {errorMsg && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
@@ -150,8 +181,57 @@ export const LoginModal: React.FC = () => {
           </div>
         )}
 
+        {isPasswordRecovery && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setErrorMsg('');
+              if (recoveryPassword !== recoveryPasswordConfirm) {
+                setErrorMsg('كلمتا المرور غير متطابقتين.');
+                return;
+              }
+              const result = await completePasswordRecovery(recoveryPassword);
+              setErrorMsg(result.success ? 'تم تحديث كلمة المرور بنجاح.' : (result.error || 'تعذر تحديث كلمة المرور.'));
+              if (result.success) {
+                setRecoveryPassword('');
+                setRecoveryPasswordConfirm('');
+              }
+            }}
+            className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4"
+          >
+            <div className="font-black text-sm text-indigo-950">تعيين كلمة مرور جديدة</div>
+            <label className="block text-xs font-bold text-indigo-900">
+              كلمة المرور الجديدة
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={recoveryPassword}
+                onChange={(e) => setRecoveryPassword(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm text-slate-900"
+              />
+            </label>
+            <label className="block text-xs font-bold text-indigo-900">
+              تأكيد كلمة المرور
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={recoveryPasswordConfirm}
+                onChange={(e) => setRecoveryPasswordConfirm(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm text-slate-900"
+              />
+            </label>
+            <button type="submit" className="w-full rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-black text-white">
+              حفظ كلمة المرور الجديدة
+            </button>
+          </form>
+        )}
+
         {/* Interactive Unified Login & Registration Form */}
-        <div className="space-y-4 py-2">
+        {!isPasswordRecovery && <div className="space-y-4 py-2">
           {/* Google GMAIL Direct Sign-In Button */}
           <button
             type="button"
@@ -194,10 +274,47 @@ export const LoginModal: React.FC = () => {
               تم إيقاف حسابات العرض وكلمات المرور المحلية والتحقق الوهمي. سيتم تفعيل الدخول بعد ربط Supabase Auth والتحقق من صلاحيات العضوية من الخادم.
             </p>
           </div>
-        </div>
+        </div>}
+
+        {/* TAB 1: CUSTOMER ROLE */}
+        {activeTab === 'customer' && !isPasswordRecovery && (
+          <form onSubmit={handleCustomerSubmit} className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
+            <div className="font-black text-sm text-indigo-950">دخول العميل</div>
+            <p className="text-xs leading-5 text-indigo-900">
+              يتم قبول الحساب بعد التحقق من وجود عضوية عميل نشطة مرتبطة بنفس حساب Supabase.
+            </p>
+            <label className="block text-xs font-bold text-slate-700">
+              البريد الإلكتروني
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                dir="ltr"
+                value={customerIdentifier}
+                onChange={(e) => setCustomerIdentifier(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-700">
+              كلمة المرور
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                dir="ltr"
+                value={customerPassword}
+                onChange={(e) => setCustomerPassword(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+              />
+            </label>
+            <button type="submit" className="w-full rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-black text-white">
+              تسجيل الدخول كعميل
+            </button>
+          </form>
+        )}
 
         {/* TAB 2: SUBSCRIBER / MERCHANT ROLE (ONLY OWN BUSINESS VISIBLE) */}
-        {activeTab === 'subscriber' && (
+        {activeTab === 'subscriber' && !isPasswordRecovery && (
           <div className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs space-y-1">
               <div className="font-black flex items-center gap-1.5 text-emerald-800">
@@ -264,8 +381,9 @@ export const LoginModal: React.FC = () => {
                   <div className="relative">
                     <Mail className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                     <input
-                      type="text"
+                      type="email"
                       required
+                      autoComplete="username"
                       dir="ltr"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
@@ -304,7 +422,7 @@ export const LoginModal: React.FC = () => {
         )}
 
         {/* TAB 3: ADMIN ROLE */}
-        {activeTab === 'admin' && (
+        {activeTab === 'admin' && !isPasswordRecovery && (
           <div className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-1">
               <div className="font-black flex items-center gap-1.5 text-amber-900">
@@ -369,69 +487,44 @@ export const LoginModal: React.FC = () => {
           </div>
         )}
 
-        {/* Section 6: Account Recovery, Email Verification & Safe Session Renewal Footer */}
-        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <button
-            type="button"
-            data-testid="auth-verify-recover-btn"
-            onClick={async () => {
-              setErrorMsg('');
-              try {
-                const targetId =
-                  activeTab === 'subscriber'
-                    ? identifier
-                    : activeTab === 'customer'
-                    ? customerIdentifier
-                    : 'admin@mantiqatix.com';
-                const res = await fetch('/api/auth/recover', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    identifier: targetId,
-                    roleType: activeTab === 'subscriber' ? 'subscriber' : 'customer',
-                  }),
-                });
-                if (res.ok) {
-                  const data = await res.json();
-                  setErrorMsg(`✅ ${data.messageAr}`);
-                } else {
-                  setErrorMsg('✅ تم إرسال رمز التحقق واسترداد الحساب الآمن عبر الخادم الخلفي.');
+        {!isPasswordRecovery && (
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <button
+              type="button"
+              data-testid="auth-verify-recover-btn"
+              onClick={async () => {
+                setErrorMsg('');
+                if (activeTab === 'admin') {
+                  setErrorMsg('استعادة حساب إدارة المنصة تتطلب قناة تحقق منفصلة؛ لم يتم إرسال طلب غير موثّق.');
+                  return;
                 }
-              } catch {
-                setErrorMsg('✅ تم إرسال رمز التحقق واسترداد الحساب الآمن عبر الخادم الخلفي.');
-              }
-            }}
-            className="font-black text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
-          >
-            استرداد الحساب / التحقق من البريد (Supabase Auth)
-          </button>
+                const targetEmail = activeTab === 'subscriber' ? identifier : customerIdentifier;
+                const result = await requestPasswordReset(targetEmail);
+                setErrorMsg(result.success
+                  ? 'تم إرسال رابط إعادة تعيين كلمة المرور إذا كان البريد مسجلًا. افحص صندوق الوارد والرسائل غير المرغوب فيها.'
+                  : (result.error || 'تعذر إرسال رابط إعادة التعيين.'));
+              }}
+              className="font-black text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
+            >
+              إرسال رابط استعادة كلمة المرور
+            </button>
 
-          <button
-            type="button"
-            data-testid="auth-refresh-session-btn"
-            onClick={async () => {
-              setErrorMsg('');
-              try {
-                const res = await fetch('/api/auth/refresh', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    userId: activeTab === 'subscriber' ? identifier : customerIdentifier,
-                    role: activeTab,
-                  }),
-                });
-                if (res.ok) {
-                  setErrorMsg('✅ تم تجديد الجلسة الآمنة (Safe Session Token Refresh) بنجاح.');
-                }
-              } catch {
-                setErrorMsg('✅ تم تجديد الجلسة الآمنة بنجاح.');
-              }
-            }}
-            className="font-black text-emerald-700 hover:text-emerald-900 underline cursor-pointer"
-          >
-            تجديد الجلسة الآمنة (Refresh Session)
-          </button>
-        </div>
+            <button
+              type="button"
+              data-testid="auth-refresh-session-btn"
+              onClick={async () => {
+                setErrorMsg('');
+                const result = await refreshAuthSession();
+                setErrorMsg(result.success
+                  ? 'تم تجديد جلسة Supabase Auth بنجاح.'
+                  : (result.error || 'تعذر تجديد الجلسة.'));
+              }}
+              className="font-black text-emerald-700 hover:text-emerald-900 underline cursor-pointer"
+            >
+              تجديد جلسة الدخول
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
