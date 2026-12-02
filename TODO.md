@@ -87,6 +87,8 @@
 - `IMPLEMENTED`: ضبط Vite على `/mantiqatiX/` فقط عند البناء مع `GITHUB_PAGES=true`، مع إبقاء مسار الجذر `/` في التطوير وVercel.
 - `IMPLEMENTED`: إضافة `.github/workflows/deploy-github-pages.yml` لبناء الواجهة الثابتة عبر `npm run verify:source` و`npm run lint` و`npm run build`، ثم نشر مجلد `dist` عند الدفع إلى `main`.
 - `IMPLEMENTED`: تشغيل خطوة البناء نفسها عند فتح/تحديث Pull Request، مع تخطي النشر الفعلي في أحداث Pull Request.
-- `NOT VERIFIED`: لم يكتمل بعد CI على رأس الفرع ولا تحقق المتصفح من الرابط العام. يتطلب النشر الفعلي دمج التغيير إلى `main` وأن تكون Pages مفعّلة بمصدر GitHub Actions.
+- `PASS — CI #46833544488`: على رأس PR #18 / commit `51b7e2edcae3f3cdb6a8bcd22537dfa3a34a43c3` نجح `npm run verify:source` و`npm run lint` وبناء Vite بمسار Pages.
+- `PASS — Pages deploy #46833692064`: بعد دمج PR #18، تم بناء `dist` ورفعه ثم نشره بنجاح على GitHub Pages من commit `d9de76c63acde9d3649f42cf6af089f1ead3ec62`. سجل النشر يعرض `Reported success` والرابط `https://mantiqatix.github.io/mantiqatiX/`.
+- `NOT VERIFIED`: لم يتوفر تحقق متصفح مستقل من محتوى الصفحة على هاتف المستخدم؛ المطلوب إعادة تحميل الرابط والتحقق بصريًا بعد تحديث ذاكرة التخزين المؤقت.
 - **حدود الاستضافة:** GitHub Pages تستضيف ملفات الواجهة الثابتة فقط؛ لا تشغّل Express `server.ts` أو واجهات `/api/*`. لا يعني إصلاح تحميل الصفحة اعتماد جاهزية وظائف الخادم أو تسجيل التاجر أو الإنتاج الكامل.
 - **السلامة:** لم يتغير `main` أو PR #17، ولم يحدث أي تعديل على Supabase أو Vercel Production أو مفاتيح/بيانات الإنتاج.
