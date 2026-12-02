@@ -257,3 +257,15 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - `FULL PRODUCTION=BLOCKED / NOT CERTIFIED`; PR #14 remains Draft. Production deployment, aliases, production environment, Production Supabase DB/Auth/RLS/Storage/Edge/payment/financial data remain unchanged.
 
 **Next exact action:** implement the P0 plan in issue #15, starting with a read-only public catalog adapter over `public-catalog`, then Supabase Auth/membership and order-create/status. Add role/tenant negative tests before enabling any write operation in Preview.
+
+## Supabase DEMO public-data readiness — 2026-12-02
+
+- `PASS — EDGE CONTRACT INVENTORY`: DEMO project `lkijdgqanbqjudiducjt` has active `public-catalog` v3, `public-catalog-directory` v3, `catalog-admin` v2, `demo-catalog-write` v6, `demo-order-create` v4, and `demo-order-status-update` v4.
+- `PASS — CORS SOURCE CHECK`: the public read functions share an origin helper that allows the current `mnti-demo-<deployment>-islamnagy2022-6503.vercel.app` hostname format. No CORS rule was edited.
+- `PASS — DEMO ISOLATION`: read-only SQL confirms a single active tenant `MNTY-PLATFORM`, explicitly tagged `DEMO`, `payments_enabled=false`, `synthetic_data_only=true`, with one active Demo business and branch.
+- `BLOCKED — PUBLIC CATALOG CONSENT`: that business has `catalog_public_enabled` unset/null, and its metadata does not mark it as an official platform showcase. `public-catalog-directory` only includes businesses with explicit catalog-public enablement or an official-showcase marker; therefore it excludes the current Demo business.
+- `BLOCKED — DETAIL ENDPOINT`: `demo-public-catalog` explicitly returns `CATALOG_NOT_PUBLISHED` while `catalog_public_enabled !== true`. The Demo database contains one active catalog item and one active price, but these records are not public merely because they exist.
+- `NOT VERIFIED`: no authenticated owner/admin publication action was taken and no browser catalog read was attempted. No user records or environment data were modified.
+- Linked follow-up evidence to GitHub issue #15: https://github.com/MantiqatiX/mantiqatiX/issues/15.
+
+**Next exact action:** an authorized Demo business owner/admin must review the synthetic activity, branch, privacy/contact consent and sample item, then explicitly publish the catalog using the approved Demo `catalog-admin` workflow. Only after that gate should the frontend public directory/catalog adapter be wired and tested. Do not bypass publication consent or alter Production.
