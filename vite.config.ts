@@ -11,11 +11,16 @@ export default defineConfig(() => {
       ...(process.env.GITHUB_PAGES === 'true'
         ? [{
             name: 'mantiqatix-github-pages-public-entry',
-            transformIndexHtml(html: string) {
-              return html.replace(
-                'src="/src/main.tsx"',
-                'src="/src/public-pages.tsx"',
-              );
+            enforce: 'pre' as const,
+            transformIndexHtml: {
+              order: 'pre' as const,
+              handler(html: string) {
+                const expectedEntry = 'src="/src/main.tsx"';
+                if (!html.includes(expectedEntry)) {
+                  throw new Error('PUBLIC_PAGES_ENTRY_TRANSFORM_FAILED: expected the main application entry in index.html.');
+                }
+                return html.replace(expectedEntry, 'src="/src/public-pages.tsx"');
+              },
             },
           }]
         : []),
