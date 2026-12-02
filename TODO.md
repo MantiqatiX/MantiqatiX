@@ -156,3 +156,8 @@
 - **No Production mutation:** no Supabase database, Auth, RLS, Storage, Edge Function, Vercel Production, payment, wallet, settlement, customer or business record was changed.
 - **Next exact action:** run the new PR CI; after review, deploy the updated public directory Edge Function only with separate owner authorization, verify GET/CORS from the canonical Pages origin, then enable the Pages flag and anon key.
 - Full platform remains `BLOCKED / NOT CERTIFIED`; merchant/admin authorization, catalog writes, orders, payments and financial contracts remain separate P0 gates.
+
+- `IMPLEMENTED / CI PENDING`: public Pages activation now requires both `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED=true` and the independent `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED=true`; either missing or false value keeps the public page on the readiness gate.
+- `PASS — LIVE READ ONLY INSPECTION`: Production project `MANTIQATIX FINAL` is `ACTIVE_HEALTHY`; deployed `public-catalog-directory` is active at version 22 with `verify_jwt=false`.
+- `BLOCKED`: live version 22 CORS allows the previous `https://islamnagy2022-eng.github.io` host only and resolves default images under the old `/MantiqatiX/` project path. The tracked source in the repository has the canonical `https://mantiqatix.github.io` origin and lowercase `/mantiqatiX/` image base, but is not deployed. Do not set either activation variable until the separately authorized Edge Function release and canonical-origin smoke test pass.
+- `IMPLEMENTED`: public client sends the publishable/anon key only as `apikey`; it does not misuse it as an `Authorization: Bearer` user JWT.
