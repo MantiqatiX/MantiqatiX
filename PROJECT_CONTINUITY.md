@@ -283,3 +283,15 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - The DEMO `public-catalog-directory` response was read-only inspected and matches the adapter's top-level shape (`businesses`, `PUBLIC_DIRECTORY_READ_ONLY`); it emits one keyset page at a time. Browser behavior, loading additional cursor pages and visual acceptance remain unverified.
 - DEMO catalog publication and item price/availability flags remain off pending explicit owner consent; no order was created. No Production Supabase resource or Vercel Production deployment/alias, payment or financial data was changed.
 - PR #25 remains Draft; do not merge or promote until owner approval, authorized browser acceptance and remaining P0 contracts are complete. Full Production remains `BLOCKED / NOT CERTIFIED`.
+
+
+## Public directory cursor pagination — 2026-12-02
+
+- Fixed the first-page-only public directory adapter: the active DEMO Edge Function returns 20 businesses plus a signed keyset `pagination.nextCursor`; the previous frontend parsed the records but did not request subsequent pages.
+- Added `buildPublicDirectoryPageUrl(projectUrl, cursor)`, safe pagination metadata parsing, and a GET-only next-page request using the browser public anon key with `credentials: 'omit'` and no cookie forwarding.
+- Added AppContext page state and a locked `loadMorePublicDirectory()` callback. It deduplicates businesses/products by id and keeps directory projections outside local writable/seed state.
+- DirectoryView's existing "عرض المزيد" button now expands the current loaded page first, then fetches the next server cursor when the currently loaded rows are exhausted. Repeated requests are blocked while a fetch is in progress.
+- Exact code head `60b4d60b82eab8cc79b7c596fea31ccb76ba30d0` passed Source Verification #194: 176/176 unit tests (6 suites), source safety, public directory path/assets verification, Deno checks for `public-catalog-directory`, `demo-order-create` and `demo-public-catalog`, TypeScript and Vite build.
+- GitHub Pages PR build #118 passed source safety, casing redirect, TypeScript, Pages build and public fixture exclusion; artifact/deploy were skipped for PR.
+- No live second-page record acceptance is possible until approved DEMO listings exist. Owner consent, browser SSO acceptance and all remaining P0 server authorization contracts remain open.
+- No Production Supabase schema/data/Auth/RLS/Storage/Edge Functions, Production Vercel alias/deployment, payment, wallet or settlement data changed.
