@@ -241,7 +241,7 @@ export function mapPublicCatalogDirectoryPayload(payload: any): PublicDirectoryS
  * Builds a query-safe URL for the read-only, keyset-paginated public directory.
  */
 export function buildPublicDirectoryPageUrl(projectUrl: string, cursor?: string | null): string {
-  const normalizedProjectUrl = String(projectUrl || '').trim().replace(/\\/+$/, '');
+  const normalizedProjectUrl = String(projectUrl || '').trim().replace(/\/+$/, '');
   const endpoint = new URL(`${normalizedProjectUrl}/functions/v1/public-catalog-directory`);
   if (cursor) endpoint.searchParams.set('cursor', cursor);
   return endpoint.toString();
