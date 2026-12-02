@@ -275,7 +275,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
               {!isSupabaseOwnerPortalAvailable() ? (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">خدمة تسجيل الدخول غير مهيأة على هذا الموقع.</p>
               ) : (
-                {!otpRequested ? (
+                !otpRequested ? (
                   <form onSubmit={handleRequestOtp} className="space-y-3">
                     <label className="block text-xs font-black text-slate-700">
                       البريد الإلكتروني
@@ -292,14 +292,14 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                     </div>
                     <label className="block text-xs font-black text-slate-700">
                       رمز التحقق
-                      <input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\\D/g, '').slice(0, 6))} className="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-center text-xl font-black tracking-[0.4em] text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="••••••" />
+                      <input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-center text-xl font-black tracking-[0.4em] text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="••••••" />
                     </label>
                     <button type="submit" disabled={isVerifyingOtp || otp.length !== 6} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
                       {isVerifyingOtp ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} تأكيد الرمز والدخول
                     </button>
                     <button type="button" onClick={() => { setOtpRequested(false); setOtp(''); setSuccessMessage(''); }} className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-800">تغيير البريد الإلكتروني</button>
                   </form>
-                )}
+                )
               )}
               <p className="mt-4 text-[11px] leading-6 text-slate-500">هذه البوابة تستخدم رمز تحقق بالبريد للحسابات الموجودة فقط. لا يتم إنشاء حساب جديد أو منح صلاحيات من داخل هذه النافذة.</p>
             </div>
