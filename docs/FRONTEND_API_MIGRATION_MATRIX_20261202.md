@@ -2,7 +2,7 @@
 
 **Repository:** `MantiqatiX/mantiqatiX`  
 **Primary branch snapshot:** `main` at `aa7ffa99dab848b2efc069d759425e9e9e8eba3e`  
-**DEMO integration snapshot:** PR #21 head `26e6f663ef70b3b2ff88de79bd74c12c2ea0c727`  
+**DEMO integration code snapshot:** PR #21 AppContext blob `71282a0ed6cb597a5c33775086b08b4b97e9770d` (current branch head `e4e30fc828d98124b8069258299a9c948e1acf01`)  
 **Purpose:** Identify the frontend's remaining dependency on the legacy R7 `/api/*` surface and define a safe Supabase migration order. This is a source inventory and plan, not a claim that the routes are secure, deployed, or functionally migrated.
 
 ## Executive result
@@ -12,9 +12,9 @@ A source scan of `src/context/AppContext.tsx` found:
 | Snapshot | `fetch` call sites referencing `/api/*` | Distinct HTTP method + route templates |
 |---|---:|---:|
 | Main at `aa7ffa99` | 66 | 47 |
-| PR #21 at `26e6f663` | 64 | 45 |
+| PR #21 after full-state retirement | 61 | 43 |
 
-The two distinct route templates removed from the PR branch are `POST /api/auth/login` and `POST /api/auth/logout`. The customer login/logout flow is instead connected to Supabase Auth in PR #21. This does **not** mean all authentication roles are implemented: merchant OWNER/MANAGER/STAFF and platform-admin entry remain disabled.
+The four distinct route templates removed from AppContext relative to Main are `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/production-state`, and `POST /api/production-state`. Customer login/logout uses Supabase Auth. Full-state hydration and autosave were removed because the legacy server returns HTTP 410; the context now explicitly reports Production as unverified and the legacy commit method fails closed. This does **not** mean all authentication or persistence is implemented: merchant OWNER/MANAGER/STAFF and platform-admin entry remain disabled, and Production data is not yet connected through replacement scoped APIs.
 
 A fresh lexical scan of `server.ts` at blob `b0bcce3599d6f2733fe111b1abd7facf00a7612a` found **136 Express route declarations**: GET 48, POST 64, PUT 11, PATCH 6, DELETE 7. An older inventory document records 139 routes from an earlier scan. Use 136 as the current-main source count for this snapshot; neither number is a count of unique user-facing business workflows or a vulnerability count.
 
@@ -32,13 +32,13 @@ These are narrow DEMO/read paths, not a general API rewrite:
 | Public DEMO cart order submission | `demo-order-create` Edge Function | Requires authenticated customer and server publication/branch/item/price gates; server calculates total and validates response. |
 | DEMO checkout payment | No Paymob or wallet mutation | WhatsApp handoff is optional after server acceptance; no payment is collected. |
 
-The PR does not remove the general legacy `/api/orders` path, order-status path, wallet/sales routes, production-state calls, or the remaining business/admin modules. Keep PR #21 Draft until its own release gates pass.
+The PR does not remove the general legacy `/api/orders` path, order-status path, wallet/sales routes, or the remaining business/admin modules. It has removed the retired full-state production-state calls from AppContext without replacing them with a complete Production data API. Keep PR #21 Draft until its own release gates pass.
 
 ## Remaining frontend API route templates in PR #21
 
-These 45 method/path templates were still referenced in `AppContext.tsx` at PR #21 head. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
+These 43 method/path templates remain referenced in `AppContext.tsx` after the full-state retirement hardening in PR #21. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
 
-The two templates present in Main but removed from the PR branch are `POST /api/auth/login` and `POST /api/auth/logout`. Customer login/logout now uses Supabase Auth; this is not merchant or platform-admin authentication.
+Compared with Main, four templates are no longer referenced in AppContext: the two auth routes (now Supabase Auth for customers) and the two full-state production-state routes (retired with fail-closed UI behavior). This does not implement merchant/platform-admin auth or substitute for complete scoped Production data persistence.
 
 | Domain | Method + path | Current migration disposition |
 |---|---|---|
@@ -66,8 +66,6 @@ The two templates present in Main but removed from the PR branch are `POST /api/
 | Orders | `PUT /api/orders/:id/status` | Not migrated. Use the approved order-status contract with actor membership, allowed state transitions and idempotency. |
 | Finance | `POST /api/wallets/transaction` | **Must remain blocked.** Never accept client-supplied wallet balances or complete wallet rows. Use audited server-side journal/ledger functions only. |
 | Sales | `POST /api/sales` | Not migrated. Sales must be derived from an authorized, server-confirmed order/transaction. |
-| Full-state persistence | `GET /api/production-state` | Retired on current R7 server (HTTP 410); remove the frontend dependency. Never expose a complete tenant/platform snapshot. |
-| Full-state persistence | `POST /api/production-state` | Retired on current R7 server (HTTP 410); remove the frontend dependency. Never accept client-supplied state snapshots or commit-all writes. |
 | Advertising | `POST /api/ads` | Not migrated. Define public-intake versus authenticated advertiser/admin actions separately. |
 | Advertising | `PUT /api/ads/:id` | Not migrated. Status/approval and advertiser edit permissions must be separate. |
 | Advertising | `DELETE /api/ads/:id` | Not migrated. Require owning advertiser or authorized moderator. |
@@ -90,7 +88,7 @@ The two templates present in Main but removed from the PR branch are `POST /api/
 
 ## Migration order and acceptance gates
 
-1. **Remove legacy full-state dependency.** Remove the frontend calls to `GET/POST /api/production-state`; replace required display data with small, scoped server projections. Do not re-enable the retired endpoints.
+1. **Retire legacy full-state dependency — completed in PR #21.** The AppContext `GET/POST /api/production-state` calls, browser full-snapshot baseline and automatic full-state autosave have been removed; the legacy commit action fails closed and Production is not advertised as official. This is containment, not a replacement data layer. Next, complete the scoped public directory/storefront projections.
 2. **Finish public and customer read paths.** Keep the existing isolated DEMO function path separate from Production. For Production, map directory/search to the current `public_directory_listings` contract and storefront to the approved public catalog contract. The DEMO directory helper is not a replacement for nationwide keyset listings.
 3. **Complete membership and business scope.** Customer Auth is present in PR #21; implement merchant roles only after the exact active `user_memberships` role, tenant, business, branch and permissions matrix is tested. Platform-admin authority must come from the private registry.
 4. **Catalog writes.** Add item create/update/archive/status operations through `catalog-admin` only after positive/negative tenant-business-branch tests. Keep price writes disabled until the separate price-write release gate clears. Never use direct browser table writes to bypass that gate.
@@ -104,7 +102,7 @@ For each route, require: anonymous/invalid token negative tests; customer, owner
 ## Evidence and limitations
 
 - Main source snapshot: `src/context/AppContext.tsx` blob `25ca3648331ee078b183b40680f00962e261eeec`; `server.ts` blob `b0bcce3599d6f2733fe111b1abd7facf00a7612a`.
-- PR #21 source snapshot: head `26e6f663ef70b3b2ff88de79bd74c12c2ea0c727`.
+- PR #21 AppContext code snapshot: blob `71282a0ed6cb597a5c33775086b08b4b97e9770d`; current branch head `e4e30fc828d98124b8069258299a9c948e1acf01` (two documentation-only commits after source validation).
 - Existing R7 security inventory: `docs/R7_API_SECURITY_INVENTORY_20261201.md`; it is an earlier static review and must be kept as historical evidence. Its 139 declaration count is superseded for this current-main snapshot by the fresh 136 count recorded above.
 - Existing integration map: `docs/MANTY_SUPABASE_INTEGRATION_MAP_20261201.md`; read its Edge Function behavior and price-write restriction before implementing adapters.
 - This matrix scans the central `AppContext.tsx` API call sites. It does not claim a whole-repository call-site audit, successful endpoint runtime tests, a live Preview acceptance test, or a Production release.
