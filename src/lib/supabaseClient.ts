@@ -33,6 +33,8 @@ const supabaseKey = runtimeMode === 'demo'
       ''
     );
 
+export const isDemoSupabaseRuntime = runtimeMode === 'demo';
+
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
