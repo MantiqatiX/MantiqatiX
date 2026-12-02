@@ -43,6 +43,22 @@ const bundle = jsFiles.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 if (!bundle.includes('الدليل العام قيد التجهيز')) {
   throw new Error('PUBLIC_PAGES_GATE_MISSING: the public launch gate is absent from the bundle.');
 }
+if (!bundle.includes('PUBLIC_DIRECTORY_READ_ONLY') || !bundle.includes('public-catalog-directory')) {
+  throw new Error('PUBLIC_PAGES_DIRECTORY_CLIENT_MISSING: the read-only public directory client is absent from the bundle.');
+}
+
+const forbiddenPrivilegedMarkers = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'PAYMOB_SECRET_KEY',
+  'SESSION_JWT_SECRET',
+];
+const leakedPrivilegedMarkers = forbiddenPrivilegedMarkers.filter((marker) => bundle.includes(marker));
+if (leakedPrivilegedMarkers.length > 0) {
+  throw new Error(
+    'PUBLIC_PAGES_PRIVILEGED_SECRET_REFERENCE: privileged secret names were found in the public JavaScript bundle: ' +
+    leakedPrivilegedMarkers.join(', ')
+  );
+}
 if (!bundle.includes('sw.js') || !bundle.includes('serviceWorker')) {
   throw new Error('PUBLIC_PAGES_SERVICE_WORKER_REGISTRATION_MISSING: the public entry does not register the scoped service worker.');
 }
@@ -63,5 +79,5 @@ if (leakedMarkers.length > 0) {
 }
 
 console.log(
-  'PUBLIC_PAGES_BUILD=PASS; base path is correct; launch gate is present; known demo fixture markers are absent.'
+  'PUBLIC_PAGES_BUILD=PASS; base path is correct; gated read-only directory client is present; demo fixtures and privileged secret references are absent.'
 );
