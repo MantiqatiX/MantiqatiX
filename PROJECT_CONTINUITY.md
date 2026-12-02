@@ -294,3 +294,12 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Removed the obsolete 22-table .data/production-live-db.json explorer and unverified 15/15, 100%, live SSE, HMAC, backup, and PWA completion labels. PWA installation and offline behavior still require device testing.
 - Added source safety assertions covering these boundaries. Exact code head 32bef7046d9cfa8236d06c5ae26dcba64e072896 passed Source Verification #157 (173/173 unit tests, source safety, TypeScript and Vite build) and Pages #73 (source safety, path casing, TypeScript, Pages build, public bundle verifier). PR-only artifact/deploy steps were skipped.
 - PR #21 remains Draft. No Production Supabase/Vercel Production resources, auth/RLS/storage/Edge Functions, payments, wallets, settlements or customer/business records were altered.
+
+
+## 2026-12-02 — Non-DEMO client order flow fail-closed
+
+- The shared AppContext checkout handler retains only the public DEMO path through authenticated `demo-order-create`; non-DEMO order submission now returns a blocked message until the current approved `order-create` contract is wired with Auth, membership, business/branch scope, server pricing and idempotency.
+- Removed local `createLivePlatformOrder`, generic `POST /api/orders`, client-side commission calculation/deduction, wallet snapshot writes and automatic client-created sale records from the checkout handler. Client cart state is no longer treated as confirmed persisted order/financial state.
+- Order status still calls the legacy endpoint and is not yet migrated; other wallet operations elsewhere are also not certified. Do not turn them on until verified Auth/membership and audited server-side ledger functions are used.
+- Source validator now asserts the DEMO server path and blocks the legacy client order/finance side effects. Exact code head `8cccaca2671783344258b90e64cdbc8d21b737d0` passed Source Verification #161 (173/173 tests, source safety, TypeScript, Vite build) and Pages #77 (source safety, path casing, TypeScript, Pages build and public bundle verifier). PR-only deployment steps were skipped.
+- Current AppContext inventory is 58 `/api/*` call sites / 42 distinct method-path templates; PR #23 matrix was refreshed. PR #21 remains Draft. Production data/services were not modified.
