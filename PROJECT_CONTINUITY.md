@@ -200,3 +200,18 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Current Supabase security lint: zero critical issues in the returned snapshot, but warning counts include 1 anon-executable SECURITY DEFINER, 66 authenticated-executable SECURITY DEFINER, 92 anonymous-policy findings and leaked-password protection disabled. These are triage counts, not confirmed exploitable issue counts.
 - The map and this ledger are documentation-only. No Production DDL, rows, Auth, RLS, grants, Storage, Edge Functions, payment, wallet or settlement configuration was changed.
 - Next implementation should begin with the Supabase Auth + membership session client and a strictly read-only public catalog integration; authenticated catalog writes follow only after per-role negative/positive tests and price-write release verification.
+
+
+## GitHub Pages static-site deployment repair — 2026-12-02
+
+- Task: resolve the reported white screen at `https://mantiqatix.github.io/mantiqatiX/`.
+- Confirmed repository: `MantiqatiX/mantiqatiX`; default branch `main`; pre-change main head `bfd4dc47ae829e6c979bb8685565b2ac9819c0b1`.
+- Source finding: root `index.html` references `/src/main.tsx`, which is a Vite development entry and not the built production asset. The repository had only `.github/workflows/source-verification.yml`; no workflow built and deployed the `dist` output to GitHub Pages.
+- Working branch: `fix/github-pages-project-deployment-20261202`, created from the recorded main head. Main remains unchanged.
+- Changes staged on the working branch:
+  - `vite.config.ts`: set Vite `base` to `/mantiqatiX/` only when `GITHUB_PAGES=true`; keep `/` for development/Vercel.
+  - `.github/workflows/deploy-github-pages.yml`: run source safety, TypeScript and production build; upload `dist` and deploy Pages on pushes to `main`; run the Pages-targeted build on pull requests but skip deployment there.
+- Verification plan: open a PR, inspect exact-head GitHub Actions result, then confirm the public page and asset paths after the approved main-branch deployment.
+- Current status: `IMPLEMENTED / NOT VERIFIED` until PR CI and live browser validation succeed. The Pages API configuration could not be read through the available GitHub connector; the repository API reports `has_pages=true`, but the configured Pages build source is not independently confirmed.
+- Hosting boundary: GitHub Pages is static hosting and does not run Express `server.ts` or legacy `/api/*`. A successful frontend render does not certify backend APIs, merchant auth, catalog writes or Production readiness.
+- No changes to main, PR #17, Supabase Production, Vercel Production aliases, database/Auth/RLS/Storage/Edge Functions, payments, wallets or customer/business records.
