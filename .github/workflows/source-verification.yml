@@ -9,6 +9,7 @@ on:
       - '.env.example'
       - 'package.json'
       - 'scripts/**'
+      - 'supabase/**'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +33,18 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
+
+      - name: Verify public directory Pages origin and assets
+        run: npm run verify:public-directory-paths
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+          cache: true
+
+      - name: Type-check public directory Edge Function
+        run: deno check --no-lock supabase/functions/public-catalog-directory/index.ts
 
       - name: TypeScript validation
         run: npm run lint

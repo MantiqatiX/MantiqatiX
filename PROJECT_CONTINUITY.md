@@ -254,3 +254,17 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Vercel/local Preview app remains on `src/main.tsx`; no Supabase Production/Auth/RLS/Storage/Edge/payments/customer records were changed by PR #20.
 - Runtime browser and phone verification remain pending because the public Pages URL was not accessible to the remote inspection tool. Ask the user to verify the rendered readiness page on a phone; do not claim visual testing passed.
 - Full release remains blocked pending approved public listing source/consent, real directory/catalog integration, and API/auth acceptance gates.
+
+
+## 2026-12-02 — Public directory Pages hostname alignment
+- Read-only inspection confirmed Production project `moyhiluyhjsujhwlyeuu` has `public-catalog-directory` ACTIVE at version 22; its CORS allowlist and default image asset base still referenced `islamnagy2022-eng.github.io`.
+- Added the deployed function source and shared modules to `supabase/functions/public-catalog-directory/` on `fix/public-directory-pages-origin-20261202`.
+- Updated only the tracked source to make `https://mantiqatix.github.io` the canonical CORS origin/fallback and `https://mantiqatix.github.io/mantiqatiX/` the image base. The former hostname remains as a compatibility allowlist entry.
+- Added `npm run verify:public-directory-paths` and included `supabase/**` in source-verification triggers.
+- No Edge Function deployment was made. Active Production remains version 22. Any deployment must be separately reviewed and authorized after CI and a smoke test.
+
+### 2026-12-02 — Migrate default public directory assets into primary repository
+- Confirmed the 18 legacy SVG paths referenced by Production `public-catalog-directory` were absent from `MantiqatiX/mantiqatiX` but present in `MantiqatiX/Manty/apps/catalog-frontend/public/legacy/`.
+- Copied the matching verified SVG files into `public/legacy/activity/` and `public/legacy/activities/` on the PR #22 branch. No other Manty application code was copied in this asset transfer.
+- Extended `verify:public-directory-paths` with an exact required-file list so future deletions/renames fail CI.
+- The Production Edge Function v22 still has the old image base until a separately reviewed deployment; the branch source points to the new Pages path. No Supabase writes/deployment occurred.
