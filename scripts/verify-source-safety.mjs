@@ -118,6 +118,38 @@ assert.ok(customerLogin.includes('supabase.auth.signInWithPassword') &&
   customerLogin.includes("role: 'customer'"),
   'Customer login must require Supabase Auth and the caller-owned active customer membership');
 
+const demoOrderStart = appContext.indexOf('if (currentBusiness.isPublicReadOnly)');
+const demoOrderEnd = appContext.indexOf('const hasDirectWhatsApp', demoOrderStart);
+assert.notEqual(demoOrderStart, -1, 'Public read-only storefront must have a dedicated order path');
+assert.notEqual(demoOrderEnd, -1, 'DEMO order path must return before legacy order creation');
+const demoOrderPath = appContext.slice(demoOrderStart, demoOrderEnd);
+assert.ok(demoOrderPath.includes("supabase.functions.invoke('demo-order-create'") &&
+  demoOrderPath.includes('buildDemoOrderRequest') &&
+  demoOrderPath.includes('parseDemoOrderConfirmation') &&
+  demoOrderPath.includes("authSession.role !== 'customer'") &&
+  !demoOrderPath.includes('addSaleRecord') &&
+  !demoOrderPath.includes('setWallets') &&
+  !demoOrderPath.includes("fetch('/api/orders'"),
+  'Public DEMO order submission must require customer auth and use only the server-priced Edge Function');
+
+const directoryView = read('src/components/DirectoryView.tsx');
+const directoryProjection = directoryView.slice(
+  directoryView.indexOf('const businesses = React.useMemo'),
+  directoryView.indexOf('const [searchQuery', directoryView.indexOf('const businesses = React.useMemo'))
+);
+assert.ok(directoryProjection.includes('if (!isDemoSupabaseRuntime)') &&
+  directoryProjection.includes('publicDirectoryBusinesses') &&
+  directoryProjection.includes('publicDirectoryProducts'),
+  'DEMO directory and catalog must not fall back to local seed collections');
+
+const cartDrawer = read('src/components/cart/CartDrawer.tsx');
+assert.ok(cartDrawer.includes('isPublicReadOnly') &&
+  cartDrawer.includes('!currentBusiness?.isPublicReadOnly') &&
+  cartDrawer.includes('await submitOrderViaWhatsApp') &&
+  cartDrawer.includes('clientIdempotencyKey') &&
+  cartDrawer.includes('disabled={isSubmittingOrder}'),
+  'Public DEMO checkout must be async, idempotent, single-submit, and must not enable Paymob');
+
 const demoOrderCreate = read('supabase/functions/demo-order-create/index.ts');
 const demoOrderGuard = read('supabase/functions/demo-order-create/guards.ts');
 assert.ok(demoOrderCreate.includes('hasExactlyOneActiveDemoCustomerMembership') &&
