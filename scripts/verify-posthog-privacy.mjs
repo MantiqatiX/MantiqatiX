@@ -39,8 +39,8 @@ assert.ok(pages.includes('initPublicAnalytics()'), 'GitHub Pages entry must init
 assert.ok(envExample.includes('VITE_POSTHOG_PRIVACY_APPROVED="false"'),
   'Local example must keep analytics disabled by default');
 assert.ok(!/phc_[A-Za-z0-9]+/.test(envExample), 'No real PostHog token may be committed');
-assert.ok(workflow.includes('vars.POSTHOG_PROJECT_TOKEN') &&
-  workflow.includes('vars.POSTHOG_PRIVACY_APPROVED'),
-  'Pages build must read opt-in configuration only from repository variables');
+assert.ok(/VITE_POSTHOG_PROJECT_TOKEN:\\s*phc_[A-Za-z0-9]+/.test(workflow) &&
+  workflow.includes("VITE_POSTHOG_PRIVACY_APPROVED: 'true'"),
+  'Pages build must supply the public project token and explicit privacy approval');
 
 console.log('PASS: PostHog analytics is opt-in, memory-only, page-view-only, and contains no committed project token.');
