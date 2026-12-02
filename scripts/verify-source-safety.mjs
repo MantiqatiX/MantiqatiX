@@ -399,4 +399,33 @@ assert.ok(!walletModal.includes('/api/payments/paymob/intention') &&
   walletModal.includes('if (!res.success)'),
   'Wallet UI must not call the retired browser Paymob intent route or claim local balances/transactions are Production-authoritative');
 
+
+assert.ok(!appContext.includes('setWallets(') &&
+  !appContext.includes('setWalletTransactions(') &&
+  !appContext.includes('executeWalletLedgerOperation'),
+  'AppContext must not mutate wallet balances/ledger rows from the browser');
+
+const packageUpgradeStart = appContext.indexOf('const upgradeBusinessSectorPackage =');
+const packageUpgradeEnd = appContext.indexOf('MEMBER & BUSINESS DIRECT MESSAGING', packageUpgradeStart);
+assert.notEqual(packageUpgradeStart, -1, 'Sector package upgrade handler must exist');
+assert.notEqual(packageUpgradeEnd, -1, 'Sector package upgrade handler boundary must exist');
+const packageUpgradeHandler = appContext.slice(packageUpgradeStart, packageUpgradeEnd);
+assert.ok(packageUpgradeHandler.includes('success: false') &&
+  packageUpgradeHandler.includes('ترقية الباقات وتغيير حدود الائتمان متوقفان مؤقتًا') &&
+  !packageUpgradeHandler.includes('setBusinesses(') &&
+  !packageUpgradeHandler.includes('setWallets(') &&
+  !packageUpgradeHandler.includes('fetch('),
+  'Sector upgrade and credit-limit changes must fail closed until one server-authorized transaction is implemented');
+
+const freeAdminAdStart = appContext.indexOf('const publishCampaignAsFreeAdminAd =');
+const freeAdminAdEnd = appContext.indexOf('// Curated Home Screen Selectors', freeAdminAdStart);
+assert.notEqual(freeAdminAdStart, -1, 'Free admin ad grant handler must exist');
+assert.notEqual(freeAdminAdEnd, -1, 'Free admin ad grant handler boundary must exist');
+const freeAdminAdHandler = appContext.slice(freeAdminAdStart, freeAdminAdEnd);
+assert.ok(freeAdminAdHandler.includes('success: false') &&
+  !freeAdminAdHandler.includes('setAdRequests(') &&
+  !freeAdminAdHandler.includes('performWalletTransaction(') &&
+  !freeAdminAdHandler.includes('fetch('),
+  'Free admin ad grants must not publish locally without a successful server-authorized journal entry');
+
 console.log('SOURCE_SAFETY=PASS');
