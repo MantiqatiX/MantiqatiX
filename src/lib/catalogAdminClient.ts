@@ -304,15 +304,27 @@ export async function loadOwnerCatalogWorkspaces(session: Session): Promise<Owne
 
   const platformAdmin = memberships.some(isPlatformRoot);
   const scopedRequests: Array<{ membership: OwnerMembership; business?: Record<string, any> | null }> = [];
-  const seenScope = new Set<string>();
+  const scopeIndex = new Map<string, number>();
+  const rolePriority: Record<string, number> = {
+    OWNER: 7, BUSINESS_OWNER: 7, ADMIN: 7, MANAGER: 6,
+    PROVIDER_OWNER: 6, PROVIDER_ADMIN: 6, BRANCH_MANAGER: 5,
+    EMPLOYEE: 3, STAFF: 3, SERVICE_PROVIDER: 3,
+  };
 
   const addScope = (membership: OwnerMembership, business?: Record<string, any> | null) => {
     const businessId = textValue(business?.id) || textValue(membership.business_id);
     const branchId = membership.branch_id || '';
     if (!businessId) return;
     const key = businessId + ':' + branchId;
-    if (seenScope.has(key)) return;
-    seenScope.add(key);
+    const existingIndex = scopeIndex.get(key);
+    if (existingIndex !== undefined) {
+      const existing = scopedRequests[existingIndex];
+      if ((rolePriority[membership.role] || 0) > (rolePriority[existing.membership.role] || 0)) {
+        scopedRequests[existingIndex] = { membership, business: business || existing.business || null };
+      }
+      return;
+    }
+    scopeIndex.set(key, scopedRequests.length);
     scopedRequests.push({ membership, business: business || null });
   };
 
