@@ -54,7 +54,7 @@ const allowedOrigins = new Set([
   "http://localhost:5173",
 ]);
 
-const cors = (_origin: string | null) => ({
+const cors = (origin: string | null) => ({
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : CANONICAL_PUBLIC_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
