@@ -81,3 +81,12 @@
 | 12 | **القسم 16–19:** بوابات الإطلاق الـ 23 (`23/23 VERIFIED`)، حزمة الإطلاق الكاملة المضغوطة (`ZIP`)، والتقرير النهائي الشامل | `NOT VERIFIED` | `public/releases/mantiqatix-production-release-v19.zip`, `MANTIQATIX_MASTER_FINAL_REPORT.md` |
 
 - `SOURCE CHANGE / CI PENDING`: تعطيل واجهتي قراءة وكتابة الإشعارات القديمة لأنهما لا تفرضان هوية أو نطاق جمهور موثوق؛ لا تُعاد الخدمة إلا عبر قناة إشعارات مصادق عليها مع تصفية حسب الدور/النشاط واختبارات صلاحيات.
+
+
+## إصلاح نشر GitHub Pages — 2026-12-02
+- `IMPLEMENTED`: ضبط Vite على `/mantiqatiX/` فقط عند البناء مع `GITHUB_PAGES=true`، مع إبقاء مسار الجذر `/` في التطوير وVercel.
+- `IMPLEMENTED`: إضافة `.github/workflows/deploy-github-pages.yml` لبناء الواجهة الثابتة عبر `npm run verify:source` و`npm run lint` و`npm run build`، ثم نشر مجلد `dist` عند الدفع إلى `main`.
+- `IMPLEMENTED`: تشغيل خطوة البناء نفسها عند فتح/تحديث Pull Request، مع تخطي النشر الفعلي في أحداث Pull Request.
+- `NOT VERIFIED`: لم يكتمل بعد CI على رأس الفرع ولا تحقق المتصفح من الرابط العام. يتطلب النشر الفعلي دمج التغيير إلى `main) وأن تكون Pages مفعّلة بمصدر GitHub Actions.
+- **حدود الاستضافة:** GitHub Pages تستضيف ملفات الواجهة الثابتة فقط؛ لا تشغّل Express `server.ts` أو واجهات `/api/*`. لا يعني إصلاح تحميل الصفحة اعتماد جاهزية وظائف الخادم أو تسجيل التاجر أو الإنتاج الكامل.
+- **السلامة:** لم يتغير `main` أو PR #17، ولم يحدث أي تعديل على Supabase أو Vercel Production أو مفاتيح/بيانات الإنتاج.
