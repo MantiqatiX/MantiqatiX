@@ -355,4 +355,27 @@ assert.ok(phasesPanel.includes('BLOCKED / NOT CERTIFIED') &&
   phasesPanel.includes('لم يتم إنشاء نسخة احتياطية'),
   'Backup actions must fail closed and clearly state that no Production backup was created');
 
+
+const submitOrderStart = appContext.indexOf('const submitOrderViaWhatsApp = async');
+const submitOrderEnd = appContext.indexOf('const updateLiveOrderStatus', submitOrderStart);
+assert.notEqual(submitOrderStart, -1, 'Customer order handler must exist');
+assert.notEqual(submitOrderEnd, -1, 'Customer order handler boundary must exist');
+const submitOrderHandler = appContext.slice(submitOrderStart, submitOrderEnd);
+assert.ok(submitOrderHandler.includes("supabase.functions.invoke('demo-order-create'") &&
+  submitOrderHandler.includes("source: 'demo'"),
+  'Public DEMO customer checkout must use the server-authoritative demo-order-create function');
+for (const legacyEffect of [
+  'createLivePlatformOrder(',
+  'fetch(',
+  '/api/orders',
+  '/api/wallets/transaction',
+  'addSaleRecord(',
+  'deductOrderCommissionFromMerchantWallet(',
+]) {
+  assert.ok(!submitOrderHandler.includes(legacyEffect),
+    'Customer order handler must not run legacy client order/finance side effect: ' + legacyEffect);
+}
+assert.ok(submitOrderHandler.includes('إنشاء الطلبات لهذا النشاط غير متاح بعد'),
+  'Non-DEMO orders must fail closed until the approved server order-create contract is integrated');
+
 console.log('SOURCE_SAFETY=PASS');
