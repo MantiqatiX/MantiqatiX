@@ -48,8 +48,8 @@ if (!bundle.includes('PUBLIC_DIRECTORY_READ_ONLY') || !bundle.includes('public-c
 }
 
 const publicDirectorySource = fs.readFileSync(path.resolve('src/lib/publicPagesDirectory.ts'), 'utf8');
-if (!publicDirectorySource.includes('apikey: anonKey') || publicDirectorySource.includes('Authorization:')) {
-  throw new Error('PUBLIC_PAGES_API_KEY_HEADER_INVALID: send the publishable key only with apikey, not as a bearer token.');
+if (!publicDirectorySource.includes('buildPublicDirectoryRequestHeaders') || publicDirectorySource.includes('Authorization:')) {
+  throw new Error('PUBLIC_PAGES_REQUEST_HEADERS_INVALID: only an optional publishable apikey may be sent; never send a bearer or privileged credential.');
 }
 if (!publicDirectorySource.includes('VITE_PUBLIC_DIRECTORY_CORS_VERIFIED')) {
   throw new Error('PUBLIC_PAGES_CORS_VERIFICATION_GATE_MISSING: the independent CORS release flag is absent.');
