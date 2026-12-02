@@ -17,13 +17,15 @@ assert.match(loader, /branch_id:\s*null/, "branch switching must preserve the bu
 assert.match(loader, /workspace\.isPlatformAdmin/, "registered platform scope must be retained when reloading a branch");
 assert.match(loader, /branchId,\s*\n\s*\);/, "branch ID must be sent as the explicit server read scope");
 
+assert.match(edge, /!m\.branch_id \|\| String\(m\.branch_id\) === String\(branchId \|\| ""\)/, "server membership lookup must bind branch-scoped memberships to the requested branch");
+
 const edgeReadStart = edge.indexOf('if (action === "CATALOG_READ")');
 const edgeReadEnd = edge.indexOf('if (action === "BUSINESS_PROFILE_UPSERT")', edgeReadStart);
 assert.ok(edgeReadStart >= 0 && edgeReadEnd > edgeReadStart, "server must implement the protected catalog read action");
 const edgeRead = edge.slice(edgeReadStart, edgeReadEnd);
 assert.match(edgeRead, /branchOnlyMemberships/, "server must derive branch restrictions from database memberships");
 assert.match(edgeRead, /allowed\.has\(String\(b\.id\)\)/, "server must filter the branch list to authorized branch memberships");
-assert.match(edgeRead, /branchId\)\)\s*\{\s*return out\(origin, \{ error: "BRANCH_SCOPE_FORBIDDEN" \}/, "server must reject unauthorized requested branches");
+assert.match(edgeRead, /!branches\.some\(\(b: any\) => String\(b\.id\) === chosenBranch\)\)\s*\{\s*return out\(origin, \{ error: "BRANCH_SCOPE_FORBIDDEN" \}/, "server must reject unauthorized requested branches");
 
 assert.match(portal, /!selectedWorkspace\.isBranchScoped && selectedWorkspace\.branches\.length > 1/, "branch selector must be hidden for branch-scoped users");
 assert.match(portal, /handleBranchChange\(event\.target\.value\)/, "branch changes must reload a fresh catalogue from the server");
