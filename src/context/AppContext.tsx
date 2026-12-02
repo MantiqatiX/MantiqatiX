@@ -151,7 +151,6 @@ import {
   LivePlatformOrder,
   OrderFulfillmentStatus,
   createLivePlatformOrder,
-  advanceOrderFulfillmentStatus,
   createInitialSeedLiveOrders,
   normalizeBusinessCommissionAndSubscription,
   deductOrderCommissionFromMerchantWallet,
@@ -358,7 +357,7 @@ interface AppContextType {
     source?: 'demo' | 'legacy';
   }>;
   liveOrders: LivePlatformOrder[];
-  updateLiveOrderStatus: (orderId: string, nextStatus: OrderFulfillmentStatus) => void;
+  updateLiveOrderStatus: (orderId: string, nextStatus: OrderFulfillmentStatus) => { success: boolean; error?: string };
   isLiveOperationsModalOpen: boolean;
   setIsLiveOperationsModalOpen: (open: boolean) => void;
   getAuthHeaders: (extra?: Record<string, string>) => Promise<Record<string, string>>;
@@ -2578,16 +2577,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
-  const updateLiveOrderStatus = (orderId: string, nextStatus: OrderFulfillmentStatus) => {
-    setLiveOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? advanceOrderFulfillmentStatus(o, nextStatus) : o))
-    );
-    void fetch(`/api/orders/${encodeURIComponent(orderId)}/status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fulfillmentStatus: nextStatus }),
-    }).catch(() => {});
-  };
+  const updateLiveOrderStatus = (_orderId: string, _nextStatus: OrderFulfillmentStatus) => ({
+    success: false,
+    error: 'تحديث حالة الطلب متوقف مؤقتًا. يلزم ربط order-status-update والتحقق من عضوية التاجر/الفرع وصلاحية الانتقال وتأكيد الخادم قبل تغيير حالة الطلب.',
+  });
 
   const requestCatalogViaAdminWhatsApp = (business = currentBusiness): string => {
     if (!business) return '';
