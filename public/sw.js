@@ -60,6 +60,9 @@ self.addEventListener('push', (event) => {
     // Keep the safe default payload when push data is malformed.
   }
 
+  const notificationData = {...(payload.data || {})};
+  notificationData.url = appUrl(notificationData.url || '');
+
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
@@ -68,7 +71,7 @@ self.addEventListener('push', (event) => {
       dir: 'rtl',
       lang: 'ar',
       vibrate: [200, 100, 200],
-      data: payload.data || {url: appUrl('')},
+      data: notificationData,
     })
   );
 });
