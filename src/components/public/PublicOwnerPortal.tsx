@@ -4,8 +4,6 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
-  Eye,
-  EyeOff,
   LoaderCircle,
   LogIn,
   LogOut,
@@ -23,8 +21,9 @@ import {
   isSupabaseOwnerPortalAvailable,
   loadOwnerCatalogWorkspaces,
   setOwnerCatalogItemStatus,
-  signInOwnerPortal,
+  requestOwnerPortalOtp,
   signOutOwnerPortal,
+  verifyOwnerPortalOtp,
   subscribeToOwnerPortalAuth,
   type OwnerCatalogWorkspace,
 } from '../../lib/catalogAdminClient';
@@ -54,9 +53,10 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [workspaces, setWorkspaces] = useState<OwnerCatalogWorkspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpRequested, setOtpRequested] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -133,19 +133,36 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
 
   if (!isOpen) return null;
 
-  const handleSignIn = async (event: React.FormEvent) => {
+  const handleRequestOtp = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
-    setIsSigningIn(true);
+    setIsSendingOtp(true);
     try {
-      const nextSession = await signInOwnerPortal(email, password);
-      setSession(nextSession);
-      setPassword('');
+      await requestOwnerPortalOtp(email);
+      setOtpRequested(true);
+      setSuccessMessage('تم إرسال رمز التحقق إلى البريد الإلكتروني إذا كان الحساب مسجلًا ومفعلًا.');
     } catch (error) {
       setErrorMessage(friendlyError(error));
     } finally {
-      setIsSigningIn(false);
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsVerifyingOtp(true);
+    try {
+      const nextSession = await verifyOwnerPortalOtp(email, otp);
+      setSession(nextSession);
+      setOtp('');
+      setOtpRequested(false);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsVerifyingOtp(false);
     }
   };
 
@@ -258,24 +275,33 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
               {!isSupabaseOwnerPortalAvailable() ? (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">خدمة تسجيل الدخول غير مهيأة على هذا الموقع.</p>
               ) : (
-                <form onSubmit={handleSignIn} className="space-y-3">
-                  <label className="block text-xs font-black text-slate-700">
-                    البريد الإلكتروني
-                    <input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="name@example.com" />
-                  </label>
-                  <label className="block text-xs font-black text-slate-700">
-                    كلمة المرور
-                    <span className="relative mt-1.5 block">
-                      <input type={showPassword ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 pl-11 text-sm font-semibold text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="••••••••" />
-                      <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
-                    </span>
-                  </label>
-                  <button type="submit" disabled={isSigningIn} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
-                    {isSigningIn ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} دخول آمن
-                  </button>
-                </form>
+                {!otpRequested ? (
+                  <form onSubmit={handleRequestOtp} className="space-y-3">
+                    <label className="block text-xs font-black text-slate-700">
+                      البريد الإلكتروني
+                      <input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="name@example.com" />
+                    </label>
+                    <button type="submit" disabled={isSendingOtp || !email.trim()} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                      {isSendingOtp ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} إرسال رمز التحقق
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleVerifyOtp} className="space-y-3">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-6 text-emerald-900">
+                      أدخل رمز التحقق المكون من 6 أرقام المرسل إلى <b dir="ltr">{email.trim().toLowerCase()}</b>.
+                    </div>
+                    <label className="block text-xs font-black text-slate-700">
+                      رمز التحقق
+                      <input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\\D/g, '').slice(0, 6))} className="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-center text-xl font-black tracking-[0.4em] text-slate-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10" placeholder="••••••" />
+                    </label>
+                    <button type="submit" disabled={isVerifyingOtp || otp.length !== 6} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-black text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                      {isVerifyingOtp ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} تأكيد الرمز والدخول
+                    </button>
+                    <button type="button" onClick={() => { setOtpRequested(false); setOtp(''); setSuccessMessage(''); }} className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-800">تغيير البريد الإلكتروني</button>
+                  </form>
+                )}
               )}
-              <p className="mt-4 text-[11px] leading-6 text-slate-500">هذه البوابة للحسابات التي تم إنشاؤها واعتمادها مسبقًا. لا يتم إنشاء حسابات أو منح صلاحيات من داخل هذه النافذة.</p>
+              <p className="mt-4 text-[11px] leading-6 text-slate-500">هذه البوابة تستخدم رمز تحقق بالبريد للحسابات الموجودة فقط. لا يتم إنشاء حساب جديد أو منح صلاحيات من داخل هذه النافذة.</p>
             </div>
           ) : null}
 
