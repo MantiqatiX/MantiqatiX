@@ -21,6 +21,7 @@ import {
   getOwnerPortalSession,
   isSupabaseOwnerPortalAvailable,
   loadOwnerCatalogWorkspaces,
+  loadOwnerCatalogWorkspaceForBranch,
   setOwnerCatalogItemStatus,
   updateOwnerCatalogItemDetails,
   requestOwnerPortalOtp,
@@ -62,6 +63,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -236,6 +238,25 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     setErrorMessage('');
     setSuccessMessage('');
     setRefreshKey((value) => value + 1);
+  };
+
+  const handleBranchChange = async (nextBranchId: string) => {
+    if (!session || !selectedWorkspace || selectedWorkspace.isBranchScoped ||
+        !selectedWorkspace.branches.some((branch) => branch.id === nextBranchId)) return;
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSwitchingBranch(true);
+    try {
+      const nextWorkspace = await loadOwnerCatalogWorkspaceForBranch(session, selectedWorkspace, nextBranchId);
+      setWorkspaces((current) => current.map((workspace) =>
+        workspace.businessId === nextWorkspace.businessId ? nextWorkspace : workspace,
+      ));
+      setSelectedWorkspaceId(nextWorkspace.id);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSwitchingBranch(false);
+    }
   };
 
   const handleCreateItem = async (event: React.FormEvent) => {
@@ -475,10 +496,27 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
 
                   {workspaces.length > 1 ? (
                     <label className="block rounded-2xl border border-slate-200 bg-white p-4 text-xs font-black text-slate-700">
-                      اختر النشاط أو الفرع الذي تديره
+                      اختر النشاط الذي تديره
                       <select value={selectedWorkspace.id} onChange={(event) => setSelectedWorkspaceId(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600">
                         {workspaces.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.businessName}{workspace.branches.length ? ' · ' + workspace.branches.find((branch) => branch.id === workspace.branchId)?.name : ''}</option>)}
                       </select>
+                    </label>
+                  ) : null}
+
+                  {!selectedWorkspace.isBranchScoped && selectedWorkspace.branches.length > 1 ? (
+                    <label className="block rounded-2xl border border-slate-200 bg-white p-4 text-xs font-black text-slate-700">
+                      اختر الفرع لإدارة كتالوجه
+                      <select
+                        value={selectedWorkspace.branchId}
+                        disabled={isSwitchingBranch || isSaving}
+                        onChange={(event) => void handleBranchChange(event.target.value)}
+                        className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600 disabled:opacity-60"
+                      >
+                        {selectedWorkspace.branches.map((branch) => (
+                          <option key={branch.id} value={branch.id}>{branch.name}{branch.code ? ' · ' + branch.code : ''}</option>
+                        ))}
+                      </select>
+                      {isSwitchingBranch ? <span className="mt-2 block text-[10px] font-semibold text-emerald-700">جارٍ تحميل كتالوج الفرع المحدد...</span> : null}
                     </label>
                   ) : null}
 
