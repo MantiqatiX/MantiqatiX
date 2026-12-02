@@ -6,8 +6,7 @@ let initialized = false;
  * Privacy-gated, anonymous page-view measurement.
  *
  * Enable only after PostHog IP anonymization has been reviewed and enabled,
- * and the GitHub Actions repository variables have been deliberately set:
- * POSTHOG_PROJECT_TOKEN and POSTHOG_PRIVACY_APPROVED=true.
+ * and the GitHub Pages build explicitly opts in using its public project token.
  *
  * No autocapture, session replay, page-leave events, identity calls, cookies,
  * or persistent browser storage are enabled here.
