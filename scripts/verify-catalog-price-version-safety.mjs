@@ -33,12 +33,16 @@ assert.notEqual(clientStart, -1, "owner portal must expose a price update client
 const clientEnd = client.indexOf("export async function setOwnerCatalogItemStatus", clientStart);
 const priceClient = client.slice(clientStart, clientEnd);
 assert.match(priceClient, /action: 'PRICE_UPSERT'/, "client must use the authenticated edge action");
-assert.match(priceClient, /branchId: workspace\.branchId \|\| null/, "client must scope price writes to the selected branch");
+assert.match(priceClient, /if \(!workspace\.branchId\) throw new Error\('BRANCH_REQUIRED'\)/, "price edits must require a selected branch");
+assert.match(priceClient, /branchId: workspace\.branchId,/, "client must scope price writes to the selected branch");
+assert.match(priceClient, /currency: 'EGP'/, "client must use the currently configured production currency");
 assert.doesNotMatch(priceClient, /show_price|catalog_public/, "saving a price must not change public price-visibility consent/settings");
 
 assert.match(portal, /handleSaveItemPrice/, "owner portal must expose price-save handling");
 assert.match(portal, /type="number" min="0" step="0\.01"/, "price input must reject negative values");
-assert.match(portal, /editCurrency/, "owner portal must let the user choose a currency");
-assert.match(portal, /تعديل السعر لا يفعّل عرضه للجمهور/, "price editor must tell owners saving a value does not make it public");
+assert.doesNotMatch(portal, /editCurrency/, "owner portal must not expose unconfigured currencies");
+assert.match(portal, /العملة الحالية: جنيه مصري \(EGP\)/, "owner portal must show the production currency");
+assert.match(portal, /اختر فرعًا نشطًا قبل تعديل السعر/, "owner portal must require a selected branch");
+assert.match(portal, /تعديل السعر يخص هذا الفرع فقط ولا يفعّل عرضه للجمهور\. تظل صلاحية إظهار السعر كما هي\./, "price editor must keep the price private unless separate public consent is enabled");
 
 console.log("CATALOG_PRICE_SAFETY=PASS; per-item/branch serialization, unique versions, branch ownership, authenticated pricing RPC, and visibility remains unchanged");
