@@ -142,6 +142,21 @@ assert.ok(directoryProjection.includes('if (!isDemoSupabaseRuntime)') &&
   directoryProjection.includes('publicDirectoryProducts'),
   'DEMO directory and catalog must not fall back to local seed collections');
 
+const currentBusinessBlock = appContext.slice(
+  appContext.indexOf('const currentBusiness ='),
+  appContext.indexOf('const accessibleBusinesses', appContext.indexOf('const currentBusiness ='))
+);
+assert.ok(currentBusinessBlock.includes('if (isDemoSupabaseRuntime)') &&
+  currentBusinessBlock.includes('publicDirectoryBusinesses[0]') &&
+  !currentBusinessBlock.includes('|| businesses.find'),
+  'DEMO current-business resolution must never fall back to local business records');
+
+const liveOperations = read('src/components/common/LiveOperationsAndOrdersModal.tsx');
+assert.ok(liveOperations.includes('const handleInstantLiveOrderTest = async') &&
+  liveOperations.includes('await submitOrderViaWhatsApp(') &&
+  liveOperations.includes('if (targetBiz.isPublicReadOnly)'),
+  'Legacy live-operations order test must await the async submit handler and refuse public DEMO storefronts');
+
 const cartDrawer = read('src/components/cart/CartDrawer.tsx');
 assert.ok(cartDrawer.includes('isPublicReadOnly') &&
   cartDrawer.includes('!currentBusiness?.isPublicReadOnly') &&
