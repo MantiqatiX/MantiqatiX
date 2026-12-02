@@ -147,6 +147,14 @@ const ActivityCard: React.FC<{
             </div>
           ) : <p className="rounded-xl bg-white p-4 text-xs leading-6 text-slate-500">لا يوجد كتالوج منشور لهذا النشاط حاليًا.</p>}
           {activity.address ? <p className="text-xs leading-6 text-slate-600">{activity.address}</p> : null}
+          {activity.additionalContactPhones.length ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-slate-500">أرقام إضافية:</span>
+              {activity.additionalContactPhones.map((phone) => (
+                <a key={phone} href={`tel:${phone.replace(/[^0-9+]/g, '')}`} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-700" dir="ltr">{phone}</a>
+              ))}
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {activity.publicPhone ? <a href={`tel:${activity.publicPhone.replace(/[^0-9+]/g, '')}`} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">اتصال</a> : null}
             {activity.whatsappUrl ? <a href={activity.whatsappUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">واتساب</a> : null}
