@@ -184,3 +184,6 @@
 - `PASS — SOURCE FIX`: corrected the privacy test module import path from `../supabase` to `../../supabase` (the test is in `src/lib`).
 - `NOT VERIFIED`: GitHub Actions, complete 11-test suite, Deno type-check, TypeScript, full Pages build, and post-v25 browser-origin GET/CORS response still have no verification evidence.
 - `BLOCKED`: both public directory activation variables remain false; PR #27 remains draft/unmerged.
+
+- `PASS — LOCAL CORS LOGIC`: 3 isolated Node checks passed for the current response-header rules (canonical Pages origin, hostile-origin rejection, and preflight headers including `apikey`). This does not replace the post-v25 HTTP/CORS test from the real Pages origin.
+- `PASS — STATIC WORKFLOW SAFETY`: ran the Pages secret/activation gate verifier against the current workflow contents; it confirmed only non-PR builds on `main` can receive the publishable key or enabled flags. This is source-level validation, not GitHub Actions CI.
