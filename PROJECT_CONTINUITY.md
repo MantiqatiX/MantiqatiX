@@ -273,3 +273,14 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - CI for the prior exact code head `5f867431a6d9d495d400ca392ccfe0f0c846ec74`: source safety PASS, 173/173 tests, TypeScript PASS, Vite build PASS, Pages build PASS, case-insensitive redirect test PASS, public demo-bundle verifier PASS. A new source-safety assertion is being added for the legacy live-operations caller; validate that exact new head before merge.
 - DEMO function deployment is already active as `demo-order-create` v5 with `verify_jwt=true`; branch sources match the live function. The DB RPC is executable only by `service_role` and server-calculates prices. No order has been created because business/item publication gates remain unset.
 - Old divergent PR #17 was closed as superseded by PR #21. PR #21 remains Draft; issue #15 remains open for the rest of the P0 API/backend migration and authorized browser acceptance. No Production DB/Auth/RLS/Storage/Edge/payment/wallet/finance changes.
+
+
+## 2026-12-02 — Full-state Production persistence retirement
+
+- On `integration/demo-supabase-current-main-20261202`, removed AppContext's legacy `GET/POST /api/production-state` calls, full-snapshot browser storage baseline, and automatic full-state autosave. The R7 server explicitly returns HTTP 410 for those routes; the frontend must no longer rely on them.
+- The context no longer claims `isOfficialLiveProduction: true`; the Production commit action returns `success: false` until a valid Supabase production persistence contract is implemented. Local preview data must not be advertised or committed as Production.
+- The enterprise dashboard and five-phase control panel no longer show unsupported 100% / official-Production claims. The five-phase panel's caller-selected role/user JWT issuance and legacy security-scan route have been disabled; the UI returns a blocked message instead of issuing or displaying a token.
+- Added source-validator assertions for the above. The first run exposed the separate remaining role-token/security-scan handler; removed it, and CI is pending on the updated head.
+- PR #21 stays Draft. Do not merge or deploy on the strength of code inspection; rerun source safety, unit tests, TypeScript, Vite build, Pages build and public bundle checks on the exact final head.
+- Remaining AppContext dependency at the captured head: 45 distinct legacy method/path templates. See PR #23 and `docs/FRONTEND_API_MIGRATION_MATRIX_20261202.md` for the route-by-route migration plan.
+- No Production Supabase schema/data/Auth/RLS/Storage/Edge Functions, Vercel Production, payments, wallets or customer/business records were changed.
