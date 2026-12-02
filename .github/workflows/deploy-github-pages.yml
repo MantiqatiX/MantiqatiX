@@ -54,6 +54,7 @@ jobs:
           GITHUB_PAGES: 'true'
           # Pull requests always build the closed gate; only a main/manual release can opt in.
           VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ github.event_name == 'pull_request' && 'false' || vars.VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED }}
+          VITE_PUBLIC_DIRECTORY_CORS_VERIFIED: ${{ github.event_name == 'pull_request' && 'false' || vars.VITE_PUBLIC_DIRECTORY_CORS_VERIFIED }}
           VITE_SUPABASE_ANON_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Verify public Pages bundle excludes demo fixtures
