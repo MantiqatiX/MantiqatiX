@@ -20,6 +20,46 @@ export interface CatalogAdminBranch {
   address?: string;
 }
 
+export interface CatalogAdminBusinessProjection {
+  id: string;
+  tenantId: string;
+  organizationId?: string;
+  name: string;
+  code?: string;
+  status: string;
+  profile: {
+    bio: string;
+    governorate: string;
+    markaz: string;
+    village: string;
+    workingHours: string;
+    logoUrl: string;
+    coverUrl: string;
+    promotionalImages: string[];
+    googleMapsUrl: string;
+    facebookUrl: string;
+    instagramUrl: string;
+    tiktokUrl: string;
+    publicEnabled: boolean;
+    publicContactEnabled: boolean;
+    publicContactConsentAuditVerified: boolean;
+  };
+  bizcatalog: Record<string, unknown>;
+}
+
+export interface CatalogAdminProviderProjection {
+  id: string;
+  name: string;
+  nameAr?: string;
+  nameEn?: string;
+  kind?: string;
+  description?: string;
+  slug?: string;
+  status?: string;
+  verified: boolean;
+  featured: boolean;
+}
+
 export interface CatalogAdminReadResult {
   success: boolean;
   products: Product[];
@@ -27,8 +67,12 @@ export interface CatalogAdminReadResult {
   stats: CatalogStatsSummary | null;
   total: number;
   totalFiltered: number;
+  business: CatalogAdminBusinessProjection | null;
+  provider: CatalogAdminProviderProjection | null;
   selectedBranchId: string;
   branches: CatalogAdminBranch[];
+  catalogReadiness?: string;
+  message?: string;
   error?: string;
 }
 
@@ -41,6 +85,8 @@ const emptyResult = (error?: string): CatalogAdminReadResult => ({
   stats: null,
   total: 0,
   totalFiltered: 0,
+  business: null,
+  provider: null,
   selectedBranchId: '',
   branches: [],
   error,
@@ -71,22 +117,83 @@ function mapCatalogRows(payload: unknown, scope: AuthenticatedCatalogScope): {
 } {
   const root = asRecord(payload);
   const business = asRecord(root.business);
+  const businessProfile = asRecord(business.profile);
   if (
     asText(business.id) !== scope.businessId ||
     asText(business.tenantId) !== scope.tenantId ||
+    !asText(business.name) ||
+    !asText(business.status) ||
+    !root.business ||
+    typeof root.business !== 'object' ||
+    Array.isArray(root.business) ||
+    !business.profile ||
+    typeof business.profile !== 'object' ||
+    Array.isArray(business.profile) ||
     !Array.isArray(root.items) ||
     !Array.isArray(root.prices) ||
     !Array.isArray(root.options) ||
     !Array.isArray(root.branches)
   ) {
-    return { valid: false, products: [], branches: [], selectedBranchId: '' };
+    return { valid: false, products: [], branches: [], selectedBranchId: '', business: null, provider: null };
+  }
+
+  const businessProjection: CatalogAdminBusinessProjection = {
+    id: scope.businessId,
+    tenantId: scope.tenantId,
+    ...(asText(business.organizationId) ? { organizationId: asText(business.organizationId) } : {}),
+    name: asText(business.name),
+    ...(asText(business.code) ? { code: asText(business.code) } : {}),
+    status: asText(business.status),
+    profile: {
+      bio: asText(businessProfile.bio),
+      governorate: asText(businessProfile.governorate),
+      markaz: asText(businessProfile.markaz),
+      village: asText(businessProfile.village),
+      workingHours: asText(businessProfile.workingHours),
+      logoUrl: asText(businessProfile.logoUrl),
+      coverUrl: asText(businessProfile.coverUrl),
+      promotionalImages: Array.isArray(businessProfile.promotionalImages)
+        ? businessProfile.promotionalImages.filter((value): value is string => typeof value === 'string').map((value) => value.trim()).filter(Boolean).slice(0, 10)
+        : [],
+      googleMapsUrl: asText(businessProfile.google_maps_url),
+      facebookUrl: asText(businessProfile.facebookUrl),
+      instagramUrl: asText(businessProfile.instagramUrl),
+      tiktokUrl: asText(businessProfile.tiktokUrl),
+      publicEnabled: businessProfile.publicEnabled === true,
+      publicContactEnabled: businessProfile.public_contact_enabled === true,
+      publicContactConsentAuditVerified: businessProfile.public_contact_consent_audit_verified === true,
+    },
+    bizcatalog: asRecord(business.bizcatalog),
+  };
+
+  let provider: CatalogAdminProviderProjection | null = null;
+  if (root.provider != null) {
+    const providerRow = asRecord(root.provider);
+    const providerId = asText(providerRow.id);
+    const providerName = asText(providerRow.name);
+    if (!providerId || !providerName) {
+      return { valid: false, products: [], branches: [], selectedBranchId: '', business: null, provider: null };
+    }
+    provider = {
+      id: providerId,
+      name: providerName,
+      ...(asText(providerRow.nameAr) ? { nameAr: asText(providerRow.nameAr) } : {}),
+      ...(asText(providerRow.nameEn) ? { nameEn: asText(providerRow.nameEn) } : {}),
+      ...(asText(providerRow.kind) ? { kind: asText(providerRow.kind) } : {}),
+      ...(asText(providerRow.description) ? { description: asText(providerRow.description) } : {}),
+      ...(asText(providerRow.slug) ? { slug: asText(providerRow.slug) } : {}),
+      ...(asText(providerRow.status) ? { status: asText(providerRow.status) } : {}),
+      verified: providerRow.verified === true,
+      featured: providerRow.featured === true,
+    };
   }
 
   const selectedBranchId = asText(root.selectedBranchId);
   if (scope.branchId && selectedBranchId !== scope.branchId) {
-    return { valid: false, products: [], branches: [], selectedBranchId: '' };
+    return { valid: false, products: [], branches: [], selectedBranchId: '', business: null, provider: null };
   }
 
+  const rawBranches = root.branches as unknown[];
   const branches = asArray(root.branches).flatMap((row) => {
     const id = asText(row.id);
     const name = asText(row.name);
@@ -98,6 +205,14 @@ function mapCatalogRows(payload: unknown, scope: AuthenticatedCatalogScope): {
       address: asText(row.address) || undefined,
     }] : [];
   });
+  if (
+    branches.length !== rawBranches.length ||
+    new Set(branches.map((branch) => branch.id)).size !== branches.length ||
+    (branches.length > 0 && !branches.some((branch) => branch.id === selectedBranchId)) ||
+    (branches.length === 0 && Boolean(selectedBranchId))
+  ) {
+    return { valid: false, products: [], branches: [], selectedBranchId: '', business: null, provider: null };
+  }
 
   const items = asArray(root.items);
   const prices = asArray(root.prices);
@@ -113,7 +228,7 @@ function mapCatalogRows(payload: unknown, scope: AuthenticatedCatalogScope): {
     (item.branch_id != null && asText(item.branch_id) !== selectedBranchId)
   );
   if (invalidItemScope) {
-    return { valid: false, products: [], branches: [], selectedBranchId };
+    return { valid: false, products: [], branches: [], selectedBranchId, business: null, provider: null };
   }
 
   const warehouseBranchById = new Map<string, string>();
@@ -195,7 +310,16 @@ function mapCatalogRows(payload: unknown, scope: AuthenticatedCatalogScope): {
     }];
   });
 
-  return { valid: true, products, branches, selectedBranchId };
+  return {
+    valid: true,
+    products,
+    branches,
+    selectedBranchId,
+    business: businessProjection,
+    provider,
+    catalogReadiness: asText(root.catalogReadiness) || undefined,
+    message: asText(root.message) || undefined,
+  };
 }
 
 export function filterAuthenticatedCatalogProducts(
@@ -318,8 +442,12 @@ export function mapCatalogAdminReadResponse(
     stats: buildStats(scope.businessId, allProducts),
     total: allProducts.length,
     totalFiltered,
+    business: mapped.business,
+    provider: mapped.provider,
     selectedBranchId: mapped.selectedBranchId,
     branches: mapped.branches,
+    catalogReadiness: mapped.catalogReadiness,
+    message: mapped.message,
   };
 }
 
