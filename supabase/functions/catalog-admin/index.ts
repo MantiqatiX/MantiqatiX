@@ -200,13 +200,8 @@ Deno.serve(async (req: Request) => {
 
   const action = String(body.action || "").toUpperCase();
 
-  // Fail closed until RC486's serialized version allocator and unique index
-  // are confirmed in Production. Existing price rows remain readable.
-  if (action === "ITEM_PRICE_UPSERT" || action === "PRICE_UPSERT") {
-    return out(origin, {
-      error: "CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED",
-      reason: "RC486_PRODUCTION_VERIFICATION_REQUIRED",
-    }, 503);
+  if (action === "PRICE_UPSERT" && !isUuid(body.catalogItemId)) {
+    return out(origin, { error: "INVALID_CATALOG_ITEM_ID" }, 400);
   }
   const tenantId = String(body.tenantId || "").trim();
   const businessId = String(body.businessId || "").trim();
