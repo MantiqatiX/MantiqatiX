@@ -233,3 +233,15 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 ## Auth follow-up — 2026-12-02
 - Final customer-membership guard: query only `CUSTOMER`, at most two rows; require exactly one active, unscoped row for the authenticated user. Failed session refresh clears the UI role to Guest.
 - CI run #67 (`46796145205`) passed 134/134 tests, source safety, TypeScript and Vite build. Preview `dpl_9Pf3m7vxH8PCP7qmvftjWEuhYzqj` READY: https://mnti-demo-qhpq7ul83-islamnagy2022-6503.vercel.app (Preview only).
+
+## Authenticated private catalog read adapter — 2026-12-02
+
+- PASS — EDGE READ ADAPTER: Added src/lib/catalogAdminRead.ts. In DEMO, a future authenticated subscriber session routes fetchBusinessCatalog through the existing catalog-admin Edge Function with action CATALOG_READ; it verifies a live Supabase session first and never sends this DEMO merchant read through legacy /api/catalog.
+- PASS — SERVER AUTHORITY: The Edge Function remains authoritative for JWT verification, active membership, role, CATALOG module permissions, tenant/business scope, branch scope and subscription/freeze controls. The browser does not query private catalog tables directly and holds no service-role credential.
+- PASS — CLIENT SCOPE RECHECK: The adapter verifies returned business/tenant identity, selected branch and each item row's tenant/business/branch before mapping products. Branch-specific prices take precedence over global prices; current price rows are associated with the already-scoped catalog item IDs. Options, tracked stock, shared business warehouses and branch stock are mapped into the storefront Product model.
+- PASS — FAIL CLOSED: Missing session, missing tenant/business scope, Edge errors, malformed payloads, mismatched rows, and network exceptions return an empty failed result instead of falling back to the old /api/catalog route.
+- PASS — CI: GitHub Actions run #75 (46797705389) passed source safety, 140/140 unit tests, TypeScript and Vite production build.
+- PASS — PREVIEW: Vercel deployment dpl_1HG1jwQEmaSqEtk9f6sde6SHcA27 is READY at https://mnti-demo-ngbp8yplz-islamnagy2022-6503.vercel.app, from source commit 6bd5b9e060647e80f9787cf560c9d2ce679d479c. Deployment target is Preview only.
+- NOT ENABLED — MERCHANT LOGIN: No owner/manager/staff login was enabled. The app's merchant session resolver and canonical private business projection are not yet connected to all dashboard reads and writes. A successful CATALOG_READ adapter alone is not sufficient to open the local merchant dashboard.
+- NOT VERIFIED — LIVE AUTH BROWSER: Vercel team SSO still blocks the independent browser check with a real authorized merchant account. The edge function's real CATALOG_READ path and negative branch/business tests still need an authorized session test.
+- Safety: No Supabase schema, data, Auth settings, membership rows, RLS policies, Edge Functions, Production environment variables, deployment aliases, payment, wallet or financial data were changed.
