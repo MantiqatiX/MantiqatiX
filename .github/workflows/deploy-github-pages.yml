@@ -35,6 +35,9 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+ 
+      - name: Test public directory publication and privacy filters
+        run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
 
       - name: Verify source safety
         run: npm run verify:source
@@ -49,6 +52,9 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          # Pull requests always build the closed gate; only a main/manual release can opt in.
+          VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ github.event_name == 'pull_request' && 'false' || vars.VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED }}
+          VITE_SUPABASE_ANON_KEY: ${{ github.event_name == 'pull_request' && '' || secrets.VITE_SUPABASE_ANON_KEY }}
 
       - name: Verify public Pages bundle excludes demo fixtures
         run: npm run verify:pages-public
