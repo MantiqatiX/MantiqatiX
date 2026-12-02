@@ -327,6 +327,7 @@ export const CartDrawer: React.FC = () => {
             <div className="flex items-center gap-2">
               {cartItems.length > 0 && !orderSentSuccess && (
                 <button
+                  disabled={isSubmittingOrder}
                   onClick={clearCart}
                   className="text-xs text-rose-600 hover:text-rose-700 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 transition-colors"
                 >
@@ -496,6 +497,7 @@ export const CartDrawer: React.FC = () => {
                         {/* Quantity Stepper */}
                         <div className="flex items-center gap-2 mt-2">
                           <button
+                            disabled={isSubmittingOrder}
                             onClick={() => updateCartQuantity(product.id, quantity - 1)}
                             className="w-6 h-6 rounded-lg bg-white border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer"
                             aria-label="إنقاص الكمية"
@@ -506,6 +508,7 @@ export const CartDrawer: React.FC = () => {
                             {quantity}
                           </span>
                           <button
+                            disabled={isSubmittingOrder}
                             onClick={() => updateCartQuantity(product.id, quantity + 1)}
                             className="w-6 h-6 rounded-lg bg-white border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer"
                             aria-label="زيادة الكمية"
@@ -516,6 +519,7 @@ export const CartDrawer: React.FC = () => {
                       </div>
 
                       <button
+                        disabled={isSubmittingOrder}
                         onClick={() => removeFromCart(product.id)}
                         className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-colors cursor-pointer"
                         title="حذف من السلة"
