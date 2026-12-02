@@ -64,6 +64,9 @@ jobs:
       - name: Verify catalog item details updates preserve price and visibility
         run: node scripts/verify-catalog-item-edit-contract.mjs
 
+      - name: Verify safe catalog price write contract
+        run: node scripts/verify-catalog-price-write-safety.mjs
+
       - name: Verify catalog administration origin and authentication contract
         run: node scripts/verify-catalog-admin-origin.mjs
 
