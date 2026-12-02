@@ -32,3 +32,12 @@ if (!root) {
   throw new Error('PUBLIC_PAGES_ROOT_MISSING');
 }
 createRoot(root).render(<PublicPagesLaunchGate />);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const appBasePath = import.meta.env.BASE_URL;
+    navigator.serviceWorker.register(`${appBasePath}sw.js`, {scope: appBasePath}).catch(() => {
+      // Optional on browsers or environments that block service workers.
+    });
+  });
+}
