@@ -119,7 +119,7 @@ assert.ok(customerLogin.includes('supabase.auth.signInWithPassword') &&
   'Customer login must require Supabase Auth and the caller-owned active customer membership');
 
 const demoOrderStart = appContext.indexOf('if (currentBusiness.isPublicReadOnly)');
-const demoOrderEnd = appContext.indexOf('const hasDirectWhatsApp', demoOrderStart);
+const demoOrderEnd = appContext.indexOf('const updateLiveOrderStatus', demoOrderStart);
 assert.notEqual(demoOrderStart, -1, 'Public read-only storefront must have a dedicated order path');
 assert.notEqual(demoOrderEnd, -1, 'DEMO order path must return before legacy order creation');
 const demoOrderPath = appContext.slice(demoOrderStart, demoOrderEnd);
