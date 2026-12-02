@@ -256,3 +256,6 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - NOT ENABLED — MERCHANT LOGIN: Owner/manager/staff authentication remains deliberately closed. This projection does not complete remaining merchant dashboard reads or writes and is not authorization to enable the workspace.
 - NOT VERIFIED — LIVE AUTH BROWSER: Vercel team SSO still blocks an independent real-user browser test. Verify the business projection with an authorized merchant account before any release gate changes.
 - SAFETY: No Supabase schema, rows, Auth settings, memberships, RLS, Edge Functions, Production environment variables, aliases, payments, wallets or financial data were changed by this source update.
+
+- PASS — VERCEL PREVIEW: Deployment `dpl_62HtFa9FziKvXZ4RJDSRtwDuQG6B` reached READY at https://mnti-demo-kbuqazxij-islamnagy2022-6503.vercel.app from application source commit `060ea7d4890cf3d6beec41c4016d26293bb8100c`. Target is Preview only; no production alias/promotion was made.
+- BUILD WARNINGS REMAIN: The Vercel build passes but retains the existing browser `node:crypto` externalization warning, ~2.63 MB entry bundle (>500 KB), and `vite.config.ts` `__dirname` native-loader warning. Keep these as a separate build-splitting/runtime-hardening workstream.
