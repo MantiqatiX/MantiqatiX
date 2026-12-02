@@ -139,3 +139,9 @@
 - Added a source verifier and CI path coverage for `supabase/**` changes.
 - **NOT DEPLOYED:** this PR changes repository source only. The active Production Edge Function remains version 22 until a separately reviewed and explicitly authorized deployment; no Production database, Auth/RLS, keys, data, or deployed functions were changed.
 - Note: current GitHub Pages intentionally serves the public readiness gate. The CORS update is required before the live public directory is activated on that host.
+
+### Default public directory imagery — 2026-12-02
+- `IMPLEMENTED / CI PENDING`: copied the 18 SVG placeholders referenced by the deployed directory function from `MantiqatiX/Manty/apps/catalog-frontend/public/legacy/` into this repository's `public/legacy/` tree.
+- This removes the previous dependency on the old Manty/Pages hostname for default activity and catalog imagery. The image URLs now resolve under `https://mantiqatix.github.io/mantiqatiX/legacy/...`.
+- Extended `verify:public-directory-paths` to fail CI if any of the 18 referenced SVG files are missing.
+- No production Edge deployment was made; the tracked source is staged for review only.
