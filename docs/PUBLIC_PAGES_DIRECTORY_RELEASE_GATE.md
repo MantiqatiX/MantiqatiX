@@ -7,11 +7,11 @@ The GitHub Pages entry is a read-only public directory client, but it is **disab
 ## Required prerequisites before activation
 
 1. Review and deploy the tracked `supabase/functions/public-catalog-directory` source as a separate, authorized Production Edge Function release. The currently recorded Production function version is 22; tracking a newer source file in Git does not deploy it.
-2. Confirm the deployed function CORS allowlist includes exactly the canonical Pages origin `https://mantiqatix.github.io`. The active Production function may still have the prior origin list until its release is completed.
+2. Confirm the deployed function CORS allowlist includes exactly the canonical Pages origin `https://mantiqatix.github.io`. The active Production function currently has only the prior `islamnagy2022-eng.github.io` origin and an old image asset base; do not activate the page before resolving both.
 3. From a browser served at `https://mantiqatix.github.io/mantiqatiX/`, perform a GET smoke test. Require HTTP 200, `Access-Control-Allow-Origin: https://mantiqatix.github.io`, and JSON `accessMode: PUBLIC_DIRECTORY_READ_ONLY`. Confirm that unsupported origins and non-GET requests are rejected.
 4. Inspect the response for the expected publication boundaries: customer-owned businesses require `catalog_public_enabled=true`; products require explicit `catalog_public.is_available=true`; prices require `catalog_public.show_price=true` plus a current active price; contact information requires both `public_contact_enabled=true` and `public_contact_consent_audit_verified=true`. Platform-owned showcase cards follow their separate source flag.
 5. Add the Supabase **anon/publishable** key as the GitHub Actions secret `VITE_SUPABASE_ANON_KEY`. Never use `SUPABASE_SERVICE_ROLE_KEY` or any privileged key in a Pages build.
-6. Only after the above checks pass, set the GitHub Actions repository variable `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` to the exact text `true`, then run the Pages workflow or push the approved release commit. To return immediately to the readiness page, set the variable to `false` and rerun the workflow.
+6. Only after the above checks pass, set BOTH GitHub Actions repository variables `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` to the exact text `true`, then run the Pages workflow or push the approved release commit. The application requires both flags; either flag being absent or false keeps the readiness page closed. To return immediately to the readiness page, set either variable to `false` and rerun the workflow.
 
 ## Runtime behavior
 
