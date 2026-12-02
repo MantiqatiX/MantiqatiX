@@ -114,6 +114,10 @@ function mapCatalogRows(payload: unknown, scope: AuthenticatedCatalogScope): {
   products: Product[];
   branches: CatalogAdminBranch[];
   selectedBranchId: string;
+  business: CatalogAdminBusinessProjection | null;
+  provider: CatalogAdminProviderProjection | null;
+  catalogReadiness?: string;
+  message?: string;
 } {
   const root = asRecord(payload);
   const business = asRecord(root.business);
