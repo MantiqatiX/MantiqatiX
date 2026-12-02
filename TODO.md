@@ -111,3 +111,9 @@
 - Reason: current AppContext otherwise initializes public directory state from `INITIAL_BUSINESSES` / `INITIAL_PRODUCTS` and browser localStorage, while GitHub Pages deploys only a static Vite build and does not run the Express `server.ts` API.
 - Vercel Preview remains the development surface and is not changed by this Pages-only gate.
 - `NOT VERIFIED`: exact-head Pages CI must pass; inspect the produced artifact and then verify the deployed origin on mobile. No Supabase Production or Edge change is included.
+
+### Public Pages verifier correction — 2026-12-02
+- First PR CI run 46862900654 confirmed the readiness page rendered but found the known demo business identifiers still present in the public bundle. The runtime guard inside src/App.tsx was therefore insufficient; deployment was blocked.
+- Corrected implementation: restore src/App.tsx unchanged and use a dedicated src/public-pages.tsx entry selected only by the GitHub Pages build's Vite HTML transform. Vercel/local Preview keeps src/main.tsx.
+- The bundle verifier remains strict; it must pass without removing the known seed markers from the denylist.
+- Status remains IMPLEMENTED / CI PENDING until the next exact-head checks pass.
