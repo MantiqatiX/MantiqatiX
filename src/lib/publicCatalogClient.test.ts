@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPublicDirectoryPageUrl, mapPublicCatalogDirectoryPayload } from './publicCatalogClient';
 
-const basePayload = {
+const basePayload: any = {
   accessMode: 'PUBLIC_DIRECTORY_READ_ONLY',
   businesses: [{
     id: 'biz-1',
