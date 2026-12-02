@@ -33,6 +33,11 @@ const supabaseKey = runtimeMode === 'demo'
       ''
     );
 
+// Explicitly expose only the project URL and public anon key used by browser requests.
+// Never export or bundle a service-role credential.
+export const supabasePublicApiUrl = supabaseUrl;
+export const supabaseAnonKey = supabaseKey;
+
 export const isDemoSupabaseRuntime = runtimeMode === 'demo';
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
