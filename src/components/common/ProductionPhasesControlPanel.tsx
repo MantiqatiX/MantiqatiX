@@ -700,15 +700,7 @@ export const ProductionPhasesControlPanel: React.FC<ProductionPhasesControlPanel
                       </span>
                     </div>
                     <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-200/70">
-                      <a
-                        href={`/api/backups/${bk.id}/download`}
-                        download={`mantiqatix-backup-${bk.id}.json`}
-                        data-testid={`phase5-download-backup-${bk.id}`}
-                        className="inline-flex items-center gap-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-md text-[10px] font-black transition-all"
-                      >
-                        <Download className="w-2.5 h-2.5 text-indigo-600" />
-                        <span>تحميل JSON</span>
-                      </a>
+
                       <button
                         type="button"
                         data-testid={`phase5-restore-backup-${bk.id}`}
