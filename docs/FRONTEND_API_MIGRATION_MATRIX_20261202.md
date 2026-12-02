@@ -2,7 +2,7 @@
 
 **Repository:** `MantiqatiX/mantiqatiX`  
 **Primary branch snapshot:** `main` at `aa7ffa99dab848b2efc069d759425e9e9e8eba3e`  
-**DEMO integration code snapshot:** PR #21 AppContext blob `71282a0ed6cb597a5c33775086b08b4b97e9770d` (current branch head `e4e30fc828d98124b8069258299a9c948e1acf01`)  
+**PR #21 current AppContext snapshot:** blob `43f6d7c21af7e579946344859a72fce0911c9b8d` (latest code head under validation `8cccaca2671783344258b90e64cdbc8d21b737d0`)  
 **Purpose:** Identify the frontend's remaining dependency on the legacy R7 `/api/*` surface and define a safe Supabase migration order. This is a source inventory and plan, not a claim that the routes are secure, deployed, or functionally migrated.
 
 ## Executive result
@@ -12,9 +12,9 @@ A source scan of `src/context/AppContext.tsx` found:
 | Snapshot | `fetch` call sites referencing `/api/*` | Distinct HTTP method + route templates |
 |---|---:|---:|
 | Main at `aa7ffa99` | 66 | 47 |
-| PR #21 after full-state retirement | 61 | 43 |
+| PR #21 after full-state and legacy order-flow retirement | 58 | 42 |
 
-The four distinct route templates removed from AppContext relative to Main are `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/production-state`, and `POST /api/production-state`. Customer login/logout uses Supabase Auth. Full-state hydration and autosave were removed because the legacy server returns HTTP 410; the context now explicitly reports Production as unverified and the legacy commit method fails closed. This does **not** mean all authentication or persistence is implemented: merchant OWNER/MANAGER/STAFF and platform-admin entry remain disabled, and Production data is not yet connected through replacement scoped APIs.
+The five distinct route templates removed from AppContext relative to Main are `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/production-state`, `POST /api/production-state`, and `POST /api/orders`. Customer login/logout uses Supabase Auth. Full-state hydration/autosave and generic legacy order creation have been removed; non-DEMO order creation now fails closed until the approved server contract is implemented. This does **not** implement merchant/admin authorization or complete Production persistence.
 
 A fresh lexical scan of `server.ts` at blob `b0bcce3599d6f2733fe111b1abd7facf00a7612a` found **136 Express route declarations**: GET 48, POST 64, PUT 11, PATCH 6, DELETE 7. An older inventory document records 139 routes from an earlier scan. Use 136 as the current-main source count for this snapshot; neither number is a count of unique user-facing business workflows or a vulnerability count.
 
@@ -32,13 +32,13 @@ These are narrow DEMO/read paths, not a general API rewrite:
 | Public DEMO cart order submission | `demo-order-create` Edge Function | Requires authenticated customer and server publication/branch/item/price gates; server calculates total and validates response. |
 | DEMO checkout payment | No Paymob or wallet mutation | WhatsApp handoff is optional after server acceptance; no payment is collected. |
 
-The PR does not remove the general legacy `/api/orders` path, order-status path, wallet/sales routes, or the remaining business/admin modules. It has removed the retired full-state production-state calls from AppContext without replacing them with a complete Production data API. Keep PR #21 Draft until its own release gates pass.
+The PR removes the generic legacy `POST /api/orders` call from the order submission handler. Public DEMO continues to use `demo-order-create`; non-DEMO order creation now fails closed until the approved `order-create` contract, membership scope, authoritative pricing and idempotency are integrated. The legacy order-status `PUT` path, remaining wallet/sales routes, and business/admin modules are not yet migrated. Keep PR #21 Draft until its release gates pass.
 
 ## Remaining frontend API route templates in PR #21
 
-These 43 method/path templates remain referenced in `AppContext.tsx` after the full-state retirement hardening in PR #21. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
+These 42 method/path templates remain referenced in `AppContext.tsx` after full-state and generic order-create retirement in PR #21. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
 
-Compared with Main, four templates are no longer referenced in AppContext: the two auth routes (now Supabase Auth for customers) and the two full-state production-state routes (retired with fail-closed UI behavior). This does not implement merchant/platform-admin auth or substitute for complete scoped Production data persistence.
+Compared with Main, five templates are no longer referenced in AppContext: the two auth routes (customer sign-in uses Supabase Auth), the two full-state production-state routes (retired with fail-closed UI behavior), and `POST /api/orders` (legacy local order creation removed; non-DEMO order submission fails closed pending the approved server integration).
 
 | Domain | Method + path | Current migration disposition |
 |---|---|---|
@@ -62,7 +62,6 @@ Compared with Main, four templates are no longer referenced in AppContext: the t
 | Subscribers / membership | `DELETE /api/subscribers/:id` | Not migrated. Require authorized membership revocation and audit. |
 | Subscribers / membership | `POST /api/grants` | Not migrated. Treat as privileged platform operation; use a private platform-admin registry check. |
 | Platform settings | `PUT /api/settings` | Not migrated. Separate safe public settings from platform-only configuration. |
-| Orders | `POST /api/orders` | Legacy generic flow remains. Public DEMO cart is separately migrated to `demo-order-create`; do not treat that as migration of every ordering surface. |
 | Orders | `PUT /api/orders/:id/status` | Not migrated. Use the approved order-status contract with actor membership, allowed state transitions and idempotency. |
 | Finance | `POST /api/wallets/transaction` | **Must remain blocked.** Never accept client-supplied wallet balances or complete wallet rows. Use audited server-side journal/ledger functions only. |
 | Sales | `POST /api/sales` | Not migrated. Sales must be derived from an authorized, server-confirmed order/transaction. |
@@ -93,7 +92,7 @@ Compared with Main, four templates are no longer referenced in AppContext: the t
 3. **Complete membership and business scope.** Customer Auth is present in PR #21; implement merchant roles only after the exact active `user_memberships` role, tenant, business, branch and permissions matrix is tested. Platform-admin authority must come from the private registry.
 4. **Catalog writes.** Add item create/update/archive/status operations through `catalog-admin` only after positive/negative tenant-business-branch tests. Keep price writes disabled until the separate price-write release gate clears. Never use direct browser table writes to bypass that gate.
 5. **Public intake and communications.** Migrate contact, ad/subscription requests, messages, bookings and notifications to narrowly scoped handlers with allowlists, rate/abuse limits, server-derived identities and retention rules.
-6. **Orders and fulfilment.** Migrate non-DEMO order creation and order status to the existing order contracts, including customer ownership, business membership, allowed transitions, pricing snapshots, idempotency and replay tests.
+6. **Orders and fulfilment.** Public DEMO order creation is integrated through `demo-order-create`. The non-DEMO AppContext order handler no longer creates local orders, deducts wallet commission or writes sales from the browser; it fails closed until server-side `order-create`, verified customer/business membership, pricing, status and idempotency contracts are tested.
 7. **Finance last.** Migrate sales, commissions and wallets only through audited journal/ledger RPCs or Edge Functions. Never accept browser-computed balances, caller-selected roles or wallet snapshots.
 8. **Marketing, telemetry and operations.** Migrate campaigns, signage, stages, pixels and AI image processing only after mapping to existing tables/functions, consent and quotas.
 
@@ -102,7 +101,7 @@ For each route, require: anonymous/invalid token negative tests; customer, owner
 ## Evidence and limitations
 
 - Main source snapshot: `src/context/AppContext.tsx` blob `25ca3648331ee078b183b40680f00962e261eeec`; `server.ts` blob `b0bcce3599d6f2733fe111b1abd7facf00a7612a`.
-- PR #21 AppContext code snapshot: blob `71282a0ed6cb597a5c33775086b08b4b97e9770d`; current branch head `e4e30fc828d98124b8069258299a9c948e1acf01` (two documentation-only commits after source validation).
+- PR #21 AppContext snapshot: blob `43f6d7c21af7e579946344859a72fce0911c9b8d`; current latest code head under CI `8cccaca2671783344258b90e64cdbc8d21b737d0`.
 - Existing R7 security inventory: `docs/R7_API_SECURITY_INVENTORY_20261201.md`; it is an earlier static review and must be kept as historical evidence. Its 139 declaration count is superseded for this current-main snapshot by the fresh 136 count recorded above.
 - Existing integration map: `docs/MANTY_SUPABASE_INTEGRATION_MAP_20261201.md`; read its Edge Function behavior and price-write restriction before implementing adapters.
 - This matrix scans the central `AppContext.tsx` API call sites. It does not claim a whole-repository call-site audit, successful endpoint runtime tests, a live Preview acceptance test, or a Production release.
