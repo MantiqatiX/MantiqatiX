@@ -302,3 +302,11 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Added `scripts/verify-pages-workflow-safety.mjs` and wired it into the Pages and source-verification workflows. It checks both explicit launch gates and the non-PR/main-only public key boundary.
 - Added response mapper safeguards for Google Maps and WhatsApp hostnames and tests that reject untrusted hosts; official-showcase cards without owner catalog publication are also asserted to contain no items.
 - Seven focused mapper/launch-gate tests are present. CI has not been observed for the latest PR head, so all test/build status remains `NOT VERIFIED` until GitHub Actions reports results.
+
+
+## 2026-12-02 — Align client price mapping with deployed Edge response
+- Inspected the live `public-catalog-directory` v22 source and found its returned price projection intentionally includes only `catalog_item_id`, `branch_id`, `currency`, and `unit_price`; the handler prefilters active status, effective dates, selected-branch scope and item `show_price` before projection.
+- Updated `findCurrentPrice` to validate this exact response shape, prefer branch-specific rows, and revalidate status/effective dates whenever optional metadata is present.
+- Updated tests to use the actual sanitized price response and added a negative test for optional inactive/future/expired price metadata.
+- Extended `verify-pages-public-build.mjs` to require `apikey` only (no Authorization bearer header) and the separate CORS verification flag.
+- Eight focused mapping/launch-gate tests are present. CI remains `NOT VERIFIED` because the GitHub connector currently returns no Actions runs or status checks for this PR head.
