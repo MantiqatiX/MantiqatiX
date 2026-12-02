@@ -119,7 +119,7 @@ function mapCatalogRows(payload: unknown, scope: AuthenticatedCatalogScope): {
   const warehouseBranchById = new Map<string, string>();
   for (const warehouse of warehouses) {
     const id = asText(warehouse.id);
-    if (id) warehouseBranchById.set(id, asText(warehouse.branchId));
+    if (id) warehouseBranchById.set(id, asText(warehouse.branchId) || selectedBranchId);
   }
 
   const stockByProduct = new Map<string, number>();
@@ -278,7 +278,10 @@ function buildStats(businessId: string, products: Product[]): CatalogStatsSummar
     discountedItemsCount,
     featuredItemsCount,
     outOfStockCount,
-    lowStockCount: products.filter((row) => row.stockQuantity !== null && row.stockQuantity !== undefined && row.stockQuantity > 0 && row.stockQuantity <= 5).length,
+    lowStockCount: products.filter((row) => {
+      const quantity = row.stockQuantity;
+      return quantity !== null && quantity !== undefined && quantity > 0 && quantity <= 5;
+    }).length,
     completenessPercent: productCount
       ? Math.round(products.filter((row) => row.name && row.description && row.imageUrl).length / productCount * 100)
       : 0,
