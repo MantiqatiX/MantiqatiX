@@ -731,31 +731,33 @@ test('All 26 INITIAL_BUSINESSES are real, verified, active, unfrozen, and mapped
 });
 
 test('Role Isolation & Demo Accounts: Customer as Customer, Business as Business (own business only), and Admin as Admin', () => {
-  // 1. Demo Customer Accounts authentication
+  // 1. DEMO customer identities are display fixtures only. Passwords remain
+  // empty until Supabase Auth is wired; legacy hard-coded credentials must fail closed.
   assert.ok(DEMO_CUSTOMER_ACCOUNTS.length >= 3);
+  assert.ok(DEMO_CUSTOMER_ACCOUNTS.every((customer) => customer.password === ''));
+
   const custKarim = authenticateCustomerAccount('karim_customer', 'customer123');
-  assert.ok(custKarim, 'Karim customer account must authenticate by username');
-  assert.equal(custKarim?.fullName, 'كريم الشناوي (عميل)');
+  assert.equal(custKarim, null, 'Passwordless DEMO customer fixture must not authenticate by username');
 
   const custByPhone = authenticateCustomerAccount(DEMO_CUSTOMER_ACCOUNTS[0].phone, 'customer123');
-  assert.ok(custByPhone, 'Customer must authenticate by phone');
-  assert.equal(custByPhone?.id, 'cust_demo_1');
+  assert.equal(custByPhone, null, 'Passwordless DEMO customer fixture must not authenticate by phone');
 
   const custInvalid = authenticateCustomerAccount('karim_customer', 'wrong_pass');
   assert.equal(custInvalid, null, 'Wrong password must reject customer login');
 
-  // 2. Subscriber / Business Owner authentication (including demo aliases)
+  // 2. Subscriber fixtures have no local passwords; all legacy password login
+  // attempts, including username aliases, must fail until Supabase Auth is wired.
+  assert.ok(INITIAL_SUBSCRIBERS.length >= 3);
+  assert.ok(INITIAL_SUBSCRIBERS.every((subscriber) => subscriber.password === ''));
+
   const subHorizon = authenticateSubscriber(INITIAL_SUBSCRIBERS, 'ahmed_horizon', 'horizon123');
-  assert.ok(subHorizon);
-  assert.equal(subHorizon?.businessId, 'biz_horizon_coffee');
+  assert.equal(subHorizon, null, 'Passwordless subscriber fixture must not authenticate by username');
 
   const subHorizonAlias = authenticateSubscriber(INITIAL_SUBSCRIBERS, 'abdullah_horizon', 'horizon123');
-  assert.ok(subHorizonAlias, 'Alias abdullah_horizon should resolve to biz_horizon_coffee');
-  assert.equal(subHorizonAlias?.businessId, 'biz_horizon_coffee');
+  assert.equal(subHorizonAlias, null, 'Passwordless subscriber alias must not bypass authentication');
 
   const subNouraAlias = authenticateSubscriber(INITIAL_SUBSCRIBERS, 'noura_alanaqah', 'alanaqah123');
-  assert.ok(subNouraAlias, 'Alias noura_alanaqah should resolve to biz_dar_alanaqah');
-  assert.equal(subNouraAlias?.businessId, 'biz_dar_alanaqah');
+  assert.equal(subNouraAlias, null, 'Passwordless subscriber alias must not bypass authentication');
 
   // 3. Strict Single-Business Visibility (getAccessibleBusinessesForRole)
   const customerAccessible = getAccessibleBusinessesForRole(
