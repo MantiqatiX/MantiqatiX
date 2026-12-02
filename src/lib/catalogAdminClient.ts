@@ -103,7 +103,7 @@ export async function requestOwnerPortalOtp(email: string): Promise<void> {
 export async function verifyOwnerPortalOtp(email: string, token: string): Promise<Session> {
   if (!supabase) throw new Error('SUPABASE_CLIENT_NOT_CONFIGURED');
   const normalizedEmail = email.trim().toLowerCase();
-  const normalizedToken = token.replace(/\\D/g, '').slice(0, 6);
+  const normalizedToken = token.replace(/\D/g, '').slice(0, 6);
   if (!normalizedEmail || normalizedToken.length !== 6) throw new Error('EMAIL_AND_VALID_OTP_REQUIRED');
 
   const { data, error } = await supabase.auth.verifyOtp({
