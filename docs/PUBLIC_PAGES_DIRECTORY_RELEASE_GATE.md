@@ -20,7 +20,7 @@ An aggregate-only query found 10 active published business records with active p
 ## Runtime behavior
 
 - The browser calls only the public `GET /functions/v1/public-catalog-directory` endpoint with the anon key. Cookies are omitted and no mutation method is exposed.
-- The client applies a second validation pass before rendering. Unpublished/inactive businesses, unavailable items, hidden/invalid prices and unconsented contact details are omitted.
+- The client applies a second validation pass before rendering. Unpublished/inactive businesses, unavailable items, hidden/invalid prices and unconsented contact details are omitted. The Edge Function prefilters price status/effective dates and returns only the approved public price fields; the client validates that exact minimal response.
 - The page renders 20 activities initially and expands by 20 using the existing response, whose server result is bounded to 100 businesses.
 - A network, CORS, missing-key or response-contract error displays an unavailable state. It never falls back to seed/demo data.
 - The feature flag is only a presentation/release switch. It is not an authorization control; the Edge Function remains the source of truth for public visibility.
