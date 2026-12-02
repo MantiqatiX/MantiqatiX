@@ -378,4 +378,25 @@ for (const legacyEffect of [
 assert.ok(submitOrderHandler.includes('إنشاء الطلبات لهذا النشاط غير متاح بعد'),
   'Non-DEMO orders must fail closed until the approved server order-create contract is integrated');
 
+
+const walletStart = appContext.indexOf('const performWalletTransaction =');
+const walletEnd = appContext.indexOf('// Smart Marketing System State', walletStart);
+assert.notEqual(walletStart, -1, 'Wallet transaction handler must exist');
+assert.notEqual(walletEnd, -1, 'Wallet transaction handler boundary must exist');
+const walletHandler = appContext.slice(walletStart, walletEnd);
+assert.ok(walletHandler.includes('success: false') &&
+  walletHandler.includes('لم يتم تعديل الرصيد') &&
+  !walletHandler.includes('executeWalletLedgerOperation(') &&
+  !walletHandler.includes('setWallets(') &&
+  !walletHandler.includes('fetch('),
+  'Client wallet operations must fail closed until an authenticated Supabase journal/ledger contract exists');
+
+const walletModal = read('src/components/common/WalletModal.tsx');
+assert.ok(!walletModal.includes('/api/payments/paymob/intention') &&
+  !walletModal.includes('01010171770') &&
+  walletModal.includes('دفتر الإنتاج غير متصل') &&
+  walletModal.includes('لن تُعتمد أي عملية مالية من المتصفح') &&
+  walletModal.includes('if (!res.success)'),
+  'Wallet UI must not call the retired browser Paymob intent route or claim local balances/transactions are Production-authoritative');
+
 console.log('SOURCE_SAFETY=PASS');
