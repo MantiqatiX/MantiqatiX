@@ -22,6 +22,7 @@ import {
   loadOwnerCatalogWorkspaces,
   setOwnerCatalogItemStatus,
   requestOwnerPortalOtp,
+  saveOwnerBusinessProfile,
   signOutOwnerPortal,
   verifyOwnerPortalOtp,
   subscribeToOwnerPortalAuth,
@@ -67,6 +68,24 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [description, setDescription] = useState('');
   const [sku, setSku] = useState('');
   const [unit, setUnit] = useState('');
+
+  const [profileName, setProfileName] = useState('');
+  const [profileBio, setProfileBio] = useState('');
+  const [profilePhone, setProfilePhone] = useState('');
+  const [profileAddress, setProfileAddress] = useState('');
+  const [profileGovernorate, setProfileGovernorate] = useState('');
+  const [profileMarkaz, setProfileMarkaz] = useState('');
+  const [profileVillage, setProfileVillage] = useState('');
+  const [profileWorkingHours, setProfileWorkingHours] = useState('');
+  const [profileLogoUrl, setProfileLogoUrl] = useState('');
+  const [profileCoverUrl, setProfileCoverUrl] = useState('');
+  const [profileFacebookUrl, setProfileFacebookUrl] = useState('');
+  const [profileInstagramUrl, setProfileInstagramUrl] = useState('');
+  const [profileTiktokUrl, setProfileTiktokUrl] = useState('');
+  const [profileAdditionalPhones, setProfileAdditionalPhones] = useState('');
+  const [profilePromotionalImages, setProfilePromotionalImages] = useState('');
+  const [profileContactEnabled, setProfileContactEnabled] = useState(false);
+  const [initialContactEnabled, setInitialContactEnabled] = useState(false);
 
   const selectedWorkspace = useMemo(
     () => workspaces.find((workspace) => workspace.id === selectedWorkspaceId) || workspaces[0] || null,
@@ -130,6 +149,31 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       active = false;
     };
   }, [isOpen, session?.access_token, refreshKey]);
+
+  useEffect(() => {
+    if (!selectedWorkspace) return;
+    const profile = selectedWorkspace.profile || {};
+    const selectedBranch = selectedWorkspace.branches.find((branch) => branch.id === selectedWorkspace.branchId)
+      || selectedWorkspace.branches[0];
+    setProfileName(selectedWorkspace.businessName || '');
+    setProfileBio(String(profile.bio || ''));
+    setProfilePhone(String(selectedBranch?.phone || ''));
+    setProfileAddress(String(selectedBranch?.address || ''));
+    setProfileGovernorate(String(profile.governorate || ''));
+    setProfileMarkaz(String(profile.markaz || ''));
+    setProfileVillage(String(profile.village || ''));
+    setProfileWorkingHours(String(profile.workingHours || ''));
+    setProfileLogoUrl(String(profile.logoUrl || ''));
+    setProfileCoverUrl(String(profile.coverUrl || ''));
+    setProfileFacebookUrl(String(profile.facebookUrl || ''));
+    setProfileInstagramUrl(String(profile.instagramUrl || ''));
+    setProfileTiktokUrl(String(profile.tiktokUrl || ''));
+    setProfileAdditionalPhones(Array.isArray(profile.additionalContactPhones) ? profile.additionalContactPhones.join('\n') : '');
+    setProfilePromotionalImages(Array.isArray(profile.promotionalImages) ? profile.promotionalImages.join('\n') : '');
+    const contactEnabled = profile.public_contact_enabled === true;
+    setProfileContactEnabled(contactEnabled);
+    setInitialContactEnabled(contactEnabled);
+  }, [selectedWorkspace?.id, refreshKey]);
 
   if (!isOpen) return null;
 
@@ -214,6 +258,41 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     }
   };
 
+  const handleSaveProfile = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!session || !selectedWorkspace) return;
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSaving(true);
+    try {
+      await saveOwnerBusinessProfile(session, selectedWorkspace, {
+        name: profileName,
+        bio: profileBio,
+        phone: profilePhone,
+        address: profileAddress,
+        governorate: profileGovernorate,
+        markaz: profileMarkaz,
+        village: profileVillage,
+        workingHours: profileWorkingHours,
+        logoUrl: profileLogoUrl,
+        coverUrl: profileCoverUrl,
+        facebookUrl: profileFacebookUrl,
+        instagramUrl: profileInstagramUrl,
+        tiktokUrl: profileTiktokUrl,
+        additionalContactPhones: profileAdditionalPhones.split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
+        promotionalImages: profilePromotionalImages.split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
+        ...(profileContactEnabled !== initialContactEnabled ? { publicContactEnabled: profileContactEnabled } : {}),
+      });
+      setInitialContactEnabled(profileContactEnabled);
+      setSuccessMessage('تم حفظ بيانات النشاط في قاعدة البيانات.');
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleAvailability = async (itemId: string, nextStatus: 'ACTIVE' | 'INACTIVE') => {
     if (!session || !selectedWorkspace) return;
     setErrorMessage('');
@@ -232,6 +311,9 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
 
   const activeCount = selectedWorkspace?.items.filter((item) => item.status === 'ACTIVE').length || 0;
   const visibleCount = selectedWorkspace?.items.filter((item) => item.metadata?.catalog_public?.is_available === true).length || 0;
+  const canEditBusinessProfile = Boolean(selectedWorkspace && selectedWorkspace.branchId &&
+    !selectedWorkspace.isBranchScoped &&
+    (selectedWorkspace.isPlatformAdmin || ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase())));
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6" dir="rtl">
@@ -344,6 +426,88 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                         {workspaces.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.businessName}{workspace.branches.length ? ' · ' + workspace.branches.find((branch) => branch.id === workspace.branchId)?.name : ''}</option>)}
                       </select>
                     </label>
+                  ) : null}
+
+                  {canEditBusinessProfile ? (
+                    <form onSubmit={handleSaveProfile} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-5 w-5 text-emerald-700" />
+                          <div>
+                            <h3 className="text-sm font-black text-slate-900">بيانات النشاط والنشر العام</h3>
+                            <p className="mt-0.5 text-[11px] text-slate-500">تعديل الملف الرئيسي للنشاط والبيانات التي وافق صاحبها على نشرها</p>
+                          </div>
+                        </div>
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-black text-slate-600">
+                          النشر العام: {selectedWorkspace.profile.publicEnabled ? 'مفعّل' : 'غير مفعّل'}
+                        </span>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="text-xs font-bold text-slate-700">اسم النشاط
+                          <input required maxLength={200} value={profileName} onChange={(event) => setProfileName(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">رقم التواصل الأساسي للفرع
+                          <input maxLength={40} value={profilePhone} onChange={(event) => setProfilePhone(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700 sm:col-span-2">نبذة عن النشاط
+                          <textarea rows={3} maxLength={3000} value={profileBio} onChange={(event) => setProfileBio(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 p-3 text-sm font-medium outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700 sm:col-span-2">العنوان
+                          <input maxLength={500} value={profileAddress} onChange={(event) => setProfileAddress(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">المحافظة
+                          <input maxLength={100} value={profileGovernorate} onChange={(event) => setProfileGovernorate(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">المركز
+                          <input maxLength={100} value={profileMarkaz} onChange={(event) => setProfileMarkaz(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">القرية أو المنطقة
+                          <input maxLength={100} value={profileVillage} onChange={(event) => setProfileVillage(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">ساعات العمل
+                          <input maxLength={300} value={profileWorkingHours} onChange={(event) => setProfileWorkingHours(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">رابط الشعار (HTTPS)
+                          <input type="url" maxLength={1500} value={profileLogoUrl} onChange={(event) => setProfileLogoUrl(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="https://..." />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">رابط صورة الغلاف (HTTPS)
+                          <input type="url" maxLength={1500} value={profileCoverUrl} onChange={(event) => setProfileCoverUrl(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="https://..." />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">Facebook
+                          <input type="url" maxLength={1000} value={profileFacebookUrl} onChange={(event) => setProfileFacebookUrl(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="https://facebook.com/..." />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700">Instagram
+                          <input type="url" maxLength={1000} value={profileInstagramUrl} onChange={(event) => setProfileInstagramUrl(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="https://instagram.com/..." />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700 sm:col-span-2">TikTok
+                          <input type="url" maxLength={1000} value={profileTiktokUrl} onChange={(event) => setProfileTiktokUrl(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="https://tiktok.com/..." />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700 sm:col-span-2">أرقام تواصل إضافية (رقم في كل سطر)
+                          <textarea rows={3} maxLength={1000} value={profileAdditionalPhones} onChange={(event) => setProfileAdditionalPhones(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 p-3 text-sm font-medium outline-none focus:border-emerald-600" placeholder="01000000000" />
+                        </label>
+                        <label className="text-xs font-bold text-slate-700 sm:col-span-2">صور ترويجية إضافية (رابط HTTPS في كل سطر، حتى 10 صور)
+                          <textarea rows={3} maxLength={15000} value={profilePromotionalImages} onChange={(event) => setProfilePromotionalImages(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 p-3 text-sm font-medium outline-none focus:border-emerald-600" placeholder="https://example.com/image-1.jpg&#10;https://example.com/image-2.jpg" />
+                        </label>
+                      </div>
+
+                      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-950">
+                        <input type="checkbox" checked={profileContactEnabled} onChange={(event) => setProfileContactEnabled(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-700" />
+                        <span>
+                          <b className="block">أوافق على عرض بيانات التواصل العامة لهذا النشاط</b>
+                          يشمل رقم الهاتف ووسيلة التواصل والعنوان. يتم تسجيل الموافقة أو إلغاؤها في سجل التدقيق، ولا تظهر للزوار قبل نجاح تسجيلها.
+                          <span className="mt-1 block font-bold">{selectedWorkspace.profile.public_contact_consent_audit_verified ? 'الموافقة الحالية مسجلة ومراجعة.' : 'لا توجد موافقة عامة موثقة حاليًا.'}</span>
+                        </span>
+                      </label>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <p className="max-w-xl text-[10px] leading-5 text-slate-500">حالة النشر العام الحالية للكتالوج: {selectedWorkspace.profile.publicEnabled ? 'مفعّل' : 'غير مفعّل'} — لا يمكن تغييرها من هذه البوابة في الوقت الحالي.</p>
+                        <button type="submit" disabled={isSaving || profileName.trim().length < 2} className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-xs font-black text-white hover:bg-emerald-800 disabled:opacity-50">{isSaving ? 'جارٍ الحفظ...' : 'حفظ بيانات النشاط'}</button>
+                      </div>
+                    </form>
+                  ) : null}
+
+                  {!canEditBusinessProfile && selectedWorkspace.isBranchScoped ? (
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">تعديل الملف الرئيسي للنشاط متاح للمالك أو مسؤول النشاط على مستوى النشاط، وليس لحساب الفرع أو الموظف.</div>
                   ) : null}
 
                   {selectedWorkspace.readiness === 'BRANCH_REQUIRED' ? (
