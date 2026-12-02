@@ -146,9 +146,14 @@ const currentBusinessBlock = appContext.slice(
   appContext.indexOf('const currentBusiness ='),
   appContext.indexOf('const accessibleBusinesses', appContext.indexOf('const currentBusiness ='))
 );
-assert.ok(currentBusinessBlock.includes('if (isDemoSupabaseRuntime)') &&
-  currentBusinessBlock.includes('publicDirectoryBusinesses[0]') &&
-  !currentBusinessBlock.includes('|| businesses.find'),
+const demoResolutionStart = currentBusinessBlock.indexOf('if (isDemoSupabaseRuntime)');
+const demoResolutionEnd = currentBusinessBlock.indexOf('    }\n    return publicDirectoryBusinesses.find', demoResolutionStart);
+const demoResolutionBlock = demoResolutionEnd > demoResolutionStart
+  ? currentBusinessBlock.slice(demoResolutionStart, demoResolutionEnd)
+  : '';
+assert.ok(demoResolutionBlock.includes('publicDirectoryBusinesses[0]') &&
+  !demoResolutionBlock.includes('businesses.find') &&
+  !demoResolutionBlock.includes('businesses[0]'),
   'DEMO current-business resolution must never fall back to local business records');
 
 const liveOperations = read('src/components/common/LiveOperationsAndOrdersModal.tsx');
