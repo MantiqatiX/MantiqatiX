@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
 import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
+import { resolveExactBusinessScope } from '../lib/authenticatedBusinessScope';
 import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
 import type { Session } from '@supabase/supabase-js';
 import { findActiveCustomerMembership } from '../lib/supabaseMembershipAuth';
@@ -1238,8 +1239,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Tenant Isolation logic: merchants remain pinned to their own mutable business.
   // Visitors/admins may open a published public projection, which is kept separate from local admin data.
   const currentBusiness = (() => {
-    if (authSession.role === 'subscriber' && authSession.businessId) {
-      return businesses.find((b) => b.id === authSession.businessId) || businesses[0];
+    if (authSession.role === 'subscriber') {
+      return resolveExactBusinessScope(businesses, authSession.businessId) || undefined;
     }
     return publicDirectoryBusinesses.find((b) => b.id === selectedBusinessId)
       || businesses.find((b) => b.id === selectedBusinessId)
