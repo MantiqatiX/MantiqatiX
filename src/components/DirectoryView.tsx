@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { isDemoSupabaseRuntime } from '../lib/supabaseClient';
 import { Business, FunctionalGroupId } from '../types';
 import { executeEnterpriseSearch } from '../utils/searchEngine';
 import { AdminQuickActionModal } from './admin/AdminQuickActionModal';
@@ -360,16 +361,20 @@ export const DirectoryView: React.FC = () => {
 
   const businesses = React.useMemo(() => {
     const byId = new Map<string, Business>();
-    for (const business of localBusinesses) byId.set(business.id, business);
-    // A published backend projection takes precedence over any stale local seed
-    // with the same ID, but remains read-only and outside AppContext write state.
+    // The isolated DEMO directory is public-only: never show seeded or stale
+    // local businesses when the approved server directory is empty or offline.
+    if (!isDemoSupabaseRuntime) {
+      for (const business of localBusinesses) byId.set(business.id, business);
+    }
     for (const business of publicDirectoryBusinesses) byId.set(business.id, business);
     return Array.from(byId.values());
   }, [localBusinesses, publicDirectoryBusinesses]);
 
   const products = React.useMemo(() => {
     const byId = new Map<string, (typeof localProducts)[number]>();
-    for (const product of localProducts) byId.set(product.id, product);
+    if (!isDemoSupabaseRuntime) {
+      for (const product of localProducts) byId.set(product.id, product);
+    }
     for (const product of publicDirectoryProducts) byId.set(product.id, product);
     return Array.from(byId.values());
   }, [localProducts, publicDirectoryProducts]);
