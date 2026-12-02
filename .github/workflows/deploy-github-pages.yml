@@ -39,6 +39,9 @@ jobs:
       - name: Verify source safety
         run: npm run verify:source
 
+      - name: Verify PostHog privacy guard
+        run: npm run verify:posthog
+
       - name: Verify case-normalization redirect logic
         run: node scripts/verify-pages-case-redirect.mjs
 
@@ -49,6 +52,9 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
+          VITE_POSTHOG_HOST: https://us.i.posthog.com
+          VITE_POSTHOG_PRIVACY_APPROVED: ${{ vars.POSTHOG_PRIVACY_APPROVED }}
 
       - name: Verify public Pages bundle excludes demo fixtures
         run: npm run verify:pages-public
