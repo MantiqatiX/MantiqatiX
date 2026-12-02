@@ -1031,7 +1031,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .select('id,user_id,tenant_id,business_id,branch_id,role,status')
         .eq('user_id', session.user.id)
         .eq('status', 'ACTIVE')
-        .limit(100);
+        .eq('role', 'CUSTOMER')
+        .limit(2);
 
       if (!active) return;
       const customerMembership = error
@@ -1337,7 +1338,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .select('id,user_id,tenant_id,business_id,branch_id,role,status')
       .eq('user_id', data.user.id)
       .eq('status', 'ACTIVE')
-      .limit(100);
+      .eq('role', 'CUSTOMER')
+      .limit(2);
 
     const customerMembership = membershipError
       ? null
@@ -1415,6 +1417,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const { data, error } = await supabase.auth.refreshSession();
     if (error || !data.session) {
       authTokenRef.current = null;
+      setAuthSession({ role: 'guest' });
+      setCurrentView('directory');
       return { success: false, error: 'لا توجد جلسة صالحة لتجديدها. سجّل الدخول مرة أخرى.' };
     }
     authTokenRef.current = data.session.access_token;
