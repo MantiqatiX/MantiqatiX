@@ -114,18 +114,22 @@ jobs:
           # content. An alternate case in that leading slug receives GitHub's
           # account-level "Site not found" response, not this repository's 404.html.
           # The redirect algorithm itself is tested by the Node.js unit test above.
-          fallback_url="${PAGE_URL%/}/404.html"
+          # A custom 404 document is expected to keep HTTP 404 status, even
+          # when GitHub Pages serves its contents for an unknown project path.
+          # Request a missing path and verify the custom handler body, rather
+          # than treating the response status of /404.html as a successful page.
+          fallback_url="${PAGE_URL%/}/__mantiqatix-missing-page-smoke__"
           fallback_status="$(curl -L -sS -o /tmp/mantiqatix-404.html -w '%{http_code}' "${fallback_url}")"
-          if [[ "${fallback_status}" != "200" ]]; then
-            echo "Project 404 fallback returned HTTP ${fallback_status}"
+          if [[ "${fallback_status}" != "404" ]]; then
+            echo "Unknown project path should return HTTP 404, got ${fallback_status}"
             exit 1
           fi
 
           if ! grep -q 'window.location.replace' /tmp/mantiqatix-404.html || ! grep -q "canonicalPrefix = '/mantiqatiX/'" /tmp/mantiqatix-404.html; then
-            echo "Deployed 404 fallback is missing the project-path normalization handler"
+            echo "Unknown project path did not receive the custom 404 normalization handler"
             exit 1
           fi
 
           echo "PASS: canonical GitHub Pages URL serves the app shell (HTTP ${canonical_status})"
-          echo "PASS: project 404 fallback is deployed with the normalization handler (HTTP ${fallback_status})"
+          echo "PASS: unknown project path receives the custom 404 normalization handler (HTTP ${fallback_status})"
           echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."
