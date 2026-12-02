@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sanitizePublicPromotionalImages, validatePromotionalImages } from "./_shared/promotional-images.mjs";
+import { mergeCatalogItemDetailsMetadata } from "./_shared/catalog-item-details.mjs";
 
 type DefaultImageKind = "activity" | "product" | "service" | "cover";
 interface DefaultImageInput { name?: string | null; description?: string | null; category?: string | null; kind?: DefaultImageKind; }
@@ -106,8 +107,9 @@ const sanitizeOwnerContactPhones = (value: unknown): string[] => {
 };
 
 const mutationActions = new Set([
-  "BUSINESS_PROFILE_UPSERT", "ITEM_PRICE_UPSERT", "ITEM_STATUS_UPDATE", "ITEM_DETAILS_UPDATE",
-  "WAREHOUSE_CREATE", "STOCK_ADJUST", "ITEM_UPSERT", "PRICE_UPSERT", "SETTINGS_UPSERT",
+  "BUSINESS_PROFILE_UPSERT", "ITEM_PRICE_UPSERT", "ITEM_STATUS_UPDATE",
+  "WAREHOUSE_CREATE", "STOCK_ADJUST", "ITEM_UPSERT", "ITEM_DETAILS_UPDATE",
+  "PRICE_UPSERT", "SETTINGS_UPSERT",
 ]);
 
 const canUseCatalog = (membership: any, write = false) => {
@@ -729,75 +731,6 @@ Deno.serve(async (req: Request) => {
       return out(origin, data);
     }
 
-    if (action === "ITEM_DETAILS_UPDATE") {
-      if (!isUuid(body.catalogItemId)) return out(origin, { error: "INVALID_CATALOG_ITEM_ID" }, 400);
-      if (!branchId || !safeBranch(branchId)) return out(origin, { error: "BRANCH_REQUIRED" }, 400);
-
-      const nameAr = String(body.nameAr || "").trim();
-      const description = String(body.description || "").trim();
-      const sku = String(body.sku || "").trim();
-      const itemType = String(body.itemType || "").toUpperCase();
-
-      if (nameAr.length < 2 || nameAr.length > 160) {
-        return out(origin, { error: "INVALID_CATALOG_ITEM_NAME" }, 400);
-      }
-      if (description.length > 1200) {
-        return out(origin, { error: "INVALID_CATALOG_ITEM_DESCRIPTION" }, 400);
-      }
-      if (sku.length > 80) {
-        return out(origin, { error: "INVALID_CATALOG_ITEM_SKU" }, 400);
-      }
-      if (!["PRODUCT", "SERVICE"].includes(itemType)) {
-        return out(origin, { error: "INVALID_CATALOG_ITEM_TYPE" }, 400);
-      }
-
-      const { data: existingItem, error: existingItemError } = await service
-        .from("catalog_items")
-        .select("id,branch_id")
-        .eq("id", body.catalogItemId)
-        .eq("tenant_id", tenantId)
-        .eq("business_id", businessId)
-        .maybeSingle();
-      if (existingItemError) throw existingItemError;
-      if (!existingItem) return out(origin, { error: "CATALOG_ITEM_NOT_FOUND" }, 404);
-
-      // A branch-scoped member can edit only items owned by that exact branch.
-      // Business-wide owners may also edit shared (branch_id IS NULL) items.
-      const hasBusinessWideMembership = businessMemberships.some((membership: any) => !membership.branch_id);
-      if (!scopedPlatformMembership) {
-        const itemBranchId = existingItem.branch_id == null ? null : String(existingItem.branch_id);
-        if (itemBranchId !== null && itemBranchId !== branchId) {
-          return out(origin, { error: "BRANCH_SCOPE_FORBIDDEN" }, 403);
-        }
-        if (itemBranchId === null && !hasBusinessWideMembership) {
-          return out(origin, { error: "BRANCH_SCOPE_FORBIDDEN" }, 403);
-        }
-      }
-
-      const patch = {
-        name_ar: nameAr,
-        item_type: itemType,
-        description: description || null,
-        sku: sku || null,
-        updated_at: new Date().toISOString(),
-      };
-      let updateQuery = service.from("catalog_items")
-        .update(patch)
-        .eq("id", body.catalogItemId)
-        .eq("tenant_id", tenantId)
-        .eq("business_id", businessId);
-      updateQuery = existingItem.branch_id == null
-        ? updateQuery.is("branch_id", null)
-        : updateQuery.eq("branch_id", existingItem.branch_id);
-      const { data: updatedItem, error: updateError } = await updateQuery
-        .select("id,name_ar,item_type,description,sku,status,updated_at")
-        .maybeSingle();
-      if (updateError) throw updateError;
-      if (!updatedItem) return out(origin, { error: "CATALOG_ITEM_NOT_FOUND" }, 404);
-
-      return out(origin, { item: updatedItem });
-    }
-
     if (action === "WAREHOUSE_CREATE") {
       if (!branchId || !safeBranch(branchId)) return out(origin, { error: "BRANCH_REQUIRED" }, 400);
       const name = String(body.name || "").trim();
@@ -836,6 +769,116 @@ Deno.serve(async (req: Request) => {
       });
       if (error) throw error;
       return out(origin, data);
+    }
+
+    if (action === "ITEM_DETAILS_UPDATE") {
+      const catalogItemId = String(body.catalogItemId || "").trim();
+      if (!isUuid(catalogItemId)) return out(origin, { error: "INVALID_CATALOG_ITEM_ID" }, 400);
+
+      const nameAr = String(body.nameAr || "").trim();
+      const description = String(body.description || "").trim();
+      const sku = String(body.sku || "").trim();
+      const itemType = String(body.itemType || "").toUpperCase();
+      const category = String(body.category || "").trim();
+      const unit = String(body.unit || "").trim();
+
+      if (nameAr.length < 2 || nameAr.length > 180) return out(origin, { error: "INVALID_CATALOG_ITEM_NAME" }, 400);
+      if (description.length > 1200 || sku.length > 80 || category.length > 100 || unit.length > 40) {
+        return out(origin, { error: "INVALID_CATALOG_ITEM_DETAILS" }, 400);
+      }
+      if (!["PRODUCT", "SERVICE"].includes(itemType)) return out(origin, { error: "INVALID_CATALOG_ITEM_TYPE" }, 400);
+
+      const { data: existingItem, error: itemReadError } = await service.from("catalog_items")
+        .select("id,tenant_id,business_id,branch_id,item_type,name_ar,description,sku,metadata,updated_at")
+        .eq("id", catalogItemId)
+        .eq("tenant_id", tenantId)
+        .eq("business_id", businessId)
+        .maybeSingle();
+      if (itemReadError) throw itemReadError;
+      if (!existingItem) return out(origin, { error: "CATALOG_ITEM_NOT_FOUND" }, 404);
+
+      // Keep the same row-scope rules as upsert_catalog_item_backend:
+      // business owners/admins may edit branch and business-wide items;
+      // managers and branch-scoped owners/admins may edit only their branch;
+      // platform-root authority must come from the private registry.
+      const itemBranchId = String(existingItem.branch_id || "");
+      const hasBusinessWideOwner = businessMemberships.some((membership: any) =>
+        !membership.branch_id &&
+        ["OWNER", "BUSINESS_OWNER", "ADMIN"].includes(String(membership.role || "").toUpperCase())
+      );
+      const hasMatchingBranchRole = businessMemberships.some((membership: any) => {
+        const role = String(membership.role || "").toUpperCase();
+        if (!["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"].includes(role)) return false;
+        return membership.branch_id
+          ? String(membership.branch_id) === String(branchId || "")
+          : role !== "MANAGER";
+      });
+      const itemScopeAllowed = scopedPlatformMembership ||
+        (itemBranchId
+          ? itemBranchId === String(branchId || "") && hasMatchingBranchRole
+          : hasBusinessWideOwner);
+      if (!itemScopeAllowed) return out(origin, { error: "CATALOG_ITEM_SCOPE_FORBIDDEN" }, 403);
+
+      const existingMetadata = existingItem.metadata && typeof existingItem.metadata === "object" && !Array.isArray(existingItem.metadata)
+        ? existingItem.metadata as Record<string, any>
+        : {};
+      const existingCatalog = existingMetadata.catalog_public && typeof existingMetadata.catalog_public === "object" && !Array.isArray(existingMetadata.catalog_public)
+        ? existingMetadata.catalog_public as Record<string, any>
+        : {};
+
+      const submittedImageUrl = String(Object.prototype.hasOwnProperty.call(body, "imageUrl")
+        ? body.imageUrl || ""
+        : existingCatalog.image_url || "").trim();
+      if (submittedImageUrl && !validatePromotionalImages([submittedImageUrl]).valid) {
+        return out(origin, { error: "INVALID_CATALOG_IMAGE_URL" }, 400);
+      }
+      const normalizedImageUrl = submittedImageUrl
+        ? validatePromotionalImages([submittedImageUrl]).images[0]
+        : resolveDefaultImage({
+          name: nameAr,
+          description,
+          category,
+          kind: itemType === "SERVICE" ? "service" : "product",
+        });
+
+      const suppliedImageSource = String(body.imageSource || existingCatalog.image_source || "").toLowerCase();
+      const imageSource = submittedImageUrl
+        ? (["owner", "ai", "auto"].includes(suppliedImageSource) ? suppliedImageSource : "owner")
+        : "auto";
+
+      // Merge only owner-editable fields. Preserve show_price, is_available,
+      // compare_price, track_stock and any future server-managed catalog flags.
+      const nextMetadata = mergeCatalogItemDetailsMetadata(existingMetadata, {
+        category,
+        unit,
+        imageUrl: normalizedImageUrl,
+        imageSource,
+      });
+
+      let updateQuery = service.from("catalog_items")
+        .update({
+          item_type: itemType,
+          name_ar: nameAr,
+          description,
+          sku: sku || null,
+          metadata: nextMetadata,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", catalogItemId)
+        .eq("tenant_id", tenantId)
+        .eq("business_id", businessId);
+      if (existingItem.updated_at) updateQuery = updateQuery.eq("updated_at", existingItem.updated_at);
+      else updateQuery = updateQuery.is("updated_at", null);
+      const { data: updatedItem, error: updateError } = await updateQuery.select("id").maybeSingle();
+      if (updateError) throw updateError;
+      if (!updatedItem) {
+        return out(origin, {
+          error: "CATALOG_ITEM_CHANGED_REFRESH",
+          message: "تم تعديل الصنف في جلسة أخرى؛ حدّث القائمة قبل إعادة المحاولة.",
+        }, 409);
+      }
+
+      return out(origin, { success: true, catalogItemId: updatedItem.id });
     }
 
     if (action === "ITEM_UPSERT") {
