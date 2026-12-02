@@ -1189,6 +1189,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (cancelled) return;
       setPublicDirectoryBusinesses(snapshot.businesses);
       setPublicDirectoryProducts(snapshot.products);
+
+      // Resolve direct public storefront links after the backend directory arrives.
+      // The initial AppContext state can only resolve seed/local businesses.
+      const requestedStore = new URLSearchParams(window.location.search).get('store')?.trim();
+      if (requestedStore) {
+        const target = snapshot.businesses.find((business) =>
+          business.id === requestedStore ||
+          business.slug === requestedStore ||
+          business.businessCode === requestedStore
+        );
+        if (target) setSelectedBusinessId(target.id);
+      }
     }).catch((error) => {
       if (!cancelled) {
         console.warn('Public catalog directory is unavailable in this runtime:', error instanceof Error ? error.message : 'UNKNOWN');
