@@ -82,6 +82,24 @@ assert.ok(!appContext.includes('localStorage.getItem(STORAGE_KEYS.AUTH_SESSION)'
   !appContext.includes('localStorage.setItem(STORAGE_KEYS.AUTH_SESSION'),
   'Client-selected roles must not be restored or persisted');
 
+const walletUi = read('src/components/common/WalletModal.tsx');
+const walletHandlerStart = walletUi.indexOf('const handleExecuteOperation');
+const walletHandlerEnd = walletUi.indexOf('\n  };', walletHandlerStart) + 5;
+const walletHandler = walletUi.slice(walletHandlerStart, walletHandlerEnd);
+assert.ok(walletHandler.includes('دفتر Supabase المالي لم يُربط') &&
+  !walletHandler.includes('performWalletTransaction(') &&
+  !walletHandler.includes("type: 'success'"),
+  'Wallet UI must not mutate local balances or claim successful financial writes before the production ledger is connected');
+
+const quickActionUi = read('src/components/admin/AdminQuickActionModal.tsx');
+const adSaveStart = quickActionUi.indexOf('const handleSaveAd');
+const adSaveEnd = quickActionUi.indexOf('\n  };', adSaveStart) + 5;
+const adSaveHandler = quickActionUi.slice(adSaveStart, adSaveEnd);
+assert.ok(adSaveHandler.includes('يلزم عقد خادمي موثوق') &&
+  !adSaveHandler.includes('updateSubscriber(') &&
+  !adSaveHandler.includes('updateBusiness('),
+  'Ad publishing and wallet deduction must not run as client-side mutations');
+
 const loginUi = read('src/components/auth/LoginModal.tsx');
 for (const value of ['karim_customer', 'customer123', 'ahmed_horizon', 'horizon123', "loginAsAdmin('admin')"]) {
   assert.ok(!loginUi.includes(value), `Login UI must not contain demo credential ${value}`);
