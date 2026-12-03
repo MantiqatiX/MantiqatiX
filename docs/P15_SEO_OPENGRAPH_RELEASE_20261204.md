@@ -12,6 +12,7 @@
 - Complete Twitter/X title, description, image, and alt text in addition to the existing large-image card declaration.
 - Add explicit index/follow and large-image preview directives plus a Schema.org `WebSite` JSON-LD object with Arabic language metadata.
 - Publish a sitemap containing only the actual public landing page. Do not fabricate business, branch, catalog, or internal-app URLs: these are not separate crawlable, server-rendered pages in the current GitHub Pages entry.
+- Keep the root AI Studio project metadata name aligned with the public page title and add a structured SEO block; verify the title, description, canonical URL, locale, and direction match the generated HTML.
 - Add a build-artifact verifier and run it in the GitHub Pages workflow after the production build.
 
 ## robots.txt hosting constraint
