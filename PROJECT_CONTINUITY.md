@@ -451,3 +451,13 @@ Release gate: PR25_SYNC=SOURCE_MERGED; EXACT_HEAD_CI=PENDING; VERCEL_PREVIEW_EXA
 - Added a pure mapper and unit tests for malformed rows, quantity bounds, status history scoping, and data minimization. Added `scripts/verify-demo-customer-order-history.mjs` to CI to enforce verified identity, tenant/customer filters, RLS-backed reads, and no contact-data exposure.
 - Exact-head commit `094833c994842851df7c1e4b298e9622e0aacdc3`: source verification run `47005698408` SUCCESS; GitHub Pages PR build run `47005698427` SUCCESS. Source run includes unit tests, the new customer-history security contract, Deno checks for four Edge Functions, TypeScript, and frontend build.
 - The feature is DEMO-only; customer order history is not enabled for Production until Production customer Auth and order-read contracts are separately reviewed and tested. Full Production remains blocked/not certified.
+
+
+## 2026-12-03 — DEMO customer cancellation and status-function source tracking
+
+- Added an explicit customer cancellation action to the DEMO order-history panel. The UI offers it only for `PENDING` or `CREATED` orders and requires a confirmation prompt.
+- Cancellation re-verifies the Supabase Auth user and invokes `demo-order-status-update` with only the order ID, DEMO tenant and `CANCELLED` status. The Edge Function verifies the bearer token, rejects anonymous users, validates the DEMO tenant, DEMO business/branch and synthetic-only/non-payment order metadata, then calls the backend-only `update_order_status_backend` RPC. The UI never directly updates `orders`.
+- Retrieved the active DEMO `demo-order-status-update` v4 source and added the exact source to this repository. Read-back matched exactly; `verify_jwt=true`. The backend RPC is `SECURITY DEFINER` but EXECUTE is revoked from anon/authenticated and granted only to service_role. The RPC independently verifies actor UID for non-service callers, enforces business/branch membership and valid status transitions, preserves customer-only cancellation, and blocks cancelling a succeeded-payment order.
+- Added a static security contract and Deno type-check for `demo-order-status-update` to source CI.
+- Exact head `b22b8b4d6ce91fd672b549f6a24a8e5bc4340d2a`: source verification run `47006238174` SUCCESS; GitHub Pages PR build run `47006238098` SUCCESS. Unit tests, customer order history/cancellation security contract, all four prior Edge checks plus order-status-update Deno check, TypeScript and frontend build all passed.
+- No test cancellation or order mutation was performed. Production remains untouched; DEMO customer cancellation remains available only for unstarted orders through the authenticated function.
