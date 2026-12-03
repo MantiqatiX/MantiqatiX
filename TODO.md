@@ -506,3 +506,14 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `REMAINING`: browser/human acceptance; full React/Vite/npm-package sandbox preview; persistent projects/chat; syntax-aware editor; multi-file changes and true Git diff; authenticated GitHub commit/review/rollback; Gemini live smoke test after separately approved Edge deployment and secrets; Vercel deployment integration.
 - `WORKSPACE_SOURCE=PASS / EXACT-HEAD CI PASS`; `GEMINI_SOURCE=IMPLEMENTED / NOT DEPLOYED`; `HTML_SANDBOX_PREVIEW=IMPLEMENTED / RESTRICTED`; `FULL_REACT_PREVIEW=NOT IMPLEMENTED`; `PERSISTENCE=NOT IMPLEMENTED`.
 - `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+
+## AI Studio local patch export — 2026-12-03
+
+- `IMPLEMENTED`: added unified patch generation for the active file's original content and local draft, including context hunks and old/new line headers.
+- `IMPLEMENTED`: the review surface can download the generated `.patch` and the complete modified file locally. Neither action writes to GitHub or Supabase.
+- `SAFETY`: the diff builder limits its LCS matrix to 4,000,000 cells and returns a bounded failure for larger files instead of exhausting browser memory; full modified-file download remains available.
+- `TESTED`: replacement lines, unchanged context, empty patch, and oversized-diff rejection are covered in `src/lib/aiStudioWorkspaceEngine.test.ts`.
+- `PASS — EXACT-HEAD SOURCE CI`: [run 47144575938](https://github.com/MantiqatiX/mantiqatiX/actions/runs/47144575938) passed on `a3ea4fe8952337ea36802ff0ab169c92757f5d35`.
+- `PASS — EXACT-HEAD PAGES BUILD`: [run 47144576406](https://github.com/MantiqatiX/mantiqatiX/actions/runs/47144576406) passed on the same commit. This is a PR build only; deployment was skipped.
+- `RELEASE`: PR #71 remains open as Draft. No main branch, Production Supabase project, hosted secrets, live Edge Function, or production data was changed.
+- `WORKSPACE_SOURCE=PASS`; `HTML_SANDBOX_PREVIEW=PASS / RESTRICTED`; `AI_CHANGE_REVIEW=PASS / LOCAL ONLY`; `PATCH_EXPORT=PASS / LOCAL ONLY`; `FULL_REACT_PREVIEW=NOT IMPLEMENTED`; `PERSISTENCE=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
