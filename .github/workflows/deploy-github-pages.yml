@@ -115,7 +115,7 @@ jobs:
       pages: write
       id-token: write
     steps:
-      - name: Checkout source for deployed asset verification
+      - name: Checkout source for deployed asset verification and browser acceptance
         uses: actions/checkout@v4
 
       - name: Deploy to GitHub Pages
@@ -163,10 +163,34 @@ jobs:
           echo "PASS: unknown project path returns HTTP ${fallback_status}; custom 404 handler was verified in the build artifact."
           echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."
 
-      - name: Checkout source for deployed asset verification
-        uses: actions/checkout@v4
-
       - name: Verify deployed Vite JavaScript and CSS assets
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: node scripts/verify-pages-deployed-assets.mjs
+
+      - name: Setup Node.js for post-deploy browser acceptance
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium for post-deploy browser acceptance
+        run: npx playwright install --with-deps chromium
+
+      - name: Test deployed Pages in a real browser with accessibility and performance checks
+        env:
+          P6_BASE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: npm run test:e2e:public
+
+      - name: Upload post-deploy browser acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantiqatix-p6-post-deploy-acceptance
+          path: |
+            artifacts/p6-browser-acceptance.json
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
