@@ -1619,6 +1619,43 @@ export const DirectoryView: React.FC = () => {
             })}
           </div>
 
+          {filteredBusinesses.length === 0 && (
+            <section
+              role="status"
+              aria-live="polite"
+              className="mx-directory-empty-state rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-xs"
+            >
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+                <Search className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <h3 className="text-lg font-black text-slate-900">لا توجد نتائج مطابقة لبحثك</h3>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-7 text-slate-500">
+                جرّب تغيير كلمة البحث أو المحافظة أو التخصص، أو امسح عوامل التصفية لعرض الأنشطة المتاحة في الدليل.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedGovFilter('all');
+                  setSelectedFunctionalGroupFilter('all');
+                  setVerificationFilter('all');
+                  setSelectedSubCategory(null);
+                  setVisibleCount(20);
+                }}
+                className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white transition-colors hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                مسح البحث وعوامل التصفية
+              </button>
+            </section>
+          )}
+
+          {filteredBusinesses.length > 0 && (
+            <p className="text-center text-xs font-semibold text-slate-500" aria-live="polite">
+              يتم عرض {paginatedBusinesses.length} من أصل {filteredBusinesses.length} نشاط وخدمة
+            </p>
+          )}
+
           {filteredBusinesses.length > visibleCount && (
             <div className="flex justify-center pt-4">
               <button
