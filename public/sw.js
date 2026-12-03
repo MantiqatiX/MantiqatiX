@@ -1,6 +1,6 @@
 const CACHE_NAME = 'mantiqatix-pwa-v15';
 const APP_SCOPE_URL = self.registration.scope;
-const appUrl = (path = '') => new URL(String(path).replace(/^\\/+/, ''), APP_SCOPE_URL).toString();
+const appUrl = (path = '') => new URL(String(path).replace(/^\/+/, ''), APP_SCOPE_URL).toString();
 const OFFICIAL_LOGO_ICON = appUrl('assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png');
 const API_PATH_PREFIX = new URL('api/', APP_SCOPE_URL).pathname;
 const CORE_ASSETS = [
