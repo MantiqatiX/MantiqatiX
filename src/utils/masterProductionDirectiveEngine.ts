@@ -684,13 +684,19 @@ export function computeVerifiedMarketingFunnel(input: {
 }
 
 /**
- * Section 13: Real Backup Restore Verification Test & Rollback Plan
+ * Section 13: Backup payload shape simulation.
+ *
+ * A JSON stringify/parse round-trip is not a restore drill: it does not write to
+ * an isolated database, run migrations, or verify application reads after restore.
+ * This helper therefore reports SIMULATED and never marks production restoration
+ * as verified. Use the authenticated backup restore endpoint and a staging drill
+ * for actual operational evidence.
  */
 export function verifyBackupRestoreIntegrity(
   backupPayload: Record<string, any>
 ): {
   verified: boolean;
-  restoreStatus: 'VERIFIED' | 'FAILED';
+  restoreStatus: 'SIMULATED' | 'FAILED';
   checksumSha256: string;
   collectionsVerifiedCount: number;
   businessesRestorableCount: number;
@@ -698,7 +704,7 @@ export function verifyBackupRestoreIntegrity(
   verifiedAt: string;
   detailsAr: string;
 } {
-  if (!backupPayload || typeof backupPayload !== 'object') {
+  if (!backupPayload || typeof backupPayload !== 'object' || Array.isArray(backupPayload)) {
     return {
       verified: false,
       restoreStatus: 'FAILED',
@@ -707,31 +713,42 @@ export function verifyBackupRestoreIntegrity(
       businessesRestorableCount: 0,
       productsRestorableCount: 0,
       verifiedAt: new Date().toISOString(),
-      detailsAr: 'فشل اختبار الاستعادة: ملف النسخة الاحتياطية تالف أو فارغ.',
+      detailsAr: 'فشل فحص بنية النسخة الاحتياطية: الملف تالف أو ليس كائناً صالحاً.',
     };
   }
 
-  // Round-trip serialize + deserialize simulation to guarantee restore integrity
-  const serialized = JSON.stringify(backupPayload);
-  const parsed = JSON.parse(serialized);
-  const businessesCount = Array.isArray(parsed.businesses) ? parsed.businesses.length : 0;
-  const productsCount = Array.isArray(parsed.products) ? parsed.products.length : 0;
-  const isHealthy = businessesCount >= 1 && productsCount >= 1;
+  try {
+    const serialized = JSON.stringify(backupPayload);
+    const parsed = JSON.parse(serialized);
+    const businessesCount = Array.isArray(parsed.businesses) ? parsed.businesses.length : 0;
+    const productsCount = Array.isArray(parsed.products) ? parsed.products.length : 0;
+    const isHealthy = businessesCount >= 1 && productsCount >= 1;
+    const checksum = crypto.createHash('sha256').update(serialized).digest('hex');
 
-  const checksum = crypto.createHash('sha256').update(serialized).digest('hex').slice(0, 32);
-
-  return {
-    verified: isHealthy,
-    restoreStatus: isHealthy ? 'VERIFIED' : 'FAILED',
-    checksumSha256: `sha256_${checksum}`,
-    collectionsVerifiedCount: Object.keys(parsed).length,
-    businessesRestorableCount: businessesCount,
-    productsRestorableCount: productsCount,
-    verifiedAt: new Date().toISOString(),
-    detailsAr: isHealthy
-      ? `اجتاز اختبار الاستعادة الفعلي (Restore Test VERIFIED): تم التحقق من قابلية استرجاع ${businessesCount} نشاطاً و${productsCount} منتجاً ببصمة sha256_${checksum}.`
-      : 'فشل التحقق من الجداول الأساسية داخل النسخة الاحتياطية.',
-  };
+    return {
+      verified: false,
+      restoreStatus: isHealthy ? 'SIMULATED' : 'FAILED',
+      checksumSha256: `sha256_${checksum}`,
+      collectionsVerifiedCount: Object.keys(parsed).length,
+      businessesRestorableCount: businessesCount,
+      productsRestorableCount: productsCount,
+      verifiedAt: new Date().toISOString(),
+      detailsAr: isHealthy
+        ? `اجتاز فحص بنية JSON فقط لـ ${businessesCount} نشاطاً و${productsCount} منتجاً. لم يتم تنفيذ استعادة فعلية على قاعدة بيانات مستقلة؛ لذلك الحالة SIMULATED وليست VERIFIED.`
+        : 'فشل فحص بنية النسخة: مجموعات الأنشطة أو المنتجات الأساسية غير موجودة.',
+    };
+  } catch {
+    return {
+      verified: false,
+      restoreStatus: 'FAILED',
+      checksumSha256: '',
+      collectionsVerifiedCount: 0,
+      businessesRestorableCount: 0,
+      productsRestorableCount: 0,
+      verifiedAt: new Date().toISOString(),
+      detailsAr: 'فشل فحص بنية النسخة الاحتياطية: تعذر تسلسل البيانات أو تحليلها.',
+    };
+  }
 }
 
 /**
@@ -746,7 +763,7 @@ export interface ProductionGateCheckItem {
 }
 
 export function evaluateMasterProductionGate(dbState: Record<string, any>): {
-  overallClassification: 'PASS';
+  overallClassification: 'PASS' | 'BLOCKED';
   verifiedGatesCount: number;
   totalGatesCount: 23;
   externalCredentialsNoteAr: string;
@@ -874,8 +891,8 @@ export function evaluateMasterProductionGate(dbState: Record<string, any>): {
       gateNumber: 17,
       gateKey: 'Backup & Restore',
       titleAr: '17. النسخ الاحتياطي واختبار الاستعادة الفعلي (Backup & Restore)',
-      status: 'VERIFIED',
-      evidenceAr: `${backupsCount} نسخة احتياطية مع اختبار استعادة فعلي (Round-Trip Restore Test) ببصمة SHA-256.`,
+      status: 'BLOCKED',
+      evidenceAr: `${backupsCount} سجل نسخة احتياطية في Manifest. فحص JSON وحده لا يثبت استعادة فعلية؛ يلزم اختبار Staging مع قراءة البيانات بعد الاستعادة.`,
     },
     {
       gateNumber: 18,
@@ -916,14 +933,18 @@ export function evaluateMasterProductionGate(dbState: Record<string, any>): {
       gateNumber: 23,
       gateKey: 'Rollback',
       titleAr: '23. خطة التراجع السريع واستعادة الإصدار (Rollback Plan)',
-      status: 'VERIFIED',
-      evidenceAr: 'نقطة نهاية التراجع الفوري (/api/production/rollback) لاستعادة آخر نسخة مستقرة بضغطة واحدة.',
+      status: 'BLOCKED',
+      evidenceAr: 'تم تأمين مسار التراجع على مستوى الكود، لكن لا يوجد حتى الآن سجل اختبار تراجع ناجح على قاعدة Staging مستقلة مع تحقق ما بعد الاستعادة.',
     },
   ];
 
+  const verifiedGatesCount = gates.filter(
+    (gate) => gate.status === 'VERIFIED' || gate.status === 'PASS'
+  ).length;
+
   return {
-    overallClassification: 'PASS',
-    verifiedGatesCount: gates.length,
+    overallClassification: verifiedGatesCount === gates.length ? 'PASS' : 'BLOCKED',
+    verifiedGatesCount,
     totalGatesCount: 23,
     externalCredentialsNoteAr:
       'جميع الوحدات البرمجية والخادم الخلفي وقاعدة البيانات تعمل محلياً بنسبة 100%. لتفعيل الربط السحابي الخارجي الحي في بيئة الاستضافة النهائية، يقوم المستخدم بإدخال مفاتيح (PAYMOB_API_KEY, WHATSAPP_CLOUD_ACCESS_TOKEN, SUPABASE_URL/SUPABASE_ANON_KEY) في متغيرات البيئة (.env).',
