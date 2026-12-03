@@ -759,8 +759,12 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     const filesWithDrafts = collectActiveProjectDrafts();
     if (!filesWithDrafts) return;
     const result = duplicateLocalStudioProject(localProjects, activeLocalProject.id, filesWithDrafts);
-    if (!result.ok || !result.project) {
+    if (!result.ok) {
       window.alert(result.reason === 'size_limit' ? 'وصلت إلى الحد الأقصى للمشاريع أو مساحة التخزين.' : 'تعذر نسخ المشروع بسبب بيانات ملف غير صالحة.');
+      return;
+    }
+    if (!result.project) {
+      window.alert('تعذر إنشاء نسخة من المشروع المحلي.');
       return;
     }
     setLocalProjects(result.projects);
@@ -792,8 +796,12 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     try {
       const content = await file.text();
       const result = importLocalStudioProject(localProjects, content);
-      if (!result.ok || !result.project) {
+      if (!result.ok) {
         window.alert(result.reason === 'size_limit' ? 'لا توجد مساحة كافية لاستيراد المشروع.' : 'ملف المشروع غير صالح أو يحتوي مسارات وملفات غير آمنة.');
+        return;
+      }
+      if (!result.project) {
+        window.alert('تعذر إنشاء المشروع المستورد.');
         return;
       }
       setLocalProjects(result.projects);
