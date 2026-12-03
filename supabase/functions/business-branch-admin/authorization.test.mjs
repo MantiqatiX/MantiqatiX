@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership } from "./authorization.mjs";
+import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership, validateBranchLocationCoordinates } from "./authorization.mjs";
 
 const scope = { tenantId: "tenant-main", businessId: "11111111-1111-1111-1111-111111111111" };
 const businessOwner = {
