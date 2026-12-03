@@ -217,5 +217,6 @@ jobs:
 
       - name: Test candidate Pages build in a real browser
         env:
-          P6_BASE_URL: http://127.0.0.1:4173/mantiqatiX/
+          P6_BASE_URL: https://mantiqatix.github.io/mantiqatiX/
+          P6_LOCAL_PREVIEW: 'true'
         run: npm run test:e2e:public
