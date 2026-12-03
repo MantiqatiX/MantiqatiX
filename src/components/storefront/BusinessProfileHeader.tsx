@@ -49,8 +49,6 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
     setIsSubscribeModalOpen,
     openSectorDevelopmentStudio,
     openMemberMessagingForTarget,
-    addAdRequest,
-    performWalletTransaction,
     openUnifiedBookingModal,
     businessActiveStages,
   } = useApp();
@@ -64,6 +62,7 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
   const [adDurationDays, setAdDurationDays] = useState(7);
   const [adActivationSource, setAdActivationSource] = useState<'buyer_wallet' | 'admin_free'>('buyer_wallet');
   const [adSuccessMsg, setAdSuccessMsg] = useState<string | null>(null);
+  const [adErrorMsg, setAdErrorMsg] = useState<string | null>(null);
 
   const platformAdCover = resolveBusinessCover(currentBusiness);
 
@@ -248,7 +247,7 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
         {/* Share & Cover Ad Options top left */}
         <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
           {!isPublicReadOnly && <button
-            onClick={() => setIsCoverAdModalOpen(true)}
+            onClick={() => { setAdErrorMsg(null); setAdSuccessMsg(null); setIsCoverAdModalOpen(true); }}
             className="w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md backdrop-blur-md flex items-center justify-center transition-all active:scale-95 cursor-pointer font-black text-lg"
             title="خيارات إعلان الغلاف المُموّل"
           >
@@ -338,6 +337,11 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                   {adSuccessMsg}
                 </div>
               )}
+              {adErrorMsg && (
+                <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl font-bold text-center leading-6">
+                  {adErrorMsg}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -348,42 +352,14 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                 إغلاق
               </button>
               <button
+                type="button"
                 onClick={() => {
-                  const titleText =
-                    adTitleInput.trim() ||
-                    `إعلان غلاف ممول لنشاط ${currentBusiness.name} (${currentBusiness.category})`;
-                  const adCost = adActivationSource === 'admin_free' ? 0 : adDurationDays * 50;
-                  performWalletTransaction({
-                    type: adActivationSource === 'admin_free' ? 'admin_free_ad_grant' : 'ad_payment',
-                    amount: adCost,
-                    description: `تفعيل إعلان غلاف ممول لمدة ${adDurationDays} يوماً: ${titleText}`,
-                    isFreeAdminGrant: adActivationSource === 'admin_free',
-                  });
-                  addAdRequest({
-                    type: 'billboard_banner',
-                    title: titleText,
-                    description: `إعلان غلاف ممول (${
-                      adActivationSource === 'admin_free' ? 'تفعيل مجاني من الإدارة' : `تكلفة ${adCost} ج.م`
-                    })`,
-                    imageUrl: resolveBusinessCover(currentBusiness),
-                    durationDays: adDurationDays,
-                    budgetOrPrice: adCost,
-                    businessId: currentBusiness.id,
-                    businessName: currentBusiness.name,
-                    contactPhone: currentBusiness.ownerWhatsApp || currentBusiness.phone || '',
-                    contactWhatsApp: currentBusiness.ownerWhatsApp || currentBusiness.phone || '',
-                    isFreeAdminSponsored: adActivationSource === 'admin_free',
-                  });
-                  setAdSuccessMsg(`تم بنجاح تسجيل وتفعيل إعلان الغلاف لمدة ${adDurationDays} يوماً!`);
-                  setAdTitleInput('');
-                  setTimeout(() => {
-                    setAdSuccessMsg(null);
-                    setIsCoverAdModalOpen(false);
-                  }, 1800);
+                  setAdErrorMsg('إطلاق إعلانات الغلاف وخصم تكلفتها متوقفان حتى ربط خدمة خادمية موثوقة تسجل الإعلان وتخصم التكلفة من دفتر الأستاذ في معاملة واحدة. لم يتم نشر إعلان أو تغيير رصيد.');
                 }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-5 py-2 rounded-xl text-xs shadow-md shadow-emerald-600/25 cursor-pointer"
+                className="bg-slate-500 hover:bg-slate-600 text-white font-black px-5 py-2 rounded-xl text-xs shadow-md cursor-pointer"
               >
-                تأكيد وإطلاق الإعلان
+                غير متاح حتى ربط دفتر الأستاذ
+              </button>
               </button>
             </div>
           </div>
