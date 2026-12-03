@@ -70,24 +70,24 @@ test("change proposals apply only to the exact active file and bounded content",
 
 
 test("builds a unified patch with correct old/new line content", () => {
-  const result = buildUnifiedPatch(
-    "src/App.tsx",
-    "const title = 'Old';\\nreturn <h1>{title}</h1>;\\n",
-    "const title = 'New';\\nreturn <h1>{title}</h1>;\\n",
-  );
+  const newline = String.fromCharCode(10);
+  const original = "const title = 'Old';" + newline + "return <h1>{title}</h1>;" + newline;
+  const draft = "const title = 'New';" + newline + "return <h1>{title}</h1>;" + newline;
+  const result = buildUnifiedPatch("src/App.tsx", original, draft);
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  assert.match(result.patch, /^--- a\\/src\\/App\\.tsx\\n\\+\\+\\+ b\\/src\\/App\\.tsx/);
-  assert.match(result.patch, /-const title = 'Old';/);
-  assert.match(result.patch, /\\+const title = 'New';/);
-  assert.match(result.patch, / return <h1>\\{title\\}<\\/h1>;/);
+  assert.ok(result.patch.startsWith("--- a/src/App.tsx" + newline + "+++ b/src/App.tsx"));
+  assert.ok(result.patch.includes("-const title = 'Old';"));
+  assert.ok(result.patch.includes("+const title = 'New';"));
+  assert.ok(result.patch.includes(" return <h1>{title}</h1>;"));
 });
 
 test("returns an empty patch when there are no differences", () => {
-  assert.deepEqual(buildUnifiedPatch("src/App.tsx", "same\\n", "same\\n"), { ok: true, patch: "" });
+  const newline = String.fromCharCode(10);
+  assert.deepEqual(buildUnifiedPatch("src/App.tsx", "same" + newline, "same" + newline), { ok: true, patch: "" });
 });
 
 test("rejects very large diff matrices instead of exhausting browser memory", () => {
-  const large = Array(2001).fill("x").join("\\n");
+  const large = Array(2001).fill("x").join(String.fromCharCode(10));
   assert.deepEqual(buildUnifiedPatch("large.txt", large, large), { ok: false, reason: "diff_too_large" });
 });
