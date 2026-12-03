@@ -73,6 +73,12 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Verify platform admin origin and membership contract
+        run: node scripts/verify-catalog-platform-admin-origin.mjs
+
+      - name: Type-check authenticated platform administration Edge Function
+        run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
+
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
 
