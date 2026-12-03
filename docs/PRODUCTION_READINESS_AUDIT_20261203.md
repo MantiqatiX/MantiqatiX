@@ -76,6 +76,19 @@ Latest Supabase Security Advisor results observed during this audit:
 
 These are review findings, not a declaration that every listed function or policy is vulnerable. For each `SECURITY DEFINER` function, inspect the function body, pinned `search_path`, `auth.uid()` checks, object-level scope, parameter validation, and exact EXECUTE grants. Review public policies individually; do not blanket-revoke or blanket-open them.
 
+### Direct PostgREST scope review
+
+The production policies inspected for `businesses`, `branches`, `catalog_items`, and `catalog_item_prices` generally establish active membership in the same tenant; they do not consistently add `business_id` and `branch_id` predicates for branch-scoped roles. The `orders` policies include additional role/customer/provider checks, but most operational scope predicates are still tenant-oriented.
+
+The Edge Function candidate in PR #76 performs additional business/branch checks for its order-creation route. That does not automatically narrow direct PostgREST/RPC access through other policies or functions. Before treating business/branch isolation as complete:
+1. Inventory every direct browser `supabase.from(...)` and `rpc(...)` call.
+2. Decide which operations must be Edge Function-only and revoke unnecessary direct grants.
+3. For intended direct access, add business/branch scope only after defining owner, manager, staff, provider, and customer behavior.
+4. Test with two businesses and two branches in the same tenant using separate authenticated users; include direct REST queries, RPC calls, cross-business reads, cross-branch reads, and writes.
+5. Keep platform-root authorization dependent on the private registry RPC, never on `SUPER_ADMIN` text in a membership row.
+
+This finding is a scope mismatch requiring tests and review, not a confirmed data disclosure by itself.
+
 ## 6. Production API authorization candidate
 
 - Production Supabase Edge Function `api` remains at deployed version 19.
