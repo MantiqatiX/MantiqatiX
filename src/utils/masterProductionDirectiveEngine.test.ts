@@ -170,7 +170,7 @@ test('computeVerifiedMarketingFunnel computes all 9 stages from Spend to Revenue
   assert.ok(funnel.every((s) => s.isVerifiedFromDatabase === true));
 });
 
-test('verifyBackupRestoreIntegrity performs round-trip restore verification and evaluateMasterProductionGate verifies all 23 gates', () => {
+test('P13: JSON round-trip remains simulated and production gate blocks untested restore and rollback', () => {
   const sampleDb = {
     schemaVersion: 'production-v18-master-directive',
     businesses: INITIAL_BUSINESSES,
@@ -181,13 +181,17 @@ test('verifyBackupRestoreIntegrity performs round-trip restore verification and 
   };
 
   const restoreCheck = verifyBackupRestoreIntegrity(sampleDb);
-  assert.equal(restoreCheck.verified, true);
-  assert.equal(restoreCheck.restoreStatus, 'VERIFIED');
+  assert.equal(restoreCheck.verified, false);
+  assert.equal(restoreCheck.restoreStatus, 'SIMULATED');
+  assert.match(restoreCheck.checksumSha256, /^sha256_[a-f0-9]{64}$/);
   assert.equal(restoreCheck.businessesRestorableCount, INITIAL_BUSINESSES.length);
   assert.equal(restoreCheck.productsRestorableCount, INITIAL_PRODUCTS.length);
+  assert.match(restoreCheck.detailsAr, /SIMULATED/);
 
   const gateReport = evaluateMasterProductionGate(sampleDb);
-  assert.equal(gateReport.overallClassification, 'PASS');
+  assert.equal(gateReport.overallClassification, 'BLOCKED');
   assert.equal(gateReport.totalGatesCount, 23);
-  assert.equal(gateReport.verifiedGatesCount, 23);
+  assert.equal(gateReport.verifiedGatesCount, 21);
+  assert.equal(gateReport.gates.find((gate) => gate.gateNumber === 17)?.status, 'BLOCKED');
+  assert.equal(gateReport.gates.find((gate) => gate.gateNumber === 23)?.status, 'BLOCKED');
 });
