@@ -4,11 +4,13 @@ import { readFile } from 'node:fs/promises';
 const workspacePath = 'src/components/admin/AdminAiStudioWorkspace.tsx';
 const dashboardPath = 'src/components/admin/UnifiedEnterpriseDashboard.tsx';
 const edgeFunctionPath = 'supabase/functions/ai-studio-assist/index.ts';
+const envExamplePath = '.env.example';
 
-const [workspace, dashboard, edgeFunction] = await Promise.all([
+const [workspace, dashboard, edgeFunction, envExample] = await Promise.all([
   readFile(workspacePath, 'utf8'),
   readFile(dashboardPath, 'utf8'),
   readFile(edgeFunctionPath, 'utf8'),
+  readFile(envExamplePath, 'utf8'),
 ]);
 
 assert.match(dashboard, /import \{ AdminAiStudioWorkspace \} from '\.\/AdminAiStudioWorkspace';/);
@@ -40,6 +42,9 @@ assert.match(edgeFunction, /store: false/);
 assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
 assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.doesNotMatch(workspace, /GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(envExample, /VITE_AI_STUDIO_ENABLED=\"false\"/);
+assert.match(envExample, /GEMINI_MODEL=\"gemini-3\.8-flash\"/);
+assert.match(envExample, /AI_STUDIO_ALLOWED_ORIGINS/);
 
 console.log('PASS: AI Studio workspace is mounted only in the admin AI tab.');
 console.log('PASS: UI clearly discloses disconnected repository, preview, editor, and Gemini services.');
