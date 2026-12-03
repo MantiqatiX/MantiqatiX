@@ -42,7 +42,8 @@ test("admin-free package grants are opt-in and role-checked; wallet charges requ
   assert.ok(start >= 0 && end > start);
   const handler = source.slice(start, end);
   assert.match(handler, /paymentMode:\s*'wallet'\s*\|\s*'admin_free'\s*=\s*'wallet'/);
-  assert.match(handler, /paymentMode === 'admin_free' && !isPlatformAdminRole\(authSession\.role\)/);
+  assert.match(handler, /const isAdminFreeGrant = paymentMode === 'admin_free'/);
+  assert.match(handler, /if \(isAdminFreeGrant && !isPlatformAdminRole\(authSession\.role\)\)/);
   assert.match(handler, /if\s*\(!bizWallet\)/);
   assert.doesNotMatch(handler, /\|\|\s*currentWallet/);
 });
@@ -55,7 +56,7 @@ test("development-stage activation defaults to wallet payment", () => {
 test("merchant and guest UI does not show free platform advertising controls", () => {
   const marketing = readFileSync(new URL("../components/common/SmartMarketingModal.tsx", import.meta.url), "utf8");
   const sector = readFileSync(new URL("../components/common/SectorDevelopmentModal.tsx", import.meta.url), "utf8");
-  assert.match(marketing, /isAdmin\s*&&\s*\(/);
+  assert.match(marketing, /isAdmin\s*\?\s*\(/);
   assert.match(sector, /isAdmin\s*&&\s*\(/);
   assert.match(sector, /useState<'admin_free'\s*\|\s*'wallet'>\('wallet'\)/);
 });
