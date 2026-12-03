@@ -168,6 +168,8 @@ jobs:
 
       - name: Test Paymob callback disposition guards
         run: node --test supabase/functions/paymob-webhook/_shared/transaction-disposition.test.mjs
+      - name: Test atomic MantiGO Paymob payment persistence contract
+        run: node --test supabase/proposals/mantigo-paymob-payment-atomicity.test.mjs
 
       - name: Type-check Paymob webhook Edge Function
         run: deno check --no-lock supabase/functions/paymob-webhook/index.ts
