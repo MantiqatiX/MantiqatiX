@@ -29,9 +29,16 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
   const { businesses, products, setSelectedBusinessId, setCurrentView, functionalGroups, addToCart, setIsCartOpen } = useApp();
 
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+  const [visibleBusinessesCount, setVisibleBusinessesCount] = useState(20);
+  const [visibleProductsCount, setVisibleProductsCount] = useState(20);
   const [selectedSectorFilter, setSelectedSectorFilter] = useState<string>('all');
   const [selectedGovFilter, setSelectedGovFilter] = useState<string>('all');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setVisibleBusinessesCount(20);
+    setVisibleProductsCount(20);
+  }, [searchQuery, selectedSectorFilter, selectedGovFilter]);
 
   // Auto focus search bar when page mounts
   useEffect(() => {
@@ -78,6 +85,8 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
   });
 
   const totalResultsCount = matchedBusinesses.length + matchedProducts.length;
+  const visibleBusinesses = matchedBusinesses.slice(0, visibleBusinessesCount);
+  const visibleProducts = matchedProducts.slice(0, visibleProductsCount);
 
   return (
     <div className="mx-search-view max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 space-y-6 font-sans" dir="rtl">
@@ -209,7 +218,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {matchedBusinesses.map((biz) => {
+              {visibleBusinesses.map((biz) => {
                 const logo = resolveBusinessLogo(biz);
                 return (
                   <div
@@ -282,6 +291,17 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
               })}
             </div>
           )}
+          {matchedBusinesses.length > visibleBusinessesCount && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleBusinessesCount((count) => count + 20)}
+                className="min-h-11 rounded-xl border border-slate-300 bg-white px-5 py-3 text-xs font-black text-slate-700 shadow-xs transition-colors hover:border-emerald-500 hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              >
+                عرض 20 نشاطاً إضافياً ({matchedBusinesses.length - visibleBusinessesCount} متبقٍ)
+              </button>
+            </div>
+          )}
         </div>
 
         {/* SECTION B: MATCHING PRODUCTS & SERVICES (الأصناف والخدمات المطابقة للبحث) */}
@@ -300,7 +320,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-              {matchedProducts.map((prod) => {
+              {visibleProducts.map((prod) => {
                 const ownerBiz = businesses.find((b) => b.id === prod.businessId);
                 return (
                   <div
@@ -347,6 +367,17 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
                   </div>
                 );
               })}
+            </div>
+          )}
+          {matchedProducts.length > visibleProductsCount && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleProductsCount((count) => count + 20)}
+                className="min-h-11 rounded-xl border border-slate-300 bg-white px-5 py-3 text-xs font-black text-slate-700 shadow-xs transition-colors hover:border-emerald-500 hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              >
+                عرض 20 منتجاً أو خدمة إضافية ({matchedProducts.length - visibleProductsCount} متبقٍ)
+              </button>
             </div>
           )}
         </div>
