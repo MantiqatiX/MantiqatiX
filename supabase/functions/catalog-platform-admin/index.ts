@@ -699,7 +699,7 @@ Deno.serve(async (req: Request) => {
         return response(origin, { error: "BRANCH_REQUIRES_BUSINESS" }, 400);
       }
       if (branchId) {
-        if (!businessId || !safeBranch(branchId)) return response(origin, { error: "INVALID_BRANCH_ID" }, 400);
+        if (!businessId || !isUuid(branchId)) return response(origin, { error: "INVALID_BRANCH_ID" }, 400);
         const { data: branch, error: branchError } = await service.from("branches").select("id")
           .eq("id", branchId).eq("business_id", businessId).eq("tenant_id", tenantId).eq("status", "ACTIVE").maybeSingle();
         if (branchError) throw branchError;
