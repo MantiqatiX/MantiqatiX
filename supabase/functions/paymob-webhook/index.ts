@@ -21,7 +21,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  if(disposition==="AUTHORIZED")return json({ok:true,settled:false,status:"AUTHORIZED",requestId},202,requestId)
  if(disposition==="REVERSAL_REQUIRES_RECONCILIATION"){
    console.error("PAYMOB_REVERSAL_REQUIRES_RECONCILIATION",requestId,eventId)
-   return json({ok:false,settled:false,status:"RECONCILIATION_REQUIRED",requestId},202,requestId)
+   return json({error:"PAYMENT_REVERSAL_REQUIRES_RECONCILIATION",requestId},503,requestId)
  }
  const merchantRef=value(order.merchant_order_id);const paymobOrderId=value(order.id);const amount=Number(obj.amount_cents??0)/100;const currency=value(obj.currency).toUpperCase();const success=obj.success===true||value(obj.success).toLowerCase()==="true"
  if(!eventId||amount<=0||!currency)return json({error:"INVALID_PROVIDER_EVENT",requestId},400,requestId)
