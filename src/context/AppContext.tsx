@@ -383,7 +383,7 @@ interface AppContextType {
     orderId?: string;
     totalAmount?: number;
     currency?: string;
-    source?: 'demo' | 'legacy';
+    source?: 'demo' | 'legacy' | 'whatsapp_handoff';
   }>;
   liveOrders: LivePlatformOrder[];
   updateLiveOrderStatus: (orderId: string, nextStatus: OrderFulfillmentStatus) => { success: boolean; error?: string };
@@ -2625,7 +2625,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     orderId?: string;
     totalAmount?: number;
     currency?: string;
-    source?: 'demo' | 'legacy';
+    source?: 'demo' | 'legacy' | 'whatsapp_handoff';
   }> => {
     const effectiveItems =
       Array.isArray(overrideCartItems) && overrideCartItems.length > 0 ? overrideCartItems : cartItems;
@@ -2644,6 +2644,63 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (!customer.customerName.trim() || !customer.customerPhone.trim()) {
       return { success: false, error: 'يرجى كتابة الاسم ورقم الجوال للطلب.' };
+    }
+
+    // Published Production storefronts allow an explicit customer-to-business WhatsApp handoff.
+    // This is NOT a server order, invoice, payment, or inventory reservation.
+    if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime) {
+      if (customer.paymentMethod === 'paymob' || Number(customer.paymobFee || 0) > 0 || customer.paymobTransactionRef) {
+        return { success: false, error: 'الدفع الإلكتروني غير متاح لهذا الكتالوج العام. اختر الدفع عند الاستلام عبر التواصل مع النشاط.' };
+      }
+      if (currentBusiness.publicContactEnabled !== true || !currentBusiness.ownerWhatsApp.trim()) {
+        return { success: false, error: 'النشاط لم يعتمد نشر رقم واتساب للتواصل العام. لا يمكن إرسال طلب عبر رقم غير معتمد.' };
+      }
+
+      let ownerPhoneDigits = currentBusiness.ownerWhatsApp.replace(/\\D/g, '');
+      if (currentBusiness.ownerWhatsApp.trim().startsWith('00')) {
+        ownerPhoneDigits = ownerPhoneDigits.slice(2);
+      } else if (currentBusiness.countryCode === 'EG' && ownerPhoneDigits.startsWith('0')) {
+        ownerPhoneDigits = '20' + ownerPhoneDigits.slice(1);
+      }
+      if (ownerPhoneDigits.length < 8 || ownerPhoneDigits.length > 15) {
+        return { success: false, error: 'رقم واتساب المنشور غير صالح. تواصل مع إدارة المنصة لتحديث بيانات النشاط.' };
+      }
+
+      const estimatedTotal = Math.round(effectiveItems.reduce((sum, item) => {
+        const price = Number(item.product.price);
+        const quantity = Number(item.quantity);
+        return sum + (Number.isFinite(price) && price >= 0 && Number.isFinite(quantity) && quantity > 0 ? price * quantity : 0);
+      }, 0) * 100) / 100;
+      const safeCustomer: CustomerOrderData = {
+        ...customer,
+        paymentMethod: 'cod',
+        paymobChannel: undefined,
+        paymobFee: 0,
+        paymobTotalPaid: undefined,
+        paymobTransactionRef: undefined,
+        paymobPaidAt: undefined,
+        deliveryNotes: [
+          customer.deliveryNotes?.trim(),
+          'تنبيه: هذه رسالة طلب يدوية وليست طلبًا مسجلًا في قاعدة بيانات المنصة. الأسعار والتوافر والتوصيل تحتاج تأكيد النشاط عبر واتساب.',
+        ].filter(Boolean).join('\\n'),
+      };
+      const whatsappUrl = generateWhatsAppOrderUrl(
+        ownerPhoneDigits,
+        currentBusiness.name,
+        effectiveItems,
+        safeCustomer,
+        adminSettings.currency || 'ج.م',
+      );
+      if (!whatsappUrl.startsWith('https://wa.me/')) {
+        return { success: false, error: 'تعذر تجهيز رابط واتساب آمن للنشاط.' };
+      }
+      return {
+        success: true,
+        url: whatsappUrl,
+        totalAmount: estimatedTotal,
+        currency: adminSettings.currency || 'ج.م',
+        source: 'whatsapp_handoff',
+      };
     }
 
     // Public DEMO storefront orders are handled only by the server-authoritative DEMO Edge Function.
