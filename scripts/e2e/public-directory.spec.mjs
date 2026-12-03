@@ -41,11 +41,26 @@ test("production public directory desktop, mobile, accessibility and performance
   });
   const desktop = await desktopContext.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
+  const scriptResponses = [];
   const directoryResponses = [];
   desktop.on("pageerror", (error) => pageErrors.push(error.message));
+  desktop.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  desktop.on("requestfailed", (request) => {
+    failedRequests.push({
+      url: request.url(),
+      error: request.failure()?.errorText || "UNKNOWN",
+    });
+  });
   desktop.on("response", (response) => {
     if (response.url().includes("/functions/v1/public-catalog-directory")) {
       directoryResponses.push({ status: response.status(), url: response.url() });
+    }
+    if (response.request().resourceType() === "script") {
+      scriptResponses.push({ status: response.status(), url: response.url() });
     }
   });
   await desktop.addInitScript(() => {
@@ -68,6 +83,16 @@ test("production public directory desktop, mobile, accessibility and performance
 
   const response = await desktop.goto(baseUrl, { waitUntil: "load" });
   expect(response?.status(), "The canonical directory page must return HTTP 200").toBe(200);
+  const initialPageSnapshot = await desktop.evaluate(() => ({
+    title: document.title,
+    bodyText: (document.body?.innerText || "").slice(0, 5000),
+    rootText: (document.getElementById("root")?.innerText || "").slice(0, 5000),
+    rootHtml: (document.getElementById("root")?.innerHTML || "").slice(0, 2500),
+    scripts: Array.from(document.scripts).map((script) => script.src || "inline"),
+    readyState: document.readyState,
+  }));
+  console.log("P6_INITIAL_PAGE_SNAPSHOT=" + JSON.stringify(initialPageSnapshot));
+  console.log("P6_INITIAL_BROWSER_DIAGNOSTICS=" + JSON.stringify({ pageErrors, consoleErrors, failedRequests, scriptResponses }));
   await expect(desktop.getByRole("heading", { name: "الأنشطة والخدمات المتاحة" })).toBeVisible();
 
   const cards = desktop.locator('article[id^="activity-"]');
