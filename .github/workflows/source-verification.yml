@@ -18,6 +18,8 @@ on:
       - 'src/types/index.ts'
       - 'src/lib/supabaseMemberships*'
       - 'src/lib/supabaseUserProfile*'
+      - 'src/lib/businessEmployeesClient*'
+      - 'src/components/public/BusinessEmployeesPanel*'
       - 'src/lib/platformAdminAuth*'
       - 'src/lib/catalogAdminClient.ts'
       - 'src/lib/aiStudioWorkspaceEngine*'
@@ -61,6 +63,9 @@ jobs:
 
       - name: Test Supabase Auth user profile normalization
         run: npm run test:supabase-user-profile
+
+      - name: Test business employee RPC response normalization
+        run: npm run test:business-employees
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth

@@ -97,3 +97,12 @@ No Production or DEMO database mutation was performed in this audit. No schema o
 ## Detailed live source snapshot
 
 The captured Production employee table/function reference (explicitly not a migration and not for execution) is recorded in [docs/reference/live-production-employee-module/employee_module_reference_snapshot_20261203.md](reference/live-production-employee-module/employee_module_reference_snapshot_20261203.md). It includes table columns, constraints, indexes, RLS/force-RLS state, grants, the legal trigger, all seven inspected function definitions, and the external dependencies that still require provenance mapping.
+
+
+## P3 employee UI candidate — PR #125 (2026-12-03)
+
+The owner employee-management panel candidate passed source-verification and GitHub Pages build CI. It is deliberately **feature-flagged OFF** in the Pages build and `.env.example`; the flag accepts only the exact string `true`, and all missing/other values fail closed. The production UI therefore remains closed until the separate release gate is satisfied.
+
+The candidate supports scoped roster reads, conservative job-position creation, INVITED roster records and status-change requests through existing authenticated RPCs. It does not send email invitations. The invited person must register/confirm the same email through OTP/Google before the owner can request activation. It does not yet contain an employee self-service acceptance screen or dedicated employee dashboard.
+
+Do not change `VITE_EMPLOYEE_MANAGEMENT_ENABLED` to `true` until [docs/P3_EMPLOYEE_MANAGEMENT_RELEASE_GATE_20261203.md](P3_EMPLOYEE_MANAGEMENT_RELEASE_GATE_20261203.md) is satisfied with separate owner and employee test identities. Production and DEMO database schema, Auth, RLS, grants, rows and Edge Functions remain unchanged.

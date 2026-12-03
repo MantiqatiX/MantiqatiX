@@ -54,6 +54,9 @@ jobs:
       - name: Test Supabase Auth user profile normalization
         run: npm run test:supabase-user-profile
 
+      - name: Test business employee RPC response normalization
+        run: npm run test:business-employees
+
       - name: Verify AI Studio workspace boundaries
         run: npm run verify:ai-studio-workspace
 
@@ -77,6 +80,8 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          # HR/employee controls stay disabled until the separate E2E release gate passes.
+          VITE_EMPLOYEE_MANAGEMENT_ENABLED: 'false'
           # The public directory is enabled only when the live preflight + GET
           # contract passes against the canonical browser origin on main.
           VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ steps.public_directory_live.outputs.launch_enabled || 'false' }}
