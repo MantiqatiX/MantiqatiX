@@ -13,7 +13,7 @@ This is an evidence snapshot. A checklist item is not considered complete becaus
 | Item | Current evidence |
 |---|---|
 | GitHub source of truth | `MantiqatiX/mantiqatiX`, branch `main` |
-| Main commit at snapshot | `0f386963af398e8e8c8398c54b45d1d496dcca12` |
+| Main commit at snapshot | `10c78a26383e167a66943da96ff3f9e920b8b465` |
 | Production Supabase project | `MANTIQATIX FINAL`, ref `moyhiluyhjsujhwlyeuu`, `ACTIVE_HEALTHY` |
 | DEMO Supabase project | Separate ref `lkijdgqanbqjudiducjt`; do not merge its data/configuration into Production |
 | Production migration ledger | 328 recorded migrations |
@@ -28,7 +28,7 @@ The live migration ledger must not be reset or replayed from the repository's sm
 
 ### Public Pages deployment
 
-The latest previously completed Pages deployment inspected during this audit was run `47215299458`, against main commit `5748642940e860b3be580b87fea3b645e94416d6`. Its build and deploy jobs completed successfully, including:
+The latest verified Pages deployment inspected during this audit was run `47217180397`, against main commit `10c78a26383e167a66943da96ff3f9e920b8b465`. Its build and deploy jobs completed successfully, including:
 
 - Dependency installation.
 - Source-safety and public-directory privacy checks.
@@ -38,7 +38,7 @@ The latest previously completed Pages deployment inspected during this audit was
 - Vite static build and demo-fixture exclusion.
 - Canonical Pages URL and deployed 404 fallback smoke tests.
 
-A newer main commit `0f386963af398e8e8c8398c54b45d1d496dcca12` had a Pages workflow running at the time of this snapshot. Do not mark that newer deployment successful until its own run completes.
+That main commit is also the commit currently recorded as latest on `main`. The Pages build job and deploy job both completed successfully for run `47217180397`.
 
 ### Paymob callback hardening
 
@@ -57,6 +57,10 @@ Paymob reference documentation:
 - [HMAC](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac)
 
 Paymob documents transaction callbacks after payment and after later payment actions, and specifies the HMAC in callback query parameters. A refund/void event must not be treated as a new successful payment. The current PR blocks those events but does not implement ledger reversal; that remains a deliberate release blocker.
+
+### Browser acceptance candidate
+
+PR #133 adds a Playwright 1.65.2 Chromium suite and axe-core 4.14.1 scan for the deployed public directory. It exercises desktop and 390px mobile layouts, checks the live read-only directory API and approved activity cards, searches and expands an activity, checks keyboard reachability and horizontal overflow, records DOMContentLoaded/load/LCP/CLS, and fails on critical axe-core violations. The suite is wired to run against the canonical deployed Pages URL in source-verification and again after a future successful main deployment. PR #133 is draft-only; do not claim these new browser checks have passed until its GitHub Actions run completes and its axe report has been reviewed. The scan reports serious violations but currently fails only on critical impact, so serious results still require manual remediation/acceptance.
 
 ## Supabase source parity
 
