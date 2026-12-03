@@ -1080,6 +1080,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         </main>
 
         {assistantPanelOpen && (
+          <>
           <div
             role="separator"
             aria-orientation="vertical"
@@ -1209,6 +1210,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               </div>
             </form>
           </aside>
+          </>
         )}
       </div>
 
