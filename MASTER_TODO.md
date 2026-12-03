@@ -15,9 +15,10 @@
 
 ### Next execution order
 
-1. **P0:** review Draft PR #118 and its MantiGO registry-only authorization proposal; build a CLI-generated migration only after reconciling all 328 Production migration-history records and testing on isolated staging.
-2. **P0 / approval-gated:** after migration reconciliation and staging positive/negative tests, obtain explicit release approval before applying MantiGO SQL to Production.
-3. **P0:** resolve the Supabase Auth leaked-password-protection warning in Auth settings; verify OAuth/OTP account flows and recovery controls.
+1. **P0:** review Draft PR #118: MantiGO global-RPC registry guards, open-ride captain eligibility, and empty search_path proposals for four other SECURITY DEFINER RPCs. Run the static CI contracts, then test the SQL on an isolated branch after explicit cost confirmation and migration-history reconciliation.
+2. **P0 / approval-gated:** after migration reconciliation and staging positive/negative tests, obtain explicit release approval before applying the reviewed MantiGO/search_path SQL to Production.
+3. **P0 / approval-gated:** deploy the strict-registry `ai-studio-assist` source from `main` while preserving `verify_jwt=true`; read back every deployed file and run authenticated positive/negative smoke tests before enabling the feature flag. The live v1 source is currently stale.
+4. **P0:** resolve the Supabase Auth leaked-password-protection warning in Auth settings; verify OTP/OAuth account flows and recovery controls.
 4. **P1:** map and migrate the 61 legacy AppContext `/api/*` calls to supported Supabase contracts; stop using localStorage as authoritative business/order/finance state.
 5. **P1:** update the stale 11-table `SUPABASE_PRODUCTION_SCHEMA_MAPPING` only after generating current types from the 138-table Production schema and identifying all consumers.
 6. **P1/P2:** bind the selected membership to server-validated business/branch API scopes across catalog, orders, payments, subscriptions, finance and notifications.
