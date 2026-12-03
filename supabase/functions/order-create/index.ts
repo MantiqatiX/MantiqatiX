@@ -38,17 +38,38 @@ Deno.serve(async (req: Request) => {
   const user = userData?.user;
   if (userError || !user || user.is_anonymous) return json({ error: "UNAUTHORIZED" }, 401);
 
+  const contentLength = Number(req.headers.get("Content-Length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > 128_000) {
+    return json({ error: "REQUEST_TOO_LARGE" }, 413);
+  }
+
   let body: any;
-  try { body = await req.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "INVALID_JSON" }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "INVALID_BODY" }, 400);
+  }
 
   const required = ["orderId", "businessId", "clientIdempotencyKey", "currency", "customerName", "customerPhone", "deliveryAddress", "items"];
   for (const key of required) {
     if (body[key] === undefined || body[key] === null) return json({ error: "MISSING_FIELD", field: key }, 400);
   }
 
-  if (!String(body.orderId).match(/^[0-9a-f-]{36}$/i)) return json({ error: "INVALID_ORDER_ID" }, 400);
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(String(body.orderId || ""))) return json({ error: "INVALID_ORDER_ID" }, 400);
   const businessId = String(body.businessId || "");
-  if (!/^[0-9a-f-]{36}$/i.test(businessId)) return json({ error: "INVALID_BUSINESS_ID" }, 400);
+  if (!uuidPattern.test(businessId)) return json({ error: "INVALID_BUSINESS_ID" }, 400);
+  const customerName = String(body.customerName || "").trim();
+  const customerPhone = String(body.customerPhone || "").trim();
+  const deliveryAddress = String(body.deliveryAddress || "").trim();
+  const notes = body.notes == null ? null : String(body.notes).trim();
+  if (customerName.length < 2 || customerName.length > 180) return json({ error: "INVALID_CUSTOMER_NAME" }, 400);
+  if (customerPhone.length < 6 || customerPhone.length > 40) return json({ error: "INVALID_CUSTOMER_PHONE" }, 400);
+  if (deliveryAddress.length < 4 || deliveryAddress.length > 600) return json({ error: "INVALID_DELIVERY_ADDRESS" }, 400);
+  if (notes && notes.length > 1500) return json({ error: "NOTES_TOO_LONG" }, 400);
   const { data: business, error: businessError } = await admin
     .from("businesses")
     .select("id,tenant_id,status,settings")
@@ -108,14 +129,20 @@ Deno.serve(async (req: Request) => {
     catalogItemId: String(raw?.catalogItemId ?? ""),
     quantity: Number(raw?.quantity),
     selectedOptionIds: Array.isArray(raw?.selectedOptionIds)
-      ? raw.selectedOptionIds.map((x: unknown) => String(x))
+      ? raw.selectedOptionIds.slice(0, 20).map((x: unknown) => String(x))
       : Array.isArray(raw?.options)
-        ? raw.options.map((x: any) => String(x?.id ?? x))
+        ? raw.options.slice(0, 20).map((x: any) => String(x?.id ?? x))
         : [],
   }));
 
-  if (normalizedItems.some((x: any) => !x.catalogItemId || !Number.isInteger(x.quantity) || x.quantity < 1 || x.quantity > 1000)) {
-    return json({ error: "INVALID_ITEM_QUANTITY" }, 400);
+  if (normalizedItems.some((x: any) =>
+    !uuidPattern.test(x.catalogItemId) ||
+    !Number.isInteger(x.quantity) ||
+    x.quantity < 1 ||
+    x.quantity > 1000 ||
+    x.selectedOptionIds.some((id: string) => !uuidPattern.test(id))
+  )) {
+    return json({ error: "INVALID_ITEM_QUANTITY_OR_OPTION" }, 400);
   }
 
   const itemIds = [...new Set(normalizedItems.map((x: any) => x.catalogItemId))];
@@ -128,19 +155,17 @@ Deno.serve(async (req: Request) => {
     .eq("status", "ACTIVE");
   if (itemError) return json({ error: "CATALOG_READ_FAILED" }, 500);
 
-  const branchId = body.branchId ? String(body.branchId) : null;
+  const branchId = body.branchId ? String(body.branchId) : "";
+  if (!branchId || !uuidPattern.test(branchId)) return json({ error: "BRANCH_REQUIRED" }, 409);
   const { data: activeBranches, error: branchReadError } = await admin
     .from("branches")
     .select("id")
     .eq("tenant_id", tenantId)
-    .eq("business_id", body.businessId)
+    .eq("business_id", businessId)
     .eq("status", "ACTIVE")
     .limit(100);
   if (branchReadError) return json({ error: "BRANCH_READ_FAILED" }, 500);
-  if ((activeBranches ?? []).length > 0 && !branchId) {
-    return json({ error: "BRANCH_REQUIRED" }, 409);
-  }
-  if (branchId && !(activeBranches ?? []).some((branch: any) => String(branch.id) === branchId)) {
+  if (!(activeBranches ?? []).some((branch: any) => String(branch.id) === branchId)) {
     return json({ error: "BRANCH_NOT_AVAILABLE" }, 409);
   }
   const itemMap = new Map((catalogItems ?? [])
@@ -239,13 +264,14 @@ Deno.serve(async (req: Request) => {
     p_delivery_fee: 0,
     p_total_amount: totalAmount,
     p_currency: String(body.currency).toUpperCase(),
-    p_customer_name: String(body.customerName).trim(),
-    p_customer_phone: String(body.customerPhone).trim(),
-    p_delivery_address: String(body.deliveryAddress).trim(),
+    p_customer_name: customerName,
+    p_customer_phone: customerPhone,
+    p_delivery_address: deliveryAddress,
     p_items_json: authoritativeItems,
-    p_notes: body.notes ?? null,
+    p_notes: notes,
     p_metadata: {
-      ...(body.metadata && typeof body.metadata === "object" ? body.metadata : {}),
+      source: "MANTIQATIX_PRODUCTION_PUBLIC_CATALOG",
+      checkout: "CASH_ON_DELIVERY",
       pricing_server_authoritative: true,
       pricing_authority: "catalog_v1",
       calculated_at: nowIso,
