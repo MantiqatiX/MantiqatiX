@@ -158,7 +158,7 @@ const MainContent: React.FC = () => {
 
       {/* Independent Management Header shown ONLY when inside Super Admin or Merchant Admin dashboard */}
       {isDashboardView && (
-        <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md" dir="rtl">
+        <header className="mx-dashboard-header bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md" dir="rtl">
           {/* Quick Official Role Switcher Bar inside Dashboard */}
           <div className="bg-slate-950/90 border-b border-slate-800 px-4 py-1.5 text-xs">
             <div className="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-2">
