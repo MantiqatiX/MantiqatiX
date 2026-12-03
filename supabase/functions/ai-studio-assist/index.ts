@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isPlatformRootMembership } from "./_shared/platform-root.mjs";
+import { isTrustedPlatformAdminRegistryResult } from "./_shared/platform-root.mjs";
 import { buildAiStudioInput, extractAiStudioOutputText, parseAiStudioChangeProposal, validateAiStudioRequest } from "./_shared/request.mjs";
 
 const CANONICAL_ORIGIN = "https://mantiqatix.github.io";
@@ -97,18 +97,27 @@ Deno.serve(async (request: Request) => {
       return reply(origin, { error: "confirmed_auth_required" }, 401);
     }
 
-    const { data: memberships, error: membershipError } = await service
-      .from("user_memberships")
-      .select("tenant_id,business_id,branch_id,role,status,permissions")
-      .eq("user_id", user.id)
-      .eq("status", "ACTIVE")
-      .limit(250);
-    if (membershipError) {
-      console.error("AI Studio membership lookup failed", membershipError.code || "membership_lookup_error");
-      return reply(origin, { error: "authorization_check_unavailable" }, 503);
+    // Evaluate the deployed registry-guarded RPC with the user's bearer token.
+    // It checks private.platform_admins using auth.uid(); a membership role label is not sufficient.
+    const authenticated = createClient(supabaseUrl, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: registryResult, error: registryError } = await authenticated.rpc(
+      "mnty_platform_admin_list_custom_roles",
+    );
+    if (registryError) {
+      const isExplicitDenial = String(registryError.message || "").includes("PLATFORM_ADMIN_REQUIRED");
+      console.warn("AI Studio platform registry check denied", registryError.code || "RPC_ERROR");
+      return reply(
+        origin,
+        { error: isExplicitDenial ? "platform_admin_required" : "authorization_check_unavailable" },
+        isExplicitDenial ? 403 : 503,
+      );
     }
-    const isPlatformRoot = (memberships || []).some(isPlatformRootMembership);
-    if (!isPlatformRoot) return reply(origin, { error: "platform_admin_required" }, 403);
+    if (!isTrustedPlatformAdminRegistryResult(registryResult, null)) {
+      return reply(origin, { error: "platform_admin_required" }, 403);
+    }
 
     const model = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
     if (!/^gemini-[a-z0-9.-]{3,80}$/i.test(model)) {
