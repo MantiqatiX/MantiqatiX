@@ -53,6 +53,17 @@ const surfaceLabels: Record<WorkspaceSurface, string> = {
   changes: 'التغييرات',
 };
 
+const countChangedLines = (original: string, draft: string) => {
+  const originalLines = original.split('\\n');
+  const draftLines = draft.split('\\n');
+  const lineCount = Math.max(originalLines.length, draftLines.length);
+  let changed = 0;
+  for (let index = 0; index < lineCount; index += 1) {
+    if (originalLines[index] !== draftLines[index]) changed += 1;
+  }
+  return changed;
+};
+
 const previewWidths: Record<PreviewSize, string> = {
   desktop: 'max-w-full',
   tablet: 'max-w-[760px]',
@@ -76,6 +87,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [treeReload, setTreeReload] = useState(0);
   const [selectedFile, setSelectedFile] = useState('');
   const [fileContent, setFileContent] = useState('');
+  const [draftContent, setDraftContent] = useState('');
   const [fileReadStatus, setFileReadStatus] = useState<FileReadStatus>('idle');
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
   const [assistantDraft, setAssistantDraft] = useState('');
@@ -93,7 +105,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       text: message.text,
     }));
     const context = fileReadStatus === 'loaded' && selectedFile
-      ? { path: selectedFile, content: fileContent.slice(0, 16000) }
+      ? { path: selectedFile, content: draftContent.slice(0, 16000) }
       : undefined;
 
     setAssistantMessages((messages) => [...messages, { role: 'user', text: prompt }]);
@@ -177,6 +189,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   useEffect(() => {
     if (!selectedFile) {
       setFileContent('');
+      setDraftContent('');
       setFileReadStatus('idle');
       return;
     }
@@ -193,6 +206,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         if (content.length > 220_000) throw new Error('GITHUB_FILE_TOO_LARGE');
         if (!controller.signal.aborted) {
           setFileContent(content);
+          setDraftContent(content);
           setFileReadStatus('loaded');
         }
       } catch {
@@ -465,31 +479,91 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <FileCode2 className="h-4 w-4 shrink-0 text-indigo-300" />
                     <span className="truncate" dir="ltr">{selectedFile || 'لم يتم اختيار ملف'}</span>
                   </div>
-                  <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">عرض قراءة فقط</span>
+                  <div className="flex items-center gap-2">
+                    {fileReadStatus === 'loaded' && draftContent !== fileContent && (
+                      <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">مسودة محلية غير محفوظة</span>
+                    )}
+                    <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
+                  </div>
                 </div>
                 {fileReadStatus === 'loading' && <div className="flex flex-1 items-center justify-center text-xs text-slate-500">جارٍ تحميل محتوى الملف...</div>}
                 {fileReadStatus === 'error' && <div role="alert" className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-rose-200">تعذر قراءة الملف من GitHub. اختر ملفاً آخر أو أعد المحاولة من مستكشف الملفات.</div>}
-                {fileReadStatus === 'idle' && <div className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-slate-500">اختر ملفاً من مستكشف الملفات لعرض محتواه الفعلي من المستودع.</div>}
+                {fileReadStatus === 'idle' && <div className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-slate-500">اختر ملفاً من مستكشف الملفات لعرض محتواه وتحرير مسودة محلية.</div>}
                 {fileReadStatus === 'loaded' && (
-                  <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-4 text-left text-[11px] leading-6 text-slate-200" dir="ltr">
-                    <code>{fileContent}</code>
-                  </pre>
+                  <textarea
+                    aria-label={`تحرير مسودة الملف ${selectedFile}`}
+                    value={draftContent}
+                    onChange={(event) => setDraftContent(event.target.value)}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    wrap="off"
+                    className="min-h-0 flex-1 resize-none overflow-auto bg-[#101217] p-4 text-left font-mono text-[11px] leading-6 text-slate-200 outline-none selection:bg-indigo-500/30"
+                    dir="ltr"
+                  />
                 )}
-                <div className="border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
-                  يتم عرض نسخة main العامة فقط. لا يوجد تحرير أو حفظ أو دفع تغييرات من هذه الشاشة.
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
+                  <span>المصدر من main العامة. المسودة محفوظة في ذاكرة الصفحة فقط.</span>
+                  {fileReadStatus === 'loaded' && draftContent !== fileContent && (
+                    <button type="button" onClick={() => setDraftContent(fileContent)} className="font-bold text-amber-200 hover:text-amber-100">
+                      تجاهل التعديلات المحلية
+                    </button>
+                  )}
                 </div>
               </div>
             )}
 
             {surface === 'changes' && (
-              <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-[#1b1e26] p-7 text-center" dir="rtl">
-                <History className="mx-auto h-9 w-9 text-indigo-300" />
-                <h3 className="mt-4 text-sm font-black text-white">لا توجد تغييرات معلّقة</h3>
-                <p className="mt-2 text-xs leading-6 text-slate-400">
-                  ستظهر هنا مراجعة الفروقات وقائمة الملفات المتأثرة قبل قبول أي تعديل من المساعد.
-                </p>
+              <div className="flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171a21]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3" dir="rtl">
+                  <div className="flex items-center gap-2 text-xs font-black text-white">
+                    <History className="h-4 w-4 text-indigo-300" />
+                    مراجعة المسودة المحلية
+                  </div>
+                  <span className={`rounded-md px-2 py-1 text-[9px] font-bold ${draftContent !== fileContent && fileReadStatus === 'loaded' ? 'bg-amber-300/10 text-amber-200' : 'bg-emerald-300/10 text-emerald-200'}`}>
+                    {fileReadStatus !== 'loaded' ? 'لا يوجد ملف' : draftContent !== fileContent ? 'تعديلات غير محفوظة' : 'لا توجد تعديلات'}
+                  </span>
+                </div>
+                {fileReadStatus !== 'loaded' ? (
+                  <div className="flex flex-1 flex-col items-center justify-center p-6 text-center" dir="rtl">
+                    <History className="h-9 w-9 text-slate-600" />
+                    <p className="mt-3 text-xs font-bold text-slate-300">اختر ملفاً أولاً</p>
+                    <p className="mt-2 text-[10px] leading-5 text-slate-500">ستظهر هنا مقارنة النسخة العامة بالمسودة التي حررتها داخل الصفحة.</p>
+                  </div>
+                ) : draftContent === fileContent ? (
+                  <div className="flex flex-1 flex-col items-center justify-center p-6 text-center" dir="rtl">
+                    <CircleDot className="h-9 w-9 text-emerald-300" />
+                    <p className="mt-3 text-xs font-bold text-slate-300">لا توجد تغييرات محلية</p>
+                    <p className="mt-2 text-[10px] leading-5 text-slate-500">عند تحرير الملف ستظهر مقارنة النص الأصلي والمسودة هنا.</p>
+                  </div>
+                ) : (
+                  <div className="flex min-h-0 flex-1 flex-col gap-3 p-3" dir="rtl">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+                      <span className="break-all" dir="ltr">{selectedFile}</span>
+                      <span>{countChangedLines(fileContent, draftContent)} سطراً مختلفاً تقريبياً</span>
+                    </div>
+                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+                      <div className="flex min-h-[180px] flex-col overflow-hidden rounded-xl border border-white/10">
+                        <div className="border-b border-white/10 bg-black/20 px-3 py-2 text-[9px] font-bold text-slate-400">الأصل من GitHub</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-400" dir="ltr"><code>{fileContent}</code></pre>
+                      </div>
+                      <div className="flex min-h-[180px] flex-col overflow-hidden rounded-xl border border-amber-300/20">
+                        <div className="border-b border-amber-300/10 bg-amber-300/5 px-3 py-2 text-[9px] font-bold text-amber-200">المسودة المحلية</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-200" dir="ltr"><code>{draftContent}</code></pre>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3" dir="rtl">
+                      <span className="text-[9px] leading-5 text-amber-200">هذه مقارنة محلية وليست Git diff. لا يوجد حفظ أو دفع للمستودع.</span>
+                      <button type="button" onClick={() => setDraftContent(fileContent)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
+                        التراجع عن كل التعديلات
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
+
+            
           </div>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#171a21] px-4 py-2.5 text-[10px] text-slate-500">
@@ -497,9 +571,9 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               <CircleDot className="h-3 w-3 text-amber-300" />
               <span>المعاينة: غير متصلة</span>
               <span className="text-slate-700">•</span>
-              <span>عارض المصدر: {fileReadStatus === 'loaded' ? 'قراءة فقط' : 'غير محدد'}</span>
+              <span>المحرر: {fileReadStatus === 'loaded' ? (draftContent !== fileContent ? 'مسودة محلية' : 'جاهز') : 'غير محدد'}</span>
             </div>
-            <span>GitHub: قراءة فقط • لا يتم تنفيذ أي تعديل على ملفات المشروع من هذه الشاشة</span>
+            <span>المصدر من GitHub للقراءة فقط • لا يتم حفظ المسودة أو دفعها من هذه الشاشة</span>
           </footer>
         </main>
 
