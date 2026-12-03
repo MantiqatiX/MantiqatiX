@@ -1,5 +1,17 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Catalog platform-root authorization hardening — 2026-12-03
+
+- `PASS — READ-ONLY PRODUCTION INSPECTION`: active Production `catalog-admin` Edge Function is version 34. Its platform-root bypass calls `public.mnty_can_platform_admin()`.
+- `DATABASE CONTRACT FINDING`: the current `mnty_can_platform_admin()` implementation delegates to `public.mnty_can('admin',NULL,NULL,NULL)`. The generic permission helper also grants `admin` through some OWNER/ADMIN role rules; it does not query `private.platform_admins` directly. This does not match the catalog function's comment that the private platform-admin registry is the sole source of platform-root authority.
+- `READ-ONLY MEMBERSHIP CHECK`: the private platform-admin registry contains one active platform root whose active membership has role `SUPER_ADMIN`, no business/branch scope, and `permissions.scope=PLATFORM` with `full_control=true`. The strict form is already used by the separate `catalog-platform-admin` function.
+- `IMPLEMENTED IN REPOSITORY ONLY`: `catalog-admin` now derives its global bypass only from the reserved active `SUPER_ADMIN` membership with exact global scope and explicit full control. Generic OWNER/ADMIN roles and `admin=true` flags alone no longer pass that code path.
+- `TEST COVERAGE ADDED`: unit tests reject business/branch-scoped roots, inactive memberships, non-root roles with admin flags, and malformed/missing full-control permissions. A source assertion prevents reintroducing the generic `mnty_can_platform_admin` call. Existing Deno type-check remains in CI.
+- `NOT DEPLOYED`: this is repository code only. Production `catalog-admin` remains at version 34 until the source passes CI and a separate approved deployment is completed. No Production SQL, Auth, RLS, registry row, key, or Edge Function has been changed.
+- `PR #66 STATUS`: merged as `79495457ab8bb0821ce81f3ddeb17ab7b988c252`; exact-head source checks passed. GitHub Pages main push run `47131272299` and dynamic deploy run `47131266589` completed successfully. These Pages runs do not deploy Supabase Edge Functions.
+
+---
+
 ## Branch-creation authorization hardening — 2026-12-03
 
 - `PASS — READ-ONLY PRODUCTION INSPECTION`: active Production Edge Function `business-branch-admin` is version 6 with `verify_jwt=true`.
