@@ -15,7 +15,7 @@ Do not mark P0–P6 complete or enable all dashboards, payments, HR, and financi
 
 ### Public site and directory
 
-Latest main Pages run inspected: `47220190250`.
+Latest main Pages run inspected: `47216241521`.
 
 - GitHub Pages canonical shell: HTTP 200.
 - Public directory Edge Function preflight: HTTP 200.
@@ -24,8 +24,6 @@ Latest main Pages run inspected: `47220190250`.
 - Public products/services: 47.
 - Public prices: 12.
 - Public contact consent: 0 of 10 businesses.
-- Branch detail smoke: PASS; foreign-branch access: REJECTED.
-- Owner branch GPS editor is enabled behind `VITE_BRANCH_LOCATION_EDIT_ENABLED=true`; employee management remains disabled.
 
 **Privacy decision:** keep phone, WhatsApp, address, branch coordinates and other direct contact details hidden until the corresponding consent is recorded. The current zero-consent state is not a publication failure.
 
@@ -34,7 +32,7 @@ Production Edge Function versions observed:
 - `api`: v20, ACTIVE, `verify_jwt=false` (Bearer validation is handled in source).
 - `catalog-admin`: v34, ACTIVE.
 - `paymob-webhook`: v11, ACTIVE, `verify_jwt=false` (HMAC validation is handled in source).
-- `business-branch-admin`: v8, ACTIVE, `verify_jwt=true`.
+- `business-branch-admin`: v7, ACTIVE.
 - `order-create`: v12, ACTIVE.
 - `payment-intent`: v10, ACTIVE.
 
