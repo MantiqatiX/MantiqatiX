@@ -1,5 +1,21 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## UI/mobile/performance checkpoint — 2026-12-03 (verified main deployment)
+
+> This checkpoint records the latest interface changes only. It does not certify full Production readiness or replace the outstanding human acceptance checks.
+
+- `PASS — MAIN`: current merged main commit is `ed4c37f1093c2acc17a3b35c821e0bd09a9c6d86`.
+- `PASS — SEARCH UX`: PR #47 adds 20-at-a-time pagination to business and product/service search results; PR #48 adds a clear-all-filters action and accessible search labels. Existing filtering and data sources remain unchanged.
+- `PASS — SPECIALTY FILTER`: main commit `8336912328c1a962e295f7fe2c8ff3bf6137c2fa` adds healthcare-specialty filtering to business and product search results.
+- `PASS — IMAGE PERFORMANCE`: PR #57 adds native lazy loading and asynchronous decoding to directory cover/logo images and catalog product imagery.
+- `PASS — MOBILE ADMIN UX`: PR #58 makes merchant and Super Admin navigation horizontally scrollable on tablet/mobile, with a labelled keyboard-focusable navigation group. Existing role-gated buttons and tab handlers are preserved.
+- `PASS — CI/DEPLOY`: workflow run `47122769072` completed successfully on `ed4c37f`; build and deploy jobs both succeeded. Canonical Pages URL: `https://mantiqatix.github.io/mantiqatiX/`.
+- `NOT VERIFIED — HUMAN ACCEPTANCE`: no authorized end-to-end browser acceptance has been recorded for every role and all affected screens. Verify the mobile sidebar by swipe/keyboard, and verify search filters, result pagination, and image loading on mobile and desktop.
+- **Full Production remains `BLOCKED / NOT CERTIFIED`**: these frontend changes do not certify Supabase Auth/RLS, privileged operations, orders, payments, wallets, finance, backup/restore, disaster recovery, or all tenant/branch authorization contracts.
+
+---
+
+
 ## UI delivery checkpoint — 2026-12-03 (verified deployment)
 
 > This checkpoint supersedes the earlier commit/deployment identifiers in the historical checkpoint below. It records the UI and asset changes only; it does not certify full Production readiness.
