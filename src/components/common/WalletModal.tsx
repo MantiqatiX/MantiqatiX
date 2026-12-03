@@ -27,7 +27,6 @@ export const WalletModal: React.FC = () => {
     setActiveWalletId,
     currentWallet,
     walletTransactions,
-    performWalletTransaction,
     enterpriseStateSummary,
     authSession,
   } = useApp();
