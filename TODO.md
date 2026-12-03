@@ -711,3 +711,11 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `TESTS ADDED`: consent-gated coordinate mapping, invalid/missing coordinate behavior, Haversine distance and nearest-first ordering.
 - `LIVE DATA LIMIT`: read-only Production aggregate found 10 active branches, 0 with stored latitude/longitude, and 0 with both public-contact consent flags. Nearby mode therefore has no eligible live results until owners provide branch coordinates and verify public-location consent; Egypt-wide search remains unaffected.
 - `NOT DEPLOYED`: source-only candidate pending exact-head CI and review. No Production Edge Function, database, Auth, RLS, or live data was changed.
+
+## 2026-12-03 — P2 public Activity → Specialty filter candidate
+
+- `IMPLEMENTED IN REVIEW BRANCH`: the canonical public directory now reads the existing server-published activity classification and specialty fields and presents the filter hierarchy as Activity first, then Specialty.
+- `SEARCH`: specialty values are included in public search text; changing the selected activity resets the specialty filter.
+- `DATA BOUNDARY`: uses only fields already whitelisted by the read-only public directory Edge Function. No database, Auth, RLS, Edge Function, or business data changes.
+- `TESTS ADDED`: verifies classification/specialty mapping and specialty search indexing.
+- `NOT DEPLOYED`: source-only candidate pending exact-head CI and review.
