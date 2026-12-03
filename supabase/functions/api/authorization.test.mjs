@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canConfirmCashPayment,
+  canCreateCustomerOrder,
   canCreatePaymentIntent,
   canReadScopedCatalog,
   canReadOperationalOrder,
@@ -194,4 +195,56 @@ test("SUPER_ADMIN label alone never grants platform-root access", () => {
   const forgedRoot = { ...manager, role: "SUPER_ADMIN", permissions: { scope: "PLATFORM", full_control: true } };
   assert.equal(isMembershipInResourceScope(forgedRoot, scope), true);
   assert.equal(isTrustedPlatformAdmin(false, null), false);
+});
+
+
+test("customer can place an order through a published public catalog", () => {
+  const customer = { user_id: userId, tenant_id: "another-tenant", role: "CUSTOMER", status: "ACTIVE" };
+  assert.equal(canCreateCustomerOrder({
+    userId,
+    business: { id: scope.businessId, tenant_id: scope.tenantId },
+    branchId: scope.branchId,
+    memberships: [customer],
+  }), true);
+});
+
+test("operational order creation requires the matching business and branch", () => {
+  const business = { id: scope.businessId, tenant_id: scope.tenantId };
+  assert.equal(canCreateCustomerOrder({ userId, business, branchId: scope.branchId, memberships: [manager] }), true);
+  assert.equal(canCreateCustomerOrder({
+    userId, business, branchId: scope.branchId,
+    memberships: [{ ...manager, business_id: "other-business" }],
+  }), false);
+  assert.equal(canCreateCustomerOrder({
+    userId, business, branchId: scope.branchId,
+    memberships: [{ ...manager, branch_id: "other-branch" }],
+  }), false);
+});
+
+test("unrelated tenant membership cannot authorize operational order creation", () => {
+  assert.equal(canCreateCustomerOrder({
+    userId,
+    business: { id: scope.businessId, tenant_id: scope.tenantId },
+    branchId: scope.branchId,
+    memberships: [{ ...manager, tenant_id: "another-tenant" }],
+  }), false);
+});
+
+test("inactive customer membership cannot authorize order creation", () => {
+  assert.equal(canCreateCustomerOrder({
+    userId,
+    business: { id: scope.businessId, tenant_id: scope.tenantId },
+    branchId: scope.branchId,
+    memberships: [{ user_id: userId, role: "CUSTOMER", status: "SUSPENDED" }],
+  }), false);
+});
+
+test("tenant-wide ADMIN does not inherit order creation access to another business", () => {
+  const admin = { ...manager, role: "ADMIN", business_id: null, branch_id: null };
+  assert.equal(canCreateCustomerOrder({
+    userId,
+    business: { id: scope.businessId, tenant_id: scope.tenantId },
+    branchId: scope.branchId,
+    memberships: [admin],
+  }), false);
 });
