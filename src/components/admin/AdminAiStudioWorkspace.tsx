@@ -558,7 +558,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
           <div className="flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-4 sm:p-7">
             {surface === 'preview' && (
-              <div className={`${previewFullscreen ? 'fixed inset-3 z-[70] h-[calc(100vh-1.5rem)] w-auto max-w-none' : `flex h-full min-h-[440px] w-full ${previewWidths[previewSize]}`} flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all`}>
+              <div className={`${previewFullscreen ? 'fixed inset-3 z-[70] flex h-[calc(100vh-1.5rem)] w-auto max-w-none' : `flex h-full min-h-[440px] w-full ${previewWidths[previewSize]}`} flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all`}>
 
                 <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
                   <div className="flex items-center gap-2">
