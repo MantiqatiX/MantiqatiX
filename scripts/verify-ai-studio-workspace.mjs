@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const workspacePath = 'src/components/admin/AdminAiStudioWorkspace.tsx';
+const enginePath = 'src/lib/aiStudioWorkspaceEngine.ts';
+const dashboardPath = 'src/components/admin/UnifiedEnterpriseDashboard.tsx';
+const edgeFunctionPath = 'supabase/functions/ai-studio-assist/index.ts';
+const envExamplePath = '.env.example';
+
+const [workspace, engine, dashboard, edgeFunction, envExample] = await Promise.all([
+  readFile(workspacePath, 'utf8'),
+  readFile(enginePath, 'utf8'),
+  readFile(dashboardPath, 'utf8'),
+  readFile(edgeFunctionPath, 'utf8'),
+  readFile(envExamplePath, 'utf8'),
+]);
+
+assert.match(dashboard, /import \{ AdminAiStudioWorkspace \} from '\.\/AdminAiStudioWorkspace';/);
+assert.match(dashboard, /isAdmin && activeTab === 'admin_ai_studio' && <AdminAiStudioWorkspace \/>/);
+assert.doesNotMatch(dashboard, /\/api\/ai-studio-assist/);
+
+assert.match(workspace, /data-testid="ai-studio-workspace"/);
+assert.match(workspace, /مستكشف الملفات/);
+assert.match(workspace, /معاينة HTML حقيقية داخل Sandbox معزول/);
+assert.match(workspace, /sandbox="allow-scripts"/);
+assert.doesNotMatch(workspace, /allow-same-origin/);
+assert.match(workspace, /data-testid="ai-studio-sandbox-preview"/);
+assert.match(workspace, /تحرير محلي/);
+assert.match(workspace, /value=\{draftContent\}/);
+assert.match(workspace, /مراجعة المسودة المحلية/);
+assert.match(workspace, /مقترح Gemini — ينتظر موافقتك/);
+assert.match(workspace, /قبول وإضافة للمسودة/);
+assert.match(workspace, /تنزيل Patch/);
+assert.match(workspace, /تنزيل الملف المعدل/);
+assert.match(workspace, /رفض المقترح/);
+assert.match(workspace, /localStorage\.getItem\(localDraftStorageKey\(path\)\)/);
+assert.match(workspace, /value\.length <= 180_000/);
+assert.match(workspace, /if \(content\.length > 180_000\) return false/);
+assert.match(workspace, /maxLength=\{180000\}/);
+assert.match(workspace, /localStorage\.setItem\(key, content\)/);
+assert.match(workspace, /المسودة تُحفظ محلياً على هذا المتصفح فقط/);
+assert.match(workspace, /pendingProposal\.before !== draftContent/);
+assert.match(workspace, /Gemini متوقف حتى اكتمال إعدادات النشر/);
+assert.ok(workspace.includes('https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1'));
+assert.ok(workspace.includes('https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/'));
+assert.match(workspace, /const allowedRoots = \['src\/', 'supabase\/functions\/', 'scripts\/', 'docs\/'\]/);
+assert.match(workspace, /size <= 180_000/);
+assert.match(workspace, /content\.length > 220_000/);
+assert.doesNotMatch(workspace, /Authorization\s*:/i);
+assert.doesNotMatch(workspace, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
+assert.doesNotMatch(workspace, /(?:GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\s*[:=]/);
+assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
+assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
+
+assert.match(engine, /opaque-origin iframe sandbox/);
+assert.ok(engine.includes("connect-src \'none\'"));
+assert.ok(engine.includes("frame-src \'none\'"));
+assert.ok(engine.includes("form-action \'none\'"));
+assert.doesNotMatch(engine, /https:/);
+assert.match(engine, /External scripts disabled in the isolated preview/);
+assert.match(engine, /approveLocalChangeProposal/);
+assert.match(engine, /buildUnifiedPatch/);
+assert.match(engine, /diff_too_large/);
+assert.match(engine, /proposal\.path !== currentFilePath/);
+assert.match(engine, /currentDraft !== proposal\.before/);
+assert.match(engine, /stale_draft/);
+
+assert.match(edgeFunction, /service\.auth\.getUser\(token\)/);
+assert.match(edgeFunction, /authenticated\.rpc\(\s*"mnty_platform_admin_list_custom_roles"/);\nassert.match(edgeFunction, /isTrustedPlatformAdminRegistryResult\(registryResult, null\)/);\nassert.doesNotMatch(edgeFunction, /some\(isPlatformRootMembership\)/);
+assert.match(edgeFunction, /GEMINI_API_KEY/);
+assert.match(edgeFunction, /gemini-3\.8-flash/);
+assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
+assert.match(edgeFunction, /store: false/);
+assert.match(edgeFunction, /system_instruction:/);
+assert.match(edgeFunction, /parseAiStudioChangeProposal/);
+assert.match(edgeFunction, /extractAiStudioOutputText\(result\)/);
+assert.match(edgeFunction, /requiresUserApproval: true/);
+assert.match(edgeFunction, /writable: false/);
+assert.match(edgeFunction, /requiresUserApproval: true/);
+assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
+assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
+
+assert.match(envExample, /VITE_AI_STUDIO_ENABLED="false"/);
+assert.match(envExample, /GEMINI_MODEL="gemini-3\.8-flash"/);
+assert.match(envExample, /AI_STUDIO_ALLOWED_ORIGINS/);
+
+console.log('PASS: AI Studio workspace is mounted only in the admin AI tab.');
+console.log('PASS: HTML preview runs only in an opaque-origin iframe with restrictive CSP and no external scripts/network.');
+console.log('PASS: local code drafts persist per public source file in browser storage with a strict size bound.');
+console.log('PASS: AI proposal review rejects stale drafts and requires explicit local user approval without GitHub writes.');
+console.log('PASS: AI proposals are restricted to the supplied file and require explicit local user approval.');
+console.log('PASS: GitHub browsing is public read-only and bounded by an allowlist and size limits.');
+console.log('PASS: browser code contains no Gemini or Supabase service-role secret values.');
+console.log('PASS: Gemini remains disabled unless explicitly enabled by build config.');
+console.log('PASS: Edge Function requires confirmed authenticated private-registry platform-root authorization and keeps provider credentials server-side.');
+console.log('PASS: Gemini calls are stateless and proposal output is validated before being returned.');

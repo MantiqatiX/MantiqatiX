@@ -70,6 +70,7 @@ import { MerchantAnalyticsCharts } from '../merchant/MerchantAnalyticsCharts';
 import { MerchantCatalogManager } from '../merchant/MerchantCatalogManager';
 import { AdminCommissionRulesScreen } from './AdminCommissionRulesScreen';
 import { AdminSupabaseBackupScreen } from './AdminSupabaseBackupScreen';
+import { AdminAiStudioWorkspace } from './AdminAiStudioWorkspace';
 
 type SidebarTab =
   | 'merchant_analytics'
@@ -273,37 +274,6 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
   const [editAdTitle, setEditAdTitle] = useState('');
   const [editAdDesc, setEditAdDesc] = useState('');
   const [editAdDuration, setEditAdDuration] = useState<number>(7);
-
-  // AI Studio Developer Assistant State
-  const [aiPrompt, setAiPrompt] = useState('');
-  const [aiTaskType, setAiTaskType] = useState<'Code Enhancement' | 'New Feature' | 'Database Schema' | 'UI & Styling' | 'Marketing Content'>('New Feature');
-  const [aiResult, setAiResult] = useState('');
-  const [isAiLoading, setIsAiLoading] = useState(false);
-  const [copiedAi, setCopiedAi] = useState(false);
-
-  const handleRunAiStudioAssist = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!aiPrompt.trim()) return;
-    setIsAiLoading(true);
-    setAiResult('');
-    try {
-      const res = await fetch('/api/ai-studio-assist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: aiPrompt, taskType: aiTaskType }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setAiResult(data.result);
-      } else {
-        setAiResult('عذراً، حدث خطأ أثناء الاتصال بنموذج Google AI Studio.');
-      }
-    } catch (err: any) {
-      setAiResult('خطأ في الاتصال بالخادم: ' + (err.message || 'فشل الاتصال'));
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
 
   const handleDirectServerImageUpload = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -2650,108 +2620,8 @@ onClick={() => setActiveTab('production_phases_center')}
           </div>
         )}
 
-        {/* =========================================================================
-            ADMIN TAB: GOOGLE AI STUDIO DEVELOPER ASSISTANT
-           ========================================================================= */}
-        {isAdmin && activeTab === 'admin_ai_studio' && (
-          <div className="space-y-6">
-            <div className="bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-md">
-                  <Cpu className="w-6 h-6" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-black">مساعد التطوير المباشر عبر Google AI Studio</h2>
-                  <p className="text-xs text-purple-200">
-                    اكتب أي طلب لتطوير أو تعديل أو إضافة ميزات جديدة للموقع الإنتاجي، وسيقوم نموذج Gemini بتوليد الكود والتوصيات فوريًا.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <form onSubmit={handleRunAiStudioAssist} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-black text-slate-700 mb-1">نوع مهمة التطوير</label>
-                  <select
-                    value={aiTaskType}
-                    onChange={(e: any) => setAiTaskType(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold cursor-pointer"
-                  >
-                    <option value="New Feature">إضافة ميزة برمجية جديدة (New Feature)</option>
-                    <option value="Code Enhancement">تطوير وتحسين كود حالي (Code Enhancement)</option>
-                    <option value="Database Schema">تطوير هيكل البيانات والحالة (Database & State)</option>
-                    <option value="UI & Styling">تطوير التصميم والواجهات (UI & Styling)</option>
-                    <option value="Marketing Content">توليد محتوى تسويقي وذكاء اصطناعي (Marketing Content)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-black text-slate-700 mb-1">نموذج الذكاء الاصطناعي (Gemini)</label>
-                  <input
-                    type="text"
-                    disabled
-                    value="gemini-2.5-flash (Google AI Studio Production)"
-                    className="w-full bg-slate-100 border border-slate-200 rounded-xl p-3 text-xs font-bold text-slate-500 cursor-not-allowed"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-black text-slate-700 mb-1">تفاصيل طلب التطوير أو التعديل للموقع الإنتاجي</label>
-                <textarea
-                  rows={4}
-                  required
-                  placeholder="مثال: أضف نظام تقييم بالنجوم وتعليقات للأنشطة التجارية في الدليل..."
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isAiLoading}
-                className="w-full bg-purple-600 hover:bg-purple-700 text-white font-black text-xs py-3.5 rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-              >
-                {isAiLoading ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>جاري المعالجة والتوليد المباشر عبر Google AI Studio...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 text-amber-300" />
-                    <span>تنفيذ وتوليد التطوير الفوري (AI Studio)</span>
-                  </>
-                )}
-              </button>
-            </form>
-
-            {aiResult && (
-              <div className="bg-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <span className="font-black text-xs text-amber-400 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4" />
-                    <span>نتيجة التوليد والتطوير من Google AI Studio:</span>
-                  </span>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(aiResult);
-                      setCopiedAi(true);
-                      setTimeout(() => setCopiedAi(false), 2000);
-                    }}
-                    className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer"
-                  >
-                    {copiedAi ? 'تم النسخ ✓' : 'نسخ النتيجة'}
-                  </button>
-                </div>
-                <pre dir="ltr" className="text-xs font-mono whitespace-pre-wrap text-slate-200 overflow-x-auto bg-slate-950 p-4 rounded-2xl border border-slate-800">
-                  {aiResult}
-                </pre>
-              </div>
-            )}
-          </div>
-        )}
+        {/* AI Studio workspace: local drafts and isolated HTML preview; live Gemini remains disabled by default. */}
+        {isAdmin && activeTab === 'admin_ai_studio' && <AdminAiStudioWorkspace />}
 
         {/* =========================================================================
             DEDICATED TAB: 5-PHASE PRODUCTION READINESS & PAYMOB BILLING CENTER

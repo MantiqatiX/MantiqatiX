@@ -1,3 +1,15 @@
+## 2026-12-03 — Google AI Studio Build-style workspace candidate
+
+- `IMPLEMENTED IN SOURCE BRANCH`: mounted a dedicated admin-only workspace with public read-only GitHub source browsing, local draft editing, a review surface, and an isolated standalone-HTML preview.
+- `PREVIEW BOUNDARY`: preview supports self-contained HTML/CSS/inline JavaScript inside an opaque-origin sandbox and restrictive CSP. It does not yet run the full React/Vite application, install npm dependencies, or compile TSX.
+- `GEMINI BOUNDARY`: the Edge Function verifies Supabase Auth and checks the deployed private-platform-admin registry RPC `mnty_platform_admin_list_custom_roles()`; it keeps `GEMINI_API_KEY` server-side. It is source-only and not deployed.
+- `DRAFT BOUNDARY`: drafts and accepted proposals remain in browser local storage; there are no GitHub writes, code execution, or deployment actions.
+- `DEFAULT`: `VITE_AI_STUDIO_ENABLED=false`. Enable only after setting server secrets/origins, deploying the Edge Function, and completing authenticated smoke tests.
+- `NOT COMPLETE`: persistent project storage, full Vite sandbox, syntax-aware editing, multi-file proposals, reviewed Git commits/rollback, and production Gemini integration.
+- `PRODUCTION`: no Supabase Auth, RLS, database, secrets, live Edge Function, or deployment was changed by this source-only workspace candidate.
+
+---
+
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
 ## Production API authorization review — 2026-12-03

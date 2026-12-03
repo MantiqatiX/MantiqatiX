@@ -48,6 +48,9 @@ jobs:
       - name: Verify source safety
         run: npm run verify:source
 
+      - name: Verify AI Studio workspace boundaries
+        run: npm run verify:ai-studio-workspace
+
       - name: Verify case-normalization redirect logic
         run: node scripts/verify-pages-case-redirect.mjs
 

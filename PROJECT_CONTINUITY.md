@@ -1,3 +1,12 @@
+## 2026-12-03 — AI Studio workspace source-only boundary
+
+- The AI Studio workspace is a separately reviewed source candidate on `feat/ai-studio-workspace-current-main-20261203`.
+- It provides public read-only source browsing, browser-local drafts, a sandboxed standalone-HTML preview, and an advisory Gemini Edge Function source.
+- Gemini remains disabled by default; the Edge Function is not deployed, and drafts do not write to GitHub.
+- The Edge Function uses the deployed `mnty_platform_admin_list_custom_roles()` RPC, which checks `private.platform_admins`; never authorize this developer workspace solely from a `SUPER_ADMIN` label in a tenant membership.
+- Full React/Vite runtime preview, persistent project storage, reviewed GitHub writes, and production AI release remain NOT VERIFIED / TODO.
+- Production Auth, RLS, SQL, secrets, data, Edge deployments, and GitHub Pages release are outside this source-only change.
+
 # MantiqatiX Project Continuity & Source-of-Truth
 
 **Owner directive:** The repository `MantiqatiX/mantiqatiX` is the primary MantiqatiX workspace and the intended Google AI Studio sync destination. The public product brand is **MantiqatiX**.
