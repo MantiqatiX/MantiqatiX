@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sanitizePublicPromotionalImages, validatePromotionalImages } from "./_shared/promotional-images.mjs";
 import { mergeCatalogItemDetailsMetadata } from "./_shared/catalog-item-details.mjs";
-import { isPlatformRootMembership } from "./_shared/platform-root.mjs";
+import { isTrustedPlatformAdminRegistryResult } from "./_shared/platform-root.mjs";
 
 type DefaultImageKind = "activity" | "product" | "service" | "cover";
 interface DefaultImageInput { name?: string | null; description?: string | null; category?: string | null; kind?: DefaultImageKind; }
@@ -226,10 +226,19 @@ Deno.serve(async (req: Request) => {
     if (membershipError) throw membershipError;
 
     const activeMemberships = memberships || [];
-    // Platform-wide access requires the reserved root membership. The generic
-    // mnty_can('admin') permission helper also recognizes tenant/business roles,
-    // so it must not be used as the platform-root bypass.
-    const hasPlatformRootMembership = activeMemberships.some(isPlatformRootMembership);
+    // This authenticated RPC checks private.platform_admins against auth.uid().
+    // Never infer platform-root authority from a SUPER_ADMIN membership row.
+    const { data: platformAdminRegistryResult, error: platformAdminRegistryError } =
+      await userClient.rpc("mnty_platform_admin_list_custom_roles");
+    if (platformAdminRegistryError) {
+      console.warn("catalog-admin platform registry check denied", {
+        code: platformAdminRegistryError.code || "RPC_ERROR",
+      });
+    }
+    const hasPlatformRootMembership = isTrustedPlatformAdminRegistryResult(
+      platformAdminRegistryResult,
+      platformAdminRegistryError,
+    );
     const hasPlatformScope = hasPlatformRootMembership;
     let productionTenantIds: string[] | null = null;
     if (hasPlatformScope) {
