@@ -54,6 +54,7 @@ assert.ok(permissionMigration.includes("m.permissions ->> 'orders_update'") &&
   permissionMigration.includes("m.permissions ->> 'orders_read_only'") &&
   permissionMigration.includes("'{modules,ORDERS,update}'") &&
   permissionMigration.includes("'{modules,ORDERS,write}'") &&
+  permissionMigration.includes("v_order.status IN ('PENDING', 'CREATED')") &&
   permissionMigration.includes("jsonb_array_elements_text") &&
   permissionMigration.includes("lower(action.value) IN ('update', 'write', 'manage')") &&
   permissionMigration.includes("(m.permissions #> '{modules,ORDERS}') ? 'update'") &&
