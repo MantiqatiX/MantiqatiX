@@ -33,13 +33,13 @@ export interface SectorDefaultImagePack {
  */
 export const BROKEN_IMAGE_REPLACEMENTS_MAP: Record<string, string> = {
   'https://images.unsplash.com/photo-1550572017-ed240d046903?w=600&auto=format&fit=crop&q=80':
-    'publicAssetUrl('/assets/ai-generated/vitamins_zinc_supplement_1794273527497.jpg')',
+    publicAssetUrl('/assets/ai-generated/vitamins_zinc_supplement_1794273527497.jpg'),
   'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=600&auto=format&fit=crop&q=80':
-    'publicAssetUrl('/assets/ai-generated/appliance_refrigerator_repair_1794273527726.jpg')',
+    publicAssetUrl('/assets/ai-generated/appliance_refrigerator_repair_1794273527726.jpg'),
   'https://images.unsplash.com/photo-1556742049-0a67e557224e?w=600&auto=format&fit=crop&q=80':
-    'publicAssetUrl('/assets/ai-generated/cloud_pos_cashier_system_1794273529009.jpg')',
+    publicAssetUrl('/assets/ai-generated/cloud_pos_cashier_system_1794273529009.jpg'),
   'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=600&auto=format&fit=crop&q=80':
-    'publicAssetUrl('/assets/ai-generated/laser_cut_stainless_sheets_1794273531208.jpg')',
+    publicAssetUrl('/assets/ai-generated/laser_cut_stainless_sheets_1794273531208.jpg'),
   'https://images.unsplash.com/photo-1544197150-199123fa6d70?w=600&auto=format&fit=crop&q=80':
     'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=600&auto=format&fit=crop&q=80',
 };
@@ -188,7 +188,7 @@ export const SECTOR_DEFAULT_IMAGES: Record<FunctionalGroupId, SectorDefaultImage
       { title: 'فحص وصيانة محركات السيارات بالكمبيوتر', url: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?w=600&auto=format&fit=crop&q=80' },
       { title: 'أعمال نجارة وتفصيل مطابخ وأثاث', url: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=600&auto=format&fit=crop&q=80' },
       { title: 'أعمال دهانات وديكورات وتشطيب شقق', url: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=600&auto=format&fit=crop&q=80' },
-      { title: 'صيانة غسالات وثلاجات وأجهزة منزلية (توليد ذكاء اصطناعي)', url: 'publicAssetUrl('/assets/ai-generated/appliance_refrigerator_repair_1794273527726.jpg')' },
+      { title: 'صيانة غسالات وثلاجات وأجهزة منزلية (توليد ذكاء اصطناعي)', url: publicAssetUrl('/assets/ai-generated/appliance_refrigerator_repair_1794273527726.jpg') },
     ],
   },
   education_training: {
@@ -575,7 +575,7 @@ export function resolveProductImage(
 ): string {
   const raw = product?.imageUrl?.trim() || '';
   if (product?.id === 'prod_ind_2') {
-    return 'publicAssetUrl('/assets/ai-generated/cnc_steel_mold_manufacturing_1794273530742.jpg')';
+    return publicAssetUrl('/assets/ai-generated/cnc_steel_mold_manufacturing_1794273530742.jpg');
   }
   if (raw && BROKEN_IMAGE_REPLACEMENTS_MAP[raw]) {
     return BROKEN_IMAGE_REPLACEMENTS_MAP[raw];
