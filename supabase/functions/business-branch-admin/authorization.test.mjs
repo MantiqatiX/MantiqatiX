@@ -177,6 +177,14 @@ test("business-wide owner or admin may update a branch location for the same bus
   }
 });
 
+test("tenant-wide OWNER may update a business branch only within the same tenant", () => {
+  const tenantOwner = { ...businessOwner, role: "OWNER", business_id: null };
+  assert.equal(canUpdateBusinessBranchLocation(tenantOwner, scope), true);
+  assert.equal(canUpdateBusinessBranchLocation({ ...tenantOwner, tenant_id: "tenant-other" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...tenantOwner, role: "BUSINESS_OWNER" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...tenantOwner, role: "ADMIN" }, scope), false);
+});
+
 test("branch location updates reject branch-scoped, manager and non-owner roles", () => {
   for (const membership of [
     { ...businessOwner, branch_id: "branch-1" },
