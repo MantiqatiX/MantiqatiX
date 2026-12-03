@@ -88,8 +88,11 @@ for (const value of ['karim_customer', 'customer123', 'ahmed_horizon', 'horizon1
 }
 assert.ok(!loginUi.includes('أدخل بريد Google GMAIL الخاص بك للتسجيل الفوري'),
   'Google sign-in must not be simulated from an email prompt');
-assert.ok(loginUi.includes('تسجيل الدخول والتسجيل متوقفان مؤقتًا'),
-  'Local registration must stay closed until Supabase Auth is integrated');
+assert.ok(loginUi.includes('المتابعة باستخدام Google') &&
+  loginUi.includes('إنشاء الحساب') &&
+  loginUi.includes('تسجيل الدخول') &&
+  loginUi.includes('لا يمنح صلاحيات إدارة أو ملكية نشاط تلقائيًا'),
+  'Unified login UI must use real account flows and clearly avoid client-side privilege grants');
 
 const adminLoginStart = appContext.indexOf('const loginAsAdmin = async');
 const contextLogin = appContext.slice(
