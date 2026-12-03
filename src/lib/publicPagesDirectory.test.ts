@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
+import { buildPublicActivityShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
@@ -99,6 +99,17 @@ test('does not expose unapproved, inactive or stale item prices', () => {
   assert.deepEqual(business.items.map((item) => item.id), ['item-1', 'no-price']);
   assert.equal(business.items[0].price, 25);
   assert.equal(business.items[1].price, null);
+});
+
+test('builds shareable public activity links using slug and falls back to stable id', () => {
+  assert.equal(
+    buildPublicActivityShareUrl('https://mantiqatix.github.io/mantiqatiX/', { id: 'business-1', slug: 'coffee-house' }),
+    'https://mantiqatix.github.io/mantiqatiX/?activity=coffee-house',
+  );
+  assert.equal(
+    buildPublicActivityShareUrl('https://mantiqatix.github.io/mantiqatiX/?old=1', { id: 'business-2', slug: '' }),
+    'https://mantiqatix.github.io/mantiqatiX/?old=1&activity=business-2',
+  );
 });
 
 test('search text includes published product and service names and descriptions', () => {
