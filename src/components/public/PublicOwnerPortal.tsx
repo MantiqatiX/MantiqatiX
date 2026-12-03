@@ -26,6 +26,7 @@ import {
   isSupabaseOwnerPortalAvailable,
   loadOwnerCatalogWorkspaces,
   loadOwnerOrders,
+  updateOwnerOrderStatus,
   loadOwnerCatalogWorkspaceForBranch,
   setOwnerCatalogItemStatus,
   updateOwnerCatalogItem,
@@ -37,6 +38,7 @@ import {
   subscribeToOwnerPortalAuth,
   type OwnerCatalogWorkspace,
   type OwnerOrder,
+  type OwnerOrderNextStatus,
 } from '../../lib/catalogAdminClient';
 
 interface PublicOwnerPortalProps {
@@ -74,6 +76,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [ordersError, setOrdersError] = useState('');
   const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
+  const [updatingOrderId, setUpdatingOrderId] = useState('');
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -467,6 +470,42 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     }
   };
 
+  const handleUpdateOrderStatus = async (orderId: string, nextStatus: OwnerOrderNextStatus) => {
+    if (!session || !selectedWorkspace || !orderId) return;
+    setOrdersError('');
+    setUpdatingOrderId(orderId);
+    try {
+      await updateOwnerOrderStatus(session, selectedWorkspace, orderId, nextStatus);
+      setOrdersRefreshKey((value) => value + 1);
+    } catch (error) {
+      setOrdersError(friendlyError(error));
+    } finally {
+      setUpdatingOrderId('');
+    }
+  };
+
+  const nextOrderStatuses: Record<string, Array<{ status: OwnerOrderNextStatus; label: string }>> = {
+    PENDING: [
+      { status: 'CONFIRMED', label: 'قبول الطلب' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    CREATED: [
+      { status: 'CONFIRMED', label: 'قبول الطلب' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    CONFIRMED: [
+      { status: 'PREPARING', label: 'بدء التجهيز' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    PREPARING: [
+      { status: 'OUT_FOR_DELIVERY', label: 'خرج للتوصيل' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    OUT_FOR_DELIVERY: [
+      { status: 'DELIVERED', label: 'تأكيد التسليم' },
+    ],
+  };
+
   const activeCount = selectedWorkspace?.items.filter((item) => item.status === 'ACTIVE').length || 0;
   const visibleCount = selectedWorkspace?.items.filter((item) => item.metadata?.catalog_public?.is_available === true).length || 0;
   const canEditBusinessProfile = Boolean(selectedWorkspace && selectedWorkspace.branchId &&
@@ -715,11 +754,27 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                                 <p className="text-[10px] font-bold text-slate-500">الإجمالي</p>
                                 <p className="text-sm font-black text-slate-900">{order.totalAmount.toLocaleString('ar-EG')} {order.currency}</p>
                               </div>
+                              {nextOrderStatuses[order.status]?.length ? (
+                                <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+                                  {nextOrderStatuses[order.status].map((action) => (
+                                    <button
+                                      key={action.status}
+                                      type="button"
+                                      disabled={Boolean(updatingOrderId)}
+                                      onClick={() => void handleUpdateOrderStatus(order.id, action.status)}
+                                      className={`rounded-lg px-3 py-2 text-[11px] font-black transition disabled:opacity-50 ${action.status === 'CANCELLED' ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-indigo-700 text-white hover:bg-indigo-800'}`}
+                                    >
+                                      {updatingOrderId === order.id ? 'جارٍ الحفظ...' : action.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : null}
                             </article>
                           );
                         })}
                       </div>
                     ) : null}
+                    <p className="mt-3 text-[10px] leading-5 text-slate-400">كل تغيير حالة يُراجع في قاعدة البيانات وفق عضوية النشاط والفرع وتسلسل الحالات. إلغاء الطلب المدفوع يحتاج معالجة رد المبلغ أولاً.</p>
                   </section>
 
                   {canEditBusinessProfile ? (
