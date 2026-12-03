@@ -482,6 +482,8 @@ export interface AuthSession {
   isTwoFactorVerified?: boolean;
   /** Supabase Auth user ID; never a source of authorization by itself. */
   supabaseUserId?: string;
+  /** Exact active membership identifier returned by the membership verifier. */
+  membershipId?: string;
   /** Tenant and branch scope resolved from verified server membership. */
   tenantId?: string;
   branchId?: string;
