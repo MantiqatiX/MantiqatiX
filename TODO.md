@@ -1,3 +1,16 @@
+## 2026-12-03 — Critical platform-admin helper authorization correction (source candidate)
+
+- `LIVE FINDING`: Production `public.mnty_can_platform_admin()` delegates to `public.mnty_can('admin', NULL, NULL, NULL)`. The live `mnty_active_membership` helper treats NULL tenant/business/branch filters as unscoped, and `mnty_can` grants the `admin` permission to tenant `OWNER` and `ADMIN` roles. This means an ordinary active tenant owner/admin can satisfy the legacy global platform-admin helper.
+- `AFFECTED CALLERS`: live SECURITY DEFINER functions referencing this helper include `admin_create_global_ad`, `fulfill_digital_page_publish`, `review_mantigo_captain_application`, and `set_mantigo_financial_config_backend`. These are high-priority global-authority paths and require authenticated positive/negative tests after remediation.
+- `SAFE FIX CANDIDATE`: added migration `20261203195000_platform_admin_helper_registry_only.sql` to replace the legacy helper body with a call to `mnty_is_registered_platform_admin()`, with an empty search_path and explicit PUBLIC/anon revokes. Added a source-contract test and CI step.
+- `DEMO EVIDENCE`: the separate DEMO database already has the registry boolean RPC and the legacy helper implemented as a registry-only check; its platform-admin registry currently contains zero rows. Production does not yet have the registry boolean RPC, so the candidate migration is not deployable there until its prerequisite migration is applied.
+- `POLICY FINDINGS RECONCILIATION`: live `pg_policies` inspection returned 23 policies with anon/public role scope: 14 public SELECT policies, 7 explicit deny policies using false, and 2 cron policies scoped to CURRENT_USER. This differs from the Supabase advisor's affected_count of 92 and needs reconciliation before any policy changes. Do not bulk-revoke.
+- `SECURITY DEFINER INVENTORY`: 68 public SECURITY DEFINER functions are executable by authenticated; 49 use `search_path=public`, 17 use `search_path=public, pg_temp`, and 2 use an empty search_path. Only one anon-executable SECURITY DEFINER function was found; its public ad-delivery behavior was reviewed separately.
+- `NO PRODUCTION MUTATION`: this change is source-only. No Production SQL, migration, Edge Function, Auth configuration, RLS policy, secrets, or business data were changed.
+- `NEXT GATES`: validate the new migration on DEMO with an unregistered tenant OWNER/ADMIN and a registered platform admin; confirm tenant roles return false and registry members return true; then apply the prerequisite and helper migrations to Production only in an approved release window, verify all affected RPCs, and deploy the API candidate only after end-to-end positive/negative tests.
+
+---
+
 ## 2026-12-03 — Production API / RPC read-only release gate audit
 
 - `LIVE BASELINE`: Supabase Production project is `ACTIVE_HEALTHY`; deployed `api` Edge Function remains ACTIVE v19 with `verify_jwt=false`. The deployed function source hash is recorded by Supabase; the tracked integrated API candidate is not deployed. The live handler independently validates a Bearer token with Supabase Auth before protected routes.
