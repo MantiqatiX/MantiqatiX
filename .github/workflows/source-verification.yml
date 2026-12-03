@@ -13,6 +13,8 @@ on:
       - 'src/public-pages.tsx'
       - 'src/components/public/**'
       - 'src/components/admin/AdminAiStudioWorkspace.tsx'
+      - 'src/context/AppContext.tsx'
+      - 'src/lib/platformAdminAuth*'
       - 'src/lib/publicPagesDirectory*'
       - 'src/lib/aiStudioWorkspaceEngine*'
   workflow_dispatch:
@@ -44,6 +46,9 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
+
+      - name: Test strict platform-admin registry authorization
+        run: npm run test:platform-admin-auth
 
       - name: Test public directory publication and privacy filters
         run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
