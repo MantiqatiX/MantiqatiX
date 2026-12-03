@@ -726,3 +726,12 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `NOT FOUND`: unpublished, removed, or unknown activity identifiers fail closed with a clear unavailable page.
 - `NO NEW DATA SOURCE`: uses the same read-only public directory response and existing share-link format; no database or backend change.
 - `REMAINING P2`: dedicated company/branch pages and branch-specific public catalog selection still require a separate read-model design and privacy review.
+
+## 2026-12-03 — P2 company and branch-specific public pages
+
+- `IMPLEMENTED IN REVIEW BRANCH`: activity detail links can now select a specific active branch through `?activity=<slug-or-id>&branch_id=<branch-id>`.
+- `SERVER VALIDATION`: the Edge Function resolves the requested branch only from the active branches already scoped to the requested business; an unrelated or inactive branch ID fails closed.
+- `BRANCH CATALOG`: catalog items and public prices are loaded using the selected branch ID, while shared business-wide items remain available through the existing null-branch scope.
+- `PRIVACY`: branch address, phone, WhatsApp, map URL and coordinates are returned only through the existing explicit public-contact consent and verified audit gate.
+- `TESTS ADDED`: requested-branch ownership selection, branch-specific URL construction, and branch contact consent filtering.
+- `NOT DEPLOYED`: source-only candidate pending exact-head CI and separately approved production release.
