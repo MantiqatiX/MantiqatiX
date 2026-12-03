@@ -13,7 +13,7 @@ testRunner("platform admin console requires the private platform-admin registry"
 
 testRunner("platform admin console exposes only explicit read actions", () => {
   for (const action of ["OVERVIEW", "LIST_BUSINESSES", "LIST_USERS", "LIST_SUBSCRIPTIONS", "LIST_CONTENT", "LIST_CATEGORIES", "REPORTS"]) {
-    assert.ok(source.includes('action === "' + action + '"'), "missing action " + action);
+    assert.ok(new RegExp(`action\\s*===\\s*["']${action}["']`).test(source), "missing action " + action);
   }
   assert.doesNotMatch(source, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
 });
