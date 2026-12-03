@@ -103,7 +103,38 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  const {data:intentByOrder}=intentByRef?{data:null}:await admin.from("payment_intents").select("id,tenant_id,order_id,amount,currency,status,pricing_version,pricing_hash").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId).maybeSingle()
  const intent=intentByRef??intentByOrder;if(!intent)return json({error:"PAYMENT_INTENT_NOT_FOUND",requestId},404,requestId)
  if(Math.abs(Number(intent.amount)-amount)>0.01||String(intent.currency).toUpperCase()!==currency)return json({error:"PAYMENT_AMOUNT_CURRENCY_MISMATCH",requestId},409,requestId)
- const {data:existing}=await admin.from("payment_provider_events").select("id,payment_intent_id").eq("provider","PAYMOB").eq("external_event_id",eventId).maybeSingle();if(existing)return json({ok:true,idempotent:true,requestId},200,requestId)
- if(!success){const {error:e}=await admin.from("payment_provider_events").insert({id:crypto.randomUUID(),tenant_id:intent.tenant_id,provider:"PAYMOB",event_type:"TRANSACTION",payment_intent_id:intent.id,external_event_id:eventId,status:"FAILED",signature_verified:true,raw_payload:auditPayload,processed_at:new Date().toISOString()});if(e)return json({error:"PAYMENT_FAILURE_PERSISTENCE",requestId},500,requestId);await admin.from("payment_intents").update({status:"FAILED",updated_at:new Date().toISOString()}).eq("id",intent.id);return json({ok:true,status:"FAILED",requestId},200,requestId)}
+ const {data:existing,error:existingError}=await admin.from("payment_provider_events").select("id,payment_intent_id,status").eq("provider","PAYMOB").eq("external_event_id",eventId).maybeSingle();if(existingError)return json({error:"PAYMENT_EVENT_LOOKUP_FAILED",requestId},500,requestId)
+ if(existing){
+   if(existing.payment_intent_id!==intent.id)return json({error:"PAYMENT_PROVIDER_EVENT_REPLAY_MISMATCH",requestId},409,requestId)
+   if(existing.status==="FAILED"&&intent.status==="PENDING"){
+     const {data:recovered,error:recoveryError}=await admin.from("payment_intents").update({status:"FAILED",updated_at:new Date().toISOString()}).eq("id",intent.id).eq("status","PENDING").select("id").maybeSingle()
+     if(recoveryError)return json({error:"PAYMENT_FAILURE_RECOVERY_FAILED",requestId},500,requestId)
+     if(!recovered){
+       const {data:current,error:currentError}=await admin.from("payment_intents").select("status").eq("id",intent.id).maybeSingle()
+       if(currentError)return json({error:"PAYMENT_STATE_LOOKUP_FAILED",requestId},500,requestId)
+       if(current?.status!=="FAILED")return json({error:"PAYMENT_STATE_CONFLICT_REQUIRES_RECONCILIATION",requestId},409,requestId)
+     }
+   }
+   return json({ok:true,idempotent:true,requestId},200,requestId)
+ }
+ if(!success){
+   if(intent.status!=="PENDING"&&intent.status!=="FAILED")return json({error:"PAYMENT_STATE_CONFLICT_REQUIRES_RECONCILIATION",requestId},409,requestId)
+   if(intent.status==="PENDING"){
+     const {data:failedIntent,error:stateError}=await admin.from("payment_intents").update({status:"FAILED",updated_at:new Date().toISOString()}).eq("id",intent.id).eq("status","PENDING").select("id").maybeSingle()
+     if(stateError)return json({error:"PAYMENT_FAILURE_PERSISTENCE",requestId},500,requestId)
+     if(!failedIntent){
+       const {data:current,error:currentError}=await admin.from("payment_intents").select("status").eq("id",intent.id).maybeSingle()
+       if(currentError)return json({error:"PAYMENT_STATE_LOOKUP_FAILED",requestId},500,requestId)
+       if(current?.status!=="FAILED")return json({error:"PAYMENT_STATE_CONFLICT_REQUIRES_RECONCILIATION",requestId},409,requestId)
+     }
+   }
+   const {error:eventError}=await admin.from("payment_provider_events").insert({id:crypto.randomUUID(),tenant_id:intent.tenant_id,provider:"PAYMOB",event_type:"TRANSACTION",payment_intent_id:intent.id,external_event_id:eventId,status:"FAILED",signature_verified:true,raw_payload:auditPayload,processed_at:new Date().toISOString()})
+   if(eventError){
+     const {data:concurrent,error:concurrentError}=await admin.from("payment_provider_events").select("payment_intent_id").eq("provider","PAYMOB").eq("external_event_id",eventId).maybeSingle()
+     if(concurrentError)return json({error:"PAYMENT_FAILURE_EVENT_LOOKUP_FAILED",requestId},500,requestId)
+     if(concurrent?.payment_intent_id!==intent.id)return json({error:"PAYMENT_PROVIDER_EVENT_REPLAY_MISMATCH",requestId},409,requestId)
+   }
+   return json({ok:true,status:"FAILED",requestId},200,requestId)
+ }
  const {data:processed,error:e}=await admin.rpc("process_verified_provider_payment",{p_event_id:eventId,p_tenant_id:intent.tenant_id,p_provider:"PAYMOB",p_external_event_id:eventId,p_payment_intent_id:intent.id,p_event_type:"TRANSACTION",p_signature_verified:true,p_provider_confirmed_amount:amount,p_provider_confirmed_currency:currency,p_platform_received_amount:amount});if(e)return json({error:"PAYMENT_PROCESSING_FAILED",requestId},500,requestId);return json({ok:true,status:"SUCCEEDED",result:processed,requestId},200,requestId)
 }catch(e){return json({error:"CALLBACK_FAILED",requestId},500,requestId)}})
