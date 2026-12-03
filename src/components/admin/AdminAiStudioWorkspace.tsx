@@ -13,7 +13,9 @@ import {
   GitBranch,
   History,
   LockKeyhole,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Monitor,
   PanelLeftClose,
   PanelRightClose,
@@ -69,6 +71,7 @@ const isBrowsableRepositoryPath = (path: string, size: number) => {
 
 type WorkspaceSurface = 'preview' | 'code' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
+type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
 type AssistantMode = 'chat' | 'propose_changes';
 type PendingChangeProposal = { summary: string; path: string; before: string; content: string };
@@ -104,6 +107,8 @@ const previewWidths: Record<PreviewSize, string> = {
 export const AdminAiStudioWorkspace: React.FC = () => {
   const [surface, setSurface] = useState<WorkspaceSurface>('preview');
   const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
+  const [mobilePane, setMobilePane] = useState<MobilePane>('workspace');
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [filesPanelOpen, setFilesPanelOpen] = useState(true);
   const [assistantPanelOpen, setAssistantPanelOpen] = useState(true);
   const [repositoryFiles, setRepositoryFiles] = useState<RepositoryFile[]>([]);
@@ -127,6 +132,15 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setPreviewSourcePath(selectedFile);
     setPreviewRevision((revision) => revision + 1);
   };
+
+  useEffect(() => {
+    if (!previewFullscreen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewFullscreen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewFullscreen]);
 
   const downloadWorkspaceText = (filename: string, content: string, mimeType: string) => {
     const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
@@ -341,8 +355,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           <div className="min-w-0" dir="rtl">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-sm font-black text-white">MantiqatiX Studio</h2>
-              <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[9px] font-bold text-amber-200">
-                واجهة أولية
+              <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[9px] font-bold text-emerald-200">
+                مساحة تطوير
               </span>
             </div>
             <p className="truncate text-[10px] text-slate-400">بيئة تطوير شبيهة بتجربة AI Studio Build</p>
@@ -369,7 +383,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {filesPanelOpen && (
-          <aside className="flex w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:w-[244px] lg:border-b-0 lg:border-r" dir="rtl">
+          <aside className={`${mobilePane === 'files' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:flex lg:w-[244px] lg:border-b-0 lg:border-r`} dir="rtl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2 text-xs font-black text-slate-200">
                 <Files className="h-4 w-4 text-indigo-300" />
@@ -475,7 +489,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           </aside>
         )}
 
-        <main className="flex min-h-[520px] min-w-0 flex-1 flex-col bg-[#111318]">
+        <main className={`${mobilePane === 'workspace' ? 'flex' : 'hidden'} min-h-[520px] min-w-0 flex-1 flex-col bg-[#111318] lg:flex`}>
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171a21] px-3 py-2.5">
             <div className="flex items-center gap-2">
               {!filesPanelOpen && (
@@ -543,7 +558,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
           <div className="flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-4 sm:p-7">
             {surface === 'preview' && (
-              <div className={`flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all ${previewWidths[previewSize]}`}>
+              <div className={`${previewFullscreen ? 'fixed inset-3 z-[70] h-[calc(100vh-1.5rem)] w-auto max-w-none' : `flex h-full min-h-[440px] w-full ${previewWidths[previewSize]}`} flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all`}>
+
                 <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
                   <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1.5">
@@ -556,15 +572,27 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <span className="max-w-[250px] truncate">{previewSourcePath || selectedFile || 'sandbox://preview'}</span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={runHtmlPreview}
-                    disabled={!canRunHtmlPreviewNow}
-                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    تشغيل المعاينة
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={runHtmlPreview}
+                      disabled={!canRunHtmlPreviewNow}
+                      className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      تحديث المعاينة
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewFullscreen((value) => !value)}
+                      aria-label={previewFullscreen ? 'إنهاء ملء الشاشة' : 'توسيع المعاينة إلى ملء الشاشة'}
+                      aria-pressed={previewFullscreen}
+                      title={previewFullscreen ? 'إنهاء ملء الشاشة (Esc)' : 'ملء الشاشة'}
+                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-100"
+                    >
+                      {previewFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 {previewDocument ? (
                   <iframe
@@ -592,10 +620,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                           تدعم ملفات HTML المستقلة ومحتواها الداخلي من CSS وJavaScript. لا تشغّل React/Vite أو TypeScript أو الحزم الخارجية بعد.
                         </p>
                       </div>
-                      {fileReadStatus === 'loaded' && !/\\.html?$/i.test(selectedFile) && (
+                      {fileReadStatus === 'loaded' && !/\.html?$/i.test(selectedFile) && (
                         <p className="mt-3 text-[10px] font-bold text-amber-700">الملف المحدد ليس HTML. اختر ملف .html للمعاينة.</p>
                       )}
-                      {fileReadStatus === 'loaded' && /\\.html?$/i.test(selectedFile) && (
+                      {fileReadStatus === 'loaded' && /\.html?$/i.test(selectedFile) && (
                         <button type="button" onClick={runHtmlPreview} disabled={!canRunHtmlPreviewNow} className="mt-4 rounded-xl bg-indigo-600 px-5 py-3 text-[11px] font-bold text-white hover:bg-indigo-500 disabled:opacity-40">
                           تشغيل الملف المحدد
                         </button>
@@ -777,7 +805,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         </main>
 
         {assistantPanelOpen && (
-          <aside className="flex w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:w-[340px] lg:border-l lg:border-t-0" dir="rtl">
+          <aside className={`${mobilePane === 'assistant' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:flex lg:w-[340px] lg:border-l lg:border-t-0`} dir="rtl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
@@ -891,6 +919,33 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           </aside>
         )}
       </div>
+
+      <nav aria-label="تنقل مساحة التطوير على الهاتف" className="grid grid-cols-3 gap-1 border-t border-white/10 bg-[#171a21] p-2 lg:hidden" dir="rtl">
+        <button
+          type="button"
+          onClick={() => { setFilesPanelOpen(true); setMobilePane('files'); }}
+          aria-current={mobilePane === 'files' ? 'page' : undefined}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-[10px] font-bold transition ${mobilePane === 'files' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-400 hover:bg-white/5'}`}
+        >
+          <Files className="h-4 w-4" /> الملفات
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('workspace')}
+          aria-current={mobilePane === 'workspace' ? 'page' : undefined}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-[10px] font-bold transition ${mobilePane === 'workspace' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-400 hover:bg-white/5'}`}
+        >
+          <Eye className="h-4 w-4" /> مساحة العمل
+        </button>
+        <button
+          type="button"
+          onClick={() => { setAssistantPanelOpen(true); setMobilePane('assistant'); }}
+          aria-current={mobilePane === 'assistant' ? 'page' : undefined}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-[10px] font-bold transition ${mobilePane === 'assistant' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-400 hover:bg-white/5'}`}
+        >
+          <MessageSquare className="h-4 w-4" /> المساعد
+        </button>
+      </nav>
     </section>
   );
 };
