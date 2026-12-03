@@ -633,7 +633,7 @@ export const PublicDirectoryLanding: React.FC = () => {
             <img src={BRAND_LOGO} alt="" className="h-10 w-10 object-contain" />
             <div><p className="text-sm font-black text-slate-900">MantiqatiX · منطقتي X</p><p className="mt-1 text-[10px] font-bold text-slate-500">الدليل التجاري والخدمي والكتالوجات العامة</p></div>
           </div>
-          <p className="text-[11px] text-slate-400">جميع الحقوق محفوظة © {new Date().getFullYear()} MantiqatiX</p>
+          <p className="text-[11px] text-slate-600">جميع الحقوق محفوظة © {new Date().getFullYear()} MantiqatiX</p>
         </div>
       </footer>
       {hasLoadedOwnerPortal ? (
