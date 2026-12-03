@@ -3218,6 +3218,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ctaText: campaign.ctaText,
     };
 
+    // Record the administrative grant before showing the ad as published.
+    const grantResult = performWalletTransaction({
+      walletId: ADMIN_MAIN_WALLET_ID,
+      type: 'admin_free_ad_grant',
+      amount: 0,
+      description: `نشر إعلان ممول مجاني للإدارة (0 ج.م) لنشاط: ${campaign.businessName} [كود: ${campaign.promoCode}]`,
+      paymentMethod: 'admin_grant',
+      referenceId: newAd.id,
+      isFreeAdminGrant: true,
+    });
+    if (!grantResult.success) {
+      return {
+        success: false,
+        error: grantResult.error || 'تعذر تسجيل المنحة الإدارية. لم يتم نشر الإعلان.',
+      };
+    }
+
     setAdRequests((prev) => [newAd, ...prev]);
     void fetch('/api/ads', {
       method: 'POST',
@@ -3227,17 +3244,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setGeneratedCampaigns((prev) =>
       prev.map((c) => (c.id === campaign.id ? { ...c, publishedAdId: newAd.id } : c))
     );
-
-    // Record 0 EGP Free Admin Sponsored Ad Grant in the Admin Wallet Ledger
-    performWalletTransaction({
-      walletId: ADMIN_MAIN_WALLET_ID,
-      type: 'admin_free_ad_grant',
-      amount: 0,
-      description: `نشر إعلان ممول مجاني للإدارة (0 ج.م) لنشاط: ${campaign.businessName} [كود: ${campaign.promoCode}]`,
-      paymentMethod: 'admin_grant',
-      referenceId: newAd.id,
-      isFreeAdminGrant: true,
-    });
 
     return { success: true, adRequest: newAd };
   };
