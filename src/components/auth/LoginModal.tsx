@@ -31,6 +31,7 @@ export const LoginModal: React.FC = () => {
     isLoginModalOpen,
     setIsLoginModalOpen,
     authSession,
+    setCurrentView,
     logout,
   } = useApp();
 
@@ -50,6 +51,7 @@ export const LoginModal: React.FC = () => {
   if (!isLoginModalOpen) return null;
 
   const isAuthenticated = Boolean(authSession.supabaseUserId);
+  const isPlatformAdmin = authSession.role === 'super_admin';
   const activeRoles = authSession.supabaseMembershipRoles || [];
   const membershipStatus = authSession.supabaseMembershipStatus;
 
@@ -227,15 +229,37 @@ export const LoginModal: React.FC = () => {
               )}
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-amber-900 text-xs font-black">
-                <Store className="w-4 h-4" />
-                <span>تفعيل لوحات التشغيل</span>
+            {isPlatformAdmin ? (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-emerald-900 text-xs font-black">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>تم التحقق من صلاحية مدير المنصة</span>
+                </div>
+                <p className="text-[11px] leading-6 text-emerald-900">
+                  تم إثبات الصلاحية من سجل الإدارة الخاص في قاعدة البيانات، وليس من اسم الدور أو بيانات المتصفح.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('super_admin');
+                    setIsLoginModalOpen(false);
+                  }}
+                  className="w-full min-h-11 rounded-xl bg-emerald-700 px-4 py-3 text-xs font-black text-white hover:bg-emerald-800"
+                >
+                  فتح لوحة الإدارة العليا
+                </button>
               </div>
-              <p className="text-[11px] leading-6 text-amber-900">
-                تسجيل الدخول وقراءة العضوية لا يفتحان لوحة التاجر أو الإدارة تلقائيًا. ما زال ربط بيانات هذه اللوحات بواجهات الخادم والتحقق من صلاحيات كل عملية مطلوبًا قبل تفعيلها.
-              </p>
-            </div>
+            ) : (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+                <div className="flex items-center gap-2 text-amber-900 text-xs font-black">
+                  <Store className="w-4 h-4" />
+                  <span>تفعيل لوحات التشغيل</span>
+                </div>
+                <p className="text-[11px] leading-6 text-amber-900">
+                  تم توثيق الهوية فقط. لا يتم فتح لوحة التاجر أو الإدارة حتى يتم اختيار مساحة عمل وقراءة عضويتها وصلاحياتها من الخادم.
+                </p>
+              </div>
+            )}
 
             <button
               type="button"
