@@ -66,7 +66,9 @@ assert.match(engine, /currentDraft !== proposal\.before/);
 assert.match(engine, /stale_draft/);
 
 assert.match(edgeFunction, /service\.auth\.getUser\(token\)/);
-assert.match(edgeFunction, /authenticated\.rpc\(\s*"mnty_platform_admin_list_custom_roles"/);\nassert.match(edgeFunction, /isTrustedPlatformAdminRegistryResult\(registryResult, null\)/);\nassert.doesNotMatch(edgeFunction, /some\(isPlatformRootMembership\)/);
+assert.match(edgeFunction, /authenticated\.rpc\(\s*"mnty_platform_admin_list_custom_roles"/);
+assert.match(edgeFunction, /isTrustedPlatformAdminRegistryResult\(registryResult, null\)/);
+assert.doesNotMatch(edgeFunction, /some\(isPlatformRootMembership\)/);
 assert.match(edgeFunction, /GEMINI_API_KEY/);
 assert.match(edgeFunction, /gemini-3\.8-flash/);
 assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
