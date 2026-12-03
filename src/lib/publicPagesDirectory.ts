@@ -15,6 +15,10 @@ export interface PublicDirectoryBranch {
   code: string;
   latitude: number | null;
   longitude: number | null;
+  address: string;
+  phoneDisplay: string;
+  whatsappUrl: string;
+  googleMapsUrl: string;
 }
 
 export interface PublicDirectoryCoordinates {
@@ -44,6 +48,7 @@ export interface PublicDirectoryActivity {
   address: string;
   mapsUrl: string;
   branches: PublicDirectoryBranch[];
+  selectedBranchId: string;
   items: PublicDirectoryItem[];
 }
 
@@ -53,6 +58,16 @@ export function buildPublicActivityShareUrl(
 ): string {
   const url = new URL(baseUrl);
   url.searchParams.set('activity', activity.slug || activity.id);
+  return url.toString();
+}
+
+export function buildPublicBranchShareUrl(
+  baseUrl: string,
+  activity: Pick<PublicDirectoryActivity, 'id' | 'slug'>,
+  branch: Pick<PublicDirectoryBranch, 'id'>,
+): string {
+  const url = new URL(buildPublicActivityShareUrl(baseUrl, activity));
+  url.searchParams.set('branch_id', branch.id);
   return url.toString();
 }
 
@@ -266,6 +281,10 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
         code: asText(branch.code, 80),
         latitude: contactConsented ? asCoordinate(branch.latitude, -90, 90) : null,
         longitude: contactConsented ? asCoordinate(branch.longitude, -180, 180) : null,
+        address: contactConsented ? asText(branch.address, 500) : '',
+        phoneDisplay: contactConsented ? asText(branch.phoneDisplay, 40) : '',
+        whatsappUrl: contactConsented ? safeWhatsAppUrl(branch.whatsappUrl) : '',
+        googleMapsUrl: contactConsented ? safeGoogleMapsUrl(branch.googleMapsUrl) : '',
       }];
     });
 
@@ -293,6 +312,7 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
       address: contactConsented ? asText(profile.address, 500) : '',
       mapsUrl: contactConsented ? safeGoogleMapsUrl(profile.google_maps_url) : '',
       branches,
+      selectedBranchId: asText(business.selectedBranchId, 128),
       items,
     });
   }
@@ -329,10 +349,19 @@ export function buildPublicDirectoryRequestHeaders(publishableKey?: string): Rec
   return headers;
 }
 
-export async function fetchPublicDirectory(): Promise<PublicDirectoryActivity[]> {
+export interface PublicDirectoryRequestOptions {
+  slug?: string;
+  branchId?: string;
+}
+
+export async function fetchPublicDirectory(options: PublicDirectoryRequestOptions = {}): Promise<PublicDirectoryActivity[]> {
   if (!isPublicDirectoryLaunchEnabled) return [];
 
-  const response = await fetch(PUBLIC_DIRECTORY_FUNCTION_URL, {
+  const url = new URL(PUBLIC_DIRECTORY_FUNCTION_URL);
+  if (options.slug) url.searchParams.set('slugs', options.slug.slice(0, 140));
+  if (options.branchId) url.searchParams.set('branch_id', options.branchId.slice(0, 128));
+
+  const response = await fetch(url.toString(), {
     method: 'GET',
     headers: buildPublicDirectoryRequestHeaders(runtimeEnv.VITE_SUPABASE_ANON_KEY),
     cache: 'no-store',
