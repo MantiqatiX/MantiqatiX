@@ -1,31 +1,39 @@
-# Production API Edge Function — v19 source baseline
+# Production API Edge Function — v19 immutable source baseline
 
-This directory preserves the source read back from the active Supabase Production Edge Function as a repository baseline.
+This file documents the exact source recovered from the active Supabase Production Edge Function `api` version 19. The immutable baseline is preserved separately from the integration candidate.
 
 ## Retrieved deployment metadata
 
 - Project: `MANTIQATIX FINAL` (`moyhiluyhjsujhwlyeuu`)
 - Function slug: `api`
-- Deployment status: `ACTIVE`
+- Deployment status at retrieval: `ACTIVE`
 - Active version at retrieval: `19`
-- Gateway JWT verification: `verify_jwt=false`
-- Supabase entrypoint: `source/index.ts`
-- Read-back source file: `index.ts` (16573 characters)
-- Supabase-reported deployment artifact SHA-256 (`ezbr_sha256`): `73e3451bd30b219d5e0db01700b020cc4daaec6e87f96fa177a0dd02990b2386`
+- Gateway JWT verification at retrieval: `verify_jwt=false`
+- Supabase entrypoint at retrieval: `source/index.ts`
+- Immutable GitHub source: `supabase/functions/api/baselines/v19/index.ts`
+- Read-back source length: `16573` characters
+- Supabase-reported deployment artifact SHA-256: `73e3451bd30b219d5e0db01700b020cc4daaec6e87f96fa177a0dd02990b2386`
 - Retrieved: 2026-12-03
 
 The SHA above is the deployment artifact hash reported by Supabase. It is not represented as a locally recomputed hash of this individual TypeScript file.
 
-## Important behavior observed
+## Source integrity
 
-The function disables gateway JWT verification, but the deployed source independently requires an `Authorization: Bearer` token and validates it using Supabase Auth `getUser(token)` before protected routes. Do not remove or bypass that check.
+The immutable v19 file was read back from commit `9491a3b48773e8ca442155b9542c48e9ed5c261e` and copied without modification to the baseline path above. The current `supabase/functions/api/index.ts` is the reviewed integration candidate and intentionally differs from deployed v19.
 
-The function creates a service-role Supabase client. Explicit resource authorization inside the function is therefore security-critical and must be tested independently of table RLS.
+## Important behavior observed in v19
+
+- The gateway has `verify_jwt=false`, but the source independently requires a Bearer token and validates it using Supabase Auth `getUser(token)`.
+- The function uses a service-role Supabase client. Resource authorization inside the function is therefore security-critical.
+- The v19 catalog and order/payment handlers contained tenant-only authorization checks that did not consistently bind membership to business and branch.
+
+## Platform-root authorization
+
+The RPC `mnty_can_platform_admin()` delegates to the broad `mnty_can('admin', ...)` permission engine and is not sufficient as a private-registry-only root check. The current integration candidate uses `mnty_platform_admin_list_custom_roles()`, whose deployed SECURITY DEFINER body directly checks `private.platform_admins` and raises for non-registered users. A dedicated boolean RPC would be preferable in a future reviewed migration.
 
 ## Baseline rules
 
-- `index.ts` is preserved as the v19 read-back baseline, not a claim that its authorization is safe.
-- Do not deploy this baseline as a new release without a reviewed remediation.
-- Do not overwrite the live function or change Production configuration as part of baseline tracking.
-- Implement new authorization behavior in reviewable changes with positive and negative tests.
-- Inspect the direct RPC grants and bodies (including `create_order_backend` and `confirm_cash_payment`) before treating Edge Function checks as sufficient.
+- Never edit `baselines/v19/index.ts`; it is historical evidence of the deployed source.
+- `index.ts` is a candidate for a later reviewed deployment, not evidence of what is live.
+- Do not deploy until CI, route-level integration tests, RPC review, and release approval are complete.
+- No Production function, SQL, RLS, Auth, payment, order, wallet, or business data was changed as part of source recovery or this PR.
