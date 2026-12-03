@@ -33,7 +33,7 @@ begin
   'unsettled',coalesce((select sum(captain_net_amount) from public.mantigo_financial_ledger where settlement_status in('READY','HELD')),0)
  ) into v_result from public.mantigo_rides;
  return v_result;
-end $function$
+end $function$;
 
 REVOKE ALL ON FUNCTION public.get_mantigo_admin_dashboard_backend(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_mantigo_admin_dashboard_backend(uuid) FROM anon;
@@ -75,7 +75,7 @@ begin
 
   return v_ledger;
 end;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.get_mantigo_admin_financial_report_backend(uuid,timestamp with time zone,timestamp with time zone) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_mantigo_admin_financial_report_backend(uuid,timestamp with time zone,timestamp with time zone) FROM anon;
@@ -113,7 +113,7 @@ begin
    end if;
  end loop;
  return jsonb_build_object('expired_count',v_count,'age_minutes',p_age_minutes);
-end $function$
+end $function$;
 
 REVOKE ALL ON FUNCTION public.expire_stale_mantigo_rides_backend(uuid,integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.expire_stale_mantigo_rides_backend(uuid,integer) FROM anon;
@@ -150,7 +150,7 @@ begin
     values('AUD-MG-'||replace(gen_random_uuid()::text,'-',''),'MNTY-PLATFORM',p_admin_user_id,'MANTIGO_NOTIFICATION_FAILED','MANTIGO_RIDE',p_ride_id,'{}'::jsonb,jsonb_build_object('notification_type','MANTIGO_SETTLEMENT','error',sqlerrm),'PARTIAL');
   end;
   return jsonb_build_object('ride_id',p_ride_id,'settlement_status','SETTLED','settlement_reference','MGO-SET-'||p_ride_id,'provider_result',v_result,'idempotent',false);
-end $function$
+end $function$;
 
 REVOKE ALL ON FUNCTION public.settle_mantigo_captain_backend(uuid,text,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.settle_mantigo_captain_backend(uuid,text,text) FROM anon;
@@ -185,7 +185,7 @@ begin
  group by r.id
  order by r.created_at desc
  limit 100;
-end $function$
+end $function$;
 
 REVOKE ALL ON FUNCTION public.list_open_mantigo_rides_backend(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.list_open_mantigo_rides_backend(uuid) FROM anon;
