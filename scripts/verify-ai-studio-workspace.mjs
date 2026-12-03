@@ -33,6 +33,8 @@ assert.match(workspace, /قبول وإضافة للمسودة/);
 assert.match(workspace, /رفض المقترح/);
 assert.match(workspace, /localStorage\.getItem\(localDraftStorageKey\(path\)\)/);
 assert.match(workspace, /value\.length <= 180_000/);
+assert.match(workspace, /if \(content\.length > 180_000\) return false/);
+assert.match(workspace, /maxLength=\{180000\}/);
 assert.match(workspace, /localStorage\.setItem\(key, content\)/);
 assert.match(workspace, /المسودة تُحفظ محلياً على هذا المتصفح فقط/);
 assert.match(workspace, /pendingProposal\.before !== draftContent/);
