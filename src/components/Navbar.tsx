@@ -2,6 +2,7 @@ import React from 'react';
 import { publicAssetUrl } from '../utils/publicAssetUrl';
 import { useApp } from '../context/AppContext';
 import { InstallAppButton } from './common/InstallAppButton';
+import { shouldShowNavbarLogin } from '../lib/supabaseUserProfile';
 import {
   Store,
   LayoutDashboard,
@@ -50,6 +51,8 @@ export const Navbar: React.FC = () => {
 
   const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const { isAdmin, isMerchant, isCustomer, canViewMerchantTools } = rolePermissions;
+  const showLoginAction = shouldShowNavbarLogin(authSession.role, authSession.supabaseUserId);
+  const accountDisplayName = authSession.supabaseUserProfile?.fullName || authSession.userEmail || 'المستخدم';
 
   // Filter unread member messages to only the merchant's own business/account when logged in as subscriber
   const unreadMemberMsgsCount = memberDirectMessages.filter((m) => {
@@ -82,7 +85,7 @@ export const Navbar: React.FC = () => {
 
           <div className="flex items-center gap-2.5 flex-wrap">
             {/* Auth Session Status or Login Trigger */}
-            {authSession.role === 'guest' ? (
+            {showLoginAction ? (
               <div className="flex items-center gap-2">
                 <InstallAppButton />
                 <button
@@ -119,7 +122,7 @@ export const Navbar: React.FC = () => {
                   >
                     <UserCheck className="w-3.5 h-3.5" />
                     <span>
-                      {isCustomer ? `حساب العميل: ${authSession.subscriberName}` : `نشاط: ${authSession.subscriberName}`}
+                      {isCustomer ? `حساب العميل: ${authSession.subscriberName}` : isMerchant ? `نشاط: ${authSession.subscriberName}` : `حسابي: ${accountDisplayName}`}
                     </span>
                   </button>
                 )}

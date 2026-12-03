@@ -30,3 +30,14 @@ export function normalizeSupabaseUserProfile(user: unknown): SupabaseUserProfile
     ...(phone ? { phone } : {}),
   };
 }
+
+
+/**
+ * Supabase Auth identity is intentionally not an application role. A user whose
+ * app role is still "guest" must nevertheless be able to open their own profile
+ * once Supabase has authenticated their identity.
+ */
+export function shouldShowNavbarLogin(role: unknown, supabaseUserId: unknown): boolean {
+  const hasSupabaseIdentity = typeof supabaseUserId === 'string' && supabaseUserId.trim().length > 0;
+  return role === 'guest' && !hasSupabaseIdentity;
+}
