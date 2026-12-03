@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "verify:source": "node scripts/verify-source-safety.mjs",
     "verify:pages-public": "node scripts/verify-pages-public-build.mjs",
-    "verify:public-directory-paths": "node scripts/verify-public-directory-paths.mjs"
+    "verify:public-directory-paths": "node scripts/verify-public-directory-paths.mjs",
+    "test": "tsx --test src/utils/*.test.ts src/lib/*.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
