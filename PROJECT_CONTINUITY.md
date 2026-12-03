@@ -452,3 +452,19 @@ Last updated: 2026-12-03.
 - Release status: `SOURCE_AND_PAGES_BUILD=PASS`; `HTML_SANDBOX=IMPLEMENTED / RESTRICTED`; `GEMINI_PROPOSALS=IMPLEMENTED / NOT DEPLOYED`; `PERSISTENCE=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
 
 Last updated: 2026-12-03.
+
+---
+
+## 2026-12-03 — Local patch export and final exact-head verification
+
+- Added `buildUnifiedPatch` to `src/lib/aiStudioWorkspaceEngine.ts`; the change-review panel now provides a unified patch download and a complete modified-file download.
+- Patch generation uses a bounded LCS line diff with three context lines. It refuses matrices above 4,000,000 cells to protect browser memory; it does not claim to be a GitHub commit or server-side diff.
+- Added tests for file headers, added/removed lines, unchanged context, no-op patches, and oversized-diff rejection.
+- Added `before` to the proposal snapshot type and enforced stale-draft checking: a Gemini proposal cannot be accepted if the selected file's draft has changed since the proposal was generated.
+- Exact-head source verification passed on `a3ea4fe8952337ea36802ff0ab169c92757f5d35`: https://github.com/MantiqatiX/mantiqatiX/actions/runs/47144575938
+- Exact-head GitHub Pages PR build passed on the same commit: https://github.com/MantiqatiX/mantiqatiX/actions/runs/47144576406. Deploy was skipped because this run is a PR build.
+- PR #71 remains Draft and clean/mergeable; no changes were made to `main` or Production.
+- Remaining: human browser acceptance; full React/Vite/npm preview runtime; durable server-side project/chat/version persistence; multi-file change-sets and stronger patch review; authenticated GitHub commits/rollback; production Edge deployment and Gemini secret/config setup; live Gemini test; Vercel integration.
+- Status: `LOCAL_PREVIEW_AND_PATCH=IMPLEMENTED / CI PASS`; `GEMINI_PROPOSALS=SOURCE READY / NOT DEPLOYED`; `PROJECT_PERSISTENCE=NOT IMPLEMENTED`; `FULL_REACT_PREVIEW=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+
+Last updated: 2026-12-03.
