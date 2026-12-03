@@ -184,7 +184,10 @@ test('P13: AES-256-GCM uses a 96-bit nonce, round-trips payloads, and rejects ta
   assert.equal(Buffer.from(envelope.authTag, 'hex').length, 16);
   assert.deepEqual(decryptBackupPayloadAes256Gcm(JSON.stringify(envelope), secret), payload);
 
-  const tampered = { ...envelope, authTag: `${envelope.authTag.slice(0, -2)}00` };
+  const tampered = {
+    ...envelope,
+    authTag: `${envelope.authTag.startsWith('00') ? '01' : '00'}${envelope.authTag.slice(2)}`,
+  };
   assert.throws(() => decryptBackupPayloadAes256Gcm(JSON.stringify(tampered), secret));
   assert.throws(() => decryptBackupPayloadAes256Gcm(JSON.stringify(payload), secret));
   assert.throws(() => encryptBackupPayloadAes256Gcm(payload, 'too-short'));
