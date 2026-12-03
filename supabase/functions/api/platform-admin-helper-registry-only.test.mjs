@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migrationUrl = new URL(
-  "../../migrations/20261203195000_platform_admin_helper_registry_only.sql",
+  "../../migrations/20261203195847_platform_admin_helper_registry_only.sql",
   import.meta.url,
 );
 const sql = await readFile(migrationUrl, "utf8");
