@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCreateBusinessBranch, isPlatformRootMembership } from "./authorization.mjs";
+import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership } from "./authorization.mjs";
 
 const scope = { tenantId: "tenant-main", businessId: "11111111-1111-1111-1111-111111111111" };
 const businessOwner = {
@@ -140,4 +140,41 @@ test("platform root still requires an active membership and a tenant assignment"
   };
   assert.equal(isPlatformRootMembership({ ...root, status: "SUSPENDED" }), false);
   assert.equal(isPlatformRootMembership({ ...root, tenant_id: null }), false);
+});
+
+
+test("business-wide owner or admin may update a branch location for the same business", () => {
+  for (const role of ["OWNER", "BUSINESS_OWNER", "ADMIN"]) {
+    assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, role }, scope), true, role);
+  }
+});
+
+test("branch location updates reject branch-scoped, manager and non-owner roles", () => {
+  for (const membership of [
+    { ...businessOwner, branch_id: "branch-1" },
+    { ...businessOwner, role: "MANAGER" },
+    { ...businessOwner, role: "BRANCH_MANAGER" },
+    { ...businessOwner, role: "EMPLOYEE" },
+    { ...businessOwner, role: "CUSTOMER" },
+  ]) {
+    assert.equal(canUpdateBusinessBranchLocation(membership, scope), false);
+  }
+});
+
+test("branch location updates reject cross-tenant, cross-business and inactive memberships", () => {
+  assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, tenant_id: "other" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, business_id: "other" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, status: "SUSPENDED" }, scope), false);
+});
+
+test("branch location updates respect explicit branch-management restrictions", () => {
+  for (const permissions of [
+    { manage_branches: false },
+    { branches: false },
+    { modules: { BRANCHES: false } },
+    { modules: { BRANCHES: ["view"] } },
+    { account_restricted: true },
+  ]) {
+    assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, permissions }, scope), false);
+  }
 });
