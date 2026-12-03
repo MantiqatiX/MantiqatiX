@@ -38,7 +38,8 @@ assert.match(edgeFunction, /gemini-3\.8-flash/);
 assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
 assert.match(edgeFunction, /store: false/);
 assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
-assert.doesNotMatch(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.doesNotMatch(workspace, /GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY/);
 
 console.log('PASS: AI Studio workspace is mounted only in the admin AI tab.');
 console.log('PASS: UI clearly discloses disconnected repository, preview, editor, and Gemini services.');
