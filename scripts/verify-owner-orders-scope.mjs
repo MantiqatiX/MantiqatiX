@@ -67,5 +67,9 @@ assert.ok(portal.includes('handleUpdateOrderStatus(order.id, action.status)') &&
   portal.includes('DELIVERED') &&
   portal.includes('CONFIRMED'),
   'Owner order status actions must expose the permitted operational progression only');
+assert.ok(portal.includes('const canUpdateOwnerOrders =') &&
+  portal.includes('permissions.orders_update !== false') &&
+  portal.includes('canUpdateOwnerOrders && nextOrderStatuses[order.status]'),
+  'Owner order status controls must be hidden when the workspace role or order permissions are read-only');
 
 console.log('OWNER_ORDERS_SCOPE=PASS; authenticated membership, tenant/business/branch filter, sanitized output, owner portal integration');
