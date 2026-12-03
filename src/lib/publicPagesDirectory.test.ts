@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicActivityShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, sortPublicDirectoryByDistance } from './publicPagesDirectory';
+import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, sortPublicDirectoryByDistance } from './publicPagesDirectory';
+import { selectPublicBranch } from '../../supabase/functions/public-catalog-directory/_shared/public-branch-selection.mjs';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
@@ -23,7 +24,7 @@ const baseBusiness = {
     additionalContactPhones: ['01012345678', '+201098765432'],
   },
   provider: { verified: true },
-  branches: [{ id: 'branch-1', name: 'الفرع الرئيسي', code: 'MAIN', latitude: 30.0444, longitude: 31.2357 }],
+  branches: [{ id: 'branch-1', name: 'الفرع الرئيسي', code: 'MAIN', status: 'ACTIVE', address: 'شارع التحرير', phoneDisplay: '01012345678', whatsappUrl: 'https://wa.me/201012345678', googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=30.0444%2C31.2357', latitude: 30.0444, longitude: 31.2357 }],
   items: [{
     id: 'item-1',
     status: 'ACTIVE',
@@ -86,10 +87,30 @@ test('hides all contact fields unless consent and its audit evidence are both tr
   assert.deepEqual(business.additionalContactPhones, []);
 });
 
+test('selects only a branch belonging to the requested activity', () => {
+  const branches = [
+    { id: 'branch-1', status: 'ACTIVE' },
+    { id: 'branch-2', status: 'ACTIVE' },
+  ];
+  assert.equal(selectPublicBranch(branches, '').id, 'branch-1');
+  assert.equal(selectPublicBranch(branches, 'branch-2').id, 'branch-2');
+  assert.equal(selectPublicBranch(branches, 'branch-from-another-business'), null);
+});
+
+test('builds a branch-specific share URL without losing existing query parameters', () => {
+  const url = new URL(buildPublicBranchShareUrl('https://example.com/?source=share', { id: 'business-1', slug: 'coffee-house' }, { id: 'branch-2' }));
+  assert.equal(url.searchParams.get('source'), 'share');
+  assert.equal(url.searchParams.get('activity'), 'coffee-house');
+  assert.equal(url.searchParams.get('branch_id'), 'branch-2');
+});
+
 test('returns branch coordinates only when public contact consent and audit are both verified', () => {
   const [withConsent] = mapPublicDirectoryPayload(payload([baseBusiness]));
   assert.equal(withConsent.branches[0].latitude, 30.0444);
   assert.equal(withConsent.branches[0].longitude, 31.2357);
+  assert.equal(withConsent.branches[0].address, 'شارع التحرير');
+  assert.equal(withConsent.branches[0].phoneDisplay, '01012345678');
+  assert.equal(withConsent.selectedBranchId, 'branch-1');
 
   const withoutConsent = {
     ...baseBusiness,
@@ -98,6 +119,8 @@ test('returns branch coordinates only when public contact consent and audit are 
   const [privateLocation] = mapPublicDirectoryPayload(payload([withoutConsent]));
   assert.equal(privateLocation.branches[0].latitude, null);
   assert.equal(privateLocation.branches[0].longitude, null);
+  assert.equal(privateLocation.branches[0].address, '');
+  assert.equal(privateLocation.branches[0].phoneDisplay, '');
 });
 
 test('calculates nearest published branch distance and sorts only geocoded activities', () => {
