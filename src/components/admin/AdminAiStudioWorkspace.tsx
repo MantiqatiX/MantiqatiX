@@ -6,6 +6,10 @@ import {
   addLocalStudioProject,
   createLocalStudioFile,
   deleteLocalStudioFile,
+  deleteLocalStudioProject,
+  duplicateLocalStudioProject,
+  exportLocalStudioProject,
+  importLocalStudioProject,
   LOCAL_STUDIO_PROJECTS_KEY,
   readLocalStudioProjects,
   renameLocalStudioProject,
@@ -19,6 +23,8 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
+  Copy,
+  Download,
   ExternalLink,
   Eye,
   FileCode2,
@@ -37,6 +43,8 @@ import {
   PanelRightClose,
   Plus,
   RefreshCw,
+  Trash2,
+  Upload,
   Smartphone,
   Sparkles,
   Tablet,
@@ -258,6 +266,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [treeReload, setTreeReload] = useState(0);
   const [selectedFile, setSelectedFile] = useState('');
+  const projectImportInputRef = useRef<HTMLInputElement | null>(null);
   const [localProjects, setLocalProjects] = useState(() => readLocalStudioProjects());
   const [activeLocalProjectId, setActiveLocalProjectId] = useState(() => readLocalStudioProjects()[0]?.id ?? '');
   const activeLocalProject = localProjects.find((project) => project.id === activeLocalProjectId) ?? null;
@@ -725,6 +734,94 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     }
     setLocalProjects(result.projects);
   };
+  const collectActiveProjectDrafts = () => {
+    if (!activeLocalProject) return null;
+    const files: Record<string, string> = { ...activeLocalProject.files };
+    for (const path of Object.keys(files)) {
+      const pending = readLocalDraft(localProjectFileRef(activeLocalProject.id, path));
+      if (pending !== null) files[path] = pending;
+    }
+    return files;
+  };
+
+  const resetActiveProjectWorkspace = (projectId: string) => {
+    setActiveLocalProjectId(projectId);
+    setSelectedFile('');
+    setOpenFiles((files) => files.filter((item) => !item.startsWith(LOCAL_PROJECT_FILE_PREFIX)));
+    setFileContent('');
+    setDraftContent('');
+    setFileReadStatus('idle');
+    setSurface('preview');
+  };
+
+  const duplicateActiveLocalProject = () => {
+    if (!activeLocalProject) return;
+    const filesWithDrafts = collectActiveProjectDrafts();
+    if (!filesWithDrafts) return;
+    const result = duplicateLocalStudioProject(localProjects, activeLocalProject.id, filesWithDrafts);
+    if (!result.ok) {
+      window.alert(result.reason === 'size_limit' ? 'وصلت إلى الحد الأقصى للمشاريع أو مساحة التخزين.' : 'تعذر نسخ المشروع بسبب بيانات ملف غير صالحة.');
+      return;
+    }
+    if (!result.project) {
+      window.alert('تعذر إنشاء نسخة من المشروع المحلي.');
+      return;
+    }
+    setLocalProjects(result.projects);
+    resetActiveProjectWorkspace(result.project.id);
+  };
+
+  const exportActiveLocalProject = () => {
+    if (!activeLocalProject) return;
+    const filesWithDrafts = collectActiveProjectDrafts();
+    if (!filesWithDrafts) return;
+    const archive = exportLocalStudioProject(activeLocalProject, filesWithDrafts);
+    if (!archive) {
+      window.alert('تعذر تصدير المشروع. راجع عدد الملفات وحجمها.');
+      return;
+    }
+    const filename = activeLocalProject.name.replace(/[\\/:*?"<>|]+/g, '_') + '.mantiqatix-project.json';
+    downloadWorkspaceText(filename, archive, 'application/json;charset=utf-8');
+  };
+
+  const importLocalProjectFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 700_000) {
+      window.alert('ملف الاستيراد أكبر من الحد المسموح (700 كيلوبايت).');
+      return;
+    }
+    try {
+      const content = await file.text();
+      const result = importLocalStudioProject(localProjects, content);
+      if (!result.ok) {
+        window.alert(result.reason === 'size_limit' ? 'لا توجد مساحة كافية لاستيراد المشروع.' : 'ملف المشروع غير صالح أو يحتوي مسارات وملفات غير آمنة.');
+        return;
+      }
+      if (!result.project) {
+        window.alert('تعذر إنشاء المشروع المستورد.');
+        return;
+      }
+      setLocalProjects(result.projects);
+      resetActiveProjectWorkspace(result.project.id);
+      setFormattingError('تم استيراد نسخة محلية من المشروع. لم يتم رفعها إلى GitHub.');
+    } catch {
+      window.alert('تعذر قراءة ملف المشروع.');
+    }
+  };
+
+  const deleteActiveLocalProject = () => {
+    if (!activeLocalProject || !window.confirm('حذف المشروع المحلي وملفاته؟ لا يؤثر ذلك على GitHub.')) return;
+    for (const path of Object.keys(activeLocalProject.files)) {
+      try { window.localStorage.removeItem(localDraftStorageKey(localProjectFileRef(activeLocalProject.id, path))); } catch { /* best-effort local cleanup */ }
+    }
+    const result = deleteLocalStudioProject(localProjects, activeLocalProject.id);
+    if (!result.ok) return;
+    setLocalProjects(result.projects);
+    resetActiveProjectWorkspace(result.projects[0]?.id ?? '');
+  };
 
   const openLocalProjectFile = (path: string) => {
     if (!activeLocalProject) return;
@@ -992,6 +1089,21 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <button type="button" onClick={renameActiveLocalProject} disabled={!activeLocalProject} className="rounded-lg border border-white/10 px-2.5 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">إعادة تسمية</button>
                   <button type="button" onClick={createLocalProjectFile} disabled={!activeLocalProject} className="rounded-lg border border-emerald-300/20 px-2.5 py-2 text-[9px] font-bold text-emerald-200 hover:bg-emerald-300/10 disabled:opacity-40">+ ملف</button>
                 </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <button type="button" onClick={duplicateActiveLocalProject} disabled={!activeLocalProject} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1.5 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">
+                    <Copy className="h-3 w-3" /> نسخة
+                  </button>
+                  <button type="button" onClick={exportActiveLocalProject} disabled={!activeLocalProject} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1.5 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">
+                    <Download className="h-3 w-3" /> تصدير
+                  </button>
+                  <button type="button" onClick={() => projectImportInputRef.current?.click()} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300/20 px-2 py-1.5 text-[9px] font-bold text-emerald-200 hover:bg-emerald-300/10">
+                    <Upload className="h-3 w-3" /> استيراد
+                  </button>
+                  <button type="button" onClick={deleteActiveLocalProject} disabled={!activeLocalProject} className="inline-flex items-center gap-1 rounded-lg border border-rose-300/20 px-2 py-1.5 text-[9px] font-bold text-rose-200 hover:bg-rose-300/10 disabled:opacity-40">
+                    <Trash2 className="h-3 w-3" /> حذف
+                  </button>
+                </div>
+                <input ref={projectImportInputRef} type="file" accept=".json,application/json" onChange={importLocalProjectFile} className="hidden" aria-label="استيراد مشروع MantiqatiX محلي" />
                 {activeLocalProject && (
                   <div className="mt-3 space-y-1 border-t border-white/10 pt-2">
                     <div className="flex items-center justify-between text-[9px] text-slate-500">

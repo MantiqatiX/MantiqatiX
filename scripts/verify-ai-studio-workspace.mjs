@@ -162,6 +162,21 @@ assert.match(localProjects, /renameOrMoveLocalStudioFile/);
 assert.match(localProjects, /deleteLocalStudioFile/);
 assert.match(localProjectsTests, /creates, saves, renames, moves and deletes project files/);
 assert.match(localProjectsTests, /rejects unsafe paths and duplicate files/);
+assert.match(workspace, /duplicateActiveLocalProject/);
+assert.match(workspace, /exportActiveLocalProject/);
+assert.match(workspace, /importLocalProjectFile/);
+assert.match(workspace, /deleteActiveLocalProject/);
+assert.match(workspace, /projectImportInputRef/);
+assert.match(workspace, /حذف المشروع المحلي/);
+assert.match(localProjects, /duplicateLocalStudioProject/);
+assert.match(localProjects, /deleteLocalStudioProject/);
+assert.match(localProjects, /exportLocalStudioProject/);
+assert.match(localProjects, /importLocalStudioProject/);
+assert.match(localProjects, /mantiqatix\.studio-project/);
+assert.match(localProjectsTests, /exports and imports a local project archive/);
+assert.match(localProjectsTests, /rejects invalid archives and unsafe imported file paths/);
+assert.match(localProjectsTests, /deletes one local project and enforces project capacity/);
+
 
 const syntaxPath = 'src/lib/aiStudioSyntax.ts';
 const syntaxTestsPath = 'src/lib/aiStudioSyntax.test.ts';

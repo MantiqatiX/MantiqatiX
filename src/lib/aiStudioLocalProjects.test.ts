@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   addLocalStudioProject,
+  deleteLocalStudioProject,
+  duplicateLocalStudioProject,
+  exportLocalStudioProject,
+  importLocalStudioProject,
   createLocalStudioFile,
   deleteLocalStudioFile,
   isSafeLocalStudioPath,
@@ -23,7 +27,7 @@ test("creates a local project with an Arabic HTML starter file", () => {
 
 test("rejects unsafe paths and duplicate files", () => {
   assert.equal(isSafeLocalStudioPath("src/App.tsx"), true);
-  for (const path of ["../secret.txt", "/root.txt", ".env", "src/.env.local", "node_modules/pkg.js", "src\\\u0000bad"]) {
+  for (const path of ["../secret.txt", "/root.txt", ".env", "src/.env.local", "node_modules/pkg.js", "__proto__/payload.txt", "constructor/file.js", "src/prototype/file.js", " src/padded.tsx", "src/padded.tsx ", "src\\\u0000bad"]) {
     assert.equal(isSafeLocalStudioPath(path), false, path);
   }
   const created = addLocalStudioProject([], "Test");
@@ -67,4 +71,71 @@ test("reads only bounded valid local project records", () => {
   assert.equal(readLocalStudioProjects(storage).length, 1);
   const invalidStorage = { getItem: () => JSON.stringify([{ id: "x", name: "bad", createdAt: 1, updatedAt: 1, files: { "../escape": "x" } }]) };
   assert.equal(readLocalStudioProjects(invalidStorage).length, 0);
+});
+
+
+test("duplicates a project with an isolated id and optional unsaved file overrides", () => {
+  const created = addLocalStudioProject([], "Store");
+  if (!created.ok || !created.project) return;
+  const source = created.project;
+  const duplicate = duplicateLocalStudioProject(created.projects, source.id, {
+    ...source.files,
+    "src/App.tsx": "const changed = true;",
+  }, 200);
+  assert.equal(duplicate.ok, true);
+  if (!duplicate.ok || !duplicate.project) return;
+  assert.notEqual(duplicate.project.id, source.id);
+  assert.equal(duplicate.project.name, "Store (نسخة)");
+  assert.equal(duplicate.project.createdAt, 200);
+  assert.equal(duplicate.project.files["src/App.tsx"], "const changed = true;");
+  assert.equal(source.files["src/App.tsx"], undefined);
+});
+
+test("exports and imports a local project archive without preserving its internal id", () => {
+  const created = addLocalStudioProject([], "Export me");
+  if (!created.ok || !created.project) return;
+  const archive = exportLocalStudioProject(created.project);
+  assert.ok(archive);
+  if (!archive) return;
+  const imported = importLocalStudioProject([], archive, 300);
+  assert.equal(imported.ok, true);
+  if (!imported.ok || !imported.project) return;
+  assert.notEqual(imported.project.id, created.project.id);
+  assert.equal(imported.project.name, "Export me");
+  assert.equal(imported.project.createdAt, 300);
+  assert.deepEqual(imported.project.files, created.project.files);
+});
+
+test("rejects invalid archives and unsafe imported file paths", () => {
+  assert.deepEqual(importLocalStudioProject([], "{bad"), { ok: false, reason: "invalid_archive" });
+  const unsafe = JSON.stringify({
+    format: "mantiqatix.studio-project",
+    version: 1,
+    project: { name: "Unsafe", files: { "../escape.txt": "x" } },
+  });
+  assert.deepEqual(importLocalStudioProject([], unsafe), { ok: false, reason: "invalid_archive" });
+  const wrongVersion = JSON.stringify({
+    format: "mantiqatix.studio-project",
+    version: 2,
+    project: { name: "Future", files: { "index.html": "<p>x</p>" } },
+  });
+  assert.deepEqual(importLocalStudioProject([], wrongVersion), { ok: false, reason: "invalid_archive" });
+});
+
+test("deletes one local project and enforces project capacity for duplication/import", () => {
+  const one = addLocalStudioProject([], "One");
+  if (!one.ok || !one.project) return;
+  const removed = deleteLocalStudioProject(one.projects, one.project.id);
+  assert.deepEqual(removed, { ok: true, projects: [] });
+  const many = Array.from({ length: 12 }, (_, index) => ({
+    id: "project-" + index,
+    name: "Project " + index,
+    createdAt: index,
+    updatedAt: index,
+    files: { "index.html": "<p>ok</p>" },
+  }));
+  assert.deepEqual(duplicateLocalStudioProject(many, "project-0"), { ok: false, reason: "size_limit" });
+  const archive = exportLocalStudioProject(many[0]);
+  assert.ok(archive);
+  if (archive) assert.deepEqual(importLocalStudioProject(many, archive), { ok: false, reason: "size_limit" });
 });
