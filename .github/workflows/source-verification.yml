@@ -79,6 +79,9 @@ jobs:
       - name: Type-check isolated DEMO order Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-create/index.ts
 
+      - name: Verify isolated DEMO order authorization and server pricing contract
+        run: node scripts/verify-demo-order-create-contract.mjs
+
       - name: Verify catalog item details updates preserve price and visibility
         run: node scripts/verify-catalog-item-edit-contract.mjs
 
