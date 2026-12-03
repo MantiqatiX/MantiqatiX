@@ -431,9 +431,14 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const commitLocalFileDialog = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!activeLocalProject || !localFileDialogMode) return;
-    const nextPath = localFileDialogValue.trim().replace(/\\\\/g, '/').replace(/\\/+/g, '/');
+    const rawPath = localFileDialogValue.trim();
+    if (rawPath.startsWith('/') || rawPath.startsWith(String.fromCharCode(92))) {
+      setLocalFileOperationError('المسار يجب أن يكون نسبياً داخل المشروع.');
+      return;
+    }
+    const nextPath = rawPath.split(String.fromCharCode(92)).join('/').split('/').filter(Boolean).join('/');
     const segments = nextPath.split('/');
-    if (!nextPath || nextPath.length > 120 || nextPath.startsWith('/') || segments.some((segment) => !segment || segment === '.' || segment === '..' || /[<>:\"|?*\\u0000-\\u001f]/.test(segment))) {
+    if (!nextPath || nextPath.length > 120 || segments.some((segment) => !segment || segment === '.' || segment === '..' || /[<>:"|?*]/.test(segment) || segment.split('').some((character) => character.charCodeAt(0) < 32))) {
       setLocalFileOperationError('اكتب مساراً نسبياً صالحاً بدون رموز غير مسموحة أو أجزاء ..');
       return;
     }
