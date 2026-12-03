@@ -41,12 +41,25 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
 
-  const required = ["orderId", "tenantId", "businessId", "clientIdempotencyKey", "currency", "customerName", "customerPhone", "deliveryAddress", "items"];
+  const required = ["orderId", "businessId", "clientIdempotencyKey", "currency", "customerName", "customerPhone", "deliveryAddress", "items"];
   for (const key of required) {
     if (body[key] === undefined || body[key] === null) return json({ error: "MISSING_FIELD", field: key }, 400);
   }
 
   if (!String(body.orderId).match(/^[0-9a-f-]{36}$/i)) return json({ error: "INVALID_ORDER_ID" }, 400);
+  const businessId = String(body.businessId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(businessId)) return json({ error: "INVALID_BUSINESS_ID" }, 400);
+  const { data: business, error: businessError } = await admin
+    .from("businesses")
+    .select("id,tenant_id,status")
+    .eq("id", businessId)
+    .maybeSingle();
+  if (businessError) return json({ error: "BUSINESS_READ_FAILED" }, 500);
+  if (!business || String(business.status || "").toUpperCase() !== "ACTIVE") {
+    return json({ error: "BUSINESS_NOT_AVAILABLE" }, 409);
+  }
+  const tenantId = String(business.tenant_id || "");
+  if (!tenantId) return json({ error: "BUSINESS_TENANT_MISSING" }, 409);
   if (!String(body.clientIdempotencyKey).trim() || String(body.clientIdempotencyKey).length > 200) return json({ error: "INVALID_IDEMPOTENCY_KEY" }, 400);
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) return json({ error: "INVALID_ITEMS" }, 400);
   if (!["EGP"].includes(String(body.currency).toUpperCase())) return json({ error: "UNSUPPORTED_CURRENCY" }, 400);
@@ -55,7 +68,7 @@ Deno.serve(async (req: Request) => {
     .from("user_memberships")
     .select("id,role,status")
     .eq("user_id", user.id)
-    .eq("tenant_id", body.tenantId)
+    .eq("tenant_id", tenantId)
     .eq("business_id", body.businessId)
     .eq("status", "ACTIVE")
     .limit(1)
@@ -75,16 +88,6 @@ Deno.serve(async (req: Request) => {
     if (!customerMembership) return json({ error: "FORBIDDEN" }, 403);
   }
 
-  const { data: business, error: businessError } = await admin
-    .from("businesses")
-    .select("id,status")
-    .eq("id", body.businessId)
-    .eq("tenant_id", body.tenantId)
-    .single();
-  if (businessError || !business || String(business.status).toUpperCase() !== "ACTIVE") {
-    return json({ error: "BUSINESS_NOT_AVAILABLE" }, 409);
-  }
-
   const normalizedItems = body.items.map((raw: any) => ({
     catalogItemId: String(raw?.catalogItemId ?? ""),
     quantity: Number(raw?.quantity),
@@ -102,8 +105,8 @@ Deno.serve(async (req: Request) => {
   const itemIds = [...new Set(normalizedItems.map((x: any) => x.catalogItemId))];
   const { data: catalogItems, error: itemError } = await admin
     .from("catalog_items")
-    .select("id,business_id,branch_id,name_ar,name_en,tax_rate,status")
-    .eq("tenant_id", body.tenantId)
+    .select("id,business_id,branch_id,name_ar,name_en,tax_rate,status,metadata")
+    .eq("tenant_id", tenantId)
     .eq("business_id", body.businessId)
     .in("id", itemIds)
     .eq("status", "ACTIVE");
@@ -113,7 +116,7 @@ Deno.serve(async (req: Request) => {
   const { data: activeBranches, error: branchReadError } = await admin
     .from("branches")
     .select("id")
-    .eq("tenant_id", body.tenantId)
+    .eq("tenant_id", tenantId)
     .eq("business_id", body.businessId)
     .eq("status", "ACTIVE")
     .limit(100);
@@ -125,15 +128,21 @@ Deno.serve(async (req: Request) => {
     return json({ error: "BRANCH_NOT_AVAILABLE" }, 409);
   }
   const itemMap = new Map((catalogItems ?? [])
-    .filter((x: any) => !branchId || !x.branch_id || String(x.branch_id) === branchId)
+    .filter((x: any) =>
+      (!branchId || !x.branch_id || String(x.branch_id) === branchId) &&
+      x.metadata?.catalog_public?.is_available === true &&
+      x.metadata?.catalog_public?.show_price === true
+    )
     .map((x: any) => [String(x.id), x]));
-  if (itemMap.size !== itemIds.length) return json({ error: "CATALOG_ITEM_NOT_AVAILABLE" }, 409);
+  if (itemMap.size !== itemIds.length) {
+    return json({ error: "CATALOG_ITEM_NOT_PUBLICLY_ORDERABLE" }, 409);
+  }
 
   const nowIso = new Date().toISOString();
   const { data: priceRows, error: priceError } = await admin
     .from("catalog_item_prices")
     .select("catalog_item_id,branch_id,currency,unit_price,version,status,effective_from,effective_to")
-    .eq("tenant_id", body.tenantId)
+    .eq("tenant_id", tenantId)
     .in("catalog_item_id", itemIds)
     .eq("status", "ACTIVE")
     .eq("currency", String(body.currency).toUpperCase())
@@ -158,7 +167,7 @@ Deno.serve(async (req: Request) => {
     const { data: options, error: optionsError } = await admin
       .from("catalog_item_options")
       .select("id,catalog_item_id,price_delta,status")
-      .eq("tenant_id", body.tenantId)
+      .eq("tenant_id", tenantId)
       .in("id", optionIds)
       .eq("status", "ACTIVE");
     if (optionsError) return json({ error: "OPTION_READ_FAILED" }, 500);
@@ -203,7 +212,7 @@ Deno.serve(async (req: Request) => {
   });
   const { data, error } = await userClient.rpc("create_order_backend", {
     p_order_id: body.orderId,
-    p_tenant_id: body.tenantId,
+    p_tenant_id: tenantId,
     p_business_id: body.businessId,
     p_branch_id: branchId,
     p_customer_id: user.id,
