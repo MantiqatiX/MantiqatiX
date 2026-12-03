@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
 import { supabase } from '../lib/supabaseClient';
+import { isRegisteredPlatformAdminResult } from '../lib/platformAdminAuth';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -1028,17 +1029,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let active = true;
 
     const loadMembershipSnapshot = async (userId: string) => {
-      const { data, error } = await supabaseClient.rpc('mnty_active_membership', {
-        p_tenant_id: 'MNTY-PLATFORM',
-        p_business_id: null,
-        p_branch_id: null,
-      });
+      const [membershipResult, platformAdminResult] = await Promise.all([
+        supabaseClient.rpc('mnty_active_membership', {
+          p_tenant_id: 'MNTY-PLATFORM',
+          p_business_id: null,
+          p_branch_id: null,
+        }),
+        // Platform-root authority comes only from the private registry RPC.
+        // A tenant role label or browser-provided permission never grants admin access.
+        supabaseClient.rpc('mnty_is_registered_platform_admin'),
+      ]);
 
       if (!active) return;
-      if (error) {
+      if (membershipResult.error) {
         setAuthSession((previous) =>
           previous.supabaseUserId === userId
-            ? { ...previous, supabaseMembershipRoles: [], supabaseMembershipStatus: 'unavailable' }
+            ? {
+                ...previous,
+                role: 'guest',
+                supabaseMembershipRoles: [],
+                supabaseMembershipStatus: 'unavailable',
+              }
             : previous
         );
         return;
@@ -1046,14 +1057,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const roles = Array.from(
         new Set(
-          (Array.isArray(data) ? data : [])
+          (Array.isArray(membershipResult.data) ? membershipResult.data : [])
             .map((membership: { role?: unknown }) => String(membership?.role || '').trim().toUpperCase())
             .filter(Boolean)
         )
       );
+      const isPlatformAdmin = isRegisteredPlatformAdminResult(
+        platformAdminResult.data,
+        platformAdminResult.error
+      );
+
       setAuthSession((previous) =>
         previous.supabaseUserId === userId
-          ? { ...previous, supabaseMembershipRoles: roles, supabaseMembershipStatus: 'loaded' }
+          ? {
+              ...previous,
+              role: isPlatformAdmin ? 'super_admin' : 'guest',
+              supabaseMembershipRoles: roles,
+              supabaseMembershipStatus: platformAdminResult.error ? 'unavailable' : 'loaded',
+            }
           : previous
       );
     };
