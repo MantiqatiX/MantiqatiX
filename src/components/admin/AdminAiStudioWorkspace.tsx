@@ -784,7 +784,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
   const selectedEditorPath = selectedLocalProjectFile?.path ?? selectedFile;
   const canFormatSelectedSource = fileReadStatus === 'loaded' &&
-    (inferSourceLanguage(selectedEditorPath) === 'json' || /\\.html?$/i.test(selectedEditorPath));
+    (inferSourceLanguage(selectedEditorPath) === 'json' || /\.html?$/i.test(selectedEditorPath));
 
   const formatSelectedDraft = () => {
     const result = formatSourceCode(draftContent, selectedEditorPath);
