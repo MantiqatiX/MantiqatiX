@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { approveLocalChangeProposal, buildSandboxPreviewDocument, canRunHtmlPreview as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
+import { approveLocalChangeProposal, buildSandboxPreviewDocument, buildUnifiedPatch, canRunHtmlPreview as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
 import {
   ArrowUp,
   CircleDot,
@@ -118,6 +118,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewDocument, setPreviewDocument] = useState('');
   const [previewSourcePath, setPreviewSourcePath] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
+  const [patchExportError, setPatchExportError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
 
   const runHtmlPreview = () => {
@@ -125,6 +126,43 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setPreviewDocument(buildSandboxPreviewDocument(draftContent));
     setPreviewSourcePath(selectedFile);
     setPreviewRevision((revision) => revision + 1);
+  };
+
+  const downloadWorkspaceText = (filename: string, content: string, mimeType: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleExportPatch = () => {
+    const result = buildUnifiedPatch(selectedFile, fileContent, draftContent);
+    if (!result.ok) {
+      setPatchExportError('الملف كبير جداً لإنشاء Patch آمن داخل المتصفح. نزّل الملف المعدل بدلاً من ذلك.');
+      return;
+    }
+    if (!result.patch) {
+      setPatchExportError('لا توجد تغييرات لتصديرها.');
+      return;
+    }
+    setPatchExportError('');
+    downloadWorkspaceText(
+      selectedFile.replace(/[^a-z0-9._-]+/gi, '_') + '.patch',
+      result.patch,
+      'text/x-diff;charset=utf-8',
+    );
+  };
+
+  const handleDownloadDraft = () => {
+    if (!selectedFile || fileReadStatus !== 'loaded') return;
+    setPatchExportError('');
+    downloadWorkspaceText(
+      selectedFile.split('/').pop() || 'draft.txt',
+      draftContent,
+      'text/plain;charset=utf-8',
+    );
   };
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
   const [assistantMode, setAssistantMode] = useState<AssistantMode>('chat');
@@ -702,11 +740,22 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                         <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-200" dir="ltr"><code>{draftContent}</code></pre>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3" dir="rtl">
-                      <span className="text-[9px] leading-5 text-amber-200">هذه مقارنة محلية وليست Git diff. لا يوجد حفظ أو دفع للمستودع.</span>
-                      <button type="button" onClick={() => setDraftContent(fileContent)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
-                        التراجع عن كل التعديلات
-                      </button>
+                    <div className="space-y-2 border-t border-white/10 pt-3" dir="rtl">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="max-w-sm text-[9px] leading-5 text-amber-200">التصدير محلي فقط. لا يتم حفظ أو دفع أي شيء إلى GitHub.</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button type="button" onClick={handleExportPatch} className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[10px] font-bold text-indigo-200 hover:bg-indigo-300/10">
+                            تنزيل Patch
+                          </button>
+                          <button type="button" onClick={handleDownloadDraft} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
+                            تنزيل الملف المعدل
+                          </button>
+                          <button type="button" onClick={() => { setDraftContent(fileContent); setPatchExportError(''); }} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
+                            التراجع عن كل التعديلات
+                          </button>
+                        </div>
+                      </div>
+                      {patchExportError && <p role="alert" className="text-[9px] leading-5 text-amber-200">{patchExportError}</p>}
                     </div>
                   </div>
                 )}
