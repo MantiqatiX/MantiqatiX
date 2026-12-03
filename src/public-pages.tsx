@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { PublicDirectoryLanding } from './components/public/PublicDirectoryLanding';
 import './index.css';
+import './mantiqatix-theme.css';
 
 const root = document.getElementById('root');
 if (!root) {
