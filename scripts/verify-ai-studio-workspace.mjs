@@ -24,6 +24,7 @@ assert.match(workspace, /type MobilePane = 'files' \| 'workspace' \| 'assistant'
 assert.match(workspace, /تنقل مساحة التطوير على الهاتف/);
 assert.match(workspace, /localAssistantConversationsKey/);
 assert.match(workspace, /readLocalAssistantConversations/);
+assert.match(workspace, /boundLocalAssistantConversations/);
 assert.match(workspace, /startNewConversation/);
 assert.match(workspace, /selectConversation/);
 assert.match(workspace, /localStorage\.setItem\(localAssistantConversationsKey/);
