@@ -770,18 +770,19 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       window.alert(result.reason === 'duplicate' ? 'يوجد ملف آخر بهذا المسار.' : 'المسار الجديد غير صالح.');
       return;
     }
-    setLocalProjects(result.projects);
     const oldReference = localProjectFileRef(activeLocalProject.id, path);
     const newReference = localProjectFileRef(activeLocalProject.id, nextPath.trim());
     const originalContent = activeLocalProject.files[path] ?? '';
     const pendingDraft = readLocalDraft(oldReference);
     if (pendingDraft !== null) {
+      writeLocalDraft(oldReference, originalContent, originalContent);
       if (!writeLocalDraft(newReference, pendingDraft, originalContent)) {
+        writeLocalDraft(oldReference, pendingDraft, originalContent);
         setFormattingError('تعذر نقل المسودة المحلية بسبب حد التخزين. احفظ الملف قبل إعادة التسمية أو النقل.');
         return;
       }
-      writeLocalDraft(oldReference, originalContent, originalContent);
     }
+    setLocalProjects(result.projects);
     setOpenFiles((files) => files.map((item) => item === oldReference ? newReference : item));
     if (selectedFile === oldReference) setSelectedFile(newReference);
   };
