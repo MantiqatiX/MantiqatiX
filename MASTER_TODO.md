@@ -2,10 +2,12 @@
 
 - **P2 PUBLIC DIRECTORY — LIVE:** latest Pages run `47216241521` passed. Public directory preflight/GET returned HTTP 200 and exposed 10 businesses, 47 products/services and 12 prices. Public contact consent is 0/10, so direct contact details and branch coordinates remain hidden.
 - **P0 MANTIGO AUTHORIZATION — SOURCE ONLY:** PR #129 merged the registry-only guard and SECURITY DEFINER search_path proposals with exact-head source verification. No Production SQL was applied; runtime authorization remains blocked pending migration reconciliation and isolated staging tests.
-- **P0 PAYMOB MANTIGO — IN PROGRESS:** PR #128 remains Draft. Read-only Production schema inspection confirmed `payment_provider_events.payment_intent_id` references `payment_intents(id)`, not the MantiGO ledger. The branch now proposes an atomic, service-role-only callback RPC; Production `paymob-webhook` remains v11.
+- **P0 PAYMOB MANTIGO — IN PROGRESS:** PR #128 was closed as superseded; current-main PR #135 remains Draft. Read-only Production schema inspection confirmed `payment_provider_events.payment_intent_id` references `payment_intents(id)`, not the MantiGO ledger. PR #135 proposes an atomic, service-role-only callback RPC; Production `paymob-webhook` remains v11.
 - **SUPABASE PRODUCTION:** ACTIVE_HEALTHY, Postgres 17.6, 328 migration-ledger entries. The repository's four tracked SQL migration files are not a complete source history. No staging branch exists; a Supabase branch is estimated at $0.01344/hour and was not created pending approval.
 - **AUTH SECURITY:** leaked-password protection is disabled and the organization plan is Free; Supabase documents this feature as Pro+ only. It is not marked fixed.
 - **P1 FULL APP GAP:** Pages builds `src/public-pages.tsx` (public directory + owner catalog portal), not the full `src/App.tsx` application. The current AppContext contains 66 fetch call sites and 22/23 localStorage reads/writes; `server.ts` has 136 Express routes, while Production Edge API has 9 explicit route patterns. Vercel has no project linked to `MantiqatiX/mantiqatiX`.
+- **P2 BRANCH GPS:** Production `business-branch-admin` v8 is live. Latest Pages run `47220190250` passed branch-detail smoke and rejected foreign-branch access; `VITE_BRANCH_LOCATION_EDIT_ENABLED=true`.
+- **EDGE FUNCTION SOURCE SYNC:** 45 active Production Edge Functions are inventoried in `supabase/production-edge-function-manifest.json`; missing source readbacks are being tracked with immutable snapshots for three known drifts. No function was deployed by this source-sync PR. See [Production Edge Function Source Sync](docs/PRODUCTION_EDGE_FUNCTION_SOURCE_SYNC_20261204.md).
 - **EMPLOYEE UI:** `VITE_EMPLOYEE_MANAGEMENT_ENABLED=false`; remain disabled pending owner/confirmed-employee E2E.
 - Detailed current evidence and release gates: [Production Readiness Audit 2026-12-04](docs/PRODUCTION_READINESS_AUDIT_20261204.md). Current-main legacy API inventory: [Frontend API Migration Matrix 2026-12-04](docs/FRONTEND_API_MIGRATION_MATRIX_20261204.md).
 
@@ -386,3 +388,11 @@ The historical `[VERIFIED]` entries below are not, by themselves, evidence that 
 - Exact-head source verification and Pages PR build passed; function files read back byte-for-byte against `main`.
 - Public location disclosure remains governed by explicit contact-consent + verified audit flags.
 - Live data gap remains: 10 active branches, 0 coordinates stored. Branch owners must record the real location; no generated or guessed coordinates are permitted.
+
+
+## 2026-12-04 — final P2 public directory deployment confirmation
+
+- GitHub Pages deployment run `47220190250` succeeded for main commit `3a03af554f48c53e0472bb5200c736d86f7d2e14`; canonical route HTTP 200 and unknown route HTTP 404.
+- Main build deployed the owner GPS editor flag after confirming `business-branch-admin` v8 ACTIVE and `verify_jwt=true`.
+- Live public-directory smoke: branch detail PASS; foreign branch ID rejected; OPTIONS 200; GET 200; canonical CORS exact; 10 businesses; 47 public items; 12 explicitly public prices.
+- Branch location data remains owner supplied: 10 active branches, 0 stored coordinates. No coordinates were invented or written during release.
