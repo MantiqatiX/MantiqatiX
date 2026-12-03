@@ -97,6 +97,21 @@ assert.ok(cartUi.includes("source: 'demo' | 'legacy' | 'whatsapp_handoff'") &&
   cartUi.includes("completedOrderDetails.source === 'legacy'"),
   'Manual WhatsApp handoff must not display a fake invoice or live order tracker');
 
+const adminQuickActions = read('src/components/admin/AdminQuickActionModal.tsx');
+for (const [handlerName, boundaryName, expectedMessage] of [
+  ['handleSaveEdit', 'handleSaveOwner', 'catalog-admin'],
+  ['handleSaveOwner', 'handleResetToZeroDefault', 'تغيير العضويات من الواجهة'],
+  ['handleSaveCommission', 'handleSaveAd', 'دفتر مالي وإدارة اشتراكات خادميين'],
+]) {
+  const start = adminQuickActions.indexOf('const ' + handlerName + ' =');
+  const end = adminQuickActions.indexOf('const ' + boundaryName + ' =', start);
+  const handler = start >= 0 && end > start ? adminQuickActions.slice(start, end) : '';
+  assert.ok(handler.includes(expectedMessage) &&
+    !handler.includes('updateBusiness(') &&
+    !handler.includes('setSuccessMsg('),
+    handlerName + ' must fail closed without local mutation or false success messaging');
+}
+
 const walletUi = read('src/components/common/WalletModal.tsx');
 const walletHandlerStart = walletUi.indexOf('const handleExecuteOperation');
 const walletHandlerEnd = walletUi.indexOf('\n  };', walletHandlerStart) + 5;
