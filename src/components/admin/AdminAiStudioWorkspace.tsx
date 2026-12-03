@@ -268,6 +268,17 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [filesPanelOpen, setFilesPanelOpen] = useState(true);
   const [assistantPanelOpen, setAssistantPanelOpen] = useState(true);
+  const [localProjects, setLocalProjects] = useState<LocalStudioProject[]>(readLocalStudioProjects);
+  const [activeProjectId, setActiveProjectId] = useState<string>(() => {
+    const stored = readActiveStudioProjectId();
+    return stored === SOURCE_PROJECT_ID || readLocalStudioProjects().some((project) => project.id === stored)
+      ? stored
+      : SOURCE_PROJECT_ID;
+  });
+  const [projectCreatorOpen, setProjectCreatorOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const activeLocalProject = localProjects.find((project) => project.id === activeProjectId);
+  const activeProjectName = activeLocalProject?.name ?? 'MantiqatiX';
   const [repositoryFiles, setRepositoryFiles] = useState<RepositoryFile[]>([]);
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryTreeStatus>('loading');
   const [repositoryWasTruncated, setRepositoryWasTruncated] = useState(false);
