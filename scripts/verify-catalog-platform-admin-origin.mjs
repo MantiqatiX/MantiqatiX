@@ -14,6 +14,10 @@ assert.ok(source.includes('auth.getUser(token)') &&
   'Platform admin must validate the bearer token with Supabase Auth');
 assert.ok(source.includes('if (!platformMemberships.length)'),
   'Platform admin must require a verified platform membership');
+assert.ok(source.includes('!isUuid(branchId)') &&
+  !source.includes('safeBranch('),
+  'Branch membership writes must validate branch UUIDs with the shared UUID helper');
+
 assert.ok(source.includes('m.permissions?.scope === "PLATFORM" && m.permissions?.full_control === true'),
   'Platform admin must require full platform scope and control');
 assert.ok(!source.includes('Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://'),
