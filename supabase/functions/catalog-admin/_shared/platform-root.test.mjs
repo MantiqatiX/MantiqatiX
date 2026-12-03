@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { isPlatformRootMembership } from "./platform-root.mjs";
 
 const root = {
@@ -64,4 +65,10 @@ test("missing membership and malformed membership values are denied", () => {
   assert.equal(isPlatformRootMembership(null), false);
   assert.equal(isPlatformRootMembership(undefined), false);
   assert.equal(isPlatformRootMembership("SUPER_ADMIN"), false);
+});
+
+test("catalog-admin uses strict root membership instead of the generic admin permission RPC", () => {
+  const source = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
+  assert.match(source, /activeMemberships\.some\(isPlatformRootMembership\)/);
+  assert.doesNotMatch(source, /mnty_can_platform_admin/);
 });
