@@ -332,6 +332,39 @@ interface CoverSlide {
   isPlatformPromo?: boolean;
 }
 
+type DirectoryUserLocation = { lat: number; lng: number };
+
+const getBusinessCoordinates = (business: Business): DirectoryUserLocation | null => {
+  const lat = business.coordinates?.lat ?? business.lat;
+  const lng = business.coordinates?.lng ?? business.lng;
+  if (
+    typeof lat !== 'number' ||
+    typeof lng !== 'number' ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 || lat > 90 ||
+    lng < -180 || lng > 180
+  ) {
+    return null;
+  }
+  return { lat, lng };
+};
+
+const getDistanceInKm = (from: DirectoryUserLocation, to: DirectoryUserLocation): number => {
+  const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+  const deltaLat = toRadians(to.lat - from.lat);
+  const deltaLng = toRadians(to.lng - from.lng);
+  const a =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(toRadians(from.lat)) *
+      Math.cos(toRadians(to.lat)) *
+      Math.sin(deltaLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+};
+
+const formatDistanceFromUser = (distanceKm: number): string =>
+  distanceKm < 1 ? `${Math.round(distanceKm * 1000)} متر` : `${distanceKm.toFixed(1)} كم`;
+
 export const DirectoryView: React.FC = () => {
   const {
     businesses,
@@ -368,12 +401,57 @@ export const DirectoryView: React.FC = () => {
   const [activeMenuBizId, setActiveMenuBizId] = useState<string | null>(null);
   const [quickActionBiz, setQuickActionBiz] = useState<Business | null>(null);
   const [quickActionType, setQuickActionType] = useState<'edit' | 'owner' | 'commission' | 'ad' | null>(null);
+  const [userLocation, setUserLocation] = useState<DirectoryUserLocation | null>(null);
+  const [nearbyOnly, setNearbyOnly] = useState(false);
+  const [isLocatingUser, setIsLocatingUser] = useState(false);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
 
   const isAdmin = authSession.role === 'admin' || authSession.role === 'super_admin';
 
+  const toggleNearbySearch = () => {
+    if (nearbyOnly) {
+      setNearbyOnly(false);
+      setUserLocation(null);
+      setLocationMessage(null);
+      return;
+    }
+
+    if (userLocation) {
+      setNearbyOnly(true);
+      setLocationMessage(null);
+      return;
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationMessage('المتصفح لا يدعم تحديد الموقع. يمكنك اختيار المحافظة من القائمة بدلاً من ذلك.');
+      return;
+    }
+
+    setIsLocatingUser(true);
+    setLocationMessage(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setNearbyOnly(true);
+        setIsLocatingUser(false);
+      },
+      (error) => {
+        setIsLocatingUser(false);
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationMessage('لم تسمح بمشاركة موقعك. يمكنك تفعيلها من إعدادات المتصفح أو البحث حسب المحافظة.');
+        } else if (error.code === error.TIMEOUT) {
+          setLocationMessage('استغرق تحديد الموقع وقتاً طويلاً. حاول مرة أخرى أو اختر المحافظة يدوياً.');
+        } else {
+          setLocationMessage('تعذر تحديد موقعك حالياً. اختر المحافظة يدوياً أو حاول مرة أخرى.');
+        }
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
+    );
+  };
+
   useEffect(() => {
     setVisibleCount(20);
-  }, [searchQuery, selectedFunctionalGroupFilter, selectedGovFilter, verificationFilter, selectedSubCategory]);
+  }, [searchQuery, selectedFunctionalGroupFilter, selectedGovFilter, verificationFilter, selectedSubCategory, nearbyOnly]);
 
   // If sector changes away from the active subcategory, reset subcategory
   useEffect(() => {
@@ -477,11 +555,25 @@ export const DirectoryView: React.FC = () => {
       );
     }
     if (verificationFilter === 'verified') {
-      return searched.filter((b) => b.isVerified);
+      searched = searched.filter((b) => b.isVerified);
+    } else if (verificationFilter === 'unverified') {
+      searched = searched.filter((b) => !b.isVerified);
     }
-    if (verificationFilter === 'unverified') {
-      return searched.filter((b) => !b.isVerified);
+
+    if (nearbyOnly && userLocation) {
+      return searched
+        .map((business) => {
+          const coordinates = getBusinessCoordinates(business);
+          return {
+            business,
+            distanceKm: coordinates ? getDistanceInKm(userLocation, coordinates) : null,
+          };
+        })
+        .filter((entry): entry is { business: Business; distanceKm: number } => entry.distanceKm !== null)
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .map(({ business, distanceKm }) => ({ ...business, distanceKm }));
     }
+
     return searched;
   }, [
     businesses,
@@ -490,6 +582,8 @@ export const DirectoryView: React.FC = () => {
     selectedFunctionalGroupFilter,
     selectedSubCategory,
     verificationFilter,
+    nearbyOnly,
+    userLocation,
   ]);
 
   const uniqueGovernorships = Array.from(new Set(businesses.map((b) => b.governorate).filter(Boolean)));
@@ -1216,7 +1310,32 @@ export const DirectoryView: React.FC = () => {
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={toggleNearbySearch}
+              disabled={isLocatingUser}
+              aria-pressed={nearbyOnly}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-black transition-colors disabled:cursor-wait disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
+                nearbyOnly
+                  ? 'border-sky-600 bg-sky-600 text-white'
+                  : 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+              }`}
+            >
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              {isLocatingUser ? 'جاري تحديد موقعك...' : nearbyOnly ? 'إيقاف القريب مني' : 'قريب مني'}
+            </button>
           </div>
+          {(locationMessage || nearbyOnly) && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={`w-full rounded-xl px-3 py-2 text-[11px] font-semibold leading-6 ${
+                locationMessage ? 'bg-amber-50 text-amber-900 border border-amber-200' : 'bg-sky-50 text-sky-900 border border-sky-100'
+              }`}
+            >
+              {locationMessage || 'يتم ترتيب الأنشطة المسجلة بإحداثيات من الأقرب إلى الأبعد. موقعك يُستخدم داخل هذه الصفحة فقط ولا يتم حفظه.'}
+            </p>
+          )}
         </div>
 
         {/* Businesses Grid */}
@@ -1472,6 +1591,11 @@ export const DirectoryView: React.FC = () => {
                               {biz.governorate} • {biz.markaz} {biz.address ? `(${biz.address})` : ''}
                             </span>
                           </div>
+                          {nearbyOnly && typeof biz.distanceKm === 'number' && (
+                            <div className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[10px] font-black text-sky-800">
+                              يبعد عنك {formatDistanceFromUser(biz.distanceKm)}
+                            </div>
+                          )}
                           {(biz.phone || biz.ownerWhatsApp) ? (
                             <div className="flex items-center gap-2">
                               <Phone className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
@@ -1628,9 +1752,13 @@ export const DirectoryView: React.FC = () => {
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
                 <Search className="h-7 w-7" aria-hidden="true" />
               </div>
-              <h3 className="text-lg font-black text-slate-900">لا توجد نتائج مطابقة لبحثك</h3>
+              <h3 className="text-lg font-black text-slate-900">
+                {nearbyOnly ? 'لا توجد أنشطة قريبة بإحداثيات مسجلة' : 'لا توجد نتائج مطابقة لبحثك'}
+              </h3>
               <p className="mx-auto mt-2 max-w-lg text-sm leading-7 text-slate-500">
-                جرّب تغيير كلمة البحث أو المحافظة أو التخصص، أو امسح عوامل التصفية لعرض الأنشطة المتاحة في الدليل.
+                {nearbyOnly
+                  ? 'لا تتوفر حالياً أنشطة ذات إحداثيات يمكن ترتيبها بالقرب منك. يمكنك إيقاف خيار قريب مني أو اختيار محافظة.'
+                  : 'جرّب تغيير كلمة البحث أو المحافظة أو التخصص، أو امسح عوامل التصفية لعرض الأنشطة المتاحة في الدليل.'}
               </p>
               <button
                 type="button"
@@ -1640,6 +1768,9 @@ export const DirectoryView: React.FC = () => {
                   setSelectedFunctionalGroupFilter('all');
                   setVerificationFilter('all');
                   setSelectedSubCategory(null);
+                  setNearbyOnly(false);
+                  setUserLocation(null);
+                  setLocationMessage(null);
                   setVisibleCount(20);
                 }}
                 className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white transition-colors hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
