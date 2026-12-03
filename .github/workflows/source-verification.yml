@@ -20,6 +20,7 @@ on:
       - 'src/lib/supabaseUserProfile*'
       - 'src/lib/businessEmployeesClient*'
       - 'src/components/public/BusinessEmployeesPanel*'
+      - 'src/lib/businessBranchAdminClient*'
       - 'src/lib/platformAdminAuth*'
       - 'src/lib/catalogAdminClient.ts'
       - 'src/lib/aiStudioWorkspaceEngine*'
@@ -144,6 +145,9 @@ jobs:
 
       - name: Test business branch authorization scope
         run: node --test supabase/functions/business-branch-admin/authorization.test.mjs
+
+      - name: Test owner branch coordinate client validation
+        run: npm run test:business-branch-location
 
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts

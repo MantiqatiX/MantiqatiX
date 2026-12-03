@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCreateBusinessBranch, isPlatformRootMembership } from "./authorization.mjs";
+import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership, validateBranchLocationCoordinates } from "./authorization.mjs";
 
 const scope = { tenantId: "tenant-main", businessId: "11111111-1111-1111-1111-111111111111" };
 const businessOwner = {
@@ -140,4 +140,77 @@ test("platform root still requires an active membership and a tenant assignment"
   };
   assert.equal(isPlatformRootMembership({ ...root, status: "SUSPENDED" }), false);
   assert.equal(isPlatformRootMembership({ ...root, tenant_id: null }), false);
+});
+
+
+test("branch coordinate validation accepts bounded numeric and string pairs", () => {
+  assert.deepEqual(validateBranchLocationCoordinates("30.0444", "31.2357"), {
+    valid: true,
+    latitude: 30.0444,
+    longitude: 31.2357,
+  });
+  assert.deepEqual(validateBranchLocationCoordinates(-90, 180), {
+    valid: true,
+    latitude: -90,
+    longitude: 180,
+  });
+});
+
+test("branch coordinate validation rejects blank, partial, non-number and out-of-range pairs", () => {
+  for (const [latitude, longitude, error] of [
+    ["", "", "BRANCH_COORDINATES_REQUIRED"],
+    [null, 31, "BRANCH_COORDINATES_REQUIRED"],
+    [30, " ", "BRANCH_COORDINATES_REQUIRED"],
+    [true, 31, "BRANCH_COORDINATES_REQUIRED"],
+    [{ value: 30 }, 31, "BRANCH_COORDINATES_REQUIRED"],
+    ["NaN", 31, "INVALID_LATITUDE"],
+    [91, 31, "INVALID_LATITUDE"],
+    [30, 181, "INVALID_LONGITUDE"],
+  ]) {
+    assert.deepEqual(validateBranchLocationCoordinates(latitude, longitude), { valid: false, error });
+  }
+});
+
+test("business-wide owner or admin may update a branch location for the same business", () => {
+  for (const role of ["OWNER", "BUSINESS_OWNER", "ADMIN"]) {
+    assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, role }, scope), true, role);
+  }
+});
+
+test("tenant-wide OWNER may update a business branch only within the same tenant", () => {
+  const tenantOwner = { ...businessOwner, role: "OWNER", business_id: null };
+  assert.equal(canUpdateBusinessBranchLocation(tenantOwner, scope), true);
+  assert.equal(canUpdateBusinessBranchLocation({ ...tenantOwner, tenant_id: "tenant-other" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...tenantOwner, role: "BUSINESS_OWNER" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...tenantOwner, role: "ADMIN" }, scope), false);
+});
+
+test("branch location updates reject branch-scoped, manager and non-owner roles", () => {
+  for (const membership of [
+    { ...businessOwner, branch_id: "branch-1" },
+    { ...businessOwner, role: "MANAGER" },
+    { ...businessOwner, role: "BRANCH_MANAGER" },
+    { ...businessOwner, role: "EMPLOYEE" },
+    { ...businessOwner, role: "CUSTOMER" },
+  ]) {
+    assert.equal(canUpdateBusinessBranchLocation(membership, scope), false);
+  }
+});
+
+test("branch location updates reject cross-tenant, cross-business and inactive memberships", () => {
+  assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, tenant_id: "other" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, business_id: "other" }, scope), false);
+  assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, status: "SUSPENDED" }, scope), false);
+});
+
+test("branch location updates respect explicit branch-management restrictions", () => {
+  for (const permissions of [
+    { manage_branches: false },
+    { branches: false },
+    { modules: { BRANCHES: false } },
+    { modules: { BRANCHES: ["view"] } },
+    { account_restricted: true },
+  ]) {
+    assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, permissions }, scope), false);
+  }
 });

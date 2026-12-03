@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BusinessEmployeesPanel } from './BusinessEmployeesPanel';
 import { isEmployeeManagementEnabled } from '../../lib/businessEmployeesClient';
+import { loadOwnerBranchLocation, updateOwnerBranchLocation } from '../../lib/businessBranchAdminClient';
 import type { Session } from '@supabase/supabase-js';
 import {
   AlertCircle,
   Building2,
   CheckCircle2,
   LoaderCircle,
+  LocateFixed,
+  MapPin,
   LogIn,
   LogOut,
   PackagePlus,
@@ -57,11 +60,21 @@ const friendlyError = (error: unknown): string => {
   if (/INVALID_CATALOG_ITEM_NAME/i.test(raw)) return 'اسم الصنف يجب أن يكون بين حرفين و180 حرفًا.';
   if (/INVALID_CATALOG_ITEM_ID|CATALOG_ITEM_NOT_FOUND/i.test(raw)) return 'الصنف المطلوب لم يعد موجودًا في هذا الكتالوج.';
   if (/CATALOG_PROFILE_WRITE_FORBIDDEN/i.test(raw)) return 'تعديل بيانات النشاط الرئيسي غير مسموح لهذا الدور.';
+  if (/BRANCH_LOCATION_WRITE_FORBIDDEN/i.test(raw)) return 'تعديل موقع الفرع متاح لمالك النشاط أو مديره الرئيسي فقط.';
+  if (/BRANCH_COORDINATES_REQUIRED|INVALID_LATITUDE|INVALID_LONGITUDE/i.test(raw)) return 'أدخل خط العرض وخط الطول بقيم صحيحة ضمن النطاق الجغرافي.';
+  if (/BRANCH_NOT_FOUND/i.test(raw)) return 'الفرع المحدد غير نشط أو لم يعد تابعًا لهذا النشاط.';
+  if (/BRANCH_LOCATION_SCOPE_REQUIRED/i.test(raw)) return 'اختر فرعًا نشطًا تابعًا لهذا النشاط قبل تعديل موقعه.';
+  if (/BRANCH_LOCATION_AUDIT_FAILED_REVIEW_REQUIRED/i.test(raw)) return 'تم تحديث الموقع لكن تعذر تسجيله في سجل التدقيق والتراجع الآمن. أوقف إعادة المحاولة وتواصل مع الدعم لمراجعة الفرع.';
+  if (/BRANCH_LOCATION_AUDIT_FAILED_ROLLED_BACK/i.test(raw)) return 'تعذر تسجيل التغيير في سجل التدقيق؛ تمت إعادة الموقع إلى قيمته السابقة ولم يُعتمد التحديث.';
+  if (/BRANCH_LOCATION_UPDATE_FAILED|BRANCH_LOCATION_OPERATION_FAILED/i.test(raw)) return 'تعذر حفظ موقع الفرع. لم يتم تأكيد أي تغيير؛ حاول مرة أخرى.';
+  if (/BRANCH_LOCATION_CHANGED_REFRESH/i.test(raw)) return 'تم تحديث بيانات الفرع من جلسة أخرى. أعد تحميل بيانات الفرع ثم حاول الحفظ مجددًا.';
+  if (/BRANCH_READ_FAILED/i.test(raw)) return 'تعذر تحميل موقع الفرع من قاعدة البيانات.';
   if (/CATALOG_ITEM_DETAILS/i.test(raw)) return 'راجع بيانات الصنف المدخلة ثم حاول مرة أخرى.';
   return raw || 'تعذر إكمال العملية. حاول مرة أخرى.';
 };
 
 export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, onClose }) => {
+  const branchLocationEditingEnabled = import.meta.env.VITE_BRANCH_LOCATION_EDIT_ENABLED === 'true';
   const [session, setSession] = useState<Session | null>(null);
   const [booting, setBooting] = useState(true);
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(false);
@@ -74,6 +87,12 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
+  const [isSavingBranchLocation, setIsSavingBranchLocation] = useState(false);
+  const [isDetectingBranchLocation, setIsDetectingBranchLocation] = useState(false);
+  const [branchLatitude, setBranchLatitude] = useState('');
+  const [branchLongitude, setBranchLongitude] = useState('');
+  const [branchLocationAccuracy, setBranchLocationAccuracy] = useState<number | null>(null);
+  const [branchLocationLoading, setBranchLocationLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -202,6 +221,44 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     setInitialContactEnabled(contactEnabled);
   }, [selectedWorkspace, refreshKey]);
 
+  useEffect(() => {
+    let active = true;
+    const role = String(selectedWorkspace?.role || '').toUpperCase();
+    const canManageBranchLocation = Boolean(
+      branchLocationEditingEnabled &&
+      isOpen &&
+      session &&
+      selectedWorkspace &&
+      !selectedWorkspace.isBranchScoped &&
+      ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(role) &&
+      selectedWorkspace.branchId &&
+      selectedWorkspace.branches.some((branch) => branch.id === selectedWorkspace.branchId),
+    );
+    if (!canManageBranchLocation || !session || !selectedWorkspace) {
+      setBranchLatitude('');
+      setBranchLongitude('');
+      setBranchLocationAccuracy(null);
+      setBranchLocationLoading(false);
+      return () => { active = false; };
+    }
+
+    setBranchLocationLoading(true);
+    void loadOwnerBranchLocation(session, selectedWorkspace)
+      .then((location) => {
+        if (!active) return;
+        setBranchLatitude(location.latitude === null ? '' : String(location.latitude));
+        setBranchLongitude(location.longitude === null ? '' : String(location.longitude));
+        setBranchLocationAccuracy(null);
+      })
+      .catch((error) => {
+        if (active) setErrorMessage(friendlyError(error));
+      })
+      .finally(() => {
+        if (active) setBranchLocationLoading(false);
+      });
+    return () => { active = false; };
+  }, [isOpen, session?.access_token, selectedWorkspace?.id, selectedWorkspace?.branchId, selectedWorkspace?.role, selectedWorkspace?.isBranchScoped, refreshKey]);
+
   if (!isOpen) return null;
 
   const handleRequestOtp = async (event: React.FormEvent) => {
@@ -302,6 +359,57 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       setErrorMessage(friendlyError(error));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleCaptureBranchLocation = () => {
+    if (!branchLocationEditingEnabled) return;
+    if (!navigator.geolocation) {
+      setErrorMessage('المتصفح لا يدعم تحديد الموقع. أدخل الإحداثيات يدويًا.');
+      return;
+    }
+    setErrorMessage('');
+    setIsDetectingBranchLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setBranchLatitude(String(position.coords.latitude));
+        setBranchLongitude(String(position.coords.longitude));
+        setBranchLocationAccuracy(Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null);
+        setIsDetectingBranchLocation(false);
+      },
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? 'لم تسمح للمتصفح باستخدام موقعك. يمكنك إدخال إحداثيات الفرع يدويًا.'
+          : error.code === error.TIMEOUT
+            ? 'انتهت مهلة تحديد الموقع. حاول مرة أخرى أو أدخل الإحداثيات يدويًا.'
+            : 'تعذر تحديد الموقع الحالي. أدخل الإحداثيات يدويًا.';
+        setErrorMessage(message);
+        setIsDetectingBranchLocation(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
+
+  const handleSaveBranchLocation = async () => {
+    if (!branchLocationEditingEnabled || !session || !selectedWorkspace) return;
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSavingBranchLocation(true);
+    try {
+      const saved = await updateOwnerBranchLocation(
+        session,
+        selectedWorkspace,
+        branchLatitude,
+        branchLongitude,
+      );
+      setBranchLatitude(saved.latitude === null ? '' : String(saved.latitude));
+      setBranchLongitude(saved.longitude === null ? '' : String(saved.longitude));
+      setSuccessMessage('تم حفظ إحداثيات هذا الفرع. لن تظهر للزوار إلا بعد موافقة نشر بيانات التواصل واعتماد التحقق.');
+      setRefreshKey((value) => value + 1);
+    } catch (error) {
+      setErrorMessage(friendlyError(error));
+    } finally {
+      setIsSavingBranchLocation(false);
     }
   };
 
@@ -559,7 +667,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                       اختر الفرع لإدارة كتالوجه
                       <select
                         value={selectedWorkspace.branchId}
-                        disabled={isSwitchingBranch || isSaving}
+                        disabled={isSwitchingBranch || isSaving || isSavingBranchLocation || isDetectingBranchLocation}
                         onChange={(event) => void handleBranchChange(event.target.value)}
                         className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600 disabled:opacity-60"
                       >
@@ -606,6 +714,41 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                         <label className="text-xs font-bold text-slate-700 sm:col-span-2">العنوان
                           <input maxLength={500} value={profileAddress} onChange={(event) => setProfileAddress(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
                         </label>
+                        {canEditBusinessProfile && branchLocationEditingEnabled ? (
+                          <div className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <h4 className="flex items-center gap-2 text-sm font-black text-slate-900"><MapPin className="h-4 w-4 text-emerald-700" />إحداثيات موقع الفرع (GPS)</h4>
+                                <p className="mt-1 max-w-2xl text-[11px] leading-6 text-slate-600">التقط الموقع وأنت داخل الفرع، أو أدخل الإحداثيات الصحيحة يدويًا. لا تحفظ موقع جهازك إلا بعد التأكد أنه يطابق موقع هذا الفرع.</p>
+                                {selectedWorkspace.profile.public_contact_enabled === true && selectedWorkspace.profile.public_contact_consent_audit_verified === true ? (
+                                  <p className="mt-1 text-[11px] font-bold leading-6 text-emerald-800">موافقة نشر بيانات التواصل مفعّلة وموثّقة بالفعل؛ حفظ إحداثيات الفرع يجعل موقعه متاحًا لميزة «قريب مني» في الدليل العام.</p>
+                                ) : (
+                                  <p className="mt-1 text-[11px] leading-6 text-slate-600">ستظل الإحداثيات خاصة حتى تفعيل موافقة نشر بيانات التواصل واعتماد التحقق على الخادم.</p>
+                                )}
+                              </div>
+                              {branchLocationLoading ? <span className="text-[11px] font-bold text-slate-500">جارٍ تحميل موقع الفرع...</span> : null}
+                            </div>
+                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                              <label className="text-xs font-bold text-slate-700">خط العرض (Latitude)
+                                <input type="number" inputMode="decimal" step="any" min="-90" max="90" value={branchLatitude} onChange={(event) => setBranchLatitude(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="30.0444" />
+                              </label>
+                              <label className="text-xs font-bold text-slate-700">خط الطول (Longitude)
+                                <input type="number" inputMode="decimal" step="any" min="-180" max="180" value={branchLongitude} onChange={(event) => setBranchLongitude(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold outline-none focus:border-emerald-600" placeholder="31.2357" />
+                              </label>
+                            </div>
+                            {branchLocationAccuracy !== null ? <p className="mt-2 text-[11px] font-bold text-slate-600">دقة تحديد الجهاز المعلنة: ±{Math.round(branchLocationAccuracy).toLocaleString('ar-EG')} متر. تحقق من أنها نقطة الفرع قبل الحفظ.</p> : null}
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <button type="button" onClick={handleCaptureBranchLocation} disabled={isDetectingBranchLocation || isSavingBranchLocation} className="inline-flex h-10 items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 text-xs font-black text-emerald-800 disabled:opacity-60">
+                                <LocateFixed className="h-4 w-4" />
+                                {isDetectingBranchLocation ? 'جارٍ تحديد الموقع...' : 'التقاط موقعي الحالي'}
+                              </button>
+                              <button type="button" onClick={() => void handleSaveBranchLocation()} disabled={branchLocationLoading || isSavingBranchLocation || isDetectingBranchLocation || !branchLatitude.trim() || !branchLongitude.trim()} className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-50">
+                                {isSavingBranchLocation ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                                {isSavingBranchLocation ? 'جارٍ حفظ موقع الفرع...' : 'حفظ إحداثيات هذا الفرع'}
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
                         <label className="text-xs font-bold text-slate-700">المحافظة
                           <input maxLength={100} value={profileGovernorate} onChange={(event) => setProfileGovernorate(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
                         </label>
@@ -645,7 +788,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                         <input type="checkbox" checked={profileContactEnabled} onChange={(event) => setProfileContactEnabled(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-700" />
                         <span>
                           <b className="block">أوافق على عرض بيانات التواصل العامة لهذا النشاط</b>
-                          يشمل رقم الهاتف ووسيلة التواصل والعنوان. يتم تسجيل الموافقة أو إلغاؤها في سجل التدقيق، ولا تظهر للزوار قبل نجاح تسجيلها.
+                          يشمل رقم الهاتف ووسيلة التواصل والعنوان وإحداثيات موقع الفرع وحساب المسافة التقريبية للزوار. يتم تسجيل الموافقة أو إلغاؤها في سجل التدقيق، ولا تظهر هذه البيانات قبل نجاح تسجيلها.
                           <span className="mt-1 block font-bold">{selectedWorkspace.profile.public_contact_consent_audit_verified ? 'الموافقة الحالية مسجلة ومراجعة.' : 'لا توجد موافقة عامة موثقة حاليًا.'}</span>
                         </span>
                       </label>

@@ -73,9 +73,16 @@ async function run() {
       profile.address,
       profile.google_maps_url,
     ];
+    const branchRows = Array.isArray(business.branches) ? business.branches : [];
     if (!contactConsent) {
       assert(contactValues.every((value) => !value), 'PUBLIC_DIRECTORY_UNCONSENTED_CONTACT_FIELD');
       assert(!Array.isArray(profile.additionalContactPhones) || profile.additionalContactPhones.length === 0, 'PUBLIC_DIRECTORY_UNCONSENTED_EXTRA_CONTACT');
+      for (const branch of branchRows) {
+        assert(!branch.address && !branch.phoneDisplay && !branch.whatsappUrl && !branch.googleMapsUrl,
+          'PUBLIC_DIRECTORY_UNCONSENTED_BRANCH_CONTACT');
+        assert(branch.latitude == null && branch.longitude == null,
+          'PUBLIC_DIRECTORY_UNCONSENTED_BRANCH_COORDINATES');
+      }
     } else if (contactValues.some(Boolean)) {
       contactCount += 1;
     }
@@ -96,8 +103,72 @@ async function run() {
     priceCount += prices.length;
   }
 
+  const branchBusiness = payload.businesses.find((business) =>
+    typeof business.slug === 'string' && business.slug.length > 0 &&
+    Array.isArray(business.branches) && business.branches.length > 0
+  );
+  assert(branchBusiness, 'PUBLIC_DIRECTORY_NO_ACTIVE_BRANCH_FOR_DETAIL_SMOKE');
+  const requestedBranch = branchBusiness.branches[0];
+  assert(typeof requestedBranch.id === 'string' && requestedBranch.id.length > 0,
+    'PUBLIC_DIRECTORY_BRANCH_ID_INVALID');
+
+  const branchUrl = new URL(endpoint);
+  branchUrl.searchParams.set('slugs', branchBusiness.slug);
+  branchUrl.searchParams.set('branch_id', requestedBranch.id);
+  const branchResponse = await fetch(branchUrl, {
+    method: 'GET',
+    headers: { Origin: origin, Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  assert(branchResponse.status === 200, 'PUBLIC_DIRECTORY_BRANCH_GET_STATUS_' + branchResponse.status);
+  assert(header(branchResponse, 'access-control-allow-origin') === origin,
+    'PUBLIC_DIRECTORY_BRANCH_GET_ORIGIN_MISMATCH');
+  const branchPayload = await branchResponse.json();
+  assert(branchPayload && branchPayload.accessMode === 'PUBLIC_DIRECTORY_READ_ONLY',
+    'PUBLIC_DIRECTORY_BRANCH_ACCESS_MODE_INVALID');
+  assert(Array.isArray(branchPayload.businesses) && branchPayload.businesses.length === 1,
+    'PUBLIC_DIRECTORY_BRANCH_SCOPE_NOT_EXACT');
+  const selectedBusiness = branchPayload.businesses[0];
+  assert(String(selectedBusiness.id) === String(branchBusiness.id),
+    'PUBLIC_DIRECTORY_BRANCH_WRONG_BUSINESS');
+  assert(String(selectedBusiness.selectedBranchId) === String(requestedBranch.id),
+    'PUBLIC_DIRECTORY_BRANCH_SELECTION_MISMATCH');
+  assert(
+    Array.isArray(selectedBusiness.branches) &&
+    selectedBusiness.branches.some((branch) => String(branch.id) === String(requestedBranch.id)),
+    'PUBLIC_DIRECTORY_SELECTED_BRANCH_NOT_RETURNED',
+  );
+
+  const otherBusiness = payload.businesses.find((business) =>
+    String(business.id) !== String(branchBusiness.id) &&
+    Array.isArray(business.branches) &&
+    business.branches.some((branch) => branch && branch.id)
+  );
+  const foreignBranchId = otherBusiness
+    ? otherBusiness.branches[0].id
+    : 'foreign-branch-id-not-in-this-business';
+  const foreignBranchUrl = new URL(endpoint);
+  foreignBranchUrl.searchParams.set('slugs', branchBusiness.slug);
+  foreignBranchUrl.searchParams.set('branch_id', String(foreignBranchId));
+  const foreignBranchResponse = await fetch(foreignBranchUrl, {
+    method: 'GET',
+    headers: { Origin: origin, Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  assert(foreignBranchResponse.status === 200,
+    'PUBLIC_DIRECTORY_FOREIGN_BRANCH_GET_STATUS_' + foreignBranchResponse.status);
+  assert(header(foreignBranchResponse, 'access-control-allow-origin') === origin,
+    'PUBLIC_DIRECTORY_FOREIGN_BRANCH_GET_ORIGIN_MISMATCH');
+  const foreignBranchPayload = await foreignBranchResponse.json();
+  assert(foreignBranchPayload && Array.isArray(foreignBranchPayload.businesses) &&
+    foreignBranchPayload.businesses.length === 0,
+  'PUBLIC_DIRECTORY_CROSS_BUSINESS_BRANCH_NOT_REJECTED');
+
   writeOutputs(true);
   process.stdout.write(
+    'PUBLIC_DIRECTORY_BRANCH_DETAIL_SMOKE=PASS; branch_detail=PASS; foreign_branch=REJECTED; ' +
     'PUBLIC_DIRECTORY_LIVE_SMOKE=PASS; OPTIONS=200; GET=200; canonical CORS exact; businesses=' +
     payload.businesses.length + '; public_items=' + itemCount + '; explicitly_public_prices=' +
     priceCount + '; consented_contact_profiles=' + contactCount + '\n',
