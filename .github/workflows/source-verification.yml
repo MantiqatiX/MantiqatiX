@@ -183,6 +183,14 @@ jobs:
       - name: Verify live Production Edge Function source inventory
         run: node --test scripts/verify-production-edge-function-manifest.test.mjs
 
+      - name: Validate Supabase project configuration
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Validate Supabase config
+        run: supabase config validate
+
       - name: Type-check all tracked Production Edge Functions and immutable snapshots
         shell: bash
         run: |
