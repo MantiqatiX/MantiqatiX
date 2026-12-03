@@ -490,6 +490,31 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     }
   };
 
+  const canUpdateOwnerOrders = (() => {
+    if (!selectedWorkspace) return false;
+    const role = selectedWorkspace.role.toUpperCase();
+    const updateRoles = new Set([
+      'OWNER', 'ADMIN', 'MANAGER', 'STAFF', 'CASHIER', 'DRIVER',
+      'BUSINESS_OWNER', 'SERVICE_PROVIDER', 'EMPLOYEE', 'BRANCH_MANAGER',
+    ]);
+    const permissions = selectedWorkspace.permissions || {};
+    const modules = permissions.modules && typeof permissions.modules === 'object'
+      ? permissions.modules as Record<string, unknown>
+      : {};
+    const orderModule = modules.ORDERS;
+    const orderSettings = orderModule && typeof orderModule === 'object'
+      ? orderModule as Record<string, unknown>
+      : {};
+    return updateRoles.has(role) &&
+      permissions.account_restricted !== true &&
+      permissions.orders_update !== false &&
+      permissions.orders !== false &&
+      permissions.order_management !== false &&
+      orderModule !== false &&
+      orderSettings.update !== false &&
+      orderSettings.write !== false;
+  })();
+
   const nextOrderStatuses: Record<string, Array<{ status: OwnerOrderNextStatus; label: string }>> = {
     PENDING: [
       { status: 'CONFIRMED', label: 'قبول الطلب' },
@@ -760,7 +785,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                                 <p className="text-[10px] font-bold text-slate-500">الإجمالي</p>
                                 <p className="text-sm font-black text-slate-900">{order.totalAmount.toLocaleString('ar-EG')} {order.currency}</p>
                               </div>
-                              {nextOrderStatuses[order.status]?.length ? (
+                              {canUpdateOwnerOrders && nextOrderStatuses[order.status]?.length ? (
                                 <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
                                   {nextOrderStatuses[order.status].map((action) => (
                                     <button
