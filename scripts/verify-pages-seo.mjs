@@ -27,6 +27,9 @@ exactlyOne(/<meta property="og:image" content="https:\/\/mantiqatix\.github\.io\
 exactlyOne(/<meta name="twitter:image" content="https:\/\/mantiqatix\.github\.io\/mantiqatiX\/assets\/aistudio\/9db84106-5e82-4728-8045-566110fcff3a_506a1bed\.png"\s*\/>/g, 'Twitter image');
 for (const [label, token] of [
   ['robots', 'index,follow,max-image-preview:large'],
+  ['og title', 'og:title'],
+  ['og description', 'og:description'],
+  ['og type', 'content="website"'],
   ['og site name', 'og:site_name'],
   ['og locale', 'ar_EG'],
   ['og secure image', 'og:image:secure_url'],
@@ -54,5 +57,18 @@ assert.match(sitemap, /<urlset\s+xmlns="http:\/\/www\.sitemaps\.org\/schemas\/si
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 assert.deepEqual(locations, [siteUrl], 'P15_SEO_SITEMAP_SCOPE_INVALID: only the published public landing URL may be listed until route-specific pages are indexable.');
 assert.ok(!sitemap.includes('<lastmod>'), 'P15_SEO_SITEMAP_LASTMOD_UNVERIFIED: do not publish an unverified lastmod date.');
+
+const projectMetadataPath = path.resolve('metadata.json');
+assert.ok(fs.existsSync(projectMetadataPath), 'P15_SEO_METADATA_JSON_MISSING: root metadata.json is required.');
+const projectMetadata = JSON.parse(fs.readFileSync(projectMetadataPath, 'utf8'));
+assert.equal(projectMetadata.name, 'MantiqatiX - الدليل العام للأنشطة والخدمات', 'P15_SEO_METADATA_NAME_MISMATCH: metadata.json project name must match the public title.');
+assert.deepEqual(projectMetadata.seo, {
+  title: 'MantiqatiX - الدليل العام للأنشطة والخدمات',
+  description,
+  canonicalUrl: siteUrl,
+  language: 'ar',
+  locale: 'ar_EG',
+  direction: 'rtl',
+}, 'P15_SEO_METADATA_JSON_MISMATCH: metadata.json SEO fields must match the published HTML canonical metadata.');
 
 console.log('P15_SEO=PASS; canonical, Arabic metadata, Open Graph, Twitter cards, structured WebSite data, image asset, and single-route sitemap verified.');
