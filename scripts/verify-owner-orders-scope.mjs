@@ -9,6 +9,8 @@ assert.ok(edge.includes('.eq("user_id", user.id)') &&
   edge.includes('.eq("tenant_id", tenantId)') &&
   edge.includes('.eq("status", "ACTIVE")'),
   'Owner order access must be based on the authenticated active membership');
+assert.ok(edge.includes('permissions.orders_read_only !== true') === false,
+  'Read-only order memberships must retain list access');
 assert.ok(edge.includes('membershipBusinessId === businessId') &&
   edge.includes('membershipBranchId === branchId'),
   'Business and branch-scoped memberships must match the exact requested workspace');
@@ -44,6 +46,7 @@ assert.ok(statusMigration.includes('m.branch_id IS NULL OR m.branch_id = v_order
 const permissionMigration = fs.readFileSync('supabase/migrations/20261203_honor_order_update_membership_permissions.sql', 'utf8');
 assert.ok(permissionMigration.includes("m.permissions ->> 'orders_update'") &&
   permissionMigration.includes("m.permissions ->> 'orders'") &&
+  permissionMigration.includes("m.permissions ->> 'orders_read_only'") &&
   permissionMigration.includes("'{modules,ORDERS,update}'") &&
   permissionMigration.includes("'{modules,ORDERS,write}'"),
   'Order status updates must honor explicit membership-level order write restrictions');
@@ -69,6 +72,7 @@ assert.ok(portal.includes('handleUpdateOrderStatus(order.id, action.status)') &&
   'Owner order status actions must expose the permitted operational progression only');
 assert.ok(portal.includes('const canUpdateOwnerOrders =') &&
   portal.includes('permissions.orders_update !== false') &&
+  portal.includes('permissions.orders_read_only !== true') &&
   portal.includes('canUpdateOwnerOrders && nextOrderStatuses[order.status]'),
   'Owner order status controls must be hidden when the workspace role or order permissions are read-only');
 
