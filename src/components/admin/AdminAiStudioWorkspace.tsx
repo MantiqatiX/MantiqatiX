@@ -164,7 +164,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewRevision, setPreviewRevision] = useState(0);
   const [patchExportError, setPatchExportError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
-  const editorLineCount = Math.max(1, draftContent.split('\\n').length);
+  const editorLineCount = Math.max(1, draftContent.split('\n').length);
 
   useEffect(() => setEditorScrollTop(0), [selectedFile]);
 
