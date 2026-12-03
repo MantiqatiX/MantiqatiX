@@ -170,6 +170,24 @@ assert.ok(directoryUi.includes('if (!isSupabaseConfigured)') &&
   directoryUi.includes('isSupabaseConfigured && publicDirectoryHasMore'),
   'Directory cards and pagination must use server data in all configured Supabase environments');
 
+const productionOrderStart = appContext.indexOf("if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime && authSession.role === 'customer')");
+const productionOrderEnd = appContext.indexOf('// Published Production storefronts allow an explicit customer-to-business WhatsApp handoff.', productionOrderStart);
+const productionOrderFlow = appContext.slice(productionOrderStart, productionOrderEnd);
+assert.ok(productionOrderFlow.includes("supabase.functions.invoke('order-create'") &&
+  productionOrderFlow.includes('authSession.supabaseUserId') &&
+  productionOrderFlow.includes('clientIdempotencyKey') &&
+  productionOrderFlow.includes("currency: 'EGP'") &&
+  productionOrderFlow.includes('catalogItemId: item.product.id'),
+  'Authenticated Production customers must save orders through order-create with user JWT, idempotency, and catalog item ids');
+assert.ok(productionOrderFlow.includes("customer.paymentMethod === 'paymob'") &&
+  productionOrderFlow.includes('order-create'),
+  'Production public customer checkout must remain cash-on-delivery until Paymob E2E verification');
+const productionCartUi = read('src/components/cart/CartDrawer.tsx');
+assert.ok(productionCartUi.includes("source: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production'") &&
+  productionCartUi.includes("completedOrderDetails.source === 'production'") &&
+  productionCartUi.includes('تم حفظ الطلب في قاعدة بيانات المنصة'),
+  'Cart confirmation must distinguish a saved Production order from a manual WhatsApp handoff');
+
 const loginUi = read('src/components/auth/LoginModal.tsx');
 for (const value of ['karim_customer', 'customer123', 'ahmed_horizon', 'horizon123', "loginAsAdmin('admin')"]) {
   assert.ok(!loginUi.includes(value), `Login UI must not contain demo credential ${value}`);
