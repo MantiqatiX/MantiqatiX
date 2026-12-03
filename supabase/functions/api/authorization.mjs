@@ -77,6 +77,14 @@ export function canReadScopedCatalog({ userId, business, branchId = null, member
   );
 }
 
+/**
+ * @param {{
+ *   userId: string,
+ *   order: Record<string, any>,
+ *   memberships?: Array<Record<string, any>>,
+ *   isPlatformAdmin?: boolean
+ * }} args
+ */
 export function canReadOperationalOrder({ userId, order, memberships = [], isPlatformAdmin = false }) {
   if (!order || !text(userId)) return false;
   if (text(order.customer_id) === text(userId) || isPlatformAdmin === true) return true;
@@ -88,6 +96,14 @@ export function canReadOperationalOrder({ userId, order, memberships = [], isPla
   });
 }
 
+/**
+ * @param {{
+ *   userId: string,
+ *   order: Record<string, any>,
+ *   memberships?: Array<Record<string, any>>,
+ *   isPlatformAdmin?: boolean
+ * }} args
+ */
 export function canCreatePaymentIntent({ userId, order, memberships = [], isPlatformAdmin = false }) {
   if (!order || !text(userId)) return false;
   if (text(order.customer_id) === text(userId) || isPlatformAdmin === true) return true;
@@ -96,6 +112,14 @@ export function canCreatePaymentIntent({ userId, order, memberships = [], isPlat
   );
 }
 
+/**
+ * @param {{
+ *   userId: string,
+ *   order: Record<string, any>,
+ *   memberships?: Array<Record<string, any>>,
+ *   isPlatformAdmin?: boolean
+ * }} args
+ */
 export function canReadPaymentIntent({ userId, order, memberships = [], isPlatformAdmin = false }) {
   if (!order || !text(userId)) return false;
   if (text(order.customer_id) === text(userId) || isPlatformAdmin === true) return true;
@@ -104,6 +128,14 @@ export function canReadPaymentIntent({ userId, order, memberships = [], isPlatfo
   );
 }
 
+/**
+ * @param {{
+ *   userId: string,
+ *   order: Record<string, any>,
+ *   memberships?: Array<Record<string, any>>,
+ *   isPlatformAdmin?: boolean
+ * }} args
+ */
 export function canConfirmCashPayment({ userId, order, memberships = [], isPlatformAdmin = false }) {
   if (!order || !text(userId)) return false;
   if (isPlatformAdmin === true) return true;
