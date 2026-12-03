@@ -14,27 +14,15 @@ export interface LaptopLayoutLockConfig {
 }
 
 /**
- * Computes deterministic desktop-exact layout lock styles so mobile and narrow
- * viewports render the exact laptop multi-column layout without reflowing or
- * changing the position of any data.
+ * Keeps the application fluid at every viewport size.
+ * Mobile and tablet layouts should reflow naturally instead of shrinking a
+ * desktop canvas with CSS zoom, which makes touch targets and text unusable.
  */
 export function computeLaptopLayoutLock(viewportWidth: number): LaptopLayoutLockConfig {
-  const safeViewport = Math.max(MIN_SUPPORTED_VIEWPORT_WIDTH, Math.round(viewportWidth || DESKTOP_REFERENCE_WIDTH));
-
-  if (safeViewport < DESKTOP_REFERENCE_WIDTH) {
-    const zoomScale = Number((safeViewport / DESKTOP_REFERENCE_WIDTH).toFixed(5));
-    return {
-      isScaledMobileOrTablet: true,
-      referenceWidthPx: DESKTOP_REFERENCE_WIDTH,
-      viewportWidthPx: safeViewport,
-      zoomScale,
-      containerStyle: {
-        width: `${DESKTOP_REFERENCE_WIDTH}px`,
-        minWidth: `${DESKTOP_REFERENCE_WIDTH}px`,
-        zoom: zoomScale,
-      },
-    };
-  }
+  const safeViewport = Math.max(
+    MIN_SUPPORTED_VIEWPORT_WIDTH,
+    Math.round(viewportWidth || DESKTOP_REFERENCE_WIDTH),
+  );
 
   return {
     isScaledMobileOrTablet: false,
@@ -43,7 +31,8 @@ export function computeLaptopLayoutLock(viewportWidth: number): LaptopLayoutLock
     zoomScale: 1,
     containerStyle: {
       width: '100%',
-      minWidth: `${DESKTOP_REFERENCE_WIDTH}px`,
+      minWidth: '0',
+      zoom: 1,
     },
   };
 }

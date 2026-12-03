@@ -27,6 +27,7 @@ import { MerchantToastContainer } from './components/common/MerchantToastContain
 import { InstallAppButton } from './components/common/InstallAppButton';
 import { DedicatedSearchExploreView } from './components/search/DedicatedSearchExploreView';
 import { MobileSponsoredStoriesBar } from './components/mobile/MobileSponsoredStoriesBar';
+import { MobileAppBottomNav } from './components/mobile/MobileAppBottomNav';
 import { ProductionPhasesControlPanel } from './components/common/ProductionPhasesControlPanel';
 import { LiveOperationsAndOrdersModal } from './components/common/LiveOperationsAndOrdersModal';
 import {
@@ -491,6 +492,7 @@ const MainContent: React.FC = () => {
       )}
 
       <LiveOperationsAndOrdersModal />
+      <MobileAppBottomNav />
 
       {/* Modern MantiqatiX Footer (Shown only on public views) */}
       {!isDashboardView && (

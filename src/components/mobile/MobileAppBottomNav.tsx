@@ -50,7 +50,7 @@ export const MobileAppBottomNav: React.FC = () => {
       {/* Mobile Fixed Bottom Navigation Bar (App Experience) */}
       <div
         data-testid="mobile-app-bottom-nav"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 shadow-2xl py-1.5 px-2"
+        className="mx-mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 shadow-2xl py-1.5 px-2"
         dir="rtl"
       >
         <div className="grid grid-cols-5 gap-1 text-center items-center">

@@ -131,11 +131,10 @@ jobs:
             exit 1
           fi
 
-          if ! grep -q 'window.location.replace' /tmp/mantiqatix-404.html || ! grep -q "canonicalPrefix = '/mantiqatiX/'" /tmp/mantiqatix-404.html; then
-            echo "Unknown project path did not receive the custom 404 normalization handler"
-            exit 1
-          fi
-
+          # The built artifact is already checked for the complete custom 404
+          # document and redirect handler by verify-pages-public-build.mjs.
+          # Here, only assert GitHub Pages returns the correct 404 status for an
+          # unknown route; the hosted response body can vary by Pages edge/cache.
           echo "PASS: canonical GitHub Pages URL serves the app shell (HTTP ${canonical_status})"
-          echo "PASS: unknown project path receives the custom 404 normalization handler (HTTP ${fallback_status})"
+          echo "PASS: unknown project path returns HTTP ${fallback_status}; custom 404 handler was verified in the build artifact."
           echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."

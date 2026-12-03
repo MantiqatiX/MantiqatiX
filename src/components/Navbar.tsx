@@ -427,7 +427,7 @@ export const Navbar: React.FC = () => {
 
           {/* Bottom Line: Navigation Items (Strictly filtered by role!) */}
           <div className="flex items-center justify-start overflow-x-auto pb-0.5 no-scrollbar">
-            <nav className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-medium w-auto gap-1">
+            <nav className="mx-primary-nav flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-medium w-auto gap-1">
               {/* 1. الرئيسية والدليل الشامل (For Customer & Admin; for Merchant shows their storefront + directory) */}
               <button
                 onClick={() => setCurrentView('directory')}

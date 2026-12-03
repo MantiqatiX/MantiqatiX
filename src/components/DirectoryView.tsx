@@ -1051,7 +1051,7 @@ export const DirectoryView: React.FC = () => {
         </div>
 
         {/* Search, Governorate & Verification Filter Bar */}
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-row items-center justify-between gap-4">
+        <div className="mx-directory-filterbar bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex flex-row items-center justify-between gap-4">
           <div className="relative flex-1 w-full">
             <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -1190,7 +1190,7 @@ export const DirectoryView: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-6">
+          <div className="mx-business-grid grid grid-cols-3 gap-6">
             {paginatedBusinesses.map((biz) => {
               const group = functionalGroups.find((g) => g.id === biz.functionalGroupId);
               const isMenuOpen = activeMenuBizId === biz.id;
