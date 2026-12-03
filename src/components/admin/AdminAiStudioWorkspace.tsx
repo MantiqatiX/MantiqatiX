@@ -867,6 +867,25 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setMobilePane('workspace');
   };
 
+  const createLocalProjectFolder = () => {
+    if (!activeLocalProject) return;
+    const input = window.prompt('مسار المجلد الجديد مثال: src/components', 'src/components');
+    if (input === null) return;
+    const folderPath = input.trim().replace(/\\/+$/, '');
+    if (!isSafeLocalStudioPath(folderPath)) {
+      window.alert('مسار المجلد غير صالح.');
+      return;
+    }
+    const markerPath = folderPath + '/.keep';
+    const result = createLocalStudioFile(localProjects, activeLocalProject.id, markerPath, '');
+    if (!result.ok) {
+      window.alert(result.reason === 'duplicate' ? 'هذا المجلد موجود بالفعل.' : 'تعذر إنشاء المجلد بسبب حدود التخزين أو المسار.');
+      return;
+    }
+    setLocalProjects(result.projects);
+    setExpandedLocalFolders((folders) => folders.includes(folderPath) ? folders : [...folders, folderPath]);
+  };
+
   const renameOrMoveProjectFile = (path: string) => {
     if (!activeLocalProject) return;
     const nextPath = window.prompt('اكتب المسار الجديد لإعادة التسمية أو النقل', path);
@@ -891,6 +910,34 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setLocalProjects(result.projects);
     setOpenFiles((files) => files.map((item) => item === oldReference ? newReference : item));
     if (selectedFile === oldReference) setSelectedFile(newReference);
+  };
+
+  const deleteLocalProjectFolder = (folderPath: string) => {
+    if (!activeLocalProject) return;
+    const descendants = Object.keys(activeLocalProject.files).filter((path) => path.startsWith(folderPath + '/'));
+    if (!descendants.length || !window.confirm('حذف المجلد ' + folderPath + ' وجميع ملفاته؟')) return;
+    let nextProjects = localProjects;
+    for (const path of descendants) {
+      const result = deleteLocalStudioFile(nextProjects, activeLocalProject.id, path);
+      if (!result.ok) {
+        window.alert('تعذر حذف كل ملفات المجلد. لم يكتمل الحذف.');
+        return;
+      }
+      nextProjects = result.projects;
+      const reference = localProjectFileRef(activeLocalProject.id, path);
+      const originalContent = activeLocalProject.files[path] ?? '';
+      writeLocalDraft(reference, originalContent, originalContent);
+    }
+    setLocalProjects(nextProjects);
+    setOpenFiles((files) => files.filter((file) => !file.startsWith(localProjectFileRef(activeLocalProject.id, folderPath + '/'))));
+    if (selectedLocalProjectFile?.projectId === activeLocalProject.id && selectedLocalProjectFile.path.startsWith(folderPath + '/')) {
+      setSelectedFile('');
+      setFileContent('');
+      setDraftContent('');
+      setFileReadStatus('idle');
+      setSurface('preview');
+    }
+    setExpandedLocalFolders((folders) => folders.filter((folder) => folder !== folderPath && !folder.startsWith(folderPath + '/')));
   };
 
   const removeLocalProjectFile = (path: string) => {
@@ -1023,6 +1070,33 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           className="rounded px-1.5 py-1 text-[9px] text-slate-500 hover:bg-white/10 hover:text-white">نقل</button>
         <button type="button" onClick={() => removeLocalProjectFile(path)} aria-label={'حذف ' + path}
           className="rounded px-1.5 py-1 text-[9px] text-rose-300/70 hover:bg-rose-500/15 hover:text-rose-200">حذف</button>
+      </div>
+    );
+  };
+
+  const renderLocalProjectTreeNode = (node: import('../../lib/aiStudioLocalProjects').LocalStudioTreeNode, depth = 0): React.ReactNode => {
+    const isFile = Boolean(node.filePath) && node.children.length === 0;
+    if (isFile && node.filePath && activeLocalProject) {
+      return (
+        <div key={node.path} style={{ paddingLeft: depth * 10 }}>
+          {renderLocalProjectFile([node.filePath, activeLocalProject.files[node.filePath] ?? ''])}
+        </div>
+      );
+    }
+    const expanded = !!localProjectSearch.trim() || expandedLocalFolders.includes(node.path);
+    return (
+      <div key={node.path} style={{ paddingLeft: depth * 10 }}>
+        <div className="group flex items-center gap-1 rounded-lg px-1 hover:bg-white/5">
+          <button type="button" onClick={() => setExpandedLocalFolders((folders) =>
+            folders.includes(node.path) ? folders.filter((folder) => folder !== node.path) : [...folders, node.path]
+          )} aria-expanded={expanded} className="min-w-0 flex-1 truncate py-2 text-left text-[10px] text-amber-200" dir="ltr">
+            <span className="mr-1 text-slate-500">{expanded ? '▾' : '▸'}</span>
+            <Folder className="mr-2 inline h-3.5 w-3.5" />{node.name}
+          </button>
+          <button type="button" onClick={() => deleteLocalProjectFolder(node.path)} aria-label={'حذف المجلد ' + node.path}
+            className="rounded px-1.5 py-1 text-[9px] text-rose-300/70 hover:bg-rose-500/15 hover:text-rose-200">حذف المجلد</button>
+        </div>
+        {expanded && node.children.map((child) => renderLocalProjectTreeNode(child, depth + 1))}
       </div>
     );
   };
