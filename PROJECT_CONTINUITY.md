@@ -259,7 +259,7 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 ## 2026-12-02 — Public directory Pages hostname alignment
 - Read-only inspection confirmed Production project `moyhiluyhjsujhwlyeuu` has `public-catalog-directory` ACTIVE at version 22; its CORS allowlist and default image asset base still referenced the legacy GitHub Pages host from before the account migration.
 - Added the deployed function source and shared modules to `supabase/functions/public-catalog-directory/` on `fix/public-directory-pages-origin-20261202`.
-- Updated only the tracked source to make `https://mantiqatix.github.io` the canonical CORS origin/fallback and `https://mantiqatix.github.io/mantiqatiX/` the image base. The former hostname remains as a compatibility allowlist entry.
+- Updated the tracked source to use `https://mantiqatix.github.io` as the canonical CORS origin/fallback and `https://mantiqatix.github.io/mantiqatiX/` as the image base. Removed the retired pre-migration hostname from the tracked CORS allowlist.
 - Added `npm run verify:public-directory-paths` and included `supabase/**` in source-verification triggers.
 - No Edge Function deployment was made. Active Production remains version 22. Any deployment must be separately reviewed and authorized after CI and a smoke test.
 
