@@ -5,9 +5,9 @@ const sql=await readFile(new URL("./MANTIGO_GLOBAL_ADMIN_GUARDS.sql",import.meta
 function body(name){
  const start=sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
  assert.notEqual(start,-1,`missing ${name}`);
- const end=sql.indexOf("$function$;",start);
- assert.notEqual(end,-1,`missing function terminator for ${name}`);
- return sql.slice(start,end+"$function$;".length);
+ const end=sql.indexOf("\\nREVOKE ALL ON FUNCTION",start);
+ assert.notEqual(end,-1,`missing grants following ${name}`);
+ return sql.slice(start,end);
 }
 for(const name of ["get_mantigo_admin_dashboard_backend","get_mantigo_admin_financial_report_backend","expire_stale_mantigo_rides_backend","settle_mantigo_captain_backend"]){
  test(`${name} requires private-registry platform-admin authority`,()=>{
