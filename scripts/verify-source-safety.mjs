@@ -82,6 +82,21 @@ assert.ok(!appContext.includes('localStorage.getItem(STORAGE_KEYS.AUTH_SESSION)'
   !appContext.includes('localStorage.setItem(STORAGE_KEYS.AUTH_SESSION'),
   'Client-selected roles must not be restored or persisted');
 
+const publicOrderStart = appContext.indexOf('if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime)');
+const demoOrderStart = appContext.indexOf('if (currentBusiness.isPublicReadOnly) {', publicOrderStart + 1);
+const publicOrderHandoff = appContext.slice(publicOrderStart, demoOrderStart);
+const cartUi = read('src/components/cart/CartDrawer.tsx');
+assert.ok(publicOrderHandoff.includes('publicContactEnabled !== true') &&
+  publicOrderHandoff.includes('generateWhatsAppOrderUrl') &&
+  publicOrderHandoff.includes("source: 'whatsapp_handoff'") &&
+  publicOrderHandoff.includes("customer.paymentMethod === 'paymob'") &&
+  !publicOrderHandoff.includes("supabase.functions.invoke"),
+  'Production public catalogue checkout may only create an explicit WhatsApp handoff after audited public contact consent; it must not claim a stored order or payment');
+assert.ok(cartUi.includes("source: 'demo' | 'legacy' | 'whatsapp_handoff'") &&
+  cartUi.includes('لم يتم تسجيل طلب في قاعدة البيانات أو إنشاء فاتورة') &&
+  cartUi.includes("completedOrderDetails.source === 'legacy'"),
+  'Manual WhatsApp handoff must not display a fake invoice or live order tracker');
+
 const walletUi = read('src/components/common/WalletModal.tsx');
 const walletHandlerStart = walletUi.indexOf('const handleExecuteOperation');
 const walletHandlerEnd = walletUi.indexOf('\n  };', walletHandlerStart) + 5;
