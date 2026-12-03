@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
+import { approveLocalChangeProposal, buildSandboxPreviewDocument, canRunHtmlPreview as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
 import {
   ArrowUp,
   CircleDot,
@@ -66,27 +67,6 @@ const countChangedLines = (original: string, draft: string) => {
   return changed;
 };
 
-const buildSandboxPreviewDocument = (source: string) => {
-  const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\' https:; img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">';
-  const stripped = source
-    .replace(
-      /<script\b(?=[^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script\s*>/gi,
-      '<!-- External scripts disabled in the isolated preview -->',
-    )
-    .replace(
-      /<script\b(?=[^>]*\bsrc\s*=)[^>]*\/?>/gi,
-      '<!-- External scripts disabled in the isolated preview -->',
-    );
-
-  if (/<html[\s>]/i.test(stripped)) {
-    if (/<head[\s>]/i.test(stripped)) {
-      return stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp);
-    }
-    return stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + '</head>');
-  }
-  return '<!doctype html><html><head><meta charset="utf-8">' + csp + '</head><body>' + stripped + '</body></html>';
-};
-
 const previewWidths: Record<PreviewSize, string> = {
   desktop: 'max-w-full',
   tablet: 'max-w-[760px]',
@@ -115,10 +95,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewDocument, setPreviewDocument] = useState('');
   const [previewSourcePath, setPreviewSourcePath] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
-  const canRunHtmlPreview = fileReadStatus === 'loaded' && /\\.html?$/i.test(selectedFile) && draftContent.length <= 180_000;
+  const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
 
   const runHtmlPreview = () => {
-    if (!canRunHtmlPreview) return;
+    if (!canRunHtmlPreviewNow) return;
     setPreviewDocument(buildSandboxPreviewDocument(draftContent));
     setPreviewSourcePath(selectedFile);
     setPreviewRevision((revision) => revision + 1);
@@ -518,7 +498,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <button
                     type="button"
                     onClick={runHtmlPreview}
-                    disabled={!canRunHtmlPreview}
+                    disabled={!canRunHtmlPreviewNow}
                     className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
@@ -651,7 +631,9 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                           disabled={pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded'}
                           onClick={() => {
                             if (pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded') return;
-                            setDraftContent(pendingProposal.content);
+                            const approval = approveLocalChangeProposal(selectedFile, pendingProposal);
+                            if (!approval.ok) return;
+                            setDraftContent(approval.content);
                             setPendingProposal(null);
                             setSurface('code');
                           }}
