@@ -101,9 +101,10 @@ export function getPublicActivityDistanceKm(
     if (latitude === null || longitude === null) continue;
     const deltaLatitude = radians(latitude - originLatitude);
     const deltaLongitude = radians(longitude - originLongitude);
-    const a = Math.sin(deltaLatitude / 2) ** 2 +
+    const rawA = Math.sin(deltaLatitude / 2) ** 2 +
       Math.cos(radians(originLatitude)) * Math.cos(radians(latitude)) *
       Math.sin(deltaLongitude / 2) ** 2;
+    const a = Math.min(1, Math.max(0, rawA));
     const distance = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     if (distance < nearest) nearest = distance;
   }
