@@ -1,0 +1,457 @@
+{
+  "schema_version": 1,
+  "project_ref": "moyhiluyhjsujhwlyeuu",
+  "audited_at": "2026-12-04",
+  "functions": [
+    {
+      "slug": "mnty-registration-review",
+      "production_version": 6,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/mnty-registration-review",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "ai-studio-assist",
+      "production_version": 1,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/ai-studio-assist",
+      "source_status": "candidate-differs-from-production",
+      "production_snapshot_path": "supabase/production-snapshots/ai-studio-assist/v1",
+      "note": "Production v1 snapshot retained; main source is a newer un-deployed candidate."
+    },
+    {
+      "slug": "mnty-customer-registration",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/mnty-customer-registration",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "mnty-push-dispatch",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/mnty-push-dispatch",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "catalog-platform-admin",
+      "production_version": 25,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/catalog-platform-admin",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "digital-page-order-create",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/digital-page-order-create",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "marketing-lead-create",
+      "production_version": 9,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/marketing-lead-create",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "erp-product-create",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/erp-product-create",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "cleanup-catalog-media",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/cleanup-catalog-media",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "api",
+      "production_version": 20,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/api",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "subscription-start-trial",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/subscription-start-trial",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "legal-center",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/legal-center",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "health",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/health",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "approval-list",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/approval-list",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "legal-consent",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/legal-consent",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "public-catalog",
+      "production_version": 14,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/public-catalog",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "order-create",
+      "production_version": 12,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/order-create",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "legal-cms",
+      "production_version": 7,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/legal-cms",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "mnty-provider-onboarding-submit",
+      "production_version": 7,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/mnty-provider-onboarding-submit",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "paymob-webhook",
+      "production_version": 11,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": null,
+      "source_status": "snapshot-only-production-v11",
+      "production_snapshot_path": "supabase/production-snapshots/paymob-webhook/v11",
+      "note": "Production v11 snapshot retained; atomic v12 candidate is in PR #135 and is not deployed."
+    },
+    {
+      "slug": "facebook-page-import",
+      "production_version": 3,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/facebook-page-import",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "business-branch-admin",
+      "production_version": 8,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/business-branch-admin",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "mnty-provider-onboarding-review",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/mnty-provider-onboarding-review",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "order-status-update",
+      "production_version": 7,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/order-status-update",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "business-register",
+      "production_version": 10,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/business-register",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "catalog-admin",
+      "production_version": 34,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/catalog-admin",
+      "source_status": "candidate-differs-from-production",
+      "production_snapshot_path": "supabase/production-snapshots/catalog-admin/v34",
+      "note": "Production v34 snapshot retained; main source differs and must be reconciled before deployment."
+    },
+    {
+      "slug": "legal-gate",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/legal-gate",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "erp-purchase-receive",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/erp-purchase-receive",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "business-onboarding-status",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/business-onboarding-status",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "mantigo-payment-intent",
+      "production_version": 6,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/mantigo-payment-intent",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "business-deactivate",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/business-deactivate",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "settlement-financial-atomic",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/settlement-financial-atomic",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "business-approval",
+      "production_version": 7,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/business-approval",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "subscription-payment-intent",
+      "production_version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/subscription-payment-intent",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "payment-intent",
+      "production_version": 10,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/payment-intent",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "ai-gemini-proxy",
+      "production_version": 12,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/ai-gemini-proxy",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "directory-listings",
+      "production_version": 20,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/directory-listings",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "financial-journal",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/financial-journal",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "post-financial-journal",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/post-financial-journal",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "smm-gateway",
+      "production_version": 14,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/smm-gateway",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "settlement-create",
+      "production_version": 6,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/settlement-create",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "digital-page-payment-intent",
+      "production_version": 6,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/digital-page-payment-intent",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "payment-webhook",
+      "production_version": 4,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/payment-webhook",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "public-catalog-directory",
+      "production_version": 26,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "supabase/functions/public-catalog-directory",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    },
+    {
+      "slug": "owner-orders",
+      "production_version": 2,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "supabase/functions/owner-orders",
+      "source_status": "exact-production-readback",
+      "production_snapshot_path": null,
+      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+    }
+  ]
+}
