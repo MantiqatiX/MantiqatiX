@@ -1,0 +1,140 @@
+# Local Supabase project configuration for MantiqatiX.
+# project_id identifies the local stack only; it is not the Production project ref.
+# Per-function verify_jwt values mirror the read-only Production inventory dated 2026-12-04.
+# Update this file and supabase/production-edge-function-manifest.json together after any dashboard change.
+project_id = "mantiqatix-local"
+
+[functions.mnty-registration-review]
+verify_jwt = true
+
+[functions.ai-studio-assist]
+verify_jwt = true
+
+[functions.mnty-customer-registration]
+verify_jwt = true
+
+[functions.mnty-push-dispatch]
+verify_jwt = false
+
+[functions.catalog-platform-admin]
+verify_jwt = true
+
+[functions.digital-page-order-create]
+verify_jwt = true
+
+[functions.marketing-lead-create]
+verify_jwt = true
+
+[functions.erp-product-create]
+verify_jwt = true
+
+[functions.cleanup-catalog-media]
+verify_jwt = false
+
+[functions.api]
+verify_jwt = false
+
+[functions.subscription-start-trial]
+verify_jwt = true
+
+[functions.legal-center]
+verify_jwt = true
+
+[functions.health]
+verify_jwt = false
+
+[functions.approval-list]
+verify_jwt = true
+
+[functions.legal-consent]
+verify_jwt = true
+
+[functions.public-catalog]
+verify_jwt = false
+
+[functions.order-create]
+verify_jwt = true
+
+[functions.legal-cms]
+verify_jwt = true
+
+[functions.mnty-provider-onboarding-submit]
+verify_jwt = true
+
+[functions.paymob-webhook]
+verify_jwt = false
+
+[functions.facebook-page-import]
+verify_jwt = true
+
+[functions.business-branch-admin]
+verify_jwt = true
+
+[functions.mnty-provider-onboarding-review]
+verify_jwt = true
+
+[functions.order-status-update]
+verify_jwt = true
+
+[functions.business-register]
+verify_jwt = true
+
+[functions.catalog-admin]
+verify_jwt = false
+
+[functions.legal-gate]
+verify_jwt = true
+
+[functions.erp-purchase-receive]
+verify_jwt = true
+
+[functions.business-onboarding-status]
+verify_jwt = true
+
+[functions.mantigo-payment-intent]
+verify_jwt = false
+
+[functions.business-deactivate]
+verify_jwt = true
+
+[functions.settlement-financial-atomic]
+verify_jwt = true
+
+[functions.business-approval]
+verify_jwt = true
+
+[functions.subscription-payment-intent]
+verify_jwt = true
+
+[functions.payment-intent]
+verify_jwt = true
+
+[functions.ai-gemini-proxy]
+verify_jwt = true
+
+[functions.directory-listings]
+verify_jwt = false
+
+[functions.financial-journal]
+verify_jwt = true
+
+[functions.post-financial-journal]
+verify_jwt = true
+
+[functions.smm-gateway]
+verify_jwt = true
+
+[functions.settlement-create]
+verify_jwt = true
+
+[functions.digital-page-payment-intent]
+verify_jwt = true
+
+[functions.payment-webhook]
+verify_jwt = false
+
+[functions.public-catalog-directory]
+verify_jwt = false
+
+[functions.owner-orders]
+verify_jwt = true
