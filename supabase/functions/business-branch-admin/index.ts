@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { canCreateBusinessBranch, isPlatformRootMembership } from "./authorization.mjs";
+import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership } from "./authorization.mjs";
 
 const allowedOrigins = new Set([
   "https://mantiqatix.github.io",
@@ -55,6 +55,103 @@ Deno.serve(async (req: Request) => {
     return out(origin, { error: "INVALID_JSON" }, 400);
   }
   if (!isObject(body)) return out(origin, { error: "INVALID_BODY" }, 400);
+
+  const action = String(body.action || "CREATE").trim().toUpperCase();
+  if (action === "READ_LOCATION" || action === "UPDATE_LOCATION") {
+    const tenantId = String(body.tenantId ?? "").trim();
+    const businessId = String(body.businessId ?? "").trim();
+    const branchId = String(body.branchId ?? "").trim();
+    if (!tenantId || tenantId.length > 160 || !businessId || !branchId || branchId.length > 128 || !/^[a-z0-9_-]+$/i.test(branchId)) {
+      return out(origin, { error: "INVALID_BRANCH_LOCATION_SCOPE" }, 400);
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(businessId)) {
+      return out(origin, { error: "INVALID_BUSINESS_ID" }, 400);
+    }
+
+    let latitude: number | null = null;
+    let longitude: number | null = null;
+    if (action === "UPDATE_LOCATION") {
+      if (body.latitude === null || body.latitude === undefined || body.latitude === "" ||
+          body.longitude === null || body.longitude === undefined || body.longitude === "") {
+        return out(origin, { error: "BRANCH_COORDINATES_REQUIRED" }, 400);
+      }
+      latitude = Number(body.latitude);
+      longitude = Number(body.longitude);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        return out(origin, { error: "INVALID_LATITUDE" }, 400);
+      }
+      if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        return out(origin, { error: "INVALID_LONGITUDE" }, 400);
+      }
+    }
+
+    try {
+      const { data: memberships, error: membershipError } = await db.from("user_memberships")
+        .select("id,tenant_id,business_id,branch_id,role,status,permissions")
+        .eq("user_id", user.id)
+        .eq("tenant_id", tenantId)
+        .eq("business_id", businessId)
+        .is("branch_id", null)
+        .eq("status", "ACTIVE")
+        .in("role", ["OWNER", "BUSINESS_OWNER", "ADMIN"])
+        .limit(100);
+      if (membershipError) return out(origin, { error: "MEMBERSHIP_READ_FAILED" }, 500);
+
+      const authorized = (memberships || []).some((membership: any) =>
+        canUpdateBusinessBranchLocation(membership, { tenantId, businessId })
+      );
+      if (!authorized) return out(origin, { error: "BRANCH_LOCATION_WRITE_FORBIDDEN" }, 403);
+
+      const { data: business, error: businessError } = await db.from("businesses")
+        .select("id,status")
+        .eq("id", businessId)
+        .eq("tenant_id", tenantId)
+        .maybeSingle();
+      if (businessError) return out(origin, { error: "BUSINESS_READ_FAILED" }, 500);
+      if (!business || String(business.status || "").toUpperCase() !== "ACTIVE") {
+        return out(origin, { error: "BUSINESS_NOT_ACTIVE" }, 404);
+      }
+
+      const branchQuery = db.from("branches")
+        .select("id,name,code,latitude,longitude")
+        .eq("id", branchId)
+        .eq("tenant_id", tenantId)
+        .eq("business_id", businessId)
+        .eq("status", "ACTIVE");
+      if (action === "READ_LOCATION") {
+        const { data: selectedBranch, error: branchError } = await branchQuery.maybeSingle();
+        if (branchError) return out(origin, { error: "BRANCH_READ_FAILED" }, 500);
+        if (!selectedBranch) return out(origin, { error: "BRANCH_NOT_FOUND" }, 404);
+        return out(origin, {
+          success: true,
+          branch: {
+            id: selectedBranch.id,
+            latitude: selectedBranch.latitude == null ? null : Number(selectedBranch.latitude),
+            longitude: selectedBranch.longitude == null ? null : Number(selectedBranch.longitude),
+          },
+        });
+      }
+
+      const { data: updatedBranch, error: updateError } = await db.from("branches")
+        .update({ latitude, longitude })
+        .eq("id", branchId)
+        .eq("tenant_id", tenantId)
+        .eq("business_id", businessId)
+        .eq("status", "ACTIVE")
+        .select("id,latitude,longitude")
+        .maybeSingle();
+      if (updateError) return out(origin, { error: "BRANCH_LOCATION_UPDATE_FAILED" }, 500);
+      if (!updatedBranch) return out(origin, { error: "BRANCH_NOT_FOUND" }, 404);
+      return out(origin, {
+        success: true,
+        branch: { id: updatedBranch.id, latitude: Number(updatedBranch.latitude), longitude: Number(updatedBranch.longitude) },
+      });
+    } catch (error) {
+      console.error("business-branch-admin location action failed", error instanceof Error ? error.message : "UNKNOWN");
+      return out(origin, { error: "BRANCH_LOCATION_OPERATION_FAILED" }, 500);
+    }
+  }
+  if (action !== "CREATE") return out(origin, { error: "UNSUPPORTED_ACTION" }, 400);
 
   const tenantId = String(body.tenantId ?? "").trim();
   const businessId = String(body.businessId ?? "").trim();
