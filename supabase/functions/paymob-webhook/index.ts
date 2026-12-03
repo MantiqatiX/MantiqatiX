@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
-import { classifyPaymobTransaction, extractPaymobHmac, validatePaymobTransaction } from "./_shared/transaction-disposition.mjs"
+import { buildPaymobAuditPayload, classifyPaymobTransaction, extractPaymobHmac, readBoundedPaymobJson, validatePaymobTransaction } from "./_shared/transaction-disposition.mjs"
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??""
 const SERVICE_ROLE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??""
 const HMAC_SECRET=Deno.env.get("PAYMOB_HMAC_SECRET")??""
@@ -11,8 +11,10 @@ function safeEqual(a:string,b:string){if(a.length!==b.length)return false;let d=
 async function verify(obj:Record<string,unknown>,order:Record<string,unknown>,source:Record<string,unknown>,supplied:string){if(!HMAC_SECRET||!supplied)return false;const plain=[obj.amount_cents,obj.created_at,obj.currency,obj.error_occured,obj.has_parent_transaction,obj.id,obj.integration_id,obj.is_3d_secure,obj.is_auth,obj.is_capture,obj.is_refunded,obj.is_standalone_payment,obj.is_voided,order.id,obj.owner,obj.pending,source.pan,source.sub_type,source.type,obj.success].map(value).join("");return safeEqual((await hmacSha512Hex(HMAC_SECRET,plain)).toLowerCase(),supplied.toLowerCase())}
 Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.randomUUID();try{
  if(req.method!=="POST")return json({error:"METHOD_NOT_ALLOWED",requestId},405,requestId);if(!HMAC_SECRET)return json({error:"PAYMENT_CALLBACK_NOT_CONFIGURED",requestId},503,requestId)
- const raw=await req.json().catch(()=>null) as Record<string,unknown>|null;if(!raw)return json({error:"INVALID_JSON",requestId},400,requestId)
- const obj=(raw.obj&&typeof raw.obj==="object"?raw.obj:raw) as Record<string,unknown>;const order=(obj.order&&typeof obj.order==="object"?obj.order:{}) as Record<string,unknown>;const source=(obj.source_data&&typeof obj.source_data==="object"?obj.source_data:{}) as Record<string,unknown>
+ const contentType=(req.headers.get("content-type")??"").split(";")[0].trim().toLowerCase();if(contentType&&contentType!=="application/json")return json({error:"UNSUPPORTED_CONTENT_TYPE",requestId},415,requestId)
+ let parsed:unknown;try{parsed=await readBoundedPaymobJson(req)}catch(error){const code=String((error as Error)?.message??"");const status=code==="PAYMOB_BODY_TOO_LARGE"?413:400;return json({error:code||"INVALID_JSON",requestId},status,requestId)}
+ const raw=(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:null) as Record<string,unknown>|null;if(!raw)return json({error:"INVALID_JSON",requestId},400,requestId)
+ const obj=(raw.obj&&typeof raw.obj==="object"?raw.obj:raw) as Record<string,unknown>;const order=(obj.order&&typeof obj.order==="object"?obj.order:{}) as Record<string,unknown>;const source=(obj.source_data&&typeof obj.source_data==="object"?obj.source_data:{}) as Record<string,unknown>;const auditPayload=buildPaymobAuditPayload(raw,obj,order)
  if(!(await verify(obj,order,source,extractPaymobHmac(req.url,raw,obj))))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
  if(!validatePaymobTransaction(obj,order))return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)
  const disposition=classifyPaymobTransaction(obj)
@@ -51,7 +53,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
      p_currency:currency,
      p_provider_transaction_id:value(obj.id),
      p_provider_order_id:paymobOrderId,
-     p_raw_payload:raw
+     p_raw_payload:auditPayload
    })
    if(processError){
      const message=String(processError.message??"")
@@ -102,6 +104,6 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  const intent=intentByRef??intentByOrder;if(!intent)return json({error:"PAYMENT_INTENT_NOT_FOUND",requestId},404,requestId)
  if(Math.abs(Number(intent.amount)-amount)>0.01||String(intent.currency).toUpperCase()!==currency)return json({error:"PAYMENT_AMOUNT_CURRENCY_MISMATCH",requestId},409,requestId)
  const {data:existing}=await admin.from("payment_provider_events").select("id,payment_intent_id").eq("provider","PAYMOB").eq("external_event_id",eventId).maybeSingle();if(existing)return json({ok:true,idempotent:true,requestId},200,requestId)
- if(!success){const {error:e}=await admin.from("payment_provider_events").insert({id:crypto.randomUUID(),tenant_id:intent.tenant_id,provider:"PAYMOB",event_type:"TRANSACTION",payment_intent_id:intent.id,external_event_id:eventId,status:"FAILED",signature_verified:true,raw_payload:raw,processed_at:new Date().toISOString()});if(e)return json({error:"PAYMENT_FAILURE_PERSISTENCE",requestId},500,requestId);await admin.from("payment_intents").update({status:"FAILED",updated_at:new Date().toISOString()}).eq("id",intent.id);return json({ok:true,status:"FAILED",requestId},200,requestId)}
+ if(!success){const {error:e}=await admin.from("payment_provider_events").insert({id:crypto.randomUUID(),tenant_id:intent.tenant_id,provider:"PAYMOB",event_type:"TRANSACTION",payment_intent_id:intent.id,external_event_id:eventId,status:"FAILED",signature_verified:true,raw_payload:auditPayload,processed_at:new Date().toISOString()});if(e)return json({error:"PAYMENT_FAILURE_PERSISTENCE",requestId},500,requestId);await admin.from("payment_intents").update({status:"FAILED",updated_at:new Date().toISOString()}).eq("id",intent.id);return json({ok:true,status:"FAILED",requestId},200,requestId)}
  const {data:processed,error:e}=await admin.rpc("process_verified_provider_payment",{p_event_id:eventId,p_tenant_id:intent.tenant_id,p_provider:"PAYMOB",p_external_event_id:eventId,p_payment_intent_id:intent.id,p_event_type:"TRANSACTION",p_signature_verified:true,p_provider_confirmed_amount:amount,p_provider_confirmed_currency:currency,p_platform_received_amount:amount});if(e)return json({error:"PAYMENT_PROCESSING_FAILED",requestId},500,requestId);return json({ok:true,status:"SUCCEEDED",result:processed,requestId},200,requestId)
 }catch(e){return json({error:"CALLBACK_FAILED",requestId},500,requestId)}})
