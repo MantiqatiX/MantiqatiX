@@ -113,7 +113,7 @@ type WorkspaceSurface = 'preview' | 'code' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
 type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
-type AssistantConversation = { id: string; title: string; updatedAt: number; messages: AssistantMessage[] };
+type AssistantConversation = { id: string; projectId: string; title: string; updatedAt: number; messages: AssistantMessage[] };
 type LocalStudioProject = { id: string; name: string; createdAt: number; updatedAt: number; files: Record<string, string> };
 
 const SOURCE_PROJECT_ID = 'mantiqatix-source';
@@ -215,6 +215,7 @@ const readLocalAssistantConversations = (): AssistantConversation[] => {
         typeof chat.updatedAt === 'number' && Array.isArray(chat.messages);
     }).slice(0, 20).map((chat) => ({
       id: chat.id,
+      projectId: typeof chat.projectId === 'string' ? chat.projectId : SOURCE_PROJECT_ID,
       title: chat.title.slice(0, 80),
       updatedAt: chat.updatedAt,
       messages: chat.messages.filter((message): message is AssistantMessage =>
@@ -460,6 +461,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   }, [assistantPanelWidth]);
 
   const visibleConversations = localConversations.filter((conversation) =>
+    conversation.projectId === activeProjectId &&
     conversation.title.toLocaleLowerCase().includes(conversationSearch.trim().toLocaleLowerCase())
   );
 
@@ -472,6 +474,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         : firstUserMessage ? firstUserMessage.slice(0, 54) : 'محادثة جديدة';
       const updated: AssistantConversation = {
         id: activeConversationId,
+        projectId: activeProjectId,
         title,
         updatedAt: Date.now(),
         messages: assistantMessages.slice(-30).map((message) => ({ role: message.role, text: message.text.slice(0, 6000) })),
