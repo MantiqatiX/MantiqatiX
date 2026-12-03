@@ -56,6 +56,7 @@ export const CatalogSection: React.FC = () => {
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
   const [activeDetailProduct, setActiveDetailProduct] = useState<Product | null>(null);
   const [copiedCatalogLink, setCopiedCatalogLink] = useState(false);
+  const [visibleItemsCount, setVisibleItemsCount] = useState(20);
 
   // Open product directly if shared via ?product=<id>
   useEffect(() => {
@@ -78,6 +79,20 @@ export const CatalogSection: React.FC = () => {
     maxPriceInput.trim() !== '' && Number.isFinite(Number(maxPriceInput))
       ? Number(maxPriceInput)
       : undefined;
+
+  useEffect(() => {
+    setVisibleItemsCount(20);
+  }, [
+    currentBusiness?.id,
+    searchTerm,
+    selectedCategory,
+    selectedType,
+    availableOnly,
+    discountedOnly,
+    minPriceInput,
+    maxPriceInput,
+    sortBy,
+  ]);
 
   useEffect(() => {
     if (!currentBusiness?.id) {
@@ -185,6 +200,8 @@ export const CatalogSection: React.FC = () => {
     sortBy,
   ]);
 
+  const visibleItems = filteredItems.slice(0, visibleItemsCount);
+
   const handleAddToCart = (product: Product, qty = 1) => {
     addToCart(product, qty);
     setAddedItemEffect(product.id);
@@ -266,7 +283,7 @@ export const CatalogSection: React.FC = () => {
             <span className="text-emerald-700">الكتالوج الرسمي المعتمد</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">
-              {filteredItems.length} معروض من {businessProducts.length} صنف
+              {visibleItems.length} معروض من {filteredItems.length} نتيجة
             </span>
             {discountedTotalCount > 0 && (
               <>
@@ -616,7 +633,7 @@ export const CatalogSection: React.FC = () => {
         </div>
       ) : viewMode === 'grid' ? (
         <div data-testid="catalog-grid-view" className="grid grid-cols-3 gap-6">
-          {filteredItems.map((product) => {
+          {visibleItems.map((product) => {
             const inCartQty = getItemCartQuantity(product.id);
             const isRecentlyAdded = addedItemEffect === product.id;
             const discountPercent = computeDiscountPercent(product);
@@ -818,7 +835,7 @@ export const CatalogSection: React.FC = () => {
           data-testid="catalog-list-view"
           className="bg-white rounded-2xl border border-slate-200/90 divide-y divide-slate-100 overflow-hidden"
         >
-          {filteredItems.map((product) => {
+          {visibleItems.map((product) => {
             const inCartQty = getItemCartQuantity(product.id);
             const discountPercent = computeDiscountPercent(product);
             const stockStatus = getProductStockStatus(product);
@@ -928,6 +945,22 @@ export const CatalogSection: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {filteredItems.length > visibleItemsCount && (
+        <div className="flex flex-col items-center gap-2 pt-5" aria-live="polite">
+          <p className="text-xs font-semibold text-slate-500">
+            يتم عرض {visibleItems.length} من أصل {filteredItems.length} نتيجة
+          </p>
+          <button
+            type="button"
+            data-testid="catalog-load-more-products-btn"
+            onClick={() => setVisibleItemsCount((count) => count + 20)}
+            className="min-h-11 rounded-xl border border-slate-300 bg-white px-6 py-3 text-xs font-black text-slate-700 shadow-xs transition-colors hover:border-emerald-500 hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          >
+            عرض 20 صنفاً إضافياً ({filteredItems.length - visibleItemsCount} متبقٍ)
+          </button>
         </div>
       )}
 
