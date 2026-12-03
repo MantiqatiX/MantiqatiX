@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const branchQuery = db.from("branches")
-        .select("id,name,code,latitude,longitude,organization_id")
+        .select("id,name,code,latitude,longitude,organization_id,updated_at")
         .eq("id", branchId)
         .eq("tenant_id", tenantId)
         .eq("business_id", businessId)
@@ -132,17 +132,20 @@ Deno.serve(async (req: Request) => {
       if (previousBranchError) return out(origin, { error: "BRANCH_READ_FAILED" }, 500);
       if (!previousBranch) return out(origin, { error: "BRANCH_NOT_FOUND" }, 404);
 
+      // Compare-and-swap prevents concurrent owner updates from overwriting one another silently.
       const updatedAt = new Date().toISOString();
-      const { data: updatedBranch, error: updateError } = await db.from("branches")
+      let updateQuery = db.from("branches")
         .update({ latitude, longitude, updated_at: updatedAt })
         .eq("id", branchId)
         .eq("tenant_id", tenantId)
         .eq("business_id", businessId)
         .eq("status", "ACTIVE")
+        .eq("updated_at", previousBranch.updated_at);
+      const { data: updatedBranch, error: updateError } = await updateQuery
         .select("id,latitude,longitude,updated_at")
         .maybeSingle();
       if (updateError) return out(origin, { error: "BRANCH_LOCATION_UPDATE_FAILED" }, 500);
-      if (!updatedBranch) return out(origin, { error: "BRANCH_NOT_FOUND" }, 404);
+      if (!updatedBranch) return out(origin, { error: "BRANCH_LOCATION_CHANGED_REFRESH" }, 409);
 
       const { error: auditError } = await db.from("audit_logs").insert({
         id: crypto.randomUUID(),
