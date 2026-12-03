@@ -4,6 +4,14 @@ const parseBoolean = (value) => {
   return null;
 };
 
+export function isPaymobOrderBound(storedProviderOrderId, signedCallbackOrderId) {
+  const validReference = (value) =>
+    (typeof value === "string" && value.trim().length > 0 && value.trim().length <= 128) ||
+    (typeof value === "number" && Number.isSafeInteger(value) && value > 0);
+  if (!validReference(storedProviderOrderId) || !validReference(signedCallbackOrderId)) return false;
+  return String(storedProviderOrderId).trim() === String(signedCallbackOrderId).trim();
+}
+
 export function validatePaymobTransaction(transaction, order) {
   if (!transaction || typeof transaction !== "object" || Array.isArray(transaction)) return false;
   if (!order || typeof order !== "object" || Array.isArray(order)) return false;
