@@ -60,21 +60,29 @@ Deno.serve(async (req: Request) => {
       return reply(origin, requestId, { error: "INVALID_RECEIPT_INPUT", requestId }, 400);
     }
 
+    const businessId = String(body.business_id).trim();
+    const productId = String(body.product_id).trim();
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidPattern.test(businessId) || !uuidPattern.test(productId) ||
+        String(body.id).trim().length > 120 || String(body.receipt_number).trim().length > 120) {
+      return reply(origin, requestId, { error: "INVALID_RECEIPT_INPUT", requestId }, 400);
+    }
+
     const receivedQuantity = Number(body.received_quantity);
     const unitCost = Number(body.unit_cost);
-    if (!Number.isFinite(receivedQuantity) || receivedQuantity <= 0 ||
-        !Number.isFinite(unitCost) || unitCost < 0) {
+    if (!Number.isFinite(receivedQuantity) || receivedQuantity <= 0 || receivedQuantity > 1_000_000_000 ||
+        !Number.isFinite(unitCost) || unitCost < 0 || unitCost > 1_000_000_000_000) {
       return reply(origin, requestId, { error: "INVALID_RECEIPT_INPUT", requestId }, 400);
     }
 
     const { data, error } = await userClient.rpc("receive_purchase_stock_backend", {
       p_id: String(body.id).trim(),
       p_tenant_id: String(body.tenant_id).trim(),
-      p_business_id: String(body.business_id).trim(),
+      p_business_id: businessId,
       p_purchase_order_id: String(body.purchase_order_id).trim(),
       p_receipt_number: String(body.receipt_number).trim(),
       p_warehouse_id: String(body.warehouse_id).trim(),
-      p_product_id: String(body.product_id).trim(),
+      p_product_id: productId,
       p_received_quantity: receivedQuantity,
       p_unit_cost: unitCost,
     });
