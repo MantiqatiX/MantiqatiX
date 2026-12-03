@@ -233,6 +233,8 @@ interface AppContextType {
   rolePermissions: ReturnType<typeof getRolePermissionsSummary>;
   isLoginModalOpen: boolean;
   setIsLoginModalOpen: (open: boolean) => void;
+  isOwnerPortalOpen: boolean;
+  setIsOwnerPortalOpen: (open: boolean) => void;
   isUserProfileModalOpen: boolean;
   setIsUserProfileModalOpen: (open: boolean) => void;
 
@@ -1168,6 +1170,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
 
   // Read URL query parameter for ?store=slug-or-id
@@ -4180,6 +4183,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         rolePermissions,
         isLoginModalOpen,
         setIsLoginModalOpen,
+        isOwnerPortalOpen,
+        setIsOwnerPortalOpen,
         isUserProfileModalOpen,
         setIsUserProfileModalOpen,
         businesses,
