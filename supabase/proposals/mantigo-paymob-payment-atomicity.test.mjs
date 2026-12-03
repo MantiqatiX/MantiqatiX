@@ -11,7 +11,7 @@ const functionEnd = sql.indexOf("$function$;", functionStart);
 assert.notEqual(functionEnd, -1);
 const body = sql.slice(functionStart, functionEnd + "$function$;".length);
 
-const mantigoStart = webhook.indexOf('const {data:mantigoByRef}=');
+const mantigoStart = webhook.indexOf('const {data:mantigoByRef,error:mantigoRefError}=');
 const mantigoEnd = webhook.indexOf('const {data:intentByRef}', mantigoStart);
 assert.ok(mantigoStart >= 0 && mantigoEnd > mantigoStart, "MantiGO webhook branch must remain identifiable");
 const mantigoBranch = webhook.slice(mantigoStart, mantigoEnd);
