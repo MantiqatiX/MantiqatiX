@@ -66,7 +66,6 @@ Immutable snapshots:
 - `supabase/production-snapshots/ai-studio-assist/v1/`
 - `supabase/production-snapshots/catalog-admin/v34/`
 - `supabase/production-snapshots/paymob-webhook/v11/`
-- `supabase/production-snapshots/mantigo-payment-intent/v6/`
 
 ## Validation
 
