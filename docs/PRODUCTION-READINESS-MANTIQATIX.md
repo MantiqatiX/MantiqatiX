@@ -5,53 +5,71 @@
 **Production frontend:** GitHub Pages  
 **Official Supabase project:** `moyhiluyhjsujhwlyeuu` (`MANTIQATIX FINAL`)  
 **Current integration branch:** `integration/demo-supabase-reconciled-20261203`  
-**Current integration PR:** [#45](https://github.com/MantiqatiX/mantiqatiX/pull/45)
+**Current integration PR:** [#45](https://github.com/MantiqatiX/mantiqatiX/pull/45)  
+**Reviewed integration commit:** `285cdf2ace74a046e36790cf29ce4d5931cf6837`
 
 This register adapts the reusable production controls in `MantiqatiX/New-production-code` to the actual MantiqatiX application. It records evidence and blockers; it is not a production certification.
 
-## Current evidence
+## Verified evidence
 
 | Area | Status | Evidence / remaining work |
 |---|---|---|
-| React/Vite build | **PASS — integration branch only** | PR workflow built the frontend and checked the public Pages bundle at commit `5f12a09856324ee6fd9dcf30db49dd3ca181278b`. Re-run after every subsequent change. |
-| Source safety tests | **PASS — integration branch only** | Source-verification workflow passed at the same commit. New wallet safety checks are being added and require a fresh run. |
-| TypeScript | **PASS — integration branch only** | `tsc --noEmit` passed at the same commit. |
-| Production hosting | **NOT UPDATED BY THIS PR** | PR checks build the Pages artifact; the production deployment step is skipped for pull-request events. `main` has not been changed by this work. |
-| Supabase project health | **OBSERVED HEALTHY** | Connected project `MANTIQATIX FINAL`, ref `moyhiluyhjsujhwlyeuu`, reported `ACTIVE_HEALTHY` during the 2026-12-03 inspection. |
-| Customer authentication | **IMPLEMENTED / VERIFY IN STAGING** | Email/password and Google OAuth client flows use Supabase Auth. Session bootstrap grants the customer role only after an exact active customer membership is found. |
-| New-account membership | **SERVER-SIDE TRIGGER OBSERVED** | Production Auth user-insert trigger creates a low-privilege `CUSTOMER` membership for tenant `MNTY-PLATFORM`. It does not assign owner or platform-admin roles. |
-| Google OAuth provider | **NOT VERIFIED** | The frontend calls Supabase Google OAuth, but provider enablement, client credentials, and allowed redirect URLs must be checked in Supabase Auth settings before claiming end-to-end availability. |
-| Password recovery | **IMPLEMENTED / VERIFY IN STAGING** | Supabase reset and password-update flows exist. Verify actual email delivery, allowed redirects, recovery expiry, and revoked sessions. |
-| Owner catalog portal | **INTEGRATED / VERIFY END-TO-END** | The main app mounts `PublicOwnerPortal`. Existing-account OTP uses `shouldCreateUser: false`; workspaces are read from the user's RLS-visible memberships and catalog requests are re-authorized by `catalog-admin`. |
-| Platform-admin authority | **PARTIALLY WIRED / LEGACY ADMIN UI BLOCKED** | `mnty_can_platform_admin()` exists and is executable by authenticated users. The old client-side admin login remains fail-closed. Do not enable legacy super-admin screens or mutations until every action uses a verified backend contract. |
-| Public catalog directory | **BACKEND PRESENT / PUBLIC READ-ONLY** | Public directory data uses the Supabase Edge projection and its canonical GitHub Pages CORS verification. Public-only projections must never enter writable admin state. |
-| DEMO order endpoint | **SOURCE ADDED / DEPLOYMENT NOT VERIFIED** | The branch includes a DEMO-only order Edge Function and authorization guards. Do not use it against Production; deploy and verify only against the isolated DEMO project. |
-| Production orders | **BLOCKED** | The generic production order-create and order-status contracts are not fully wired and verified. The UI must not claim an order is committed unless the server returns a valid confirmation. |
-| Wallet and financial ledger | **BLOCKED** | The legacy wallet state is local preview data. UI transactions are disabled until a server-authoritative ledger, authorization checks, idempotency, and audit trail are implemented and tested. |
-| Paymob / payment processing | **NOT VERIFIED / BLOCKED** | Do not collect or claim payment from the legacy frontend. Verify gateway credentials, server-side intention creation, signed webhooks, reconciliation, refunds, and production test evidence first. |
-| Advertising spend / wallet deduction | **BLOCKED** | Client-only ad publishing and balance deduction are disabled. A server transaction must authorize the actor, debit the ledger, and create the campaign/ad atomically. |
-| Media uploads | **BLOCKED** | Legacy local upload endpoints are not a verified production storage service. Re-enable only through Supabase Storage with scoped authorization, content validation, size limits, and ownership checks. |
-| WhatsApp | **MANUAL HANDOFF ONLY** | A user may open a pre-filled WhatsApp link. This does not prove that the platform sent a Cloud API message or received a delivery receipt. |
-| Realtime operations | **NOT VERIFIED** | Legacy SSE endpoints are not a verified GitHub Pages production service. Implement and test authenticated Supabase Realtime subscriptions before showing a live-connected status. |
-| Backup and restore | **BLOCKED / NOT DRILL-TESTED** | No application-level Supabase backup/restore contract or successful restore drill was verified in this review. Do not display a success claim based on a local snapshot. |
-| Monitoring and alerting | **PARTIAL / NOT CERTIFIED** | GitHub Actions provide build/source checks. Production application alerts, actionable logs, operational ownership, and incident response still require evidence. |
-| Privacy and legal review | **NOT ASSESSED** | Review data retention, deletion, contact-consent handling, privacy notice, and applicable consumer/sector requirements before launch. |
+| React/Vite build | **PASS — integration branch** | GitHub Pages build passed at commit `285cdf2`: TypeScript validation, static build, and public bundle privacy check all passed. |
+| Source safety | **PASS — integration branch** | Source-verification passed at commit `285cdf2`, including auth, public directory, contact consent, owner portal, wallet/admin mutation guards, and Edge Function contracts. |
+| Supabase Edge Function type checks | **PASS — integration branch** | Deno checks passed for `public-catalog-directory`, `catalog-admin`, `catalog-platform-admin`, `order-create`, `order-status-update`, `payment-intent`, and the isolated DEMO functions. |
+| Production frontend | **NOT DEPLOYED FROM THIS PR** | PR runs build and validate an artifact; the production deployment job is skipped for pull-request events. `main` and the current GitHub Pages site have not been updated by PR #45. |
+| Supabase project health | **OBSERVED HEALTHY** | Project `MANTIQATIX FINAL`, ref `moyhiluyhjsujhwlyeuu`, reported `ACTIVE_HEALTHY` during the 2026-12-03 inspection. |
+| Live public directory | **LIVE SMOKE TEST PASS** | Canonical Pages `OPTIONS=200` and `GET=200`; response contained 10 published businesses, 47 public items, 12 explicitly public prices, and 0 profiles with complete public contact consent. |
+| Customer email authentication | **IMPLEMENTED / STAGING VERIFICATION REQUIRED** | Email/password uses Supabase Auth. Session bootstrap starts as guest and grants customer status only after an exact active CUSTOMER membership is read. |
+| Google OAuth | **CODE IMPLEMENTED / PROVIDER NOT VERIFIED** | The frontend uses Supabase Google OAuth. Provider enablement, credentials, and redirect allow-list still need verification in Supabase Auth settings. |
+| New-account membership | **SERVER-SIDE TRIGGER OBSERVED** | The production Auth user-insert trigger creates a low-privilege CUSTOMER membership for tenant `MNTY-PLATFORM`; it does not grant owner or platform-admin roles. |
+| Password recovery | **IMPLEMENTED / EMAIL DELIVERY NOT VERIFIED** | Supabase reset and update flows preserve the GitHub Pages repository path. Verify actual email delivery, recovery expiry, and session revocation. |
+| Owner catalog portal | **INTEGRATED / END-TO-END ROLE TEST PENDING** | The main app mounts `PublicOwnerPortal`. It uses existing-account OTP (`shouldCreateUser: false`), RLS-visible memberships, and server-rechecked `catalog-admin` operations. Test with genuine owner, branch-scoped, read-only, customer, and unrelated accounts. |
+| Platform-admin Edge Function | **LIVE v25 / LEGACY ADMIN UI BLOCKED** | `catalog-platform-admin` is ACTIVE with `verify_jwt=true`; canonical origin is `https://mantiqatix.github.io`. It verifies the bearer user and requires `SUPER_ADMIN`, no business/branch scope, and `permissions.scope=PLATFORM` plus `full_control=true`. The legacy client-side admin UI remains fail-closed and is not certified for use. |
+| Public catalog isolation | **IMPLEMENTED / SOURCE TESTED** | Production and isolated DEMO read from their configured Supabase public-directory projection. Local seed fixtures are not mixed into a configured Supabase directory. Public projections remain read-only. |
+| Production order-create Edge Function | **LIVE v10 / NOT WIRED TO CUSTOMER UI** | CORS now accepts the canonical Pages origin; `verify_jwt=true`. The function verifies the user, checks membership/business/catalog scope, calculates prices server-side, and uses an idempotency key. Its final RPC now runs with the verified user JWT so PostgreSQL `auth.uid()` matches the customer. The checkout UI still uses a manual WhatsApp handoff for public listings; no stored Production order is claimed. |
+| Production order-status Edge Function | **LIVE v6 / UI NOT WIRED** | CORS now accepts the canonical Pages origin; `verify_jwt=true`. The status RPC runs with the verified actor JWT. The customer/merchant order-management screen and full role-based end-to-end status test are still outstanding. |
+| Order RPC database grants | **APPLIED / VERIFIED** | Migration `grant_authenticated_order_backend_rpcs` applied to Production. `authenticated` may execute the two self-authorizing order RPCs; `PUBLIC` and `anon` are revoked; the existing `service_role` grants remain. Database functions still enforce user identity, membership, and allowed status transitions. |
+| Public Production checkout | **MANUAL WHATSAPP HANDOFF ONLY** | Requires explicit public-contact consent and an approved WhatsApp number; labels the total as an estimate and does not create an order, invoice, inventory reservation, or payment. The latest live directory smoke test found 0 fully consented contact profiles, so no contact number is exposed until owners complete consent. |
+| Paymob payment intent | **LIVE v10 / PAYMENT NOT CERTIFIED** | CORS now accepts the canonical Pages origin; `verify_jwt=true`. The backend validates the order/pricing snapshot and uses server-side Paymob configuration. Actual secret availability, Paymob sandbox transaction, signed webhook delivery, reconciliation, refunds, and settlement remain unverified; payment controls must remain disabled until these tests pass. |
+| Paymob webhook | **ACTIVE v11 / END-TO-END NOT VERIFIED** | A webhook function exists, but no verified full payment-intent → callback signature → ledger reconciliation test has been completed. |
+| Wallet / financial ledger | **BLOCKED IN LEGACY UI** | Local-only balance mutations are disabled. Do not reactivate deposits, withdrawals, commissions, ad debits, or grants until server-authoritative journal operations, idempotency, audit evidence, and permission tests are complete. |
+| Advertising spend / wallet deduction | **BLOCKED IN LEGACY UI** | Client-only cover-ad activation and wallet deduction are disabled. Campaign creation and debit must be one authorized server transaction before this UI is re-enabled. |
+| Legacy admin profile/owner/commission writes | **BLOCKED** | Old local-only mutation handlers now fail closed and do not display success. Re-enable only through protected server contracts. |
+| Media uploads | **NOT VERIFIED** | Legacy local upload paths are not a verified production storage service. Use scoped Supabase Storage authorization, content validation, size limits, and ownership checks before re-enabling. |
+| Realtime operations | **NOT VERIFIED** | Legacy SSE endpoints are not a verified GitHub Pages service. Implement and test authenticated Supabase Realtime subscriptions before showing a live-connected status. |
+| Backup and restore | **BLOCKED / NO RESTORE DRILL** | No successful application-level backup/restore drill was verified. A local JSON export is not proof of a Supabase production backup. |
+| Monitoring and alerting | **PARTIAL / NOT CERTIFIED** | GitHub Actions provide build/source evidence. Production alerting, actionable logs, incident ownership, and recovery procedures still need evidence. |
+| Privacy and legal review | **NOT ASSESSED** | Review retention, deletion, contact consent, privacy notice, accessibility, and applicable consumer/sector obligations before launch. |
 
 ## Authentication and authorization rules
 
 1. Supabase Auth establishes identity; it does not, by itself, grant business or platform privileges.
-2. A newly registered user receives only the low-privilege customer membership created by the server-side Auth trigger.
+2. A newly registered user receives only the low-privilege CUSTOMER membership created by the server-side Auth trigger.
 3. The browser must never create or modify rows in `user_memberships`, set an administrative role in local storage, or trust user metadata as authority.
-4. Owner portal workspaces must be derived from the authenticated user's own memberships and rechecked by the `catalog-admin` Edge Function for every read or mutation.
-5. Platform-admin authority must be resolved through the independent server-side registry / `mnty_can_platform_admin()` path and rechecked by protected Edge Functions.
+4. Owner portal workspaces must be derived from the authenticated user's memberships and rechecked by `catalog-admin` for every private catalog read or mutation.
+5. Platform-admin operations must be rechecked by the protected `catalog-platform-admin` Edge Function using the independent platform permission contract.
 6. A user without an eligible membership remains a guest or sees the no-workspace state. Never fall back to the first business in local state.
 7. The public catalog is read-only. Public projections cannot be used as a source for private owner writes.
+8. The order RPCs are executable by authenticated users only after the migration and still validate `auth.uid()`, membership, tenant/business scope, and state transitions inside PostgreSQL.
+9. Public WhatsApp handoff is not a platform order. It must not be presented as an invoice, stock reservation, payment, or confirmed order.
 
-## Reuse from the production foundation
+## Production Edge Function versions verified on 2026-12-03
 
-The following practices from `New-production-code` are adopted as project rules:
+| Function | Version | JWT verification | Verified change |
+|---|---:|---|---|
+| `catalog-platform-admin` | 25 | ON | Canonical Pages origin; existing full platform-admin check retained; UUID branch validation repaired. |
+| `order-create` | 10 | ON | Canonical origin; final order RPC receives verified user JWT context. |
+| `order-status-update` | 6 | ON | Canonical origin; status RPC receives verified actor JWT context. |
+| `payment-intent` | 10 | ON | Canonical Pages origin; pricing and Paymob server-side contract retained. |
 
-- Keep production, staging, and DEMO Supabase projects isolated. A DEMO configuration must fail closed rather than fall back to the Production URL or key.
+The CORS updates did not change JWT verification settings. The platform-admin function retains its server-side `SUPER_ADMIN` / `PLATFORM` / `full_control` requirements.
+
+## Reuse from New-production-code
+
+The following controls are adopted as project rules:
+
+- Keep Production, staging, and DEMO Supabase projects isolated. A DEMO configuration must fail closed rather than fall back to a Production URL or key.
 - Keep privileged credentials server-side. Browser code may use only the public/publishable key and user-scoped access tokens.
 - Review migrations, RLS, object/tenant/branch boundaries, and denied cases before enabling a mutation.
 - Require reproducible checks before merging and preserve a rollback path.
@@ -59,15 +77,16 @@ The following practices from `New-production-code` are adopted as project rules:
 
 The generic templates and workflows are references, not replacements for MantiqatiX-specific checks.
 
-## Release gate
+## Remaining release gates
 
 Do not merge PR #45 or mark the application production-ready until:
 
-- the current PR head has a green source-verification and Pages build;
-- the changed application surfaces have been reviewed, including intentionally disabled legacy operations;
-- Google provider settings and redirect allow-list are verified in Supabase Auth;
-- the owner catalog portal is tested with a genuine owner, branch-scoped user, read-only member, customer, and unrelated user;
-- production order, financial, Paymob, upload, backup/restore, and realtime contracts are implemented and tested before their UI controls are enabled;
-- the release commit is merged to `main`, and the actual GitHub Pages deployment is verified against that exact commit.
+- Google provider settings and redirect allow-list are verified in Supabase Auth.
+- Owner portal is tested with genuine owners, branch-scoped users, read-only members, customers, and unrelated accounts.
+- Customer order placement is wired to the server order endpoint, and the owner portal includes a tested order inbox and status workflow.
+- Paymob sandbox payment and signed webhook reconciliation pass end-to-end before any payment UI is enabled.
+- Wallet/financial journal operations, ad spend, media uploads, backup/restore, realtime, monitoring, and incident response have verified server-side contracts and operational tests.
+- Privacy, public contact consent, data retention/deletion, and applicable legal requirements are reviewed.
+- The release commit is merged to `main`, then the actual GitHub Pages deployment is verified against that exact commit.
 
-**Current decision: NOT CERTIFIED FOR FULL PRODUCTION.** The integration branch improves authentication and the public directory boundary, but the remaining blockers above are real release gates.
+**Current decision: NOT CERTIFIED FOR FULL PRODUCTION.** The auth and public catalog boundary have improved; platform and order backend functions have been repaired and deployed. The remaining release gates above are real blockers, not optional documentation items.
