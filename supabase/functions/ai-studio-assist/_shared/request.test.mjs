@@ -93,3 +93,23 @@ test("rejects invalid JSON and oversized proposed content", () => {
     changes: [{ path: "src/App.tsx", content: "x".repeat(180001) }],
   }), "src/App.tsx").reason, "proposal_content_invalid");
 });
+
+test("extracts REST Interactions API text from model_output steps", () => {
+  const result = extractAiStudioOutputText({
+    status: "completed",
+    steps: [
+      { type: "thought", signature: "ignored" },
+      { type: "model_output", content: [
+        { type: "text", text: "الجزء الأول" },
+        { type: "text", text: " والجزء الثاني" },
+      ] },
+    ],
+  });
+  assert.equal(result, "الجزء الأول والجزء الثاني");
+});
+
+test("supports SDK output_text convenience field and rejects responses without text", () => {
+  assert.equal(extractAiStudioOutputText({ output_text: "  ready  " }), "ready");
+  assert.equal(extractAiStudioOutputText({ steps: [{ type: "thought", content: [] }] }), "");
+  assert.equal(extractAiStudioOutputText(null), "");
+});
