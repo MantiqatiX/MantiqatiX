@@ -13,7 +13,7 @@ This is an evidence snapshot. A checklist item is not considered complete becaus
 | Item | Current evidence |
 |---|---|
 | GitHub source of truth | `MantiqatiX/mantiqatiX`, branch `main` |
-| Main commit at snapshot | `10c78a26383e167a66943da96ff3f9e920b8b465` |
+| Main commit at snapshot | `74e59bd702037ee04b21158af2186c73940dd2a9` |
 | Production Supabase project | `MANTIQATIX FINAL`, ref `moyhiluyhjsujhwlyeuu`, `ACTIVE_HEALTHY` |
 | DEMO Supabase project | Separate ref `lkijdgqanbqjudiducjt`; do not merge its data/configuration into Production |
 | Production migration ledger | 328 recorded migrations |
@@ -28,7 +28,7 @@ The live migration ledger must not be reset or replayed from the repository's sm
 
 ### Public Pages deployment
 
-The latest verified Pages deployment inspected during this audit was run `47217180397`, against main commit `10c78a26383e167a66943da96ff3f9e920b8b465`. Its build and deploy jobs completed successfully, including:
+The latest verified Pages deployment inspected during this audit was run `47217180397`, against main commit `10c78a26383e167a66943da96ff3f9e920b8b465`. A follow-up main commit `74e59bd702037ee04b21158af2186c73940dd2a9` corrected SQL proposal terminators and regression tests; it is source-only and does not alter Production. Its build and deploy jobs completed successfully, including:
 
 - Dependency installation.
 - Source-safety and public-directory privacy checks.
