@@ -31,7 +31,9 @@ BEGIN
 
   -- Customers may cancel only their own order. All other transitions require
   -- a current active membership whose business and branch cover this order.
-  IF v_order.customer_id = p_user_id AND upper(p_new_status) = 'CANCELLED' THEN
+  IF v_order.customer_id = p_user_id
+     AND v_order.status IN ('PENDING', 'CREATED')
+     AND upper(p_new_status) = 'CANCELLED' THEN
     v_allowed := true;
   END IF;
 
