@@ -79,6 +79,18 @@ jobs:
       - name: Type-check authenticated platform administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
 
+      - name: Verify production order payment and admin Edge Function origins
+        run: node scripts/verify-production-edge-origins.mjs
+
+      - name: Type-check authenticated production order Edge Function
+        run: deno check --no-lock supabase/functions/order-create/index.ts
+
+      - name: Type-check authenticated production order status Edge Function
+        run: deno check --no-lock supabase/functions/order-status-update/index.ts
+
+      - name: Type-check authenticated Paymob payment intent Edge Function
+        run: deno check --no-lock supabase/functions/payment-intent/index.ts
+
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
 
