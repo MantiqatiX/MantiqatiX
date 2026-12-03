@@ -257,9 +257,9 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 
 
 ## 2026-12-02 — Public directory Pages hostname alignment
-- Read-only inspection confirmed Production project `moyhiluyhjsujhwlyeuu` has `public-catalog-directory` ACTIVE at version 22; its CORS allowlist and default image asset base still referenced `islamnagy2022-eng.github.io`.
+- Read-only inspection confirmed Production project `moyhiluyhjsujhwlyeuu` has `public-catalog-directory` ACTIVE at version 22; its CORS allowlist and default image asset base still referenced the legacy GitHub Pages host from before the account migration.
 - Added the deployed function source and shared modules to `supabase/functions/public-catalog-directory/` on `fix/public-directory-pages-origin-20261202`.
-- Updated only the tracked source to make `https://mantiqatix.github.io` the canonical CORS origin/fallback and `https://mantiqatix.github.io/mantiqatiX/` the image base. The former hostname remains as a compatibility allowlist entry.
+- Updated the tracked source to use `https://mantiqatix.github.io` as the canonical CORS origin/fallback and `https://mantiqatix.github.io/mantiqatiX/` as the image base. Removed the retired pre-migration hostname from the tracked CORS allowlist.
 - Added `npm run verify:public-directory-paths` and included `supabase/**` in source-verification triggers.
 - No Edge Function deployment was made. Active Production remains version 22. Any deployment must be separately reviewed and authorized after CI and a smoke test.
 
@@ -269,38 +269,149 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 - Extended `verify:public-directory-paths` with an exact required-file list so future deletions/renames fail CI.
 - The Production Edge Function v22 still has the old image base until a separately reviewed deployment; the branch source points to the new Pages path. No Supabase writes/deployment occurred.
 
-
-## Supabase integration refreshed on current main — 2026-12-02
-
-- Created clean branch `integration/demo-supabase-current-main-v2-20261202` from current main `0a122972e8dd905953a2fc99e8733d8f8a9862fb`; opened Draft PR #25: https://github.com/MantiqatiX/mantiqatiX/pull/25.
-- Transplanted the reviewed PR #21 application changes and helper/test files onto the current base while retaining the latest main-only Pages readiness gate, deployment workflow, public-directory function source/assets, path verifier and Deno checks.
-- Integrated customer Supabase Auth and active CUSTOMER membership lookup, the read-only public directory projection, verified business/branch-scoped private catalog reads, and isolated DEMO checkout through the server-authoritative `demo-order-create` function.
-- Removed/blocked local full-state persistence, client-selected administrative credentials, client-side generic order creation/status changes, wallet/commission/finance mutations and unsafe legacy panel operations from the changed UI paths.
-- Exact code-head validation at `80328414811c5f75d4bdcf6b80c9ff437aad4ccb`:
-  - Source Verification #188: PASS; 173/173 tests across 6 suites; source safety, public directory path verification, Deno checks for the public directory and both DEMO Edge Functions, TypeScript and frontend build all passed.
-  - GitHub Pages PR build #112: PASS; source safety, path case redirect, TypeScript, Pages-targeted build and public bundle fixture-exclusion passed. PR artifact upload/deployment skipped as expected.
-  - Vite build warning: main application JS chunk is 2.64 MB minified; code splitting/lazy loading is a P1 follow-up, not a CI failure.
-- The DEMO `public-catalog-directory` response was read-only inspected and matches the adapter's top-level shape (`businesses`, `PUBLIC_DIRECTORY_READ_ONLY`); it emits one keyset page at a time. Browser behavior, loading additional cursor pages and visual acceptance remain unverified.
-- DEMO catalog publication and item price/availability flags remain off pending explicit owner consent; no order was created. No Production Supabase resource or Vercel Production deployment/alias, payment or financial data was changed.
-- PR #25 remains Draft; do not merge or promote until owner approval, authorized browser acceptance and remaining P0 contracts are complete. Full Production remains `BLOCKED / NOT CERTIFIED`.
+## 2026-12-02 — Gated public-directory landing for GitHub Pages
+- Work branch: `feat/public-pages-live-directory-gate-20261202`, created from `main`.
+- Added `src/lib/publicPagesDirectory.ts` and its tests. The mapper accepts only the read-only `PUBLIC_DIRECTORY_READ_ONLY` response, active and explicitly published customer businesses or official platform showcase cards, current active prices with an explicit display flag, available items, and contact fields with both public-contact consent flags.
+- Added `src/components/public/PublicDirectoryLanding.tsx` and routed the Pages-only entry `src/public-pages.tsx` through it. The page is read-only, searches and filters activities, displays 20 initially with “عرض المزيد”, and shows catalog details and consented contact information. Failures never fall back to seed/demo data.
+- Launch control: `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` defaults to false. Pull-request builds force false. The Pages workflow uses only `VITE_SUPABASE_ANON_KEY` and the anon key is never substituted with a service-role credential.
+- Updated the public Pages bundle verifier to require the read-only directory client and reject known demo markers and privileged-secret references. Added the response-mapping test to Pages and source-verification workflows. Pages deployment now occurs only from `main`.
+- Added `docs/PUBLIC_PAGES_DIRECTORY_RELEASE_GATE.md` with the required deployment, CORS smoke-test and activation sequence.
+- Current state: `IMPLEMENTED / CI PENDING`; this branch has not yet been validated by PR CI or merged.
+- Production release remains closed: the tracked Edge Function source being updated does not deploy it. Keep the feature flag off until the active Production function is separately reviewed/deployed and the canonical-origin GET smoke test passes.
+- No Production Supabase resources, data, Auth, RLS, Edge Functions, payments, wallets, settlements, Vercel Production or public listing records were changed.
 
 
-## Public directory cursor pagination — 2026-12-02
-
-- Fixed the first-page-only public directory adapter: the active DEMO Edge Function returns 20 businesses plus a signed keyset `pagination.nextCursor`; the previous frontend parsed the records but did not request subsequent pages.
-- Added `buildPublicDirectoryPageUrl(projectUrl, cursor)`, safe pagination metadata parsing, and a GET-only next-page request using the browser public anon key with `credentials: 'omit'` and no cookie forwarding.
-- Added AppContext page state and a locked `loadMorePublicDirectory()` callback. It deduplicates businesses/products by id and keeps directory projections outside local writable/seed state.
-- DirectoryView's existing "عرض المزيد" button now expands the current loaded page first, then fetches the next server cursor when the currently loaded rows are exhausted. Repeated requests are blocked while a fetch is in progress.
-- Exact code head `60b4d60b82eab8cc79b7c596fea31ccb76ba30d0` passed Source Verification #194: 176/176 unit tests (6 suites), source safety, public directory path/assets verification, Deno checks for `public-catalog-directory`, `demo-order-create` and `demo-public-catalog`, TypeScript and Vite build.
-- GitHub Pages PR build #118 passed source safety, casing redirect, TypeScript, Pages build and public fixture exclusion; artifact/deploy were skipped for PR.
-- No live second-page record acceptance is possible until approved DEMO listings exist. Owner consent, browser SSO acceptance and all remaining P0 server authorization contracts remain open.
-- No Production Supabase schema/data/Auth/RLS/Storage/Edge Functions, Production Vercel alias/deployment, payment, wallet or settlement data changed.
+## 2026-12-02 — Additional public Pages release hardening
+- Read-only inspected the live Supabase project `MANTIQATIX FINAL`: `ACTIVE_HEALTHY`; `public-catalog-directory` deployed version 22, active, `verify_jwt=false`.
+- The live v22 handler still whitelists only the former GitHub Pages host and points fallback images at the former project path. The repository-tracked version has the canonical `https://mantiqatix.github.io` CORS origin and `/mantiqatiX/` image paths, but has not been deployed. This is an actual activation blocker, not a hypothetical one.
+- Hardened the new public Pages client to send the publishable key only in `apikey`; it no longer duplicates the key into `Authorization` as though it were a user JWT.
+- Added an independent `VITE_PUBLIC_DIRECTORY_CORS_VERIFIED` activation gate. Both this and `VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED` must equal `true`; PR builds force both to false. This prevents accidental visibility while Production still serves old CORS configuration.
+- Fixed `findCurrentPrice` after pre-PR source inspection found a duplicated declaration and missing filter closure. PR CI must still validate the latest head.
+- Status: `IMPLEMENTED / CI PENDING`; full launch remains blocked by the Production Edge Function release/smoke test, plus authorized browser acceptance. No Supabase Production resources or data were changed.
 
 
-### Vercel isolated Preview deployment — PR #25 (2026-12-02)
-- Created deployment `dpl_7dyboYJDawWqmaDwRCkr39hcXZS3` from branch `integration/demo-supabase-current-main-v2-20261202` and docs/runtime head `e1e6eb79c4bdd4ec416683ba577de4184878e9e9`.
-- Vercel state: `READY`; URL: https://mnti-demo-fkw5511v1-islamnagy2022-6503.vercel.app
-- Branch alias: https://mnti-demo-git-integration-demo-supaba-9961e2-islamnagy2022-6503.vercel.app
-- Preview configuration was read without decrypting the anon key: general Preview uses the isolated DEMO Supabase URL and `VITE_MANTIQATIX_RUNTIME=demo`; no PR25-specific branch env override was present.
-- The deployment logs confirm the correct GitHub branch and commit were cloned and built. Vercel SSO still blocks automated visual/browser acceptance; the user needs to open the preview in an authorized browser session for UI-level acceptance.
-- This is a Preview deployment only; no Production target or alias was changed. Build completed with the known non-blocking 2.58 MB minified JS chunk warning.
+## 2026-12-02 — Read-only public catalogue readiness snapshot
+- Aggregate-only query against Production `MANTIQATIX FINAL` (no names, phone numbers, or record contents retrieved): 1 active non-test tenant; 10 active public-directory businesses with active provider profiles; 10 with active branches; 10 owner-published.
+- The selected-branch visibility query found 47 active and available catalog items, 12 current explicitly visible price rows/items across 1 business. These counts do not mean all 47 items will show a price; price visibility is separately controlled.
+- Zero businesses currently satisfy both the public-contact opt-in flag and verified consent audit flag. Public pages must therefore show no phone, WhatsApp, address, or maps contacts until business owners complete the explicit consent flow.
+- This is only a timestamped aggregate data snapshot. It does not grant permission to publish the records or replace the required CORS and browser smoke tests.
+
+
+## 2026-12-02 — Pages workflow secret boundary correction
+- A source review caught a GitHub Actions expression that could have fallen through to the production Actions secret when an empty value was chosen for pull requests. It was corrected before any PR workflow run was visible; the new expression supplies the publishable key only when `github.ref == refs/heads/main` and the event is not `pull_request`, otherwise it supplies an empty string.
+- Added `scripts/verify-pages-workflow-safety.mjs` and wired it into the Pages and source-verification workflows. It checks both explicit launch gates and the non-PR/main-only public key boundary.
+- Added response mapper safeguards for Google Maps and WhatsApp hostnames and tests that reject untrusted hosts; official-showcase cards without owner catalog publication are also asserted to contain no items.
+- Seven focused mapper/launch-gate tests are present. CI has not been observed for the latest PR head, so all test/build status remains `NOT VERIFIED` until GitHub Actions reports results.
+
+
+## 2026-12-02 — Align client price mapping with deployed Edge response
+- Inspected the live `public-catalog-directory` v22 source and found its returned price projection intentionally includes only `catalog_item_id`, `branch_id`, `currency`, and `unit_price`; the handler prefilters active status, effective dates, selected-branch scope and item `show_price` before projection.
+- Updated `findCurrentPrice` to validate this exact response shape, prefer branch-specific rows, and revalidate status/effective dates whenever optional metadata is present.
+- Updated tests to use the actual sanitized price response and added a negative test for optional inactive/future/expired price metadata.
+- Extended `verify-pages-public-build.mjs` to require `apikey` only (no Authorization bearer header) and the separate CORS verification flag.
+- Eight focused mapping/launch-gate tests are present. CI remains `NOT VERIFIED` because the GitHub connector currently returns no Actions runs or status checks for this PR head.
+
+
+## Public Pages release work — 2026-12-02
+
+- Primary branch under review: `feat/public-pages-live-directory-gate-20261202`; PR #27 remains open and draft: https://github.com/MantiqatiX/mantiqatiX/pull/27.
+- A production data response supplied in this session showed phone numbers embedded in free-text business descriptions even while the dedicated audited public-contact fields were false. This was a real response-level disclosure path, not merely a speculative source concern.
+- Added `supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs` and applied `sanitizePublicText` to public business bio/provider description, item names/descriptions, and display labels. Added sanitizer regression tests to `src/lib/publicPagesDirectory.test.ts`.
+- Separately deployed `public-catalog-directory` to Supabase Production as active v24 on 2026-12-02, preserving the existing `verify_jwt=false` contract. Read-back confirmed v24 contains the sanitizer integration and canonical origin. No SQL, data, Auth, RLS or Storage changes were made.
+- Isolated Node sanitizer tests: 3/3 PASS. Full repo CI, Deno type-check and full Pages build are NOT VERIFIED; current PR head `1d5d5328ddcac393bc11cd723ac223d126d72b9f` had no workflow runs or status checks visible when queried.
+- Post-v24 browser-origin GET/OPTIONS and exact CORS headers remain NOT VERIFIED. Keep both public directory GitHub variables false; do not merge/activate until the remaining browser and CI gates pass.
+- Full platform release remains `BLOCKED / NOT CERTIFIED`; this work only prepares the separate public read-only directory.
+
+## Public directory v25 follow-up — 2026-12-02
+
+- Fixed the sanitizer regression test import path to correctly resolve the root `supabase/` directory from `src/lib`.
+- The added international phone test exposed a gap for spaced international formats; the rule was expanded and deployed as Production Edge Function version 25. Active metadata and source read-back confirm v25.
+- 3/3 isolated Node sanitizer checks passed locally against the v25 sanitizer implementation. This does not certify the complete repo tests or Deno compile.
+- Latest PR #27 head after the source/test fix: `b76aca6bc1c6fc48cf8e0154d0c179160c4140aa`; PR remains draft and unmerged. GitHub returned no Actions runs/status checks.
+- No post-v25 endpoint request or browser-origin CORS evidence is available yet. Keep the public Pages feature flags disabled. Full platform gate remains `BLOCKED / NOT CERTIFIED`.
+
+- Local verification follow-up: the Pages workflow secret/activation guard passed when executed against the current workflow contents; the CORS header logic passed 3/3 isolated checks. No live network CORS test or GitHub Actions run was returned, so launch remains blocked pending those external verifications.
+
+## 2026-12-02 — Exact-head CI verification follow-up (20:00 UTC)
+- `PASS — PR #27 HEAD`: commit `60c1612f10e9c1425b57fe9474bba715cad3d2b0` has successful GitHub Actions runs: source verification #203 (`46940244629`) and Pages workflow #127 (`46940244624`).
+- `PASS — 11/11 directory tests`: all publication, consent, price, read-only response, CORS gate, host-validation and text-sanitizer tests passed.
+- `PASS — source verification`: Pages release/secret guard, source-safety checks, public-directory path verification, Deno Edge Function type-check, TypeScript validation and production frontend build all completed successfully.
+- `PASS — Pages PR build`: case-normalization checks (8 cases), TypeScript, static Pages build and public-bundle checks passed. PR build log confirms both launch flags were `false` and the anon key was empty; artifact upload and deploy were correctly skipped for the `pull_request` event.
+- Supabase Production project remains `ACTIVE_HEALTHY`; `public-catalog-directory` is active at version 25 (`verify_jwt=false`). Read-back confirms the canonical CORS origin and `/mantiqatiX/` asset base in deployed source.
+- Live origin GET/OPTIONS HTTP headers still have not been captured. The container could not resolve the Supabase hostname, and no invocation of this function appeared in `function_edge_logs` during 18:00–20:00 UTC on 2026-12-02.
+- Keep both launch variables false and PR #27 unmerged until a browser-origin GET returns HTTP 200 with `accessMode: PUBLIC_DIRECTORY_READ_ONLY` and the exact canonical `Access-Control-Allow-Origin` header. The PR's CI status is now PASS; only the live/browser release gate remains for this directory work.
+
+
+---
+
+## 2026-12-03 — Verified current-main checkpoint and next gate
+
+- Current primary repository head: `MantiqatiX/mantiqatiX` / `main` at `ec31cb0a6722ae167c5aa8a0241e875c607b45e2`.
+- PR #38 is merged; PR #39 is closed unmerged. The merged price implementation uses a transaction-scoped item/branch version lock and unique item/branch/version constraint. Owner price writes require a selected branch and currently use EGP; no public-price consent flag is changed by a price edit.
+- PR #38 source verification run `46995632922` passed source safety, public directory privacy/CORS checks, Deno type checks, metadata-preservation, authentication, branch-scope, branch-switch, price-version-lock, TypeScript and frontend build checks.
+- Main GitHub Pages deployment run `46996395531` succeeded from `ec31cb0`. The canonical site `https://mantiqatix.github.io/mantiqatiX/` returned HTTP 200; a missing path returned HTTP 404 and the custom fallback handler was verified.
+- The deployment's live public-directory check passed OPTIONS=200 and GET=200 with exact canonical CORS. The checked response contained 10 approved businesses, 47 public active/available items and 12 explicitly public prices. Zero profiles passed both audited public-contact consent flags, so all phone/WhatsApp/address/map fields must remain hidden until consent is recorded.
+- Pages build output reported an empty `VITE_SUPABASE_ANON_KEY`; this is not currently a failure: the public directory adapter omits `apikey` when no key is provided and the live GET check passed without it. Reassess only if the Edge Function contract changes.
+- Current `main` includes secure owner profile/item edits, branch switching and branch-scoped price updates. Presence and CI contracts do not replace authorized human browser acceptance of owner OTP and write flows.
+- P0 issue #15 remains open. PR #25 is Draft and diverged from current main (55 ahead / 13 behind at the last comparison). The next runtime integration must be reconciled onto current main in an isolated branch; no blind merge, no Production DB/Auth/RLS/Edge/payment/financial mutation, and no Preview acceptance claims without authorized browser testing.
+- GitHub branch metadata reports `main` as unprotected (`protected=false`). Branch ruleset configuration remains a governance blocker; do not treat this documentation PR as a substitute for branch protection.
+- Current Pages bundle is 535.07 kB minified, above Vite's 500 kB warning threshold. Track code splitting as P1.
+
+### Next exact sequence
+1. Enable reviewed-PR / required-check protection for `main` through GitHub repository settings or a ruleset.
+2. Reconcile PR #25's approved DEMO runtime changes against current `main`, retaining the separate public Pages entry and current owner/catalog work; resolve conflicts by contract, not wholesale overwrite.
+3. Run exact-head source/unit/Deno/TypeScript/build checks and recheck the Preview deployment from the reconciled branch.
+4. Obtain authorized human browser acceptance for guest directory, customer OTP, owner OTP, branch switch, item metadata edits, EGP price edits and manual WhatsApp handoff.
+5. Keep merchant/admin operations, orders/status, finance/wallet/payments and full Production blocked until each has a verified server-side contract and positive/negative authorization tests.
+
+**Release decision:** `PREVIEW_FRONTEND=READY`; `PREVIEW_BACKEND=NOT VERIFIED / NOT ACCEPTED`; `PUBLIC_PAGES_DIRECTORY=LIVE READ-ONLY`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+
+Last updated: 2026-12-03.
+
+---
+
+## 2026-12-03 — Post-deployment source, DEMO privacy and Preview reconciliation
+
+### Main and GitHub Pages
+- Main application head before this documentation update: `cb19cc0b17916c766556931eeb3bfd614251a95e`.
+- PR #42 merged the lazy owner portal split and isolated GitHub Pages concurrency. The public landing chunk is 266.58 kB; owner portal is separate at 270.62 kB. PR #42's source and Pages PR checks passed.
+- PR #43 merged DEMO purchase-catalog privacy gating. Source run `47001579333` and Pages PR run `47001579243` passed on its exact head.
+- Main Pages deployment `47001770061` succeeded from `cb19cc0`; canonical URL HTTP 200, unknown project path HTTP 404 and normalization fallback verified.
+- Live Production public directory remains read-only and consent-gated; current live smoke counts remain 10 businesses, 47 public items, 12 explicitly public prices, zero audited public-contact profiles.
+
+### DEMO Supabase function
+- Isolated project `MantiqatiX-DEMO` (`lkijdgqanbqjudiducjt`) was ACTIVE_HEALTHY before deployment.
+- Deployed `demo-public-catalog` v6, keeping its previous `verify_jwt=false` mode. Its response now derives business and branch phone/address fields exclusively from the shared audited-contact helper. The helper requires both owner opt-in and server-written audit verification; catalog publication alone does not reveal contact details.
+- Deployed files read back byte-for-byte equal to main: `index.ts`, `guards.ts`, `contact-visibility.mjs`.
+- No DB schema, DB rows, Auth/RLS policy, Production Edge Function, payment, wallet or finance record was changed. Current DEMO state has one active business, no published catalog, no contact opt-ins and no verified contact audits. One branch has contact data stored, but it remains hidden until both flags are true.
+- Direct HTTP POST invocation was not available in the connected Supabase action set; the deployed source read-back, source-contract test and unit tests are the verification evidence. Do not overstate this as a live request/response smoke test.
+
+### Vercel Preview / P0 issue #15
+- PR #25 remains Draft. Latest compare: 55 commits ahead / 19 behind main.
+- Vercel deployment `dpl_7dyboYJDawWqmaDwRCkr39hcXZS3` is READY but references commit `e1e6eb79c4bdd4ec416683ba577de4184878e9e9`, while PR #25 head is `2b6b0998988d1dba774096ebb8c9bceb8456d6f5`. The Preview is not built from the PR's current head.
+- Build output: one 2,580.92 kB JS chunk (gzip 629.97 kB), with Vite's >500 kB warning. Vercel SSO prevents unapproved visual/browser checks; no authorized human acceptance has been supplied.
+- Do not merge PR #25 wholesale. Create a clean branch from current main and reconcile its approved Auth/membership, read-only storefront, scoped catalog and isolated DEMO order flows one contract at a time.
+
+### Supabase advisor review
+- Latest `get_issues` checks completed with zero CRITICAL findings on both projects.
+- Warning-level findings: DEMO — 1 anon-executable SECURITY DEFINER, 38 authenticated-executable SECURITY DEFINER, 379 RLS initplan/performance findings, 28 multiple-permissive-policy findings. Production — 1 anon-executable SECURITY DEFINER, 66 authenticated-executable SECURITY DEFINER, 377 RLS initplan/performance findings, 28 multiple-permissive-policy findings, and 92 anonymous-access policy findings.
+- The shared `get_mnty_targeted_advertisements` SECURITY DEFINER RPC was inspected: its output is active/approved, in-window advertisement creative and target fields, with result limit clamped 1–50. It appears intentionally public. Preserve this warning for individual review; do not revoke blindly.
+
+### Governance and acceptance
+- GitHub still reports `main.protected=false`. Enable required PR reviews/checks through repository settings/rulesets.
+- OTP/customer/owner browser flows, branch switching, edits, and manual WhatsApp handoff still need authorized UI acceptance.
+- Full Production remains BLOCKED / NOT CERTIFIED for orders, admin operations, finance, wallet, payments, backups and disaster recovery.
+
+Last updated: 2026-12-03.
+
+
+## 2026-12-03 — PR #25 reconciliation onto current main
+
+- The DEMO/Supabase integration branch was synchronized with current main (f85b6f3227368534635499283562d4a83f6eea12) using a two-parent merge commit. The first parent preserves the reviewed integration work; the second parent records the latest main-only release work.
+- Current main's GitHub Pages landing, lazy owner portal, branch-scoped EGP price editor, catalog-admin Edge Function, price version-lock migration, public contact-consent gate, and Pages concurrency isolation are retained in the synchronized branch.
+- PR #25's customer Auth/membership, read-only public directory pagination, business/branch-scoped catalog reads, DEMO order client/Edge Function, runtime project pinning, and tests remain isolated on the integration branch. DEMO runtime continues to fail closed unless the explicit isolated DEMO URL and public key are configured; it must not fall back to Production.
+- Source verification now runs the PR #25 unit suite, checks all frontend source changes, and Deno type-checks the public directory, catalog-admin, DEMO public catalog and DEMO order Edge Functions with automatic npm dependency resolution.
+- The Vercel preview dpl_EHNycVLs4AGzQpdaauZxtKWrsAtZ was READY for the pre-sync PR #25 head 2b6b0998988d1dba774096ebb8c9bceb8456d6f5. It is not the synchronized merge commit; a new exact-head Preview build and exact-head CI are required before any acceptance claim.
+- No Production Supabase schema/data/Auth/RLS/Storage/Edge Function, Vercel Production alias/deployment, payment, wallet, settlement or financial record was changed. The merge commit only updates the isolated integration branch.
+
+Release gate: PR25_SYNC=SOURCE_MERGED; EXACT_HEAD_CI=PENDING; VERCEL_PREVIEW_EXACT_HEAD=PENDING; AUTHORIZED_BROWSER_ACCEPTANCE=PENDING; FULL_PRODUCTION=BLOCKED / NOT CERTIFIED.

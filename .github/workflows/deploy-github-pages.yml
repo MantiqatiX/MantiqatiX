@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: ${{ github.event_name == 'pull_request' && format('github-pages-pr-{0}', github.event.pull_request.number) || 'github-pages-production' }}
   cancel-in-progress: true
 
 jobs:
@@ -24,23 +24,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify Pages workflow release and secret gates
+        run: node scripts/verify-pages-workflow-safety.mjs
+
+      - name: Verify Pages run concurrency isolation
+        run: node scripts/verify-pages-workflow-concurrency.mjs
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Configure GitHub Pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Test public directory publication and privacy filters
+        run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
 
       - name: Verify source safety
         run: npm run verify:source
 
       - name: Verify case-normalization redirect logic
         run: node scripts/verify-pages-case-redirect.mjs
+
+      - name: Verify owner portal deferred loading and session retention
+        run: node scripts/verify-public-owner-portal-lazy-load.mjs
+
+      - name: Verify production public directory and set live-data gate
+        id: public_directory_live
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          PUBLIC_DIRECTORY_FAIL_CLOSED: 'true'
+        run: node scripts/verify-public-directory-live.mjs
 
       - name: TypeScript validation
         run: npm run lint
@@ -49,18 +68,23 @@ jobs:
         run: npm run build
         env:
           GITHUB_PAGES: 'true'
+          # The public directory is enabled only when the live preflight + GET
+          # contract passes against the canonical browser origin on main.
+          VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ steps.public_directory_live.outputs.launch_enabled || 'false' }}
+          VITE_PUBLIC_DIRECTORY_CORS_VERIFIED: ${{ steps.public_directory_live.outputs.cors_verified || 'false' }}
+          VITE_SUPABASE_ANON_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.VITE_SUPABASE_ANON_KEY || '' }}
 
       - name: Verify public Pages bundle excludes demo fixtures
         run: npm run verify:pages-public
 
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -96,18 +120,22 @@ jobs:
           # content. An alternate case in that leading slug receives GitHub's
           # account-level "Site not found" response, not this repository's 404.html.
           # The redirect algorithm itself is tested by the Node.js unit test above.
-          fallback_url="${PAGE_URL%/}/404.html"
+          # A custom 404 document is expected to keep HTTP 404 status, even
+          # when GitHub Pages serves its contents for an unknown project path.
+          # Request a missing path and verify the custom handler body, rather
+          # than treating the response status of /404.html as a successful page.
+          fallback_url="${PAGE_URL%/}/__mantiqatix-missing-page-smoke__"
           fallback_status="$(curl -L -sS -o /tmp/mantiqatix-404.html -w '%{http_code}' "${fallback_url}")"
-          if [[ "${fallback_status}" != "200" ]]; then
-            echo "Project 404 fallback returned HTTP ${fallback_status}"
+          if [[ "${fallback_status}" != "404" ]]; then
+            echo "Unknown project path should return HTTP 404, got ${fallback_status}"
             exit 1
           fi
 
           if ! grep -q 'window.location.replace' /tmp/mantiqatix-404.html || ! grep -q "canonicalPrefix = '/mantiqatiX/'" /tmp/mantiqatix-404.html; then
-            echo "Deployed 404 fallback is missing the project-path normalization handler"
+            echo "Unknown project path did not receive the custom 404 normalization handler"
             exit 1
           fi
 
           echo "PASS: canonical GitHub Pages URL serves the app shell (HTTP ${canonical_status})"
-          echo "PASS: project 404 fallback is deployed with the normalization handler (HTTP ${fallback_status})"
+          echo "PASS: unknown project path receives the custom 404 normalization handler (HTTP ${fallback_status})"
           echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."

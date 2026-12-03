@@ -9,9 +9,12 @@ on:
       - '.env.example'
       - 'package.json'
       - 'scripts/**'
+      - 'supabase/**'
       - 'src/**'
       - 'vite.config.ts'
-      - 'supabase/**'
+      - 'src/public-pages.tsx'
+      - 'src/components/public/**'
+      - 'src/lib/publicPagesDirectory*'
   workflow_dispatch:
 
 permissions:
@@ -25,6 +28,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify Pages workflow release and secret gates
+        run: node scripts/verify-pages-workflow-safety.mjs
+
+      - name: Verify Pages run concurrency isolation
+        run: node scripts/verify-pages-workflow-concurrency.mjs
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -33,14 +42,26 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Verify source safety contracts
-        run: npm run verify:source
-
       - name: Run unit tests
         run: npm test
 
+      - name: Verify source safety contracts
+        run: npm run verify:source
+
+      - name: Test public directory publication and privacy filters
+        run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
+
+      - name: Test DEMO public catalog contact consent
+        run: node --test supabase/functions/demo-public-catalog/contact-visibility.test.mjs
+
+      - name: Verify DEMO public catalog contact contract
+        run: node scripts/verify-demo-public-catalog-contact-contract.mjs
+
       - name: Verify public directory Pages origin and assets
         run: npm run verify:public-directory-paths
+
+      - name: Verify production public directory CORS and publication contract
+        run: node scripts/verify-public-directory-live.mjs
 
       - name: Setup Deno
         uses: denoland/setup-deno@v2
@@ -51,11 +72,32 @@ jobs:
       - name: Type-check public directory Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/public-catalog-directory/index.ts
 
+      - name: Type-check authenticated catalog administration Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/catalog-admin/index.ts
+
       - name: Type-check isolated DEMO order Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-create/index.ts
 
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
+
+      - name: Verify catalog item details updates preserve price and visibility
+        run: node scripts/verify-catalog-item-edit-contract.mjs
+
+      - name: Verify catalog administration origin and authentication contract
+        run: node scripts/verify-catalog-admin-origin.mjs
+
+      - name: Verify branch-scoped catalog item editing contract
+        run: node scripts/verify-catalog-admin-item-editor.mjs
+
+      - name: Verify owner portal branch switching contract
+        run: node scripts/verify-owner-portal-branch-switcher.mjs
+
+      - name: Verify owner portal deferred loading and session retention
+        run: node scripts/verify-public-owner-portal-lazy-load.mjs
+
+      - name: Verify catalogue price version locking and branch safety
+        run: node scripts/verify-catalog-price-version-safety.mjs
 
       - name: TypeScript validation
         run: npm run lint

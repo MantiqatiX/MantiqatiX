@@ -4,6 +4,8 @@ import { getSupabaseProjectRef, resolveSupabaseUrl } from '../utils/supabaseRunt
 // Official Production Supabase Project Reference: moyhiluyhjsujhwlyeuu
 export const OFFICIAL_SUPABASE_PROJECT_REF = 'moyhiluyhjsujhwlyeuu';
 export const OFFICIAL_SUPABASE_URL = 'https://moyhiluyhjsujhwlyeuu.supabase.co';
+// Public publishable key for the official Production project; never used by DEMO runtime.
+export const OFFICIAL_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_uHibkJqWmePR8IHF7EFPYA_JJaXpFQM';
 
 const runtimeEnv = (typeof import.meta !== 'undefined' ? (import.meta as any).env : {}) || {};
 const runtimeMode = String(runtimeEnv.VITE_MANTIQATIX_RUNTIME || '').trim().toLowerCase();
@@ -30,7 +32,7 @@ const supabaseKey = runtimeMode === 'demo'
       runtimeEnv.VITE_SUPABASE_ANON_KEY ||
       (typeof process !== 'undefined' &&
         (process.env?.VITE_SUPABASE_ANON_KEY || process.env?.SUPABASE_ANON_KEY)) ||
-      ''
+      OFFICIAL_SUPABASE_PUBLISHABLE_KEY
     );
 
 // Explicitly expose only the project URL and public anon key used by browser requests.
