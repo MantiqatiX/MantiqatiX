@@ -311,11 +311,69 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
   const runHtmlPreview = () => {
     if (!canRunHtmlPreviewNow) return;
+    setRuntimeDiagnostics([]);
     setPreviewDocument(buildSandboxPreviewDocument(draftContent));
     setPreviewSourcePath(selectedFile);
     setPreviewContentSnapshot(draftContent);
     setPreviewRevision((revision) => revision + 1);
   };
+
+  const handleFormatJson = () => {
+    if (fileReadStatus !== 'loaded' || !canFormatJson(diagnosticFilePath)) return;
+    const result = formatJsonSource(diagnosticFilePath, draftContent);
+    if (!result.ok) {
+      setEditorNotice(result.diagnostic.message + ' — السطر ' + result.diagnostic.line + '، العمود ' + result.diagnostic.column);
+      return;
+    }
+    setDraftContent(result.formatted);
+    setEditorNotice('تم تنسيق JSON في المسودة المحلية. احفظ المشروع المحلي عند الانتهاء.');
+    if (!selectedLocalProjectFile) writeLocalDraft(selectedFile, result.formatted, fileContent);
+  };
+
+  const renderDiagnosticsPanel = () => (
+    <section aria-label="تشخيص الملف" className="max-h-32 w-full shrink-0 overflow-y-auto border-t border-white/10 bg-black/15 px-3 py-2" dir="rtl">
+      <div className="mb-1 flex items-center justify-between gap-2 text-[9px] font-bold text-slate-400">
+        <span>التشخيص المحلي</span>
+        <span>{canShowStaticDiagnostics ? diagnostics.length + ' ملاحظة' : runtimeDiagnostics.length + ' أخطاء تشغيل'}</span>
+      </div>
+      {editorNotice && <p role="status" className="mb-1 text-[9px] leading-5 text-indigo-200">{editorNotice}</p>}
+      {diagnostics.length === 0 ? (
+        <p className="text-[9px] leading-5 text-slate-500">{canShowStaticDiagnostics ? 'لا توجد أخطاء مبدئية في الفحص المحدود.' : 'الفحص اللغوي غير متاح لهذا النوع؛ أخطاء تشغيل المعاينة ستظهر هنا.'}</p>
+      ) : diagnostics.map((item, index) => (
+        <p key={index} className={item.severity === 'error' ? 'text-[9px] leading-5 text-rose-300' : 'text-[9px] leading-5 text-amber-200'}>
+          {item.source === 'runtime' ? 'تشغيل' : 'مصدر'} • {item.message}{item.line > 0 ? ' — السطر ' + item.line + '، العمود ' + item.column : ''}
+        </p>
+      ))}
+      <p className="mt-1 text-[8px] text-slate-600">فحص محلي أولي لملفات JSON وHTML، وليس بديلاً عن TypeScript أو Vite build.</p>
+    </section>
+  );
+
+  useEffect(() => {
+    const handlePreviewMessage = (event: MessageEvent) => {
+      const fromPreview = event.source === previewFrameRef.current?.contentWindow ||
+        event.source === splitPreviewFrameRef.current?.contentWindow;
+      if (!fromPreview) return;
+      const payload = event.data as { source?: string; kind?: string; message?: string; line?: number; column?: number };
+      if (payload?.source !== 'mantiqatix-preview' || payload.kind !== 'runtime-error') return;
+      setRuntimeDiagnostics((current) => [
+        ...current.slice(-9),
+        {
+          severity: 'error',
+          message: String(payload.message || 'Runtime error').slice(0, 500),
+          line: Number.isFinite(payload.line) ? Math.max(0, Number(payload.line)) : 0,
+          column: Number.isFinite(payload.column) ? Math.max(0, Number(payload.column)) : 0,
+          source: 'runtime',
+        },
+      ]);
+    };
+    window.addEventListener('message', handlePreviewMessage);
+    return () => window.removeEventListener('message', handlePreviewMessage);
+  }, []);
+
+  useEffect(() => {
+    setEditorNotice('');
+    setRuntimeDiagnostics([]);
+  }, [selectedFile]);
 
   useEffect(() => {
     if (!previewFullscreen) return;
