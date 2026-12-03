@@ -625,5 +625,17 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `OUTPUT SAFETY`: source content is HTML-escaped before highlighted spans are generated. No project source is inserted as raw HTML; no eval, iframe, or code execution was added.
 - `TESTS`: five syntax-engine tests cover language detection, token highlighting, HTML attribute/tag coloring, hostile markup escaping, and plain-text escaping. Test command `npm run test:ai-studio-syntax`.
 - `VALIDATION`: PR #104 source-verification run `47199442420` passed, including syntax tests, TypeScript, and production frontend build. PR Pages build `47199442472` passed. Merge commit: `785311a41200aae52e9ad899e068124018852690`.
-- `NEXT UI SLICE`: split editor/preview, safe basic formatting (starting with JSON/HTML), diagnostics panel for preview/build errors, and final tablet/mobile RTL/LTR acceptance.
+- `NEXT UI SLICE`: safe basic formatting (starting with JSON/HTML), actionable preview/build diagnostics, and final tablet/mobile RTL/LTR keyboard/accessibility acceptance.
 - `BACKEND EXCLUDED`: Gemini, cloud project persistence, GitHub write access, Supabase project storage, and deployment automation remain off in this frontend-first phase.
+
+
+## Studio split editor and preview — 2026-12-03
+
+- `MERGED — PR #105`: added a dedicated split workspace mode with the syntax-highlighted editor beside the sandboxed HTML preview.
+- `WORKSPACE MODES`: users can switch among preview-only, editor-only, split, and change-review surfaces.
+- `PREVIEW SAFETY`: split preview reuses the existing restrictive sandbox (`allow-scripts` only; no same-origin permission), is tied to the currently selected HTML file, and does not execute TypeScript or external packages.
+- `STALE PREVIEW GUARD`: when the draft changes after the last preview run, the split view visibly marks the preview as stale until the user runs it again.
+- `RESPONSIVE PREVIEW`: the existing desktop/tablet/mobile width preset is applied to the split preview pane; on narrow screens the editor and preview stack vertically.
+- `VALIDATION`: PR #105 source-verification run `47199980920` and Pages build run `47199981008` both passed, including TypeScript and production frontend build. Merge commit: `1a72b96f00ea3ffea424e5845083a2dd8b1691e9`.
+- `NEXT`: safe basic formatting (JSON first, then conservative HTML indentation), actionable preview/runtime diagnostics, and final mobile/tablet RTL/LTR acceptance.
+- `BACKEND EXCLUDED`: no changes to Supabase, Edge Functions, Gemini activation, cloud persistence, GitHub writes, or deployment automation.
