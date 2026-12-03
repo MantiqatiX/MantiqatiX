@@ -14,6 +14,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  const contentType=(req.headers.get("content-type")??"").split(";")[0].trim().toLowerCase();if(contentType&&contentType!=="application/json")return json({error:"UNSUPPORTED_CONTENT_TYPE",requestId},415,requestId)
  let parsed:unknown;try{parsed=await readBoundedPaymobJson(req)}catch(error){const code=String((error as Error)?.message??"");const status=code==="PAYMOB_BODY_TOO_LARGE"?413:400;return json({error:code||"INVALID_JSON",requestId},status,requestId)}
  const raw=(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:null) as Record<string,unknown>|null;if(!raw)return json({error:"INVALID_JSON",requestId},400,requestId)
+ if(raw.type!==undefined&&raw.type!=="TRANSACTION")return json({error:"UNSUPPORTED_CALLBACK_TYPE",requestId},422,requestId)
  const obj=(raw.obj&&typeof raw.obj==="object"?raw.obj:raw) as Record<string,unknown>;const order=(obj.order&&typeof obj.order==="object"?obj.order:{}) as Record<string,unknown>;const source=(obj.source_data&&typeof obj.source_data==="object"?obj.source_data:{}) as Record<string,unknown>;const auditPayload=buildPaymobAuditPayload(raw,obj,order)
  if(!(await verify(obj,order,source,extractPaymobHmac(req.url,raw,obj))))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
  if(!validatePaymobTransaction(obj,order))return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)
@@ -22,6 +23,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  if(disposition==="INVALID")return json({error:"INVALID_PROVIDER_TRANSACTION_STATE",requestId},400,requestId)
  if(disposition==="PENDING")return json({ok:true,settled:false,status:"PENDING",requestId},202,requestId)
  if(disposition==="AUTHORIZED")return json({ok:true,settled:false,status:"AUTHORIZED",requestId},202,requestId)
+ if(disposition==="CAPTURE_REQUIRES_RECONCILIATION"){console.error("PAYMOB_CAPTURE_REQUIRES_RECONCILIATION",requestId,eventId);return json({error:"PAYMENT_CAPTURE_REQUIRES_RECONCILIATION",requestId},503,requestId)}
  if(disposition==="UNCONFIRMED")return json({ok:true,settled:false,status:"UNCONFIRMED",requestId},202,requestId)
  if(disposition==="REVERSAL_REQUIRES_RECONCILIATION"){
    console.error("PAYMOB_REVERSAL_REQUIRES_RECONCILIATION",requestId,eventId)
@@ -71,7 +73,11 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
    }
    return json({ok:true,status:value(result.payment_status),fulfillmentStatus:value(result.fulfillment_status),requestId},200,requestId)
  }
- const {data:mantigo}=await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status").eq("id",merchantRef).maybeSingle();
+ const {data:mantigoByRef,error:mantigoRefError}=await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status").eq("id",merchantRef).maybeSingle()
+ if(mantigoRefError)return json({error:"MANTIGO_PAYMENT_LOOKUP_FAILED",requestId},500,requestId)
+ const {data:mantigoByOrder,error:mantigoOrderError}=mantigoByRef?{data:null,error:null}:await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status").eq("provider","PAYMOB").eq("provider_intent_id",paymobOrderId).maybeSingle()
+ if(mantigoOrderError)return json({error:"MANTIGO_PAYMENT_LOOKUP_FAILED",requestId},500,requestId)
+ const mantigo=mantigoByRef??mantigoByOrder
  if(mantigo){
    if(Math.abs(Number(mantigo.gross_amount)-amount)>0.01||String(mantigo.currency).toUpperCase()!==currency)return json({error:"MANTIGO_AMOUNT_CURRENCY_MISMATCH",requestId},409,requestId);
    const {data:processedM,error:processMError}=await admin.rpc("process_verified_mantigo_paymob_callback",{
