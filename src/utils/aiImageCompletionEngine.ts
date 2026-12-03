@@ -1,4 +1,5 @@
 import { Business, FunctionalGroupId, Product } from '../types';
+import { publicAssetUrl } from './publicAssetUrl';
 import {
   BROKEN_IMAGE_REPLACEMENTS_MAP,
   SECTOR_DEFAULT_IMAGES,
@@ -24,35 +25,35 @@ export const AI_GENERATED_LOCAL_ASSETS: AiGeneratedLocalAsset[] = [
     titleAr: 'مكملات غذائية وفيتامينات وزنك ومغنيسيوم (توليد ذكاء اصطناعي)',
     sectorId: 'healthcare',
     keywordsAr: ['فيتامين', 'زنك', 'مكمل', 'مغنيسيوم', 'مناعة', 'فوار', 'أوميجا', 'صيدلية', 'دواء'],
-    url: '/assets/ai-generated/vitamins_zinc_supplement_1794273527497.jpg',
+    url: 'publicAssetUrl('/assets/ai-generated/vitamins_zinc_supplement_1794273527497.jpg')',
   },
   {
     id: 'ai_asset_appliance_repair',
     titleAr: 'صيانة ثلاجات وغسالات وأجهزة منزلية ديجيتال (توليد ذكاء اصطناعي)',
     sectorId: 'crafts_maintenance',
     keywordsAr: ['ثلاجة', 'ثلاجات', 'ديب فريزر', 'غسالة', 'غسالات', 'نوفروست', 'أجهزة منزلية', 'صيانة'],
-    url: '/assets/ai-generated/appliance_refrigerator_repair_1794273527726.jpg',
+    url: 'publicAssetUrl('/assets/ai-generated/appliance_refrigerator_repair_1794273527726.jpg')',
   },
   {
     id: 'ai_asset_cloud_pos',
     titleAr: 'نظام كاشير ونقاط بيع سحابي POS للمطاعم والمحلات (توليد ذكاء اصطناعي)',
     sectorId: 'technology_software',
     keywordsAr: ['كاشير', 'نقاط بيع', 'pos', 'سحابي', 'فواتير', 'باركود', 'محاسبة', 'سيستم'],
-    url: '/assets/ai-generated/cloud_pos_cashier_system_1794273529009.jpg',
+    url: 'publicAssetUrl('/assets/ai-generated/cloud_pos_cashier_system_1794273529009.jpg')',
   },
   {
     id: 'ai_asset_cnc_mold',
     titleAr: 'تصنيع اسطمبات وقوالب حقن بلاستيك ومعادن CNC (توليد ذكاء اصطناعي)',
     sectorId: 'industrial_manufacturing',
     keywordsAr: ['اسطمبات', 'اسطمبة', 'قوالب', 'حقن بلاستيك', 'فولاذ', 'cnc', 'خراطة', 'فريزة'],
-    url: '/assets/ai-generated/cnc_steel_mold_manufacturing_1794273530742.jpg',
+    url: 'publicAssetUrl('/assets/ai-generated/cnc_steel_mold_manufacturing_1794273530742.jpg')',
   },
   {
     id: 'ai_asset_laser_sheets',
     titleAr: 'قص وتشكيل ألواح صاج واستانلس ستيل بالليزر CNC (توليد ذكاء اصطناعي)',
     sectorId: 'industrial_manufacturing',
     keywordsAr: ['ليزر', 'صاج', 'استانلس', 'ستيل', 'ثنايات', 'ألواح', 'تقطيع معادن', 'معدنية'],
-    url: '/assets/ai-generated/laser_cut_stainless_sheets_1794273531208.jpg',
+    url: 'publicAssetUrl('/assets/ai-generated/laser_cut_stainless_sheets_1794273531208.jpg')',
   },
 ];
 
