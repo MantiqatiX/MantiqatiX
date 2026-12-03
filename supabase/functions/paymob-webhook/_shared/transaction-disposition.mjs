@@ -16,7 +16,7 @@ export function validatePaymobTransaction(transaction, order) {
   const rawCents = transaction.amount_cents;
   const cents = typeof rawCents === "number"
     ? rawCents
-    : typeof rawCents === "string" && /^\\d+$/.test(rawCents.trim())
+    : typeof rawCents === "string" && /^\d+$/.test(rawCents.trim())
     ? Number(rawCents.trim())
     : Number.NaN;
   if (!Number.isSafeInteger(cents) || cents <= 0) return false;
