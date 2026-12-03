@@ -14,7 +14,7 @@ test("legacy platform-admin helper delegates only to registry authorization", ()
   assert.match(sql, /SET search_path\s*=\s*''/i);
   const body = sql.split("AS $function$")[1]?.split("$function$;")[0] ?? "";
   assert.match(body, /SELECT public\.mnty_is_registered_platform_admin\(\)/i);
-  assert.doesNotMatch(body, /mnty_can\s*\(|user_memberships|permissions|OWNER|ADMIN|SUPER_ADMIN/i);
+  assert.doesNotMatch(body, /mnty_can\s*\(|user_memberships|permissions|\b(?:OWNER|ADMIN|SUPER_ADMIN)\b/i);
 });
 
 test("legacy helper is not executable by PUBLIC or anon", () => {
