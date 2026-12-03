@@ -100,6 +100,9 @@ jobs:
       - name: Type-check authenticated AI Studio Gemini Edge Function
         run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
 
+      - name: Type-check Paymob webhook Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/paymob-webhook/index.ts
+
       - name: Test AI Studio prompt validation and change proposals
         run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
 
