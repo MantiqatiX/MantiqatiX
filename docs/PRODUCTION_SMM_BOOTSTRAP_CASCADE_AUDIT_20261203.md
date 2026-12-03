@@ -53,3 +53,12 @@ Suggested design:
 ## Release boundary
 
 No Production or DEMO data, Auth users, memberships, schema, trigger, function, grants, RLS policies, or secrets were changed during this audit. Do not apply a migration or delete/recreate any user to test this path in Production. The original SMM bootstrap migration provenance remains an explicit source-reconciliation task.
+
+## Current candidate status — 2026-12-04
+
+- Current-main Draft PR #148: https://github.com/MantiqatiX/mantiqatiX/pull/148
+- Candidate files: `supabase/proposals/SMM_BOOTSTRAP_CONSUMED_LATCH.sql`, `supabase/proposals/smm-bootstrap-consumed-latch.test.mjs`, and `supabase/proposals/SMM_BOOTSTRAP_CONSUMED_LATCH.md`.
+- The proposal initializes the private latch as consumed for the audited existing Production administrator, refuses initialization if the registry is unexpectedly empty, keeps the latch independent of Auth-user FKs, and locks it before any explicitly unconsumed bootstrap path.
+- Exact-head Source Verification run `47221201466` passed; Pages build run `47221201582` passed, but the Pages deploy job was skipped for the PR.
+- These are source/build checks only. The original bootstrap/table migration source is still not tracked, and the delete-last-admin / next-signup / concurrent-INSERT behavior has not been exercised on isolated PostgreSQL/Supabase staging.
+- No Production or DEMO mutation has occurred. Keep PR #148 Draft until migration provenance, disposable-database tests and explicit release approvals are complete.
