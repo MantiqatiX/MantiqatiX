@@ -71,7 +71,7 @@ assert.match(workspace, /role="tablist" aria-label="الملفات المفتو�
 assert.match(workspace, /closeRepositoryFile/);
 assert.match(workspace, /editorLineCount/);
 assert.match(workspace, /editorScrollTop/);
-assert.match(workspace, /onScroll=\{\(event\) => setEditorScrollTop/);
+assert.match(workspace, /onScrollPositionChange=\{setEditorScrollTop\}/);
 assert.match(workspace, /Array\.from\(\{ length: editorLineCount \}/);
 assert.match(workspace, /setMobilePane\('workspace'\)/);
 assert.match(workspace, /معاينة HTML حقيقية داخل Sandbox معزول/);
