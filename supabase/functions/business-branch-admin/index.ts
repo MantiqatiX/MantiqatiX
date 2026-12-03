@@ -71,8 +71,10 @@ Deno.serve(async (req: Request) => {
     let latitude: number | null = null;
     let longitude: number | null = null;
     if (action === "UPDATE_LOCATION") {
-      if (body.latitude === null || body.latitude === undefined || body.latitude === "" ||
-          body.longitude === null || body.longitude === undefined || body.longitude === "") {
+      if ((typeof body.latitude !== "number" && typeof body.latitude !== "string") ||
+          (typeof body.longitude !== "number" && typeof body.longitude !== "string") ||
+          (typeof body.latitude === "string" && body.latitude.trim() === "") ||
+          (typeof body.longitude === "string" && body.longitude.trim() === "")) {
         return out(origin, { error: "BRANCH_COORDINATES_REQUIRED" }, 400);
       }
       latitude = Number(body.latitude);
