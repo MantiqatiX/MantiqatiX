@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicActivityShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
+import { buildPublicActivityShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, sortPublicDirectoryByDistance } from './publicPagesDirectory';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
@@ -21,7 +21,7 @@ const baseBusiness = {
     additionalContactPhones: ['01012345678', '+201098765432'],
   },
   provider: { verified: true },
-  branches: [{ id: 'branch-1' }],
+  branches: [{ id: 'branch-1', name: 'الفرع الرئيسي', code: 'MAIN', latitude: 30.0444, longitude: 31.2357 }],
   items: [{
     id: 'item-1',
     status: 'ACTIVE',
@@ -80,6 +80,43 @@ test('hides all contact fields unless consent and its audit evidence are both tr
   assert.equal(business.address, '');
   assert.equal(business.mapsUrl, '');
   assert.deepEqual(business.additionalContactPhones, []);
+});
+
+test('returns branch coordinates only when public contact consent and audit are both verified', () => {
+  const [withConsent] = mapPublicDirectoryPayload(payload([baseBusiness]));
+  assert.equal(withConsent.branches[0].latitude, 30.0444);
+  assert.equal(withConsent.branches[0].longitude, 31.2357);
+
+  const withoutConsent = {
+    ...baseBusiness,
+    profile: { ...baseBusiness.profile, public_contact_consent_audit_verified: false },
+  };
+  const [privateLocation] = mapPublicDirectoryPayload(payload([withoutConsent]));
+  assert.equal(privateLocation.branches[0].latitude, null);
+  assert.equal(privateLocation.branches[0].longitude, null);
+});
+
+test('calculates nearest published branch distance and sorts only geocoded activities', () => {
+  const [cairo] = mapPublicDirectoryPayload(payload([baseBusiness]));
+  const [alexandria] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    id: 'business-alex',
+    branches: [{ id: 'branch-alex', name: 'فرع الإسكندرية', latitude: 31.2001, longitude: 29.9187 }],
+  }]));
+  const [noLocation] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    id: 'business-no-location',
+    branches: [{ id: 'branch-no-location', name: 'فرع بلا إحداثيات', latitude: null, longitude: null }],
+  }]));
+  const origin = { latitude: 30.0444, longitude: 31.2357 };
+
+  assert.equal(getPublicActivityDistanceKm(cairo, origin), 0);
+  assert.ok((getPublicActivityDistanceKm(alexandria, origin) ?? 0) > 180);
+  assert.equal(getPublicActivityDistanceKm(noLocation, origin), null);
+  assert.deepEqual(sortPublicDirectoryByDistance([alexandria, noLocation, cairo], origin).map((item) => item.id), [
+    'business-1',
+    'business-alex',
+  ]);
 });
 
 test('does not expose unapproved, inactive or stale item prices', () => {
