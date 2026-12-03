@@ -4,7 +4,7 @@ import { findCurrentPublicDemoPrice, isPublicDemoPurchaseItem } from "./guards.t
 import { getExplicitPublicContact } from "./contact-visibility.mjs";
 
 const allowedOrigins = new Set([
-  "https://islamnagy2022-eng.github.io",
+  "https://mantiqatix.github.io",
   "http://localhost:8080",
   "http://127.0.0.1:8080",
   "https://mnti-demo.vercel.app",
@@ -108,6 +108,16 @@ Deno.serve(async (req: Request) => {
     }];
   });
 
+  // Catalog publication and public contact disclosure are separate permissions.
+  // The helper returns empty contact fields unless both owner opt-in and the
+  // server-written consent audit verification flag are present.
+  const profile = business.settings?.catalog_profile && typeof business.settings.catalog_profile === "object"
+    ? business.settings.catalog_profile : {};
+  const publicContact = getExplicitPublicContact({
+    ...profile,
+    phone: profile.phone || business.settings?.phone,
+  }, branch);
+
   // Public whitelist only: never return memberships, emails, orders, appointments,
   // internal provider IDs, raw settings, or Auth data.
   return reply({
@@ -116,9 +126,15 @@ Deno.serve(async (req: Request) => {
     business: {
       id: business.id, name: String(business.name || ""), sectorCode,
       description: String(business.settings?.description || ""),
-      phone: String(business.settings?.phone || branch.phone || ""), city: String(business.settings?.city || ""),
+      phone: publicContact.phoneDisplay || publicContact.whatsappNumber,
+      city: String(business.settings?.city || ""),
     },
-    branch: { id: branch.id, name: String(branch.name || ""), phone: String(branch.phone || ""), address: String(branch.address || "") },
+    branch: {
+      id: branch.id,
+      name: String(branch.name || ""),
+      phone: publicContact.phoneDisplay,
+      address: publicContact.address,
+    },
     items: publicItems,
     paymentsEnabled: false,
   }, 200, origin);
