@@ -159,6 +159,9 @@ jobs:
           echo "PASS: unknown project path returns HTTP ${fallback_status}; custom 404 handler was verified in the build artifact."
           echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."
 
+      - name: Checkout source for deployed asset verification
+        uses: actions/checkout@v4
+
       - name: Verify deployed Vite JavaScript and CSS assets
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
