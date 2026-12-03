@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { PersonalSiteBookmark } from '../../types';
+import { SupabaseUserProfilePanel } from './SupabaseUserProfilePanel';
 import {
   User,
   Mail,
@@ -35,6 +36,7 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
     loginAsAdmin,
     currentWallet,
     setIsWalletModalOpen,
+    logout,
   } = useApp();
 
   const isCustomer = authSession.role === 'customer';
@@ -90,6 +92,23 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
   }, [isCustomer, currentCustomer?.id, currentSubscriber?.id, isOpen]);
 
   if (!isOpen) return null;
+
+  // Real Supabase identities must never fall through to legacy DEMO profile state.
+  if (authSession.supabaseUserId) {
+    return (
+      <SupabaseUserProfilePanel
+        key={authSession.supabaseUserId}
+        userId={authSession.supabaseUserId}
+        email={authSession.userEmail || ''}
+        profile={authSession.supabaseUserProfile || {}}
+        onClose={onClose}
+        onSignOut={() => {
+          logout();
+          onClose();
+        }}
+      />
+    );
+  }
 
   const handleAddPersonalSite = () => {
     setSiteError('');
