@@ -37,8 +37,8 @@ const isBrowsableRepositoryPath = (path: string, size: number) => {
   const allowedRoots = ['src/', 'supabase/functions/', 'scripts/', 'docs/'];
   const allowedRoot = allowedRoots.some((root) => path.startsWith(root));
   const allowedRootFile = ['server.ts', 'vite.config.ts', 'package.json', 'index.html', 'TODO.md', 'PROJECT_CONTINUITY.md'].includes(path);
-  const allowedExtension = /\\.(tsx?|jsx?|mjs|json|css|html|md|ya?ml|sql)$/i.test(path);
-  const blockedPath = /(^|\\/)(?:node_modules|dist|\\.data|secrets?)(?:\\/|$)|(^|\\/)\\.env[^/]*$/i.test(path);
+  const allowedExtension = /\.(tsx?|jsx?|mjs|json|css|html|md|ya?ml|sql)$/i.test(path);
+  const blockedPath = /(^|\/)(?:node_modules|dist|\.data|secrets?)(\/|$)|(^|\/)\.env[^/]*$/i.test(path);
   return (allowedRoot || allowedRootFile) && allowedExtension && !blockedPath && size <= 180_000;
 };
 
