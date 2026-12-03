@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export interface MediaAssetRecord {
   id: string;
@@ -286,27 +288,77 @@ export function createSecurityAuditEntry(
 }
 
 /**
- * Phase 5: Generates a verified database backup snapshot metadata record with SHA-256 checksum
+ * Calculate a full-snapshot SHA-256 digest. This is intentionally separate from the
+ * legacy count-only digest so old manifests remain distinguishable and verifiable.
  */
+export function computeBackupSnapshotChecksum(payload: Record<string, any>): string {
+  return `sha256_${crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex')}`;
+}
+
+/**
+ * Verify either a full snapshot digest (new records) or the historical count-only
+ * digest (legacy records). Legacy digests are weaker metadata, but AES-GCM still
+ * authenticates the encrypted artifact itself.
+ */
+export function verifyBackupSnapshotChecksum(
+  payload: Record<string, any>,
+  expectedChecksum: string
+): {
+  verified: boolean;
+  strength: 'full' | 'legacy-counts' | 'invalid';
+  expectedChecksum: string;
+  actualChecksum: string;
+} {
+  const actualChecksum = computeBackupSnapshotChecksum(payload);
+
+  if (/^sha256_[a-f0-9]{64}$/i.test(expectedChecksum || '')) {
+    const expected = Buffer.from(expectedChecksum.slice(7), 'hex');
+    const actual = Buffer.from(actualChecksum.slice(7), 'hex');
+    const verified = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+    return { verified, strength: verified ? 'full' : 'invalid', expectedChecksum, actualChecksum };
+  }
+
+  if (/^sha256_[a-f0-9]{32}$/i.test(expectedChecksum || '')) {
+    const legacySummary = JSON.stringify({
+      businesses: payload.businesses?.length || 0,
+      products: payload.products?.length || 0,
+      subscribers: payload.subscribers?.length || 0,
+      wallets: payload.wallets?.length || 0,
+      committedAt: payload.committedAt || '',
+    });
+    const legacyChecksum = `sha256_${crypto.createHash('sha256').update(legacySummary).digest('hex').slice(0, 32)}`;
+    const expected = Buffer.from(expectedChecksum.slice(7), 'hex');
+    const actual = Buffer.from(legacyChecksum.slice(7), 'hex');
+    const verified = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+    return {
+      verified,
+      strength: verified ? 'legacy-counts' : 'invalid',
+      expectedChecksum,
+      actualChecksum: legacyChecksum,
+    };
+  }
+
+  return { verified: false, strength: 'invalid', expectedChecksum: String(expectedChecksum || ''), actualChecksum };
+}
+
+/** Prevent path traversal and restrict backup artifacts to generated identifiers. */
+export function isSafeBackupId(id: string): boolean {
+  return /^bk_[A-Za-z0-9_-]{1,100}$/.test(String(id || ''));
+}
+
+/** Phase 5: Generates backup metadata with a complete SHA-256 snapshot checksum. */
 export function createDatabaseBackupRecord(
   dbState: Record<string, any>,
   label = 'نسخة احتياطية إنتاجية تلقائية'
 ): DatabaseBackupSnapshotRecord {
-  const serialized = JSON.stringify({
-    businesses: dbState.businesses?.length || 0,
-    products: dbState.products?.length || 0,
-    subscribers: dbState.subscribers?.length || 0,
-    wallets: dbState.wallets?.length || 0,
-    committedAt: dbState.committedAt || '',
-  });
-  const fullBytes = Buffer.byteLength(JSON.stringify(dbState), 'utf-8');
-  const checksum = crypto.createHash('sha256').update(serialized).digest('hex').slice(0, 32);
+  const serialized = JSON.stringify(dbState);
+  const fullBytes = Buffer.byteLength(serialized, 'utf-8');
 
   return {
-    id: `bk_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`,
+    id: `bk_${Date.now()}_${crypto.randomUUID()}`,
     label,
     schemaVersion: dbState.schemaVersion || 'production-v15-complete-full-backend',
-    checksumSha256: `sha256_${checksum}`,
+    checksumSha256: computeBackupSnapshotChecksum(dbState),
     sizeKb: Math.max(1, Math.round(fullBytes / 1024)),
     counts: {
       businesses: Array.isArray(dbState.businesses) ? dbState.businesses.length : 0,
@@ -505,22 +557,28 @@ export function encryptBackupPayloadAes256Gcm(
   payload: Record<string, any>,
   baseSecret = process.env.BACKUP_ENCRYPTION_SALT || 'mantiqatix_backup_aes256_salt_v19'
 ): string {
+  if (Buffer.byteLength(String(baseSecret || ''), 'utf-8') < 32) {
+    throw new Error('BACKUP_ENCRYPTION_SALT must contain at least 32 bytes.');
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Backup payload must be a JSON object.');
+  }
+
   const jsonStr = JSON.stringify(payload);
   const backupSalt = crypto.randomBytes(16);
   const key = crypto.scryptSync(baseSecret, backupSalt, 32);
-  const iv = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ciphertext = Buffer.concat([cipher.update(jsonStr, 'utf-8'), cipher.final()]);
   const authTag = cipher.getAuthTag();
 
-  const envelope = {
+  return JSON.stringify({
     alg: 'aes-256-gcm',
     salt: backupSalt.toString('hex'),
     iv: iv.toString('hex'),
     authTag: authTag.toString('hex'),
     ciphertext: ciphertext.toString('hex'),
-  };
-  return JSON.stringify(envelope);
+  });
 }
 
 /**
@@ -530,20 +588,135 @@ export function decryptBackupPayloadAes256Gcm(
   envelopeJson: string,
   baseSecret = process.env.BACKUP_ENCRYPTION_SALT || 'mantiqatix_backup_aes256_salt_v19'
 ): Record<string, any> {
-  const envelope = JSON.parse(envelopeJson);
-  if (!envelope || envelope.alg !== 'aes-256-gcm' || !envelope.iv || !envelope.ciphertext || !envelope.authTag) {
-    return envelope; // Fallback for legacy JSON
+  if (Buffer.byteLength(String(baseSecret || ''), 'utf-8') < 32) {
+    throw new Error('BACKUP_ENCRYPTION_SALT must contain at least 32 bytes.');
   }
-  const backupSalt = envelope.salt ? Buffer.from(envelope.salt, 'hex') : Buffer.from('mantiqatix_iv_salt');
+
+  const envelope = JSON.parse(envelopeJson);
+  const isHex = (value: unknown, expectedLength?: number) =>
+    typeof value === 'string' &&
+    /^[a-f0-9]+$/i.test(value) &&
+    value.length % 2 === 0 &&
+    (expectedLength === undefined || value.length === expectedLength);
+
+  if (!envelope || typeof envelope !== 'object' || envelope.alg !== 'aes-256-gcm') {
+    throw new Error('Backup artifact is not an authenticated AES-256-GCM envelope.');
+  }
+  if (
+    !isHex(envelope.salt, 32) ||
+    !(isHex(envelope.iv, 24) || isHex(envelope.iv, 32)) ||
+    !isHex(envelope.authTag, 32) ||
+    !isHex(envelope.ciphertext) ||
+    envelope.ciphertext.length === 0
+  ) {
+    throw new Error('Backup envelope has invalid or incomplete cryptographic fields.');
+  }
+
+  const backupSalt = Buffer.from(envelope.salt, 'hex');
   const key = crypto.scryptSync(baseSecret, backupSalt, 32);
   const iv = Buffer.from(envelope.iv, 'hex');
   const authTag = Buffer.from(envelope.authTag, 'hex');
   const ciphertext = Buffer.from(envelope.ciphertext, 'hex');
-
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(authTag);
   const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-  return JSON.parse(decrypted.toString('utf-8'));
+  const payload = JSON.parse(decrypted.toString('utf-8'));
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Decrypted backup payload is not a valid database object.');
+  }
+  return payload;
+}
+
+/** Atomically replace a JSON state file and verify the bytes read back from disk. */
+export function writeJsonFileAtomically(targetPath: string, jsonContents: string): void {
+  JSON.parse(jsonContents);
+  const directory = path.dirname(targetPath);
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const tempPath = path.join(directory, `.${path.basename(targetPath)}.${crypto.randomUUID()}.tmp`);
+  let fd: number | undefined;
+
+  try {
+    fd = fs.openSync(tempPath, 'wx', 0o600);
+    fs.writeFileSync(fd, jsonContents, 'utf-8');
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = undefined;
+    fs.renameSync(tempPath, targetPath);
+
+    const readBack = fs.readFileSync(targetPath, 'utf-8');
+    JSON.parse(readBack);
+    const expectedDigest = crypto.createHash('sha256').update(jsonContents).digest();
+    const actualDigest = crypto.createHash('sha256').update(readBack).digest();
+    if (!crypto.timingSafeEqual(expectedDigest, actualDigest)) {
+      throw new Error('Atomic JSON write read-after-write verification failed.');
+    }
+
+    const directoryFd = fs.openSync(directory, 'r');
+    try { fs.fsyncSync(directoryFd); } finally { fs.closeSync(directoryFd); }
+  } catch (error) {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch { /* best-effort cleanup */ }
+    }
+    try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch { /* best-effort cleanup */ }
+    throw error;
+  }
+}
+
+/** Publish an encrypted backup without overwrite, then decrypt and verify the full digest. */
+export function writeEncryptedBackupAtomically(
+  targetPath: string,
+  payload: Record<string, any>,
+  baseSecret: string,
+  expectedChecksum: string
+): { bytes: number; checksumSha256: string } {
+  const checksum = verifyBackupSnapshotChecksum(payload, expectedChecksum);
+  if (!checksum.verified || checksum.strength !== 'full') {
+    throw new Error('A full SHA-256 checksum is required before publishing a new backup.');
+  }
+
+  const directory = path.dirname(targetPath);
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+  if (fs.existsSync(targetPath)) throw new Error('Refusing to overwrite an existing backup artifact.');
+
+  const envelopeJson = encryptBackupPayloadAes256Gcm(payload, baseSecret);
+  const tempPath = path.join(directory, `.${path.basename(targetPath)}.${crypto.randomUUID()}.tmp`);
+  let fd: number | undefined;
+  let published = false;
+
+  try {
+    fd = fs.openSync(tempPath, 'wx', 0o600);
+    fs.writeFileSync(fd, envelopeJson, 'utf-8');
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = undefined;
+
+    fs.linkSync(tempPath, targetPath);
+    published = true;
+    fs.unlinkSync(tempPath);
+
+    const readBack = fs.readFileSync(targetPath, 'utf-8');
+    const restored = decryptBackupPayloadAes256Gcm(readBack, baseSecret);
+    const readBackChecksum = verifyBackupSnapshotChecksum(restored, expectedChecksum);
+    if (!readBackChecksum.verified || readBackChecksum.strength !== 'full') {
+      throw new Error('Encrypted backup read-after-write checksum verification failed.');
+    }
+
+    const directoryFd = fs.openSync(directory, 'r');
+    try { fs.fsyncSync(directoryFd); } finally { fs.closeSync(directoryFd); }
+    return {
+      bytes: Buffer.byteLength(readBack, 'utf-8'),
+      checksumSha256: readBackChecksum.actualChecksum,
+    };
+  } catch (error) {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch { /* best-effort cleanup */ }
+    }
+    try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch { /* best-effort cleanup */ }
+    if (published) {
+      try { if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath); } catch { /* best-effort cleanup */ }
+    }
+    throw error;
+  }
 }
 
 
