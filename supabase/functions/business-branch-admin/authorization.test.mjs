@@ -71,6 +71,15 @@ test("branch creation is denied for a view-only branch module", () => {
   }, scope), false);
 });
 
+test("branch creation is denied for string read-only branch module modes", () => {
+  for (const mode of ["view", "read", "read_only", "readonly", "none", "disabled"]) {
+    assert.equal(canCreateBusinessBranch({
+      ...businessOwner,
+      permissions: { modules: { BRANCHES: mode } },
+    }, scope), false, mode);
+  }
+});
+
 test("registered platform root requires exact SUPER_ADMIN and explicit global scope", () => {
   const root = {
     tenant_id: scope.tenantId,
