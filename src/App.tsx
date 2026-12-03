@@ -8,6 +8,7 @@ import { Navbar } from './components/Navbar';
 import { BusinessProfileHeader } from './components/storefront/BusinessProfileHeader';
 import { CatalogSection } from './components/storefront/CatalogSection';
 import { UnifiedEnterpriseDashboard } from './components/admin/UnifiedEnterpriseDashboard';
+import { PlatformAdminConsole } from './components/admin/PlatformAdminConsole';
 import { DirectoryView } from './components/DirectoryView';
 import { SiteMapView } from './components/SiteMapView';
 import { ContactUsView } from './components/ContactUsView';
@@ -121,15 +122,16 @@ const MainContent: React.FC = () => {
 
   const laptopLock = computeLaptopLayoutLock(viewportWidth);
   const isDashboardView = currentView === 'merchant_admin' || currentView === 'super_admin';
+  const hasVerifiedPlatformAdminConsole = currentView === 'super_admin' && authSession.supabasePlatformAdminVerified === true;
   const { isAdmin, isMerchant, isCustomer, canViewMerchantTools } = rolePermissions;
 
   // A workspace route is not an authorization grant. Return to the public
   // directory whenever the verified application role cannot open that workspace.
   useEffect(() => {
-    if (isDashboardView && !canViewMerchantTools) {
+    if (isDashboardView && !canViewMerchantTools && !hasVerifiedPlatformAdminConsole) {
       setCurrentView('directory');
     }
-  }, [isDashboardView, canViewMerchantTools, setCurrentView]);
+  }, [isDashboardView, canViewMerchantTools, hasVerifiedPlatformAdminConsole, setCurrentView]);
 
   return (
     <div
@@ -394,7 +396,7 @@ const MainContent: React.FC = () => {
           </BusinessProfileHeader>
         )}
 
-        {isDashboardView && <UnifiedEnterpriseDashboard />}
+        {isDashboardView && (hasVerifiedPlatformAdminConsole ? <PlatformAdminConsole /> : <UnifiedEnterpriseDashboard />)}
       </main>
 
       {/* Modals & Non-Intrusive Ad Windows */}
