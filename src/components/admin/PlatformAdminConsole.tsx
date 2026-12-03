@@ -37,7 +37,7 @@ export const PlatformAdminConsole:React.FC=()=>{
  const rows:any[]=tab==='businesses'?payload.businesses||[]:tab==='users'?payload.users||[]:tab==='subscriptions'?payload.subscriptions||[]:tab==='content'?payload.documents||[]:tab==='reports'?payload.events||[]:[];
  const columns:Array<[string,(row:any)=>string]>=tab==='businesses'
  ?[['الاسم',r=>valueLabel(r.name)],['الكود',r=>valueLabel(r.code)],['الحالة',r=>valueLabel(r.status)],['تاريخ الإنشاء',r=>dateLabel(r.created_at)]]
- :tab==='users'?[['البريد',r=>valueLabel(r.email)],['الهاتف',r=>valueLabel(r.phone)],['العضويات',r=>String(r.memberships?.length||0)],['آخر دخول',r=>dateLabel(r.lastSignInAt)]]
+ :tab==='users'?[['البريد المؤكد',r=>valueLabel(r.email)],['الهاتف المؤكد',r=>valueLabel(r.phone)],['الأدوار',r=>(r.memberships||[]).map((m:any)=>m.role).filter(Boolean).join('، ')||'—'],['حالة العضوية',r=>(r.memberships||[]).map((m:any)=>m.status).filter(Boolean).join('، ')||'—'],['آخر دخول',r=>dateLabel(r.lastSignInAt)]]
  :tab==='subscriptions'?[['النشاط',r=>valueLabel(r.business_id)],['الباقة',r=>valueLabel(r.tier_code)],['الدورة',r=>valueLabel(r.billing_cycle)],['الحالة',r=>valueLabel(r.status)],['الانتهاء',r=>dateLabel(r.ends_at)]]
  :tab==='content'?[['العنوان',r=>valueLabel(r.title)],['النوع',r=>valueLabel(r.document_type)],['الحالة',r=>valueLabel(r.status)],['آخر تحديث',r=>dateLabel(r.updated_at)]]
  :tab==='reports'?[['الحدث',r=>valueLabel(r.action)],['الكيان',r=>valueLabel(r.entity_type)],['النتيجة',r=>valueLabel(r.result)],['التاريخ',r=>dateLabel(r.created_at)]]:[];
