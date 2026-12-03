@@ -156,13 +156,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       aria-modal="true"
       aria-label={`تفاصيل ${product.name}`}
       data-testid="product-detail-modal"
-      className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      className="mx-modal-overlay fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
       dir="rtl"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div className="mx-modal-panel bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
         {/* Top Modal Bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold min-w-0">
