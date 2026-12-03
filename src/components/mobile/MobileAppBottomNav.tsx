@@ -18,7 +18,14 @@ import {
   Coins,
   TrendingUp,
 } from 'lucide-react';
-import { resolveBusinessLogo, resolveBusinessCover } from '../../utils/rules';
+import { resolveBusinessLogo } from '../../utils/rules';
+
+const normalizeEgyptianWhatsAppNumber = (phone: string): string => {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('20')) return digits;
+  if (digits.startsWith('0')) return `20${digits.slice(1)}`;
+  return digits;
+};
 
 export const MobileAppBottomNav: React.FC = () => {
   const {
@@ -294,7 +301,7 @@ export const MobileAppBottomNav: React.FC = () => {
                       <div className="grid grid-cols-2 gap-1.5 border-t border-slate-700/80 pt-1">
                         {advertiserPhone ? (
                           <a
-                            href={`https://wa.me/20${advertiserPhone.replace(/^0+/, '').replace(/\\D/g, '')}?text=${encodeURIComponent(`مرحباً ${advertiserName}، تواصلت معكم من خلال إعلانكم على MantiqatiX`)}`}
+                            href={`https://wa.me/${normalizeEgyptianWhatsAppNumber(advertiserPhone)}?text=${encodeURIComponent(`مرحباً ${advertiserName}، تواصلت معكم من خلال إعلانكم على MantiqatiX`)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-2 py-1.5 text-[10px] font-black text-white hover:bg-emerald-500"
