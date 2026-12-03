@@ -27,6 +27,14 @@ test("sandbox preview injects a restrictive CSP and removes external scripts", (
   assert.match(preview, /runtime-error/);
 });
 
+test("runtime bridge is inserted before the actual closing body, not a script string", () => {
+  const source = '<html><head></head><body><script>const closing = "</body>";</script><p>Done</p></body></html>';
+  const preview = buildSandboxPreviewDocument(source);
+  assert.match(preview, /const closing = "<\/body>";/);
+  assert.match(preview, /<p>Done<\/p><script>/);
+  assert.ok(preview.indexOf('const closing =') < preview.indexOf('parent.postMessage'));
+});
+
 test("sandbox preview wraps fragments in a complete document", () => {
   const preview = buildSandboxPreviewDocument("<h1>Hello</h1>");
   assert.match(preview, /^<!doctype html>/i);
