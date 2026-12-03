@@ -174,6 +174,10 @@ assert.match(localProjectsTests, /creates, saves, renames, moves and deletes pro
 assert.match(localProjectsTests, /rejects unsafe paths and duplicate files/);
 assert.match(localProjects, /buildLocalStudioProjectTree/);
 assert.match(localProjects, /filterLocalStudioProjectTree/);
+assert.match(localProjects, /hasLocalStudioPathCollision/);
+assert.match(localProjectsTests, /rejects file and folder path collisions/);
+assert.match(localProjectsTests, /rejects imported archives with file-folder path collisions/);
+
 assert.match(localProjects, /\.keep/);
 assert.match(localProjectsTests, /builds a nested local project tree and hides empty-folder markers/);
 assert.match(localProjectsTests, /filters the project tree while retaining matching parent folders/);
