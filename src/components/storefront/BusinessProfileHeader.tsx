@@ -107,10 +107,18 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
     }
   };
 
-  const cleanOwnerPhone = (currentBusiness.ownerWhatsApp || currentBusiness.phone || '').replace(/[^\d]/g, '');
-  const merchantWhatsAppUrl = `https://wa.me/${cleanOwnerPhone}?text=${encodeURIComponent(
-    `مرحباً، أود الاستفسار والطلب من نشاطكم: ${currentBusiness.name}`
-  )}`;
+  const rawOwnerPhone = currentBusiness.ownerWhatsApp || currentBusiness.phone || '';
+  let cleanOwnerPhone = rawOwnerPhone.replace(/[^0-9]/g, '');
+  if (rawOwnerPhone.trim().startsWith('00')) {
+    cleanOwnerPhone = cleanOwnerPhone.slice(2);
+  } else if (currentBusiness.countryCode === 'EG' && cleanOwnerPhone.startsWith('0')) {
+    cleanOwnerPhone = '20' + cleanOwnerPhone.slice(1);
+  }
+  const merchantWhatsAppUrl = cleanOwnerPhone.length >= 8 && cleanOwnerPhone.length <= 15
+    ? `https://wa.me/${cleanOwnerPhone}?text=${encodeURIComponent(
+        `مرحباً، أود الاستفسار والطلب من نشاطكم: ${currentBusiness.name}`
+      )}`
+    : '';
 
   const isPublicReadOnly = currentBusiness.isPublicReadOnly === true;
   const isFrozen = currentBusiness.isFrozen || currentBusiness.overdueDaysCount > 5;
