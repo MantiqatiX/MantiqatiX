@@ -41,3 +41,17 @@ The webhook candidate calls this RPC and sends the customer notification only af
 - Deploy the Edge Function only after the RPC migration passes staging and receives explicit Production release approval.
 
 No Production SQL or Edge Function was modified by this proposal.
+
+## Additional Paymob callback safeguards — 2026-12-04
+
+- The Edge Function now caps callback JSON at 256 KiB while streaming the request body, rejects malformed UTF-8/JSON and rejects an explicitly non-JSON content type or a callback type other than `TRANSACTION`.
+- HMAC input must be a 128-character SHA-512 hex digest before the constant-time comparison is attempted.
+- Provider-event JSONB uses a strict audit projection. It omits HMAC values, card PAN suffixes, payment tokens, redirect URLs, payment-key claims and billing/contact data.
+- A provider event ID already attached to another `payment_intent_id` is rejected as a replay mismatch. Failed payment-intent transitions are conditional on `status = 'PENDING'`, checked after update, and recoverable on a retry if the event insert previously failed. Conflicting final states are returned for reconciliation rather than downgraded.
+- The MantiGO lookup uses `merchant_order_id` as the first ledger reference and `metadata->>paymob_intention_order_id` as the fallback. The SQL RPC independently verifies that metadata value against Paymob's callback `order.id`; `provider_intent_id` remains the separate Paymob Intention ID and is never conflated with the order ID.
+
+## Auth/Capture settlement boundary
+
+Paymob's current transaction callback documentation says `captured_amount` can represent multiple partial captures. That field is not in the documented transaction HMAC concatenation, so this callback alone cannot prove that the full amount was captured. The candidate therefore leaves every non-standalone Auth/Capture transaction unsettled and returns `PAYMENT_CAPTURE_REQUIRES_RECONCILIATION` (503) until an independently authenticated transaction inquiry/settlement path exists. This intentionally delays those payment types rather than crediting a possibly partial capture.
+
+Standalone successful transactions remain eligible for normal signature, order, amount, currency, idempotency and ledger checks.
