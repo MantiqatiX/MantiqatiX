@@ -7,7 +7,7 @@ const contracts = [
   ['order-create', 'create_order_backend', 'clientIdempotencyKey'],
   ['order-status-update', 'update_order_status_backend', 'auth.getUser'],
   ['payment-intent', 'create_payment_intent_backend', 'PAYMOB_SECRET_KEY'],
-  ['catalog-platform-admin', 'platform_role_assignments', 'user_memberships'],
+  ['catalog-platform-admin', 'const isPlatformAdmin', 'user_memberships'],
 ];
 
 for (const [name, requiredA, requiredB] of contracts) {
@@ -19,6 +19,11 @@ for (const [name, requiredA, requiredB] of contracts) {
   assert.ok(source.includes('auth.getUser') || name === 'catalog-platform-admin', name + ': bearer token must be verified server-side');
   assert.ok(source.includes(requiredA), name + ': required backend contract missing');
   assert.ok(source.includes(requiredB), name + ': required backend contract missing');
+  if (name === 'catalog-platform-admin') {
+    assert.ok(source.includes('m.permissions?.scope === "PLATFORM" && m.permissions?.full_control === true') &&
+      source.includes('&& !m.business_id && !m.branch_id'),
+      'Platform admin must require full-control platform membership without business/branch scope');
+  }
 }
 
 const orderCreate = fs.readFileSync('supabase/functions/order-create/index.ts', 'utf8');
