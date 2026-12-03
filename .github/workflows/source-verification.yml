@@ -190,6 +190,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mantiqatix-p6-browser-acceptance-source-verification
-          path: artifacts/p6-browser-acceptance.json
+          path: |
+            artifacts/p6-browser-acceptance.json
+            test-results/
           if-no-files-found: ignore
           retention-days: 14
