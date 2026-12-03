@@ -744,7 +744,7 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `LIVE DIRECTORY SMOKE TIMING`: that run reported `OPTIONS=200`, `GET=200`, exact canonical CORS, 10 businesses, 47 public items, 12 public prices, and zero fully consented contact profiles. Its smoke-test timestamp preceded the v26 Edge Function deployment by about 47 seconds; it proves the prior v25 contract, not the v26 runtime. A new main Pages run triggered by this checkpoint must re-test the deployed v26 contract before runtime acceptance is marked complete.
 - `LIVE DATA LIMIT`: current Production read-only aggregate: 10 active branches, 0 with latitude/longitude. Nearby mode therefore returns no eligible branches until owners record coordinates and explicitly enable public contact with the verified consent audit. Egypt-wide directory browsing remains the default.
 - `NO DATABASE MUTATION`: no migration, SQL, row, RLS, Auth setting, permission, secret, payment, or business data was changed during this P2 deployment.
-- `REMAINING P2 RELEASE GATE`: owner-facing branch coordinate capture/update and a real branch-specific runtime smoke test remain open. Do not mark GPS data collection complete while active branches have no coordinates.
+- `SUPERSEDED BY 2026-12-04 OWNER GPS RELEASE`: owner-facing branch coordinate capture/update and branch-specific live smoke are now merged, deployed and verified. Live data capture remains open: 0/10 active branches currently have stored coordinates.
 
 ## P2 branch GPS owner-management release — 2026-12-04
 
@@ -754,3 +754,11 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `CONSENT`: saving coordinates does not itself publish them. The public directory still exposes coordinates only when both public-contact opt-in and the verified consent-audit flag are true.
 - `LIVE DATA`: Production has 10 active branches and 0 stored coordinates. No coordinates were invented or written automatically. Nearby search will return results progressively as each branch owner records the real branch location and completes the required public-consent process.
 - `NO BUSINESS DATA MUTATION BY RELEASE`: no branch coordinates were modified by the release/deployment process.
+
+
+## Final P2 Pages and runtime confirmation — 2026-12-04
+
+- `PAGES DEPLOYED`: main deployment run `47220190250` for commit `3a03af554f48c53e0472bb5200c736d86f7d2e14` succeeded. The deployed canonical URL returned HTTP 200 and the unknown project path returned HTTP 404.
+- `OWNER GPS UI ENABLED`: `VITE_BRANCH_LOCATION_EDIT_ENABLED=true` was enabled only after `business-branch-admin` v8 was confirmed ACTIVE with `verify_jwt=true`.
+- `PUBLIC DIRECTORY LIVE CONTRACT`: the same Pages build reported branch detail PASS, foreign-branch rejection PASS, OPTIONS=200, GET=200, exact canonical CORS, 10 businesses, 47 public items and 12 explicitly public prices.
+- `DATA REMAINS OWNER-SUPPLIED`: 10 active branches, 0 coordinates. GPS nearby ranking will return progressively as owners save actual branch locations and have public-contact consent/audit enabled.
