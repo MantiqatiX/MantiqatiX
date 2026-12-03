@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
+import {
+  addLocalStudioProject,
+  createLocalStudioFile,
+  deleteLocalStudioFile,
+  LOCAL_STUDIO_PROJECTS_KEY,
+  readLocalStudioProjects,
+  renameLocalStudioProject,
+  renameOrMoveLocalStudioFile,
+  saveLocalStudioFile,
+} from '../../lib/aiStudioLocalProjects';
 import { approveLocalChangeProposal, buildSandboxPreviewDocument, buildUnifiedPatch, canRunHtmlPreview as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
 import {
   ArrowUp,
@@ -112,6 +122,16 @@ type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
 type AssistantConversation = { id: string; title: string; updatedAt: number; messages: AssistantMessage[] };
 
+const LOCAL_PROJECT_FILE_PREFIX = 'local-project://';
+const localProjectFileRef = (projectId: string, path: string) => LOCAL_PROJECT_FILE_PREFIX + projectId + '/' + path;
+const parseLocalProjectFileRef = (value: string): { projectId: string; path: string } | null => {
+  if (!value.startsWith(LOCAL_PROJECT_FILE_PREFIX)) return null;
+  const rest = value.slice(LOCAL_PROJECT_FILE_PREFIX.length);
+  const separator = rest.indexOf('/');
+  if (separator <= 0 || separator === rest.length - 1) return null;
+  return { projectId: rest.slice(0, separator), path: rest.slice(separator + 1) };
+};
+
 const localAssistantConversationsKey = 'mantiqatix:ai-studio:conversations:v1';
 const localFilesPanelWidthKey = 'mantiqatix:ai-studio:files-width:v1';
 const localAssistantPanelWidthKey = 'mantiqatix:ai-studio:assistant-width:v1';
@@ -223,6 +243,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [treeReload, setTreeReload] = useState(0);
   const [selectedFile, setSelectedFile] = useState('');
+  const [localProjects, setLocalProjects] = useState(() => readLocalStudioProjects());
+  const [activeLocalProjectId, setActiveLocalProjectId] = useState(() => readLocalStudioProjects()[0]?.id ?? '');
+  const activeLocalProject = localProjects.find((project) => project.id === activeLocalProjectId) ?? null;
+  const selectedLocalProjectFile = parseLocalProjectFileRef(selectedFile);
   const [fileContent, setFileContent] = useState('');
   const [draftContent, setDraftContent] = useState('');
   const [fileReadStatus, setFileReadStatus] = useState<FileReadStatus>('idle');
@@ -335,6 +359,14 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [editingConversationTitle, setEditingConversationTitle] = useState('');
   const [pendingDeleteConversationId, setPendingDeleteConversationId] = useState<string | null>(null);
   const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(LOCAL_STUDIO_PROJECTS_KEY, JSON.stringify(localProjects)); } catch { /* local project storage is bounded and best-effort */ }
+  }, [localProjects]);
+
+  useEffect(() => {
+    if (!activeLocalProjectId && localProjects[0]) setActiveLocalProjectId(localProjects[0].id);
+  }, [activeLocalProjectId, localProjects]);
 
   useEffect(() => {
     try { window.localStorage.setItem(localFilesPanelWidthKey, String(filesPanelWidth)); } catch { /* optional browser preference */ }
@@ -545,6 +577,20 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       return;
     }
 
+    const localReference = parseLocalProjectFileRef(selectedFile);
+    if (localReference) {
+      const project = localProjects.find((item) => item.id === localReference.projectId);
+      const localContent = project?.files[localReference.path];
+      if (typeof localContent === 'string') {
+        setFileContent(localContent);
+        setDraftContent(localContent);
+        setFileReadStatus('loaded');
+      } else {
+        setFileReadStatus('error');
+      }
+      return;
+    }
+
     const controller = new AbortController();
     const encodedPath = selectedFile.split('/').map((segment) => encodeURIComponent(segment)).join('/');
     const loadFile = async () => {
@@ -567,12 +613,112 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
     void loadFile();
     return () => controller.abort();
-  }, [selectedFile]);
+  }, [selectedFile, localProjects]);
 
   const visibleRepositoryFiles = repositoryFiles
     .filter((file) => file.path.toLocaleLowerCase().includes(repositorySearch.trim().toLocaleLowerCase()))
     .slice(0, 100);
   const repositoryTree = buildRepositoryTree(visibleRepositoryFiles);
+
+  const createLocalProject = () => {
+    const name = window.prompt('اسم المشروع الجديد');
+    if (name === null) return;
+    const result = addLocalStudioProject(localProjects, name);
+    if (!result.ok || !result.project) {
+      window.alert(result.reason === 'size_limit' ? 'وصلت إلى الحد المحلي للمشاريع أو مساحة التخزين.' : 'اكتب اسماً صالحاً للمشروع.');
+      return;
+    }
+    setLocalProjects(result.projects);
+    setActiveLocalProjectId(result.project.id);
+    setSelectedFile('');
+    setOpenFiles([]);
+    setFileContent('');
+    setDraftContent('');
+    setFileReadStatus('idle');
+  };
+
+  const renameActiveLocalProject = () => {
+    if (!activeLocalProject) return;
+    const name = window.prompt('الاسم الجديد للمشروع', activeLocalProject.name);
+    if (name === null) return;
+    const result = renameLocalStudioProject(localProjects, activeLocalProject.id, name);
+    if (!result.ok) {
+      window.alert('تعذر تغيير اسم المشروع. تحقق من الاسم والمساحة المتاحة.');
+      return;
+    }
+    setLocalProjects(result.projects);
+  };
+
+  const openLocalProjectFile = (path: string) => {
+    if (!activeLocalProject) return;
+    const content = activeLocalProject.files[path];
+    if (typeof content !== 'string') return;
+    const reference = localProjectFileRef(activeLocalProject.id, path);
+    setSelectedFile(reference);
+    setOpenFiles((files) => files.includes(reference) ? files : [...files, reference]);
+    setFileContent(content);
+    setDraftContent(content);
+    setFileReadStatus('loaded');
+    setSurface('code');
+    setMobilePane('workspace');
+  };
+
+  const createLocalProjectFile = () => {
+    if (!activeLocalProject) return;
+    const path = window.prompt('مسار الملف الجديد مثال: src/components/Card.tsx', 'src/App.tsx');
+    if (path === null) return;
+    const result = createLocalStudioFile(localProjects, activeLocalProject.id, path, '');
+    if (!result.ok) {
+      window.alert(result.reason === 'duplicate' ? 'هذا الملف موجود بالفعل.' : result.reason === 'file_limit' ? 'وصل المشروع إلى الحد الأقصى لعدد الملفات.' : 'المسار غير صالح أو تجاوز حدود التخزين.');
+      return;
+    }
+    setLocalProjects(result.projects);
+    openLocalProjectFile(path.trim());
+  };
+
+  const renameOrMoveProjectFile = (path: string) => {
+    if (!activeLocalProject) return;
+    const nextPath = window.prompt('اكتب المسار الجديد لإعادة التسمية أو النقل', path);
+    if (nextPath === null || nextPath.trim() === path) return;
+    const result = renameOrMoveLocalStudioFile(localProjects, activeLocalProject.id, path, nextPath);
+    if (!result.ok) {
+      window.alert(result.reason === 'duplicate' ? 'يوجد ملف آخر بهذا المسار.' : 'المسار الجديد غير صالح.');
+      return;
+    }
+    setLocalProjects(result.projects);
+    const oldReference = localProjectFileRef(activeLocalProject.id, path);
+    const newReference = localProjectFileRef(activeLocalProject.id, nextPath.trim());
+    setOpenFiles((files) => files.map((item) => item === oldReference ? newReference : item));
+    if (selectedFile === oldReference) setSelectedFile(newReference);
+  };
+
+  const removeLocalProjectFile = (path: string) => {
+    if (!activeLocalProject || !window.confirm('حذف الملف محلياً من هذا المشروع؟ لا يؤثر ذلك على GitHub.')) return;
+    const result = deleteLocalStudioFile(localProjects, activeLocalProject.id, path);
+    if (!result.ok) return;
+    const reference = localProjectFileRef(activeLocalProject.id, path);
+    setLocalProjects(result.projects);
+    setOpenFiles((files) => files.filter((item) => item !== reference));
+    if (selectedFile === reference) {
+      setSelectedFile('');
+      setFileContent('');
+      setDraftContent('');
+      setFileReadStatus('idle');
+      setSurface('preview');
+    }
+  };
+
+  const saveSelectedLocalProjectFile = () => {
+    if (!selectedLocalProjectFile) return;
+    const result = saveLocalStudioFile(localProjects, selectedLocalProjectFile.projectId, selectedLocalProjectFile.path, draftContent);
+    if (!result.ok) {
+      setPatchExportError('تعذر حفظ الملف محلياً. تحقق من حجم الملف ومساحة المتصفح.');
+      return;
+    }
+    setLocalProjects(result.projects);
+    setFileContent(draftContent);
+    setPatchExportError('');
+  };
 
   const openRepositoryFile = (path: string) => {
     setSelectedFile(path);
@@ -590,6 +736,23 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       setSelectedFile(nextPath);
       if (!nextPath) setSurface('preview');
     }
+  };
+
+  const renderLocalProjectFile = ([path, content]: [string, string]) => {
+    const reference = activeLocalProject ? localProjectFileRef(activeLocalProject.id, path) : '';
+    const isSelected = selectedFile === reference;
+    return (
+      <div key={path} className={'group flex items-center gap-1 rounded-lg px-1 ' + (isSelected ? 'bg-indigo-500/15' : 'hover:bg-white/5')}>
+        <button type="button" onClick={() => openLocalProjectFile(path)} aria-pressed={isSelected}
+          className={'min-w-0 flex-1 truncate py-2 text-left text-[10px] ' + (isSelected ? 'text-indigo-100' : 'text-slate-300')} title={path} dir="ltr">
+          <FileCode2 className="mr-2 inline h-3.5 w-3.5 text-emerald-300" />{path}
+        </button>
+        <button type="button" onClick={() => renameOrMoveProjectFile(path)} aria-label={'إعادة تسمية أو نقل ' + path}
+          className="rounded px-1.5 py-1 text-[9px] text-slate-500 hover:bg-white/10 hover:text-white">نقل</button>
+        <button type="button" onClick={() => removeLocalProjectFile(path)} aria-label={'حذف ' + path}
+          className="rounded px-1.5 py-1 text-[9px] text-rose-300/70 hover:bg-rose-500/15 hover:text-rose-200">حذف</button>
+      </div>
+    );
   };
 
   const renderRepositoryNode = (node: RepositoryTreeNode, depth = 0): React.ReactNode => {
@@ -680,6 +843,41 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             </div>
 
             <div className="space-y-4 p-3">
+              <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/[0.04] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black text-emerald-200">مشاريعي المحلية</span>
+                  <span className="text-[9px] text-slate-500">{localProjects.length}/12</span>
+                </div>
+                <select value={activeLocalProjectId} onChange={(event) => {
+                  setActiveLocalProjectId(event.target.value);
+                  setSelectedFile('');
+                  setOpenFiles((files) => files.filter((item) => !item.startsWith(LOCAL_PROJECT_FILE_PREFIX)));
+                  setFileContent('');
+                  setDraftContent('');
+                  setFileReadStatus('idle');
+                }} aria-label="اختيار المشروع المحلي"
+                  className="mt-2 w-full rounded-lg border border-white/10 bg-[#101217] px-2.5 py-2 text-[10px] text-slate-100 outline-none focus:border-emerald-400/60">
+                  {localProjects.length === 0 && <option value="">لا توجد مشاريع بعد</option>}
+                  {localProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+                </select>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button type="button" onClick={createLocalProject} className="rounded-lg bg-emerald-600/90 px-2.5 py-2 text-[9px] font-bold text-white hover:bg-emerald-500">+ مشروع جديد</button>
+                  <button type="button" onClick={renameActiveLocalProject} disabled={!activeLocalProject} className="rounded-lg border border-white/10 px-2.5 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">إعادة تسمية</button>
+                  <button type="button" onClick={createLocalProjectFile} disabled={!activeLocalProject} className="rounded-lg border border-emerald-300/20 px-2.5 py-2 text-[9px] font-bold text-emerald-200 hover:bg-emerald-300/10 disabled:opacity-40">+ ملف</button>
+                </div>
+                {activeLocalProject && (
+                  <div className="mt-3 space-y-1 border-t border-white/10 pt-2">
+                    <div className="flex items-center justify-between text-[9px] text-slate-500">
+                      <span>ملفات المشروع</span><span>{Object.keys(activeLocalProject.files).length} ملف</span>
+                    </div>
+                    <div className="max-h-44 space-y-1 overflow-y-auto">
+                      {Object.entries(activeLocalProject.files).sort(([a], [b]) => a.localeCompare(b)).map(renderLocalProjectFile)}
+                    </div>
+                  </div>
+                )}
+                <p className="mt-2 text-[9px] leading-4 text-emerald-100/60">المشاريع والملفات محفوظة محلياً على هذا المتصفح فقط ولا تُرفع إلى GitHub.</p>
+              </div>
+
               <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
                   <Folder className="h-4 w-4 text-amber-300" />
@@ -979,7 +1177,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     {fileReadStatus === 'loaded' && draftContent !== fileContent && (
-                      <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">مسودة محفوظة محلياً</span>
+                      <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">تغييرات غير محفوظة</span>
+                    )}
+                    {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
+                      <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
+                        className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">حفظ المشروع</button>
                     )}
                     <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
                   </div>
@@ -1018,7 +1220,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       aria-label={`تحرير مسودة الملف ${selectedFile}`}
                       value={draftContent}
                       maxLength={180000}
-                      onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        setDraftContent(next);
+                        if (!parseLocalProjectFileRef(selectedFile)) writeLocalDraft(selectedFile, next, fileContent);
+                      }}
                       onScroll={(event) => setEditorScrollTop(event.currentTarget.scrollTop)}
                       spellCheck={false}
                       autoCapitalize="off"
@@ -1030,7 +1236,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   </div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
-                  <span>المصدر من main العامة. المسودة تُحفظ محلياً على هذا المتصفح فقط.</span>
+                  <span>{selectedLocalProjectFile ? 'ملف مشروع محلي • احفظ التغييرات داخل المشروع' : 'المصدر من main العامة • المسودة محفوظة محلياً على هذا المتصفح'}</span>
                   {fileReadStatus === 'loaded' && draftContent !== fileContent && (
                     <button type="button" onClick={() => { setDraftContent(fileContent); writeLocalDraft(selectedFile, fileContent, fileContent); }} className="font-bold text-amber-200 hover:text-amber-100">
                       تجاهل التعديلات المحلية
