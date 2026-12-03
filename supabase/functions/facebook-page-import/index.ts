@@ -131,6 +131,19 @@ const PUBLIC_IMAGE_BUCKET = "mantiqatix-profile-media";
 const MAX_FACEBOOK_IMAGE_BYTES = 5 * 1024 * 1024;
 const FACEBOOK_IMAGE_HOSTS = ["facebook.com", "fbcdn.net", "fbsbx.com"];
 
+type FacebookStorageClient = {
+  storage: {
+    from(bucket: string): {
+      upload(
+        path: string,
+        body: Uint8Array,
+        options: { contentType: string; cacheControl: string; upsert: boolean },
+      ): Promise<{ error: { name?: string } | null }>;
+      getPublicUrl(path: string): { data: { publicUrl?: string } };
+    };
+  };
+};
+
 function isAllowedFacebookImageUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -145,7 +158,7 @@ function isAllowedFacebookImageUrl(value: string): boolean {
 }
 
 async function mirrorFacebookImage(
-  service: ReturnType<typeof createClient>,
+  service: FacebookStorageClient,
   businessId: string,
   pageId: string,
   imageKind: "logo" | "cover",
