@@ -179,12 +179,19 @@ test("rejects file and folder path collisions that would make the tree ambiguous
   const withChild = createLocalStudioFile(created.projects, created.project.id, "src/app.ts", "x");
   assert.equal(withChild.ok, true);
   if (!withChild.ok) return;
+  const withSecond = createLocalStudioFile(withChild.projects, created.project.id, "src/other.ts", "y");
+  assert.equal(withSecond.ok, true);
+  if (!withSecond.ok) return;
   assert.deepEqual(
-    createLocalStudioFile(withChild.projects, created.project.id, "src", "file"),
+    createLocalStudioFile(withSecond.projects, created.project.id, "src", "file"),
     { ok: false, reason: "invalid_path" },
   );
   assert.deepEqual(
-    renameOrMoveLocalStudioFile(withChild.projects, created.project.id, "src/app.ts", "src/app.ts/child.ts"),
+    createLocalStudioFile(withSecond.projects, created.project.id, "src/app.ts/child.ts", "child"),
+    { ok: false, reason: "invalid_path" },
+  );
+  assert.deepEqual(
+    renameOrMoveLocalStudioFile(withSecond.projects, created.project.id, "src/other.ts", "src/app.ts/child.ts"),
     { ok: false, reason: "invalid_path" },
   );
 });
