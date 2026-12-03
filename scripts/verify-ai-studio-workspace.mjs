@@ -141,7 +141,7 @@ assert.match(workspace, /LOCAL_PROJECT_FILE_PREFIX/);
 assert.match(workspace, /const localReference = parseLocalProjectFileRef\(selectedFile\)/);
 assert.match(workspace, /setFileContent\(localContent\)/);
 assert.match(workspace, /setFileContent\(result.project\?\.files\[cleanPath\] \?\? ''\)/);
-assert.match(workspace, /if \(!parseLocalProjectFileRef\(selectedFile\)\) writeLocalDraft/);
+assert.match(workspace, /writeLocalDraft\(selectedFile, value, fileContent\)/);
 assert.match(workspace, /localStorage\.setItem\(LOCAL_STUDIO_PROJECTS_KEY/);
 assert.match(workspace, /localDraftStoragePrefix/);
 assert.match(workspace, /otherDraftChars \+ content\.length > 400_000/);
