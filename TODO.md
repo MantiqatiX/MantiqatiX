@@ -447,3 +447,35 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - [ ] GitHub sync and Vercel deployment work only for explicitly authorized targets and provide verifiable status.
 - [ ] The complete flow passes automated tests and documented human acceptance on desktop and mobile.
 - [ ] The workspace is visually and behaviorally comparable to the Google AI Studio Build workflow without claiming proprietary implementation parity.
+
+
+## Production API source baseline — 2026-12-03
+
+- `PASS — SOURCE RECOVERED / TRACKED IN REVIEW BRANCH`: read back active Supabase Production Edge Function `api` version 19 and preserved its `index.ts` unchanged at `supabase/functions/api/index.ts`.
+- `PASS — PROVENANCE RECORDED`: added `supabase/functions/api/PRODUCTION_BASELINE.md` with project/function/version/entrypoint and Supabase-reported deployment artifact SHA-256. The reported artifact hash is not claimed to be a locally recomputed hash of the individual source file.
+- `NO PRODUCTION MUTATION`: no Edge Function deployment, SQL, RLS, Auth, payment, order, wallet, or business data was changed.
+- `P0 / NEXT`: implement shared tenant + business + branch authorization from this baseline, retain token validation, keep customer catalog access separate, and test all positive/negative scope cases.
+- `P0 / NEXT`: inspect grants and full definitions of `create_order_backend` and `confirm_cash_payment` before operational certification.
+- `BLOCKED / NOT CERTIFIED`: v19 remains the live deployment and the documented authorization gaps remain unresolved. Baseline recovery is not a security fix or Production approval.
+
+
+## API authorization test foundation — 2026-12-03
+
+- `IMPLEMENTED IN REVIEW BRANCH`: added isolated resource-scope predicates for authenticated user, tenant, business, branch, active membership, operational order reads, provider isolation, payment intent access, and cash confirmation.
+- `IMPLEMENTED IN REVIEW BRANCH`: platform-root access is accepted only when the trusted `mnty_can_platform_admin` RPC result is literal `true`; role strings alone are not accepted.
+- `TESTS ADDED`: own business/branch access, same-tenant/different-business denial, cross-branch denial, cross-tenant denial, inactive/revoked denial, customer order privacy, provider isolation, payment permissions, and registry fail-closed behavior.
+- `CI UPDATED`: run the Node authorization suite and Deno type-check the recovered API baseline on every source-verification PR.
+- `NOT YET INTEGRATED`: the helper is isolated from Production API route handlers. Do not describe the live API authorization gaps as fixed until each route uses it and integration tests pass.
+
+
+## Production API route integration — 2026-12-03
+
+- `IMPLEMENTED IN REVIEW BRANCH`: API order reads now require order ownership, trusted platform-root membership, or an ACTIVE operational membership scoped to the exact tenant/business/branch. Service providers are branch/business isolated.
+- `IMPLEMENTED IN REVIEW BRANCH`: payment intent create/read and cash confirmation now resolve the linked order and apply the same business/branch scope before access or service-role payment RPC execution.
+- `IMPLEMENTED IN REVIEW BRANCH`: operational catalog API requires business/branch-scoped membership; a customer-only membership no longer authorizes the internal catalog API. Public catalog discovery remains on the dedicated public catalog/directory functions.
+- `IMPLEMENTED IN REVIEW BRANCH`: `create_order_backend` now receives the authenticated user JWT through the user-scoped client, preserving its `auth.uid() = p_customer_id` security invariant.
+- `PLATFORM ROOT GATE`: use `mnty_platform_admin_list_custom_roles()`, which explicitly checks `private.platform_admins`; do not rely on `mnty_can_platform_admin()` because it delegates to the broader `mnty_can('admin')` role/permission engine.
+- `NOT DEPLOYED`: all code is in PR #74 only. Production Supabase Edge Functions and database grants/config remain unchanged pending CI and review.
+
+
+- `CI FIX`: Deno strict type-check flagged inference of `branchId` as null and empty membership arrays as `never[]`; the helper now has an explicit JSDoc contract and the API request context explicitly types the Supabase membership result.
