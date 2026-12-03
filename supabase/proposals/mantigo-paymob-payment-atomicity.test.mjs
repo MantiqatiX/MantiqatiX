@@ -45,6 +45,18 @@ test("final-state conflicts are recorded for reconciliation and never downgrade 
   assert.match(body, /WHERE id = p_ledger_id[\s\S]*?AND payment_status = 'PENDING'/);
 });
 
+test("legacy event-before-ledger failures can be recovered without inserting a second event", () => {
+  assert.match(body, /v_existing\.status IN \('PAID', 'FAILED'\) AND v_ledger\.payment_status = 'PENDING'/);
+  assert.match(body, /recovered_legacy_event/);
+  assert.match(body, /MANTIGO_LEGACY_EVENT_RECOVERY_RACE/);
+});
+
+test("existing event and ledger state conflicts are explicitly quarantined", () => {
+  assert.match(body, /MANTIGO_PROVIDER_EVENT_LEDGER_STATE_CONFLICT/);
+  assert.match(body, /SET status = 'RECONCILIATION_REQUIRED'/);
+  assert.match(body, /reconciliation_required', true/);
+});
+
 test("RPC execution is restricted to service_role", () => {
   assert.match(sql, /FROM PUBLIC/);
   assert.match(sql, /FROM anon/);
