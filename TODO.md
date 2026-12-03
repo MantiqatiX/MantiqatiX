@@ -1,5 +1,26 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## UI delivery checkpoint — 2026-12-03 (verified deployment)
+
+> This checkpoint supersedes the earlier commit/deployment identifiers in the historical checkpoint below. It records the UI and asset changes only; it does not certify full Production readiness.
+
+- `PASS — CURRENT MAIN`: deployed source commit `81cbb26e2ad1dfea7063a832a99bdf84034aa0fe`.
+- `PASS — PAGES DEPLOY`: workflow run `47108482983` completed successfully. Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`; smoke test returned HTTP 200 and the unknown-path fallback returned HTTP 404.
+- `PASS — BUILD`: TypeScript validation, Vite production build, public-directory privacy tests, source-safety checks, path-case normalization tests, owner-portal lazy-load checks and public Pages bundle checks all passed on the deployed commit.
+- `PASS — UI SYSTEM`: shared responsive design tokens and layout rules are loaded by `src/main.tsx`; public directory, navigation, Super Admin workspace, merchant workspace, search, storefront/catalog, customer dialogs, AI workspace and mobile bottom navigation use the unified style system.
+- `PASS — MOBILE WORKSPACES`: analytics cards/charts, catalog tables, commission tables, product detail, AI operations and live-order dialogs received responsive layout refinements.
+- `PASS — ASSET PATHS`: added `src/utils/publicAssetUrl.ts` and applied Vite `BASE_URL` resolution to the official logo and AI/sector image paths. The referenced logo and AI images exist under `public/assets/`.
+- `NOT COMPLETE — FULL UI ACCEPTANCE`: no authorized human browser acceptance has yet been recorded for every role and every screen. Continue screen-by-screen acceptance for directory, business storefront, customer, merchant, Super Admin, owner portal, ads, wallet, booking, messages and MantyGo.
+- **Full Production remains `BLOCKED / NOT CERTIFIED`**: successful UI build and GitHub Pages deployment do not certify Auth, privileged operations, orders, payments, wallets, finance, backup/restore, disaster recovery or all Supabase RLS/RPC contracts.
+
+### Next UI execution sequence
+1. Review and verify the live directory and storefront on desktop and mobile, including real asset loading and search/filter behavior.
+2. Inspect customer and owner authentication screens against the current Supabase Auth state; do not enable local/demo credential flows.
+3. Complete merchant and Super Admin acceptance for catalog operations, analytics, subscriptions, commission settings, ads, orders and inbox views.
+4. Record any failed screen interaction as a focused fix with a repeatable test; do not label the full interface complete until these role-based checks pass.
+
+---
+
 ## Latest verified checkpoint — 2026-12-03 (post-deployment)
 
 > This block supersedes older point-in-time statements below where they conflict. Historical notes remain for traceability.
