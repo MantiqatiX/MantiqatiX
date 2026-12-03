@@ -614,5 +614,16 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `PERSISTENCE BOUNDARY`: project metadata and files are saved only in this browser's localStorage. This is not server persistence, not shared across devices, and does not write to GitHub or Supabase.
 - `TESTS`: added `test:ai-studio-local-projects` with five lifecycle/storage/path-validation tests; all passed in source-verification run `47198677529`. Existing AI Studio workspace verification passed, TypeScript passed, and production frontend build passed.
 - `MERGE`: PR #103 merged as `2dd7672b7e6de906c6886b5ed4575b1b253ef4ce`.
-- `NEXT FRONTEND SLICE`: implement split editor/preview, syntax highlighting and safe formatting, actionable diagnostics, then complete responsive RTL/LTR acceptance.
+- `NEXT FRONTEND SLICE`: implement split editor/preview, safe basic formatting, actionable diagnostics, then complete responsive RTL/LTR keyboard/accessibility acceptance.
 - `BACKEND EXCLUDED`: Gemini activation, server persistence, GitHub writes, Supabase project storage, and deployment automation remain disabled until frontend-first acceptance is complete.
+
+
+## Studio syntax-highlighted editor — 2026-12-03
+
+- `MERGED — PR #104`: replaced the plain-text editor surface with a lightweight syntax-highlighted editor for HTML/XML, JavaScript/TypeScript, CSS, and JSON.
+- `EDITOR BEHAVIOR`: retained the controlled textarea as the keyboard/editing and accessibility surface; the rendered syntax layer follows vertical and horizontal scroll and preserves the existing line-number synchronization.
+- `OUTPUT SAFETY`: source content is HTML-escaped before highlighted spans are generated. No project source is inserted as raw HTML; no eval, iframe, or code execution was added.
+- `TESTS`: five syntax-engine tests cover language detection, token highlighting, HTML attribute/tag coloring, hostile markup escaping, and plain-text escaping. Test command `npm run test:ai-studio-syntax`.
+- `VALIDATION`: PR #104 source-verification run `47199442420` passed, including syntax tests, TypeScript, and production frontend build. PR Pages build `47199442472` passed. Merge commit: `785311a41200aae52e9ad899e068124018852690`.
+- `NEXT UI SLICE`: split editor/preview, safe basic formatting (starting with JSON/HTML), diagnostics panel for preview/build errors, and final tablet/mobile RTL/LTR acceptance.
+- `BACKEND EXCLUDED`: Gemini, cloud project persistence, GitHub write access, Supabase project storage, and deployment automation remain off in this frontend-first phase.
