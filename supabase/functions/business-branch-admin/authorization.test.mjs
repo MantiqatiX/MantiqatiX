@@ -47,7 +47,7 @@ test("branch creation is denied when account restrictions explicitly disable acc
   assert.equal(canCreateBusinessBranch({
     ...businessOwner,
     permissions: { owner: true, manage_branches: true, account_restricted: true },
-  }), false);
+  }, scope), false);
 });
 
 test("branch creation is denied when permissions explicitly disable it", () => {
@@ -91,7 +91,7 @@ test("platform root is denied for business-scoped membership", () => {
     role: "SUPER_ADMIN",
     status: "ACTIVE",
     permissions: { scope: "PLATFORM", full_control: true },
-  }, scope), false);
+  }), false);
 });
 
 test("platform root is not inferred from OWNER, ADMIN, or a user-controlled flag", () => {
