@@ -95,7 +95,6 @@ BEGIN
          SET payment_status = v_existing.status,
              payment_reference = p_external_event_id,
              provider = 'PAYMOB',
-             provider_intent_id = p_provider_order_id,
              provider_transaction_id = p_provider_transaction_id,
              payment_confirmed_at = CASE WHEN v_existing.status = 'PAID' THEN now() ELSE NULL END,
              updated_at = now()
@@ -204,7 +203,6 @@ BEGIN
        SET payment_status = v_next_status,
            payment_reference = p_external_event_id,
            provider = 'PAYMOB',
-           provider_intent_id = p_provider_order_id,
            provider_transaction_id = p_provider_transaction_id,
            payment_confirmed_at = CASE WHEN p_success THEN now() ELSE NULL END,
            updated_at = now()
