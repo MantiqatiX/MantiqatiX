@@ -2626,7 +2626,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     orderId?: string;
     totalAmount?: number;
     currency?: string;
-    source?: 'demo' | 'legacy' | 'whatsapp_handoff';
+    source?: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production';
   }> => {
     const effectiveItems =
       Array.isArray(overrideCartItems) && overrideCartItems.length > 0 ? overrideCartItems : cartItems;
