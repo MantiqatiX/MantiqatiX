@@ -771,7 +771,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const loadMorePublicDirectory = useCallback(async (): Promise<boolean> => {
     if (
-      !isDemoSupabaseRuntime ||
+      !isSupabaseConfigured ||
+      !supabase ||
       !publicDirectoryHasMore ||
       !publicDirectoryNextCursor ||
       publicDirectoryLoadLock.current
@@ -1306,15 +1307,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (authSession.role === 'subscriber') {
       return resolveExactBusinessScope(businesses, authSession.businessId) || undefined;
     }
-    if (isDemoSupabaseRuntime) {
-      // DEMO visitors must never fall back to local fixture or stale browser records.
+    if (isSupabaseConfigured) {
+      // Any configured Supabase runtime (Production or isolated DEMO) is authoritative.
+      // Never mix local seed fixtures or stale browser records into a server-backed directory.
       return publicDirectoryBusinesses.find((b) => b.id === selectedBusinessId)
         || publicDirectoryBusinesses[0];
     }
-    return publicDirectoryBusinesses.find((b) => b.id === selectedBusinessId)
-      || businesses.find((b) => b.id === selectedBusinessId)
-      || publicDirectoryBusinesses[0]
-      || businesses[0];
+    return businesses.find((b) => b.id === selectedBusinessId) || businesses[0];
   })();
 
   const accessibleBusinesses = React.useMemo(
