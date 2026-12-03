@@ -62,7 +62,8 @@ type FileReadStatus = 'idle' | 'loading' | 'loaded' | 'error';
 const repositoryTreeUrl = 'https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1';
 const rawRepositoryBaseUrl = 'https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/';
 
-const localDraftStorageKey = (path: string) => `mantiqatix:ai-studio:draft:v1:${path}`;
+const localDraftStoragePrefix = 'mantiqatix:ai-studio:draft:v1:';
+const localDraftStorageKey = (path: string) => localDraftStoragePrefix + path;
 
 const readLocalDraft = (path: string): string | null => {
   try {
@@ -77,8 +78,18 @@ const writeLocalDraft = (path: string, content: string, original: string): boole
   if (content.length > 180_000) return false;
   try {
     const key = localDraftStorageKey(path);
-    if (content === original) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, content);
+    if (content === original) {
+      window.localStorage.removeItem(key);
+      return true;
+    }
+    let otherDraftChars = 0;
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const storedKey = window.localStorage.key(index);
+      if (!storedKey || storedKey === key || !storedKey.startsWith(localDraftStoragePrefix)) continue;
+      otherDraftChars += window.localStorage.getItem(storedKey)?.length ?? 0;
+    }
+    if (otherDraftChars + content.length > 400_000) return false;
+    window.localStorage.setItem(key, content);
     return true;
   } catch {
     return false;
@@ -645,7 +656,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       const localContent = project?.files[localReference.path];
       if (typeof localContent === 'string') {
         setFileContent(localContent);
-        setDraftContent(localContent);
+        setDraftContent(readLocalDraft(selectedFile) ?? localContent);
         setFileReadStatus('loaded');
       } else {
         setFileReadStatus('error');
@@ -723,7 +734,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setSelectedFile(reference);
     setOpenFiles((files) => files.includes(reference) ? files : [...files, reference]);
     setFileContent(content);
-    setDraftContent(content);
+    setDraftContent(readLocalDraft(reference) ?? content);
     setFileReadStatus('loaded');
     setSurface('code');
     setMobilePane('workspace');
@@ -759,9 +770,19 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       window.alert(result.reason === 'duplicate' ? 'يوجد ملف آخر بهذا المسار.' : 'المسار الجديد غير صالح.');
       return;
     }
-    setLocalProjects(result.projects);
     const oldReference = localProjectFileRef(activeLocalProject.id, path);
     const newReference = localProjectFileRef(activeLocalProject.id, nextPath.trim());
+    const originalContent = activeLocalProject.files[path] ?? '';
+    const pendingDraft = readLocalDraft(oldReference);
+    if (pendingDraft !== null) {
+      writeLocalDraft(oldReference, originalContent, originalContent);
+      if (!writeLocalDraft(newReference, pendingDraft, originalContent)) {
+        writeLocalDraft(oldReference, pendingDraft, originalContent);
+        setFormattingError('تعذر نقل المسودة المحلية بسبب حد التخزين. احفظ الملف قبل إعادة التسمية أو النقل.');
+        return;
+      }
+    }
+    setLocalProjects(result.projects);
     setOpenFiles((files) => files.map((item) => item === oldReference ? newReference : item));
     if (selectedFile === oldReference) setSelectedFile(newReference);
   };
@@ -771,6 +792,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     const result = deleteLocalStudioFile(localProjects, activeLocalProject.id, path);
     if (!result.ok) return;
     const reference = localProjectFileRef(activeLocalProject.id, path);
+    const originalContent = activeLocalProject.files[path] ?? '';
+    writeLocalDraft(reference, originalContent, originalContent);
     setLocalProjects(result.projects);
     setOpenFiles((files) => files.filter((item) => item !== reference));
     if (selectedFile === reference) {
@@ -800,7 +823,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       return;
     }
     setDraftContent(result.content);
-    if (!selectedLocalProjectFile) writeLocalDraft(selectedFile, result.content, fileContent);
+    if (!writeLocalDraft(selectedFile, result.content, fileContent)) {
+      setFormattingError('تعذر حفظ المسودة المنسقة بسبب حد التخزين المحلي.');
+      return;
+    }
     setFormattingError('');
   };
 
@@ -813,6 +839,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     }
     setLocalProjects(result.projects);
     setFileContent(draftContent);
+    if (!writeLocalDraft(selectedFile, draftContent, draftContent)) {
+      setFormattingError('تعذر تنظيف المسودة القديمة من التخزين المحلي؛ الملف نفسه تم حفظه داخل المشروع.');
+    } else {
+      setFormattingError('');
+    }
     setPatchExportError('');
   };
 
@@ -1326,7 +1357,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       ariaLabel={`تحرير مسودة الملف ${selectedFile}`}
                       onChange={(value) => {
                         setDraftContent(value);
-                        if (!parseLocalProjectFileRef(selectedFile)) writeLocalDraft(selectedFile, value, fileContent);
+                        if (!writeLocalDraft(selectedFile, value, fileContent)) setFormattingError('مساحة المسودات المحلية ممتلئة. احفظ التعديلات أو احذف مسودات قديمة قبل المتابعة.');
+                        else setFormattingError('');
                       }}
                       onScrollPositionChange={setEditorScrollTop}
                     />
@@ -1377,7 +1409,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                         ariaLabel={`تحرير مسودة الملف ${selectedFile} في العرض المقسوم`}
                         onChange={(value) => {
                           setDraftContent(value);
-                          if (!parseLocalProjectFileRef(selectedFile)) writeLocalDraft(selectedFile, value, fileContent);
+                          if (!writeLocalDraft(selectedFile, value, fileContent)) setFormattingError('مساحة المسودات المحلية ممتلئة. احفظ التعديلات أو احذف مسودات قديمة قبل المتابعة.');
+                        else setFormattingError('');
                         }}
                         onScrollPositionChange={setEditorScrollTop}
                       />
