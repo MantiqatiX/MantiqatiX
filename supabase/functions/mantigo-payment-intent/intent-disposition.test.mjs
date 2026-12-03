@@ -58,6 +58,7 @@ test("reserves before contacting Paymob and persists the response before returni
   assert.match(source, /\.contains\("metadata",\s*\{\s*paymob_intent_request_id:\s*requestId\s*\}\)/);
   assert.match(source, /if\s*\(!reservation\)/);
   assert.match(source, /if\s*\(completionError\s*\|\|\s*!completed\)/);
+  assert.match(source, /paymob_intent_observed_provider_id/);
   assert.match(source, /PAYMENT_INTENT_RECONCILIATION_REQUIRED/);
 });
 
