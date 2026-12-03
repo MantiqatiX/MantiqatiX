@@ -6,6 +6,31 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const manifest = JSON.parse(await readFile(new URL("../supabase/production-edge-function-manifest.json", import.meta.url), "utf8"));
+const config = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
+const read = (path) => readFile(resolve(root, path, "index.ts"), "utf8");
+
+test("manifest records the complete active Production Edge Function inventory", () => {
+  assert.equal(manifest.schema_version, 1);
+  assert.equal(manifest.project_ref, "moyhiluyhjsujhwlyeuu");
+  assert.equal(manifest.functions.length, 45);
+  assert.match(config, /^project_id = "mantiqatix-local"$/m);
+  assert.doesNotMatch(config, new RegExp(manifest.project_ref));
+  assert.equal(new Set(manifest.functions.map((f) => f.slug)).size, manifest.functions.length);
+  for (const fn of manifest.functions) {
+    assert.ok(fn.slug && Number.isInteger(fn.production_version));
+    assert.equal(typeof fn.verify_jwt, "boolean");
+    assert.equal(fn.status, "ACTIVE");
+    const block = config.split(/(?=^\\[functions\\.)/m).find((part) => part.startsWith(`[functions.${fn.slug}]`));
+    assert.ok(block, `${fn.slug} is missing from supabase/config.toml`);
+    assert.match(block, new RegExp(`^verify_jwt\\s*=\\s*${fn.verify_jwt}import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const manifest = JSON.parse(await readFile(new URL("../supabase/production-edge-function-manifest.json", import.meta.url), "utf8"));
+const config = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
 const read = (path) => readFile(resolve(root, path, "index.ts"), "utf8");
 
 test("manifest records the complete active Production Edge Function inventory", () => {
@@ -16,7 +41,7 @@ test("manifest records the complete active Production Edge Function inventory", 
   for (const fn of manifest.functions) {
     assert.ok(fn.slug && Number.isInteger(fn.production_version));
     assert.equal(typeof fn.verify_jwt, "boolean");
-    assert.equal(fn.status, "ACTIVE");
+, "m"), `${fn.slug} verify_jwt does not match Production`);
   }
 });
 
