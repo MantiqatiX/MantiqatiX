@@ -74,3 +74,35 @@ test("webhook delegates MantiGO persistence to the atomic RPC", () => {
 test("webhook never persists the raw card callback payload through the MantiGO RPC", () => {
   assert.doesNotMatch(mantigoBranch, /p_raw_payload:\s*raw/);
 });
+
+test("webhook bounds request JSON and only accepts the transaction callback type", () => {
+  assert.match(webhook, /readBoundedPaymobJson\(req\)/);
+  assert.match(webhook, /PAYMOB_BODY_TOO_LARGE/);
+  assert.match(webhook, /UNSUPPORTED_CALLBACK_TYPE/);
+});
+
+test("webhook passes a redacted audit projection instead of the raw provider payload", () => {
+  assert.match(webhook, /buildPaymobAuditPayload\(raw,obj,order\)/);
+  assert.match(webhook, /p_raw_payload:auditPayload/);
+  assert.match(webhook, /raw_payload:auditPayload/);
+  assert.doesNotMatch(webhook, /p_raw_payload:\s*raw/);
+  assert.doesNotMatch(webhook, /raw_payload:\s*raw/);
+});
+
+test("MantiGO binding can be resolved by merchant reference or exact Paymob order ID", () => {
+  assert.match(webhook, /\.eq\("id",merchantRef\)/);
+  assert.match(webhook, /\.eq\("provider_intent_id",paymobOrderId\)/);
+  assert.match(webhook, /MANTIGO_PAYMENT_LOOKUP_FAILED/);
+});
+
+test("normal payment failures cannot cross-link provider events to another intent", () => {
+  assert.match(webhook, /existing\.payment_intent_id!==intent\.id/);
+  assert.match(webhook, /PAYMENT_PROVIDER_EVENT_REPLAY_MISMATCH/);
+  assert.match(webhook, /\.eq\("status","PENDING"\)/);
+  assert.match(webhook, /PAYMENT_STATE_CONFLICT_REQUIRES_RECONCILIATION/);
+});
+
+test("Auth/Capture callbacks are blocked until their actually captured value is independently verified", () => {
+  assert.match(webhook, /CAPTURE_REQUIRES_RECONCILIATION/);
+  assert.match(webhook, /PAYMOB_CAPTURE_REQUIRES_RECONCILIATION/);
+});
