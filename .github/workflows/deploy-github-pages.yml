@@ -83,7 +83,8 @@ jobs:
           # HR/employee controls stay disabled until the separate E2E release gate passes.
           VITE_EMPLOYEE_MANAGEMENT_ENABLED: 'false'
           # Branch GPS editing stays disabled until business-branch-admin v8 is approved and deployed.
-          VITE_BRANCH_LOCATION_EDIT_ENABLED: 'false'
+          # Enable owner branch GPS editing only after authenticated business-branch-admin v8 is deployed.
+          VITE_BRANCH_LOCATION_EDIT_ENABLED: 'true'
           # The public directory is enabled only when the live preflight + GET
           # contract passes against the canonical browser origin on main.
           VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: ${{ steps.public_directory_live.outputs.launch_enabled || 'false' }}
