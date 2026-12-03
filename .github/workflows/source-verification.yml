@@ -9,6 +9,7 @@ on:
       - '.env.example'
       - 'package.json'
       - 'scripts/**'
+      - '.github/workflows/**'
       - 'supabase/**'
       - 'src/public-pages.tsx'
       - 'src/components/public/**'
