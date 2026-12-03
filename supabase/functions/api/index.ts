@@ -1,5 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
+import {
+  canConfirmCashPayment,
+  canCreatePaymentIntent,
+  canReadOperationalOrder,
+  canReadPaymentIntent,
+  canReadScopedCatalog,
+  isTrustedPlatformAdmin,
+} from "./authorization.mjs"
 
 const allowedOrigins = new Set([
   "https://islamnagy2022-eng.github.io",
@@ -35,14 +43,48 @@ serve(async (req) => {
   if (!authHeader?.startsWith("Bearer ")) return json({ error: "Unauthorized" }, 401)
   const token = authHeader.slice(7)
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? ""
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
   const supabaseAdmin = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    supabaseUrl,
+    serviceRoleKey,
     { auth: { persistSession: false, autoRefreshToken: false } },
+  )
+  const supabaseUser = createClient(
+    supabaseUrl,
+    serviceRoleKey,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authHeader } },
+    },
   )
 
   const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token)
   if (authError || !user || user.is_anonymous) return json({ error: "Unauthorized" }, 401)
+
+  // A root administrator must be present in private.platform_admins.
+  // This RPC checks that table directly and raises for non-admin users.
+  // Do NOT use mnty_can_platform_admin(): it delegates to the broad tenant permission engine.
+  const getRegisteredPlatformAdmin = async (): Promise<boolean> => {
+    const { data, error } = await supabaseUser.rpc("mnty_platform_admin_list_custom_roles")
+    if (error) {
+      console.warn(`[${requestId}] platform registry check denied`, error.code || "RPC_ERROR")
+      return false
+    }
+    return isTrustedPlatformAdmin(data, null)
+  }
+
+  const getOrderAccessContext = async (order: Record<string, any>) => {
+    const { data: memberships, error } = await supabaseAdmin.from("user_memberships")
+      .select("user_id,tenant_id,business_id,branch_id,role,permissions,status")
+      .eq("user_id", user.id)
+      .eq("tenant_id", String(order.tenant_id))
+      .eq("status", "ACTIVE")
+      .limit(100)
+    if (error) return { error }
+    const isPlatformAdmin = await getRegisteredPlatformAdmin()
+    return { memberships: memberships ?? [], isPlatformAdmin }
+  }
 
   if (req.method === "GET" && path === "/api/v1/brand") {
     const { data: brand, error } = await supabaseAdmin.from("platform_brand_identity")
@@ -75,15 +117,26 @@ serve(async (req) => {
     const tenantId = String(business.tenant_id);
     if (requestedTenantId && requestedTenantId !== tenantId) return json({ error: "Business tenant mismatch" }, 403);
 
-    const { data: membership } = await supabaseAdmin.from("user_memberships")
-      .select("id,role").eq("user_id", user.id).eq("tenant_id", tenantId).eq("status", "ACTIVE")
-      .limit(1).maybeSingle();
-    if (!membership) {
-      const { data: customerMembership } = await supabaseAdmin.from("user_memberships")
-        .select("id,role").eq("user_id", user.id).eq("status", "ACTIVE").eq("role", "CUSTOMER")
-        .limit(1).maybeSingle();
-      if (!customerMembership) return json({ error: "Forbidden" }, 403);
+    const { data: memberships, error: membershipError } = await supabaseAdmin.from("user_memberships")
+      .select("user_id,tenant_id,business_id,branch_id,role,permissions,status")
+      .eq("user_id", user.id).eq("tenant_id", tenantId).eq("status", "ACTIVE").limit(100);
+    if (membershipError) return json({ error: "Failed to verify catalog access" }, 500);
+    const isPlatformAdmin = await getRegisteredPlatformAdmin();
+    if (!canReadScopedCatalog({
+      userId: user.id,
+      business,
+      branchId: branchId || null,
+      memberships: memberships ?? [],
+      isPlatformAdmin,
+    })) return json({ error: "Forbidden: business and branch membership required" }, 403);
+
+    if (branchId) {
+      const { data: branch, error: branchError } = await supabaseAdmin.from("branches")
+        .select("id").eq("id", branchId).eq("tenant_id", tenantId)
+        .eq("business_id", businessId).eq("status", "ACTIVE").maybeSingle();
+      if (branchError || !branch) return json({ error: "Branch not available" }, 404);
     }
+
     const { data: provider } = await supabaseAdmin.from("marketing_provider_profiles")
       .select("id").eq("business_id", businessId).eq("status", "ACTIVE").limit(1).maybeSingle();
     if (!provider) return json({ error: "Provider not available" }, 404);
@@ -93,6 +146,9 @@ serve(async (req) => {
       .eq("business_id", businessId).eq("status", "ACTIVE")
       .order("name", { ascending: true }).limit(100);
     if (branchesError) return json({ error: "Failed to load branches" }, 500);
+    const visibleBranches = branchId
+      ? (branches ?? []).filter((branch: any) => String(branch.id) === branchId)
+      : (branches ?? []);
 
     let itemQuery = supabaseAdmin.from("catalog_items")
       .select("id,tenant_id,business_id,branch_id,legacy_ref,item_type,name_ar,name_en,description,sku,status,tax_rate,metadata")
@@ -122,7 +178,7 @@ serve(async (req) => {
     return json({
       tenantId, businessId, branchId: branchId ?? null,
       pricingAuthority: "catalog_v1",
-      branches: branches ?? [],
+      branches: visibleBranches,
       items: items ?? [],
       prices: pricesRes.data ?? [],
       options: optionsRes.data ?? []
@@ -157,7 +213,7 @@ serve(async (req) => {
       .select("id").eq("business_id", String(body.businessId)).eq("status", "ACTIVE").limit(1).maybeSingle()
     if (!provider) return json({ error: "Provider not available" }, 404)
 
-    const { data, error } = await supabaseAdmin.rpc("create_order_backend", {
+    const { data, error } = await supabaseUser.rpc("create_order_backend", {
       p_order_id: String(body.orderId),
       p_tenant_id: String(body.tenantId),
       p_business_id: String(body.businessId),
@@ -185,19 +241,14 @@ serve(async (req) => {
   if (req.method === "GET" && orderMatch) {
     const { data: order, error } = await supabaseAdmin.from("orders").select("*").eq("id", orderMatch[1]).single()
     if (error || !order) return json({ error: "Order not found" }, 404)
-    const { data: membership } = await supabaseAdmin.from("user_memberships").select("id,role,permissions,business_id")
-      .eq("user_id", user.id).eq("tenant_id", order.tenant_id).eq("status", "ACTIVE").limit(1).maybeSingle()
-    if (!membership) return json({ error: "Forbidden" }, 403)
-    const role = String(membership.role ?? "").toUpperCase()
-    const permissions = Array.isArray(membership.permissions) ? membership.permissions : []
-    const operationalOrderRead =
-      ["SUPER_ADMIN","ADMIN","OWNER","MANAGER","STAFF","CASHIER","DELIVERY_PARTNER"].includes(role) ||
-      permissions.includes("ORDER_READ_ALL")
-    const providerOrderRead =
-      role === "SERVICE_PROVIDER" &&
-      !!membership.business_id &&
-      String(membership.business_id) === String(order.business_id)
-    if (order.customer_id !== user.id && !operationalOrderRead && !providerOrderRead) return json({ error: "Forbidden" }, 403)
+    const access = await getOrderAccessContext(order)
+    if (access.error) return json({ error: "Failed to verify order access" }, 500)
+    if (!canReadOperationalOrder({
+      userId: user.id,
+      order,
+      memberships: access.memberships,
+      isPlatformAdmin: access.isPlatformAdmin,
+    })) return json({ error: "Forbidden" }, 403)
     return json(order)
   }
 
@@ -209,20 +260,17 @@ serve(async (req) => {
     if (!orderId || !idempotencyKey || String(idempotencyKey).length > 200) return json({ error: "orderId and idempotencyKey are required" }, 400)
 
     const { data: order, error: orderError } = await supabaseAdmin.from("orders")
-      .select("id,tenant_id,total,currency,customer_id").eq("id", orderId).single()
+      .select("id,tenant_id,business_id,branch_id,total,currency,customer_id").eq("id", orderId).single()
     if (orderError || !order) return json({ error: "Order not found" }, 404)
 
-    const { data: membership } = await supabaseAdmin.from("user_memberships").select("id,role,permissions")
-      .eq("user_id", user.id).eq("tenant_id", order.tenant_id).eq("status", "ACTIVE").limit(1).maybeSingle()
-    if (!membership) return json({ error: "Forbidden" }, 403)
-
-    const role = String(membership.role ?? "").toUpperCase()
-    const permissions = Array.isArray(membership.permissions) ? membership.permissions : []
-    const operationalPaymentAccess =
-      ["SUPER_ADMIN","ADMIN","OWNER","MANAGER","CASHIER","STAFF"].includes(role) ||
-      permissions.includes("PAYMENT_CREATE")
-    const isOrderOwner = order.customer_id === user.id
-    if (!isOrderOwner && !operationalPaymentAccess) return json({ error: "Forbidden" }, 403)
+    const access = await getOrderAccessContext(order)
+    if (access.error) return json({ error: "Failed to verify payment access" }, 500)
+    if (!canCreatePaymentIntent({
+      userId: user.id,
+      order,
+      memberships: access.memberships,
+      isPlatformAdmin: access.isPlatformAdmin,
+    })) return json({ error: "Forbidden" }, 403)
 
     const { data: configuredMethod } = await supabaseAdmin.from("tenant_payment_methods").select("id")
       .eq("tenant_id", order.tenant_id).eq("payment_method", "CASH_ON_DELIVERY")
@@ -250,16 +298,18 @@ serve(async (req) => {
   if (req.method === "GET" && paymentIntentMatch) {
     const { data: intent, error } = await supabaseAdmin.from("payment_intents").select("*").eq("id", paymentIntentMatch[1]).single()
     if (error || !intent) return json({ error: "Intent not found" }, 404)
-    const { data: membership } = await supabaseAdmin.from("user_memberships").select("id,role,permissions")
-      .eq("user_id", user.id).eq("tenant_id", intent.tenant_id).eq("status", "ACTIVE").limit(1).maybeSingle()
-    if (!membership) return json({ error: "Forbidden" }, 403)
-    const role = String(membership.role ?? "").toUpperCase()
-    const permissions = Array.isArray(membership.permissions) ? membership.permissions : []
-    const operationalPaymentRead =
-      ["SUPER_ADMIN","ADMIN","OWNER","MANAGER","CASHIER","STAFF"].includes(role) ||
-      permissions.includes("PAYMENT_READ_ALL")
-    const { data: linkedOrder } = await supabaseAdmin.from("orders").select("customer_id").eq("id", intent.order_id).eq("tenant_id", intent.tenant_id).maybeSingle()
-    if (linkedOrder?.customer_id !== user.id && !operationalPaymentRead) return json({ error: "Forbidden" }, 403)
+    const { data: linkedOrder, error: linkedOrderError } = await supabaseAdmin.from("orders")
+      .select("id,tenant_id,business_id,branch_id,customer_id")
+      .eq("id", intent.order_id).eq("tenant_id", intent.tenant_id).maybeSingle()
+    if (linkedOrderError || !linkedOrder) return json({ error: "Linked order not found" }, 404)
+    const access = await getOrderAccessContext(linkedOrder)
+    if (access.error) return json({ error: "Failed to verify payment access" }, 500)
+    if (!canReadPaymentIntent({
+      userId: user.id,
+      order: linkedOrder,
+      memberships: access.memberships,
+      isPlatformAdmin: access.isPlatformAdmin,
+    })) return json({ error: "Forbidden" }, 403)
     return json(intent)
   }
 
@@ -267,18 +317,22 @@ serve(async (req) => {
   if (req.method === "POST" && cashConfirmMatch) {
     const intentId = cashConfirmMatch[1]
     const { data: intent, error: intentError } = await supabaseAdmin.from("payment_intents")
-      .select("tenant_id").eq("id", intentId).single()
+      .select("tenant_id,order_id").eq("id", intentId).single()
     if (intentError || !intent) return json({ error: "Payment intent not found" }, 404)
 
-    const { data: membership } = await supabaseAdmin.from("user_memberships")
-      .select("role,permissions").eq("user_id", user.id).eq("tenant_id", intent.tenant_id)
-      .eq("status", "ACTIVE").limit(1).maybeSingle()
-    if (!membership) return json({ error: "Forbidden" }, 403)
+    const { data: linkedOrder, error: linkedOrderError } = await supabaseAdmin.from("orders")
+      .select("id,tenant_id,business_id,branch_id,customer_id")
+      .eq("id", intent.order_id).eq("tenant_id", intent.tenant_id).maybeSingle()
+    if (linkedOrderError || !linkedOrder) return json({ error: "Linked order not found" }, 404)
 
-    const permissions = Array.isArray(membership.permissions) ? membership.permissions : []
-    const authorized = ["ADMIN","MANAGER","CASHIER","STAFF","OWNER"].includes(String(membership.role ?? "").toUpperCase()) ||
-      permissions.includes("PAYMENT_CONFIRM_CASH")
-    if (!authorized) return json({ error: "Forbidden: insufficient permissions" }, 403)
+    const access = await getOrderAccessContext(linkedOrder)
+    if (access.error) return json({ error: "Failed to verify cash confirmation access" }, 500)
+    if (!canConfirmCashPayment({
+      userId: user.id,
+      order: linkedOrder,
+      memberships: access.memberships,
+      isPlatformAdmin: access.isPlatformAdmin,
+    })) return json({ error: "Forbidden: insufficient business/branch payment permission" }, 403)
 
     const { data, error } = await supabaseAdmin.rpc("confirm_cash_payment", {
       p_payment_intent_id: intentId,
