@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isPlatformRootMembership } from "./_shared/platform-root.mjs";
-import { buildAiStudioInput, parseAiStudioChangeProposal, validateAiStudioRequest } from "./_shared/request.mjs";
+import { buildAiStudioInput, extractAiStudioOutputText, parseAiStudioChangeProposal, validateAiStudioRequest } from "./_shared/request.mjs";
 
 const CANONICAL_ORIGIN = "https://mantiqatix.github.io";
 const fixedOrigins = new Set([
@@ -154,7 +154,7 @@ Deno.serve(async (request: Request) => {
     } catch {
       return reply(origin, { error: "gemini_invalid_response" }, 502);
     }
-    const text = typeof result?.output_text === "string" ? result.output_text.trim() : "";
+    const text = extractAiStudioOutputText(result);
     if (!text) return reply(origin, { error: "gemini_empty_response" }, 502);
 
     if (validated.value.mode === "propose_changes") {
