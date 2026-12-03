@@ -60,6 +60,18 @@ assert.ok(orderCreateAuthContext.includes('userClient.rpc("create_order_backend"
   orderCreateAuthContext.includes('Authorization: `Bearer ${token}`') &&
   !orderCreateAuthContext.includes('admin.rpc("create_order_backend"'),
   'Order creation RPC must execute with the already-verified user JWT so auth.uid() matches the customer');
+assert.ok(orderCreateAuthContext.includes('REQUEST_TOO_LARGE') &&
+  orderCreateAuthContext.includes('customerName.length > 180') &&
+  orderCreateAuthContext.includes('customerPhone.length > 40') &&
+  orderCreateAuthContext.includes('deliveryAddress.length > 600') &&
+  orderCreateAuthContext.includes('NOTES_TOO_LONG'),
+  'Order creation must bound request and customer input sizes');
+assert.ok(orderCreateAuthContext.includes('if (!branchId || !uuidPattern.test(branchId))') &&
+  orderCreateAuthContext.includes('x.metadata?.catalog_public?.show_price === true'),
+  'Order creation must require a valid active branch and explicit public availability/pricing');
+assert.ok(orderCreateAuthContext.includes('source: "MANTIQATIX_PRODUCTION_PUBLIC_CATALOG"') &&
+  !orderCreateAuthContext.includes('body.metadata'),
+  'Order metadata must be server-controlled and must not persist arbitrary client-supplied metadata');
 
 const orderStatus = fs.readFileSync('supabase/functions/order-status-update/index.ts', 'utf8');
 assert.ok(orderStatus.includes('userClient.rpc("update_order_status_backend"') &&
