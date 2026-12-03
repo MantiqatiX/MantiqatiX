@@ -160,71 +160,26 @@ const MainContent: React.FC = () => {
       {/* Independent Management Header shown ONLY when inside Super Admin or Merchant Admin dashboard */}
       {isDashboardView && (
         <header className="mx-dashboard-header bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md" dir="rtl">
-          {/* Quick Official Role Switcher Bar inside Dashboard */}
-          <div className="bg-slate-950/90 border-b border-slate-800 px-4 py-1.5 text-xs">
+          {/* Authenticated identity and server-read membership snapshot */}
+          <div className="bg-slate-950/90 border-b border-slate-800 px-4 py-2 text-xs">
             <div className="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[11px] font-black text-emerald-400">
-                  بوابة الأدوار والحسابات الفعلية بضغطة واحدة:
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-black text-emerald-400">هوية الجلسة الحالية:</span>
+                <span className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-100" dir="ltr">
+                  {authSession.userEmail || (isAdmin ? 'جلسة إدارة موثقة بالخادم' : currentBusiness?.name || 'جلسة تشغيل')}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => loginAsCustomer('karim_customer', 'customer123')}
-                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-black cursor-pointer border ${
-                    isCustomer
-                      ? 'bg-sky-500 text-slate-950 border-sky-300'
-                      : 'bg-slate-800 text-sky-300 border-sky-500/30 hover:bg-slate-700'
-                  }`}
-                >
-                  👤 العميل كعميل
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loginAsSubscriber('ahmed_horizon', 'horizon123')}
-                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-black cursor-pointer border ${
-                    isMerchant
-                      ? 'bg-emerald-500 text-slate-950 border-emerald-300'
-                      : 'bg-slate-800 text-emerald-300 border-emerald-500/30 hover:bg-slate-700'
-                  }`}
-                >
-                  🏪 النشاط كنشاط (يظهر نشاطه فقط) {isMerchant ? '✓' : ''}
-                </button>
-                {isMerchant && (
-                  <select
-                    aria-label="تبديل حساب النشاط الفعلي المعتمد"
-                    value={
-                      subscribers.find((s) => s.id === authSession.subscriberId)?.username ||
-                      'ahmed_horizon'
-                    }
-                    onChange={(e) => {
-                      const sub = subscribers.find((s) => s.username === e.target.value);
-                      if (sub && sub.username && sub.password) {
-                        loginAsSubscriber(sub.username, sub.password);
-                      }
-                    }}
-                    className="bg-emerald-950 text-emerald-200 border border-emerald-500/40 rounded-md px-2 py-0.5 text-[10px] font-black cursor-pointer"
-                  >
-                    {subscribers.map((sub) => {
-                      const biz = businesses.find((b) => b.id === sub.businessId);
-                      return (
-                        <option key={sub.id} value={sub.username}>
-                          حساب: {biz?.name || sub.fullName} (نشاطه فقط)
-                        </option>
-                      );
-                    })}
-                  </select>
+                {authSession.supabaseMembershipStatus === 'loading' && (
+                  <span className="text-[10px] font-bold text-slate-400">جارٍ تحميل العضويات...</span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => loginAsAdmin('admin')}
-                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-black cursor-pointer border ${
-                    isAdmin
-                      ? 'bg-amber-400 text-slate-950 border-amber-200'
-                      : 'bg-slate-800 text-amber-300 border-amber-500/30 hover:bg-slate-700'
-                  }`}
-                >
-                  👑 الأدمن كأدمن {isAdmin ? '✓' : ''}
-                </button>
+                {authSession.supabaseMembershipStatus === 'unavailable' && (
+                  <span className="text-[10px] font-bold text-amber-300">تعذر قراءة العضويات</span>
+                )}
+                {(authSession.supabaseMembershipRoles || []).map((role) => (
+                  <span key={role} className="rounded-md border border-emerald-500/30 bg-emerald-950/70 px-2 py-1 text-[10px] font-black text-emerald-300">
+                    {role}
+                  </span>
+                ))}
+              </div>
                 <button
                   type="button"
                   data-testid="dashboard-open-live-backend-center-btn"
