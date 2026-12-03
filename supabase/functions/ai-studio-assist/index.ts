@@ -77,7 +77,7 @@ Deno.serve(async (request: Request) => {
     return reply(origin, { error: "invalid_json" }, 400);
   }
   const validated = validateAiStudioRequest(body);
-  if (!validated.ok) return reply(origin, { error: validated.reason }, 400);
+  if (!validated.ok || !validated.value) return reply(origin, { error: validated.reason || "invalid_request" }, 400);
 
   try {
     const service = createClient(supabaseUrl, serviceKey, {
