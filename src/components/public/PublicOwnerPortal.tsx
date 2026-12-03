@@ -64,6 +64,8 @@ const friendlyError = (error: unknown): string => {
   if (/BRANCH_COORDINATES_REQUIRED|INVALID_LATITUDE|INVALID_LONGITUDE/i.test(raw)) return 'أدخل خط العرض وخط الطول بقيم صحيحة ضمن النطاق الجغرافي.';
   if (/BRANCH_NOT_FOUND/i.test(raw)) return 'الفرع المحدد غير نشط أو لم يعد تابعًا لهذا النشاط.';
   if (/BRANCH_LOCATION_SCOPE_REQUIRED/i.test(raw)) return 'اختر فرعًا نشطًا تابعًا لهذا النشاط قبل تعديل موقعه.';
+  if (/BRANCH_LOCATION_AUDIT_FAILED_REVIEW_REQUIRED/i.test(raw)) return 'تم تحديث الموقع لكن تعذر تسجيله في سجل التدقيق والتراجع الآمن. أوقف إعادة المحاولة وتواصل مع الدعم لمراجعة الفرع.';
+  if (/BRANCH_LOCATION_AUDIT_FAILED_ROLLED_BACK/i.test(raw)) return 'تعذر تسجيل التغيير في سجل التدقيق؛ تمت إعادة الموقع إلى قيمته السابقة ولم يُعتمد التحديث.';
   if (/BRANCH_LOCATION_UPDATE_FAILED|BRANCH_LOCATION_OPERATION_FAILED/i.test(raw)) return 'تعذر حفظ موقع الفرع. لم يتم تأكيد أي تغيير؛ حاول مرة أخرى.';
   if (/BRANCH_READ_FAILED/i.test(raw)) return 'تعذر تحميل موقع الفرع من قاعدة البيانات.';
   if (/CATALOG_ITEM_DETAILS/i.test(raw)) return 'راجع بيانات الصنف المدخلة ثم حاول مرة أخرى.';
