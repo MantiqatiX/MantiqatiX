@@ -1,3 +1,15 @@
+## Latest verified P3 checkpoint — 2026-12-03 22:12 UTC
+
+- `MERGED + DEPLOYED — PR #127`: Supabase-authenticated identities can now open the existing account-profile modal even while `authSession.role` intentionally remains `guest`. Navbar login action is shown only when there is no Supabase identity. This is presentation-only; it does not infer or assign a customer, owner, employee, or admin role. Merge commit: `2a769cf5fb9ff3fdfc39386f8f705cf1fc06da5f`.
+- `PASS — PR #127 CI + DEPLOY`: source verification, TypeScript, Supabase profile tests, membership tests, business employee normalizer tests, production frontend build and GitHub Pages deploy/smoke checks passed. Runs: `47214186160`, `47214186039`, `47214445946`, `47214444261`.
+- `CUSTOMER SIGNUP CONTRACT — LIVE READ-ONLY VERIFIED`: Production `auth.users` insert trigger invokes a private SECURITY DEFINER helper with empty `search_path`. It creates only an active `CUSTOMER` membership in `MNTY-PLATFORM`, with empty permissions and no business or branch scope. Anonymous Auth users are excluded; helper EXECUTE is not granted to anon/authenticated callers.
+- `PROFILE STORAGE — LIVE READ-ONLY VERIFIED`: Production has `user_profile_media` and `user_consents`, but no general-purpose `profiles`, `user_profiles`, or `account_profiles` table. Current profile display name/contact phone are stored in the authenticated user's editable Auth `user_metadata`; phone is unverified and email change is not implemented. A durable profile schema remains an open P3 item.
+- `EMPLOYEE UI`: PR #125 is merged and deployed but the Pages workflow explicitly hard-sets `VITE_EMPLOYEE_MANAGEMENT_ENABLED=false`. The owner HR panel remains unavailable until a confirmed-employee browser E2E release gate passes.
+- `P0 SMM`: PR #126 documents the conditional first-admin bootstrap/cascade lifecycle risk and a permanent one-time latch remediation candidate. No Production/DEMO database changes were made.
+- P3 is NOT complete: durable user profile storage, verified phone/email-change flows, owner-to-confirmed-employee activation/browser E2E, membership-to-business/branch server authorization across all operations, and cross-role isolation/revocation tests remain open.
+
+---
+
 ## P0 security checkpoint — SMM first-admin bootstrap lifecycle — 2026-12-03
 
 - `CONDITIONAL PRIVILEGE-BOOTSTRAP RISK`: Production `auth.users` has an AFTER INSERT trigger `trg_smm_bootstrap_admin` calling `public.smm_bootstrap_first_admin()`. The function inserts the new Auth user into `public.smm_admins` whenever that table is empty.
