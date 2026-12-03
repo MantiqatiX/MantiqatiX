@@ -209,6 +209,12 @@ export interface Business {
   walletId?: string;
   messagingPrivacy?: MessagingPrivacyConfig;
   adminApprovedPhone?: boolean;
+  /** Read-only public projection; never writable through merchant/admin mutation paths. */
+  isPublicReadOnly?: boolean;
+  publicContactEnabled?: boolean;
+  publicCatalogPublished?: boolean;
+  branchId?: string;
+  businessCode?: string;
 }
 
 export type MessagingPrivacyMode =
