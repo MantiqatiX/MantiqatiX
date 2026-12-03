@@ -93,6 +93,13 @@ test("production public directory desktop, mobile, accessibility and performance
   }));
   console.log("P6_INITIAL_PAGE_SNAPSHOT=" + JSON.stringify(initialPageSnapshot));
   console.log("P6_INITIAL_BROWSER_DIAGNOSTICS=" + JSON.stringify({ pageErrors, consoleErrors, failedRequests, scriptResponses }));
+  const entryScriptPath = initialPageSnapshot.scripts.find((value) => value !== "inline") || "";
+  expect(entryScriptPath, "The canonical Pages app must load a built JavaScript bundle")
+    .toMatch(/^https:\/\/mantiqatix\\.github\\.io\\/mantiqatiX\\/assets\\/.+\\.js(?:\\?.*)?$/);
+  const bootFailure = desktop.getByRole("heading", { name: "تعذر تشغيل واجهة منطقتي X" });
+  if (await bootFailure.count()) {
+    throw new Error(`PUBLIC_PAGES_BOOT_FAILURE: entry=${entryScriptPath}; failedRequests=${JSON.stringify(failedRequests)}; scriptResponses=${JSON.stringify(scriptResponses)}`);
+  }
   await expect(desktop.getByRole("heading", { name: "الأنشطة والخدمات المتاحة" })).toBeVisible();
 
   const cards = desktop.locator('article[id^="activity-"]');
