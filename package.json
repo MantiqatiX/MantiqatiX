@@ -21,7 +21,8 @@
     "test:platform-admin-auth": "node --import tsx --test src/lib/platformAdminAuth.test.ts",
     "test:supabase-memberships": "node --import tsx --test src/lib/supabaseMemberships.test.ts",
     "test:supabase-user-profile": "node --import tsx --test src/lib/supabaseUserProfile.test.ts",
-    "test:business-employees": "node --import tsx --test src/lib/businessEmployeesClient.test.ts"
+    "test:business-employees": "node --import tsx --test src/lib/businessEmployeesClient.test.ts",
+    "test:e2e:public": "playwright test --config=playwright.config.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -52,6 +53,8 @@
     "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@playwright/test": "1.65.2",
+    "axe-core": "4.14.1"
   }
 }
