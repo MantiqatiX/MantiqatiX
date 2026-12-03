@@ -18,6 +18,7 @@ on:
       - 'src/types/index.ts'
       - 'src/lib/supabaseMemberships*'
       - 'src/lib/platformAdminAuth*'
+      - 'src/lib/catalogAdminClient.ts'
       - 'src/lib/aiStudioWorkspaceEngine*'
       - 'src/lib/publicPagesDirectory*'
   workflow_dispatch:
