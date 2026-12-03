@@ -1,6 +1,5 @@
 export interface DemoCustomerOrderHistoryEntry {
   status: string;
-  reason: string | null;
   createdAt: string;
 }
 
@@ -54,7 +53,6 @@ export function mapDemoCustomerOrders(
       if (entries.length >= 20) continue;
       entries.push({
         status,
-        reason: cleanText(row.reason, 240) || null,
         createdAt: row.created_at,
       });
       historyByOrder.set(orderId, entries);
