@@ -71,8 +71,8 @@ export function parseAiStudioChangeProposal(rawText, allowedPath) {
     return { ok: false, reason: "proposal_size_invalid" };
   }
   const cleaned = rawText.trim()
-    .replace(/^\`\`\`(?:json)?\\s*/i, "")
-    .replace(/\\s*\`\`\`$/, "");
+    .replace(/^[\\x60]{3}(?:json)?\s*/i, '')
+    .replace(/\s*[\\x60]{3}$/, '');
   let parsed;
   try {
     parsed = JSON.parse(cleaned);
