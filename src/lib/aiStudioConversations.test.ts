@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   LEGACY_STUDIO_CONVERSATIONS_KEY,
+  LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY,
+  releaseLegacyConversationMigration,
   parseStudioAssistantConversations,
   readStudioAssistantConversations,
   studioConversationsStorageKey,
@@ -38,6 +40,29 @@ test("migrates legacy global chats into the first project and then isolates othe
   assert.equal(storage.getItem(LEGACY_STUDIO_CONVERSATIONS_KEY), null);
   assert.equal(readStudioAssistantConversations(storage, "project-a")[0]?.id, "old");
   assert.deepEqual(readStudioAssistantConversations(storage, "project-b"), []);
+});
+
+
+test("legacy history is claimed by the first project before any write", () => {
+  const storage = memoryStorage({ [LEGACY_STUDIO_CONVERSATIONS_KEY]: JSON.stringify([chat("old", "Legacy chat")]) });
+  assert.equal(readStudioAssistantConversations(storage, "project-a")[0]?.id, "old");
+  assert.equal(storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY), "project-a");
+  assert.deepEqual(readStudioAssistantConversations(storage, "project-b"), []);
+  assert.equal(writeStudioAssistantConversations(storage, "project-b", [chat("b", "B chat")]), true);
+  assert.notEqual(storage.getItem(LEGACY_STUDIO_CONVERSATIONS_KEY), null);
+  assert.equal(readStudioAssistantConversations(storage, "project-a")[0]?.id, "old");
+  assert.equal(writeStudioAssistantConversations(storage, "project-a", [chat("old", "Legacy chat")]), true);
+  assert.equal(storage.getItem(LEGACY_STUDIO_CONVERSATIONS_KEY), null);
+  assert.deepEqual(readStudioAssistantConversations(storage, "project-b").map((item) => item.id), ["b"]);
+});
+
+test("deleting the migration owner releases legacy history for the next active project", () => {
+  const storage = memoryStorage({ [LEGACY_STUDIO_CONVERSATIONS_KEY]: JSON.stringify([chat("old", "Legacy chat")]) });
+  assert.equal(readStudioAssistantConversations(storage, "project-a")[0]?.id, "old");
+  releaseLegacyConversationMigration(storage, "project-a");
+  assert.equal(storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY), null);
+  assert.equal(readStudioAssistantConversations(storage, "project-b")[0]?.id, "old");
+  assert.equal(storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY), "project-b");
 });
 
 test("scoped conversations override legacy history", () => {
