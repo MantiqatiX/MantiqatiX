@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   approveLocalChangeProposal,
   buildSandboxPreviewDocument,
+  buildUnifiedPatch,
   canRunHtmlPreview,
 } from "./aiStudioWorkspaceEngine";
 
@@ -65,4 +66,28 @@ test("change proposals apply only to the exact active file and bounded content",
     approveLocalChangeProposal("src/App.tsx", staleProposal, "const title = 'Old';"),
     { ok: true, content: "const title = 'New';" },
   );
+});
+
+
+test("builds a unified patch with correct old/new line content", () => {
+  const result = buildUnifiedPatch(
+    "src/App.tsx",
+    "const title = 'Old';\\nreturn <h1>{title}</h1>;\\n",
+    "const title = 'New';\\nreturn <h1>{title}</h1>;\\n",
+  );
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.match(result.patch, /^--- a\\/src\\/App\\.tsx\\n\\+\\+\\+ b\\/src\\/App\\.tsx/);
+  assert.match(result.patch, /-const title = 'Old';/);
+  assert.match(result.patch, /\\+const title = 'New';/);
+  assert.match(result.patch, / return <h1>\\{title\\}<\\/h1>;/);
+});
+
+test("returns an empty patch when there are no differences", () => {
+  assert.deepEqual(buildUnifiedPatch("src/App.tsx", "same\\n", "same\\n"), { ok: true, patch: "" });
+});
+
+test("rejects very large diff matrices instead of exhausting browser memory", () => {
+  const large = Array(2001).fill("x").join("\\n");
+  assert.deepEqual(buildUnifiedPatch("large.txt", large, large), { ok: false, reason: "diff_too_large" });
 });
