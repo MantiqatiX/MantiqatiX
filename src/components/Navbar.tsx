@@ -1,4 +1,5 @@
 import React from 'react';
+import { publicAssetUrl } from '../utils/publicAssetUrl';
 import { useApp } from '../context/AppContext';
 import { InstallAppButton } from './common/InstallAppButton';
 import {
@@ -182,7 +183,7 @@ export const Navbar: React.FC = () => {
               data-testid="navbar-brand-logo"
             >
               <img
-                src="/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png"
+                src={publicAssetUrl('/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png')}
                 alt="شعار منصة MantiqatiX الرسمي"
                 className="w-12 h-12 object-contain drop-shadow-md group-hover:scale-105 transition-transform shrink-0"
               />
