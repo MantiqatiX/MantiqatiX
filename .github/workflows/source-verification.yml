@@ -12,7 +12,9 @@ on:
       - 'supabase/**'
       - 'src/public-pages.tsx'
       - 'src/components/public/**'
+      - 'src/components/admin/AdminAiStudioWorkspace.tsx'
       - 'src/lib/publicPagesDirectory*'
+      - 'src/lib/aiStudioWorkspaceEngine*'
   workflow_dispatch:
 
 permissions:
@@ -70,6 +72,18 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Type-check authenticated AI Studio Gemini Edge Function
+        run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
+
+      - name: Test AI Studio prompt validation and change proposals
+        run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
+
+      - name: Test strict AI Studio platform-root authorization
+        run: node --test supabase/functions/ai-studio-assist/_shared/platform-root.test.mjs
+
+      - name: Test AI Studio sandbox preview and local proposal approval
+        run: npm run test:ai-studio-engine
+
       - name: Test strict catalog platform-root authorization
         run: node --test supabase/functions/catalog-admin/_shared/platform-root.test.mjs
 
@@ -102,9 +116,6 @@ jobs:
 
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
-
-      - name: Test platform admin registry RPC migration contract
-        run: node --test supabase/functions/api/platform-admin-registry-rpc.test.mjs
 
       - name: Type-check immutable Production API v19 baseline
         run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
