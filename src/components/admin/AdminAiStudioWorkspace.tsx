@@ -14,6 +14,7 @@ import {
   Folder,
   FolderOpen,
   GitBranch,
+  GripVertical,
   History,
   LockKeyhole,
   Maximize2,
@@ -194,6 +195,9 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [surface, setSurface] = useState<WorkspaceSurface>('preview');
   const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
   const [mobilePane, setMobilePane] = useState<MobilePane>('workspace');
+  const [filesPanelWidth, setFilesPanelWidth] = useState(244);
+  const [assistantPanelWidth, setAssistantPanelWidth] = useState(340);
+  const [resizingPanel, setResizingPanel] = useState<'files' | 'assistant' | null>(null);
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [filesPanelOpen, setFilesPanelOpen] = useState(true);
   const [assistantPanelOpen, setAssistantPanelOpen] = useState(true);
@@ -214,6 +218,40 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewRevision, setPreviewRevision] = useState(0);
   const [patchExportError, setPatchExportError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
+
+  const startPanelResize = (panel: 'files' | 'assistant', event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setResizingPanel(panel);
+  };
+
+  const updatePanelResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!resizingPanel) return;
+    const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (!bounds) return;
+    if (resizingPanel === 'files') {
+      setFilesPanelWidth(Math.round(Math.min(420, Math.max(196, event.clientX - bounds.left))));
+    } else {
+      setAssistantPanelWidth(Math.round(Math.min(480, Math.max(276, bounds.right - event.clientX))));
+    }
+  };
+
+  const finishPanelResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    setResizingPanel(null);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+
+  const adjustPanelWidthByKeyboard = (panel: 'files' | 'assistant', event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const movement = event.key === 'ArrowRight' ? 16 : -16;
+    if (panel === 'files') {
+      setFilesPanelWidth((width) => Math.min(420, Math.max(196, width + movement)));
+    } else {
+      setAssistantPanelWidth((width) => Math.min(480, Math.max(276, width - movement)));
+    }
+  };
+
   const editorLineCount = Math.max(1, draftContent.split('\n').length);
 
   useEffect(() => setEditorScrollTop(0), [selectedFile]);
@@ -568,7 +606,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {filesPanelOpen && (
-          <aside className={`${mobilePane === 'files' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:flex lg:w-[244px] lg:border-b-0 lg:border-r`} dir="rtl">
+          <aside style={{ '--studio-files-width': `${filesPanelWidth}px` } as React.CSSProperties} className={`${mobilePane === 'files' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:flex lg:w-[var(--studio-files-width)] lg:border-b-0 lg:border-r`} dir="rtl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2 text-xs font-black text-slate-200">
                 <Files className="h-4 w-4 text-indigo-300" />
@@ -677,6 +715,25 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               </button>
             </div>
           </aside>
+        )}
+        {filesPanelOpen && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="تغيير عرض لوحة الملفات"
+            aria-valuemin={196}
+            aria-valuemax={420}
+            aria-valuenow={filesPanelWidth}
+            tabIndex={0}
+            onKeyDown={(event) => adjustPanelWidthByKeyboard('files', event)}
+            onPointerDown={(event) => startPanelResize('files', event)}
+            onPointerMove={updatePanelResize}
+            onPointerUp={finishPanelResize}
+            onPointerCancel={finishPanelResize}
+            className="group hidden w-2 shrink-0 cursor-col-resize items-center justify-center bg-[#171a21] text-slate-600 transition hover:bg-indigo-500/15 hover:text-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 lg:flex"
+          >
+            <GripVertical className="h-5 w-3 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
+          </div>
         )}
 
         <main className={`${mobilePane === 'workspace' ? 'flex' : 'hidden'} min-h-[520px] min-w-0 flex-1 flex-col bg-[#111318] lg:flex`}>
@@ -1023,7 +1080,25 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         </main>
 
         {assistantPanelOpen && (
-          <aside className={`${mobilePane === 'assistant' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:flex lg:w-[340px] lg:border-l lg:border-t-0`} dir="rtl">
+          <>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="تغيير عرض لوحة المساعد"
+            aria-valuemin={276}
+            aria-valuemax={480}
+            aria-valuenow={assistantPanelWidth}
+            tabIndex={0}
+            onKeyDown={(event) => adjustPanelWidthByKeyboard('assistant', event)}
+            onPointerDown={(event) => startPanelResize('assistant', event)}
+            onPointerMove={updatePanelResize}
+            onPointerUp={finishPanelResize}
+            onPointerCancel={finishPanelResize}
+            className="group hidden w-2 shrink-0 cursor-col-resize items-center justify-center bg-[#171a21] text-slate-600 transition hover:bg-indigo-500/15 hover:text-indigo-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 lg:flex"
+          >
+            <GripVertical className="h-5 w-3 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
+          </div>
+          <aside style={{ '--studio-assistant-width': `${assistantPanelWidth}px` } as React.CSSProperties} className={`${mobilePane === 'assistant' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:flex lg:w-[var(--studio-assistant-width)] lg:border-l lg:border-t-0`} dir="rtl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
@@ -1135,6 +1210,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               </div>
             </form>
           </aside>
+          </>
         )}
       </div>
 
