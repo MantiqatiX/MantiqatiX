@@ -413,9 +413,10 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `IMPLEMENTED`: replaced the old admin AI assistant form with a Build-style three-area workspace shell: repository/project panel, central preview/code/changes surfaces, and Gemini assistant panel.
 - `IMPLEMENTED`: preview-size toggles and collapsible file/assistant panels work locally in the UI.
 - `SECURITY`: the old `/api/ai-studio-assist` call was removed from the admin UI because the legacy route is intentionally denied (HTTP 410) until authenticated server-side integration exists. The new prompt control stays disabled; no fake response, browser API key, generated edit, or project mutation is presented as real.
-- `NOT IMPLEMENTED / NOT VERIFIED`: live GitHub file browsing/editing, persistent project/chat storage, sandboxed runtime preview, code editor, Gemini server endpoint, change review/rollback, and Vercel deployment integration.
+- `IMPLEMENTED — READ-ONLY SOURCE EXPLORER`: loads the public `main` Git tree, allowlists source/documentation paths, filters and opens text files from `raw.githubusercontent.com`, caps file sizes, and visibly labels the view as read-only. No GitHub token or write operation is used.
+- `NOT IMPLEMENTED / NOT VERIFIED`: editable code buffer with reviewed patch creation, authenticated GitHub write/sync, persistent project/chat storage, sandboxed runtime preview, executable code editor, Gemini server endpoint, change review/rollback, and Vercel deployment integration.
 - `IMPLEMENTED — TEST GUARD`: added `scripts/verify-ai-studio-workspace.mjs`, registered `npm run verify:ai-studio-workspace`, and wired the check into the GitHub Pages PR build workflow.
-- `VERIFICATION PENDING`: exact-head PR CI must pass TypeScript, workspace-boundary verification, and production build. No local build or browser E2E was run in this session.
+- `VERIFICATION`: the earlier shell-only head passed both exact-head CI workflows (source verification run `47134999928` and Pages PR build run `47134999591`). The read-only GitHub explorer and its updated allowlist assertions were committed afterward; rerun both workflows on the latest head before accepting this enhancement. No browser E2E or actual rendered-page acceptance has been run.
 - No Production Supabase database, Auth, RLS/grants, Storage, Edge Function, payment, wallet, settlement, or customer/business records were changed.
 - `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
 
