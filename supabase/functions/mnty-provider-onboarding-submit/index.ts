@@ -16,7 +16,7 @@ Deno.serve(async(req)=>{
  const rid=String(b?.registration_request_id||"").trim(),tenant=String(b?.tenant_id||"").trim(),org=String(b?.organization_id||"").trim();
  const name=String(b?.business_name||"").trim().slice(0,180),kind=String(b?.provider_kind||"").trim().slice(0,80);
  if(!rid||tenant!=="MNTY-PLATFORM"||org!=="MNTY-MAIN"||name.length<2||kind.length<2)return json({error:"required_fields_missing"},400);
- const arr=(v,max=30)=>Array.isArray(v)?v.map(x=>String(x??"").trim()).filter(Boolean).slice(0,max):[];
+ const arr=(v: unknown,max=30): string[]=>Array.isArray(v)?v.map((x: unknown)=>String(x??"").trim()).filter(Boolean).slice(0,max):[];
  const rawAreas=Array.isArray(b?.service_areas)?b.service_areas.slice(0,10):[];
  if(rawAreas.length!==1)return json({error:"service_area_required"},400);
  const area=rawAreas[0];
@@ -46,4 +46,4 @@ Deno.serve(async(req)=>{
  if(me){await admin.from("provider_onboarding_requests").delete().eq("id",created.id);return json({error:"registration_metadata_update_failed"},500)}
  return json({ok:true,onboarding_request_id:created.id,status:"PENDING"});
 });
-function json(body,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,"Content-Type":"application/json"}})}
+function json(body: unknown,status=200): Response { return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
