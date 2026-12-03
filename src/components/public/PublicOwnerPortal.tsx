@@ -502,18 +502,19 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       ? permissions.modules as Record<string, unknown>
       : {};
     const orderModule = modules.ORDERS;
-    const orderSettings = orderModule && typeof orderModule === 'object'
+    const orderSettings = orderModule && typeof orderModule === 'object' && !Array.isArray(orderModule)
       ? orderModule as Record<string, unknown>
       : {};
+    const orderModuleAllowsWrite = Array.isArray(orderModule)
+      ? orderModule.some((action) => ['update', 'write', 'manage'].includes(String(action).toLowerCase()))
+      : orderModule !== false && orderSettings.update !== false && orderSettings.write !== false;
     return updateRoles.has(role) &&
       permissions.account_restricted !== true &&
       permissions.orders_update !== false &&
       permissions.orders_read_only !== true &&
       permissions.orders !== false &&
       permissions.order_management !== false &&
-      orderModule !== false &&
-      orderSettings.update !== false &&
-      orderSettings.write !== false;
+      orderModuleAllowsWrite;
   })();
 
   const nextOrderStatuses: Record<string, Array<{ status: OwnerOrderNextStatus; label: string }>> = {
