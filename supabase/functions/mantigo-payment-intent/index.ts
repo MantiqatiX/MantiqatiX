@@ -52,23 +52,31 @@ async function markReconciliationRequired(
     paymob_intent_error_code: reason,
     paymob_intent_last_updated_at: new Date().toISOString(),
   };
-  const { data, error } = await admin.from("mantigo_financial_ledger").update({
-    metadata: nextMetadata,
-    updated_at: new Date().toISOString(),
-  })
-    .eq("id", ledgerId)
-    .eq("customer_id", customerId)
-    .eq("payment_status", "PENDING")
-    .is("provider_intent_id", null)
-    .contains("metadata", { paymob_intent_request_id: requestId })
-    .select("id")
-    .maybeSingle();
+  try {
+    const { data, error } = await admin.from("mantigo_financial_ledger").update({
+      metadata: nextMetadata,
+      updated_at: new Date().toISOString(),
+    })
+      .eq("id", ledgerId)
+      .eq("customer_id", customerId)
+      .eq("payment_status", "PENDING")
+      .is("provider_intent_id", null)
+      .contains("metadata", { paymob_intent_request_id: requestId })
+      .select("id")
+      .maybeSingle();
 
-  if (error || !data) {
+    if (error || !data) {
+      console.error(JSON.stringify({
+        requestId,
+        stage: "mark_reconciliation_required",
+        error: error?.message ?? "reservation_row_not_found",
+      }));
+    }
+  } catch (error) {
     console.error(JSON.stringify({
       requestId,
       stage: "mark_reconciliation_required",
-      error: error?.message ?? "reservation_row_not_found",
+      error: String(error),
     }));
   }
 }
