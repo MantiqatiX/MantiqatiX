@@ -1,3 +1,14 @@
+## P0 security checkpoint — SMM first-admin bootstrap lifecycle — 2026-12-03
+
+- `CONDITIONAL PRIVILEGE-BOOTSTRAP RISK`: Production `auth.users` has an AFTER INSERT trigger `trg_smm_bootstrap_admin` calling `public.smm_bootstrap_first_admin()`. The function inserts the new Auth user into `public.smm_admins` whenever that table is empty.
+- `CURRENT STATE`: `smm_admins` currently has one row; RLS is enabled with a restrictive deny policy for `anon`/`authenticated`; direct DELETE is false for `anon`, `authenticated`, and `service_role`. The FK `smm_admins.user_id -> auth.users.id` is `ON DELETE CASCADE`. Therefore ordinary new signups are not admins today, but deleting the last SMM admin Auth user can empty the registry and re-open first-signup auto-promotion.
+- `EXISTING HARDENING`: migration `20260927033925_harden_smm_bootstrap_trigger_execute_privilege` revoked direct EXECUTE from `PUBLIC, anon, authenticated`; this does not stop the trigger firing. Migration `20260927074210_harden_smm_table_api_privileges` hardens SMM provider-table privileges. The original bootstrap/table-creation source is not present in the current repo or in the inspected migration statements.
+- `NO PRODUCTION MUTATION`: this audit was read-only. No Auth account, SMM admin row, schema, RLS, grant, trigger, function, or secret was changed.
+- `NEXT P0`: implement a permanent private bootstrap-consumed latch, initialized as consumed for the current Production state; test last-admin deletion and next-signup denial in an isolated environment. Do not test this by deleting real Production accounts.
+- Detailed evidence and candidate remediation: [docs/PRODUCTION_SMM_BOOTSTRAP_CASCADE_AUDIT_20261203.md](docs/PRODUCTION_SMM_BOOTSTRAP_CASCADE_AUDIT_20261203.md).
+
+---
+
 ## Latest verified checkpoint — P3 identity, employee authorization and source reconciliation — 2026-12-03
 
 - `MERGED + DEPLOYED — PR #122`: Supabase-authenticated users now use a dedicated account-profile panel instead of the legacy DEMO customer/subscriber profile state. Display name and contact phone are saved to the signed-in Auth user's `user_metadata` only after `auth.getUser()` confirms the same user ID. Email remains read-only pending a separate email-confirmation flow; phone is explicitly unverified. This metadata is display-only and is never used for authorization. Merge commit: `61d27a88834811f6fa078f0d1c740d927d64b30c`.
