@@ -82,7 +82,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
   return (
     <div className="mx-search-view max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 space-y-6 font-sans" dir="rtl">
       {/* Search Header Banner */}
-      <div className="bg-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+      <div className="mx-search-hero bg-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <button
