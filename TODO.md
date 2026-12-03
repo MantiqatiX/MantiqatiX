@@ -637,7 +637,7 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `STALE PREVIEW GUARD`: when the draft changes after the last preview run, the split view visibly marks the preview as stale until the user runs it again.
 - `RESPONSIVE PREVIEW`: the existing desktop/tablet/mobile width preset is applied to the split preview pane; on narrow screens the editor and preview stack vertically.
 - `VALIDATION`: PR #105 source-verification run `47199980920` and Pages build run `47199981008` both passed, including TypeScript and production frontend build. Merge commit: `1a72b96f00ea3ffea424e5845083a2dd8b1691e9`.
-- `NEXT`: actionable preview/runtime diagnostics, conservative HTML formatting, and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
+- `NEXT`: conservative HTML formatting, richer visual build feedback, and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
 - `BACKEND EXCLUDED`: no changes to Supabase, Edge Functions, Gemini activation, cloud persistence, GitHub writes, or deployment automation.
 
 
@@ -650,3 +650,16 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `VALIDATION`: PR #106 source verification and Pages build both passed; TypeScript and production frontend build passed. Merge commit: `77b12378fe1f6432f0a16b56be09f682580d78db`.
 - `NEXT`: actionable preview/runtime diagnostics, conservative HTML formatting, and final mobile/tablet RTL/LTR acceptance.
 - `BACKEND EXCLUDED`: no Gemini activation, server persistence, Supabase project storage, GitHub write access, or deployment automation added.
+
+
+## Studio sandbox runtime diagnostics — 2026-12-03
+
+- `MERGED — PR #107`: added runtime error and unhandled promise rejection reporting for HTML preview documents.
+- `MESSAGE BOUNDARY`: each preview run gets a fresh token. The parent accepts diagnostic events only from the currently mounted preview iframe and only when the channel and token match.
+- `BOUNDS`: retains at most 20 diagnostics, displays the latest five, and caps each message at 500 characters. Diagnostic text is rendered as text, never as HTML.
+- `SANDBOX PRESERVED`: no same-origin permission was added; the preview still uses `sandbox="allow-scripts"`, CSP network restrictions, and external-script removal.
+- `UI`: diagnostics panel appears in preview-only and split modes; line and column are shown when the browser provides them.
+- `TESTS`: engine test confirms the token-bound message bridge is injected only when a per-run token is supplied. PR #107 source-verification run `47201252712` and Pages build run `47201252529` passed; TypeScript and production frontend build passed.
+- `MERGE`: `a8096983a4e3a0314c9a9114c18d0c8f6c59efb3`.
+- `NEXT`: conservative HTML formatting, richer visual build feedback, and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
+- `BACKEND EXCLUDED`: no Supabase, Gemini activation, server persistence, GitHub writes, or deployment automation changes.
