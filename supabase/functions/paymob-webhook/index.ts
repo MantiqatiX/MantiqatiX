@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
-import { classifyPaymobTransaction } from "./_shared/transaction-disposition.mjs"
+import { classifyPaymobTransaction, extractPaymobHmac } from "./_shared/transaction-disposition.mjs"
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??""
 const SERVICE_ROLE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??""
 const HMAC_SECRET=Deno.env.get("PAYMOB_HMAC_SECRET")??""
@@ -13,7 +13,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  if(req.method!=="POST")return json({error:"METHOD_NOT_ALLOWED",requestId},405,requestId);if(!HMAC_SECRET)return json({error:"PAYMENT_CALLBACK_NOT_CONFIGURED",requestId},503,requestId)
  const raw=await req.json().catch(()=>null) as Record<string,unknown>|null;if(!raw)return json({error:"INVALID_JSON",requestId},400,requestId)
  const obj=(raw.obj&&typeof raw.obj==="object"?raw.obj:raw) as Record<string,unknown>;const order=(obj.order&&typeof obj.order==="object"?obj.order:{}) as Record<string,unknown>;const source=(obj.source_data&&typeof obj.source_data==="object"?obj.source_data:{}) as Record<string,unknown>
- if(!(await verify(obj,order,source,value(raw.hmac??obj.hmac))))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
+ if(!(await verify(obj,order,source,extractPaymobHmac(req.url,raw,obj))))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
  const disposition=classifyPaymobTransaction(obj)
  const eventId=`paymob:${value(obj.id)}`
  if(disposition==="INVALID")return json({error:"INVALID_PROVIDER_TRANSACTION_STATE",requestId},400,requestId)
