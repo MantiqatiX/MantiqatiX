@@ -1,6 +1,7 @@
 export type ReviewedChangeProposal = {
   summary: string;
   path: string;
+  before?: string;
   content: string;
 };
 
