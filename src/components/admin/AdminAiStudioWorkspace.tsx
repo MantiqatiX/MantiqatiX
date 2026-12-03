@@ -46,6 +46,8 @@ const isBrowsableRepositoryPath = (path: string, size: number) => {
 type WorkspaceSurface = 'preview' | 'code' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
+type AssistantMode = 'chat' | 'propose_changes';
+type PendingChangeProposal = { summary: string; path: string; before: string; content: string };
 
 const surfaceLabels: Record<WorkspaceSurface, string> = {
   preview: 'المعاينة',
@@ -122,6 +124,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setPreviewRevision((revision) => revision + 1);
   };
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
+  const [assistantMode, setAssistantMode] = useState<AssistantMode>('chat');
+  const [pendingProposal, setPendingProposal] = useState<PendingChangeProposal | null>(null);
   const [assistantDraft, setAssistantDraft] = useState('');
   const [assistantSending, setAssistantSending] = useState(false);
   const [assistantError, setAssistantError] = useState('');
@@ -146,7 +150,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setAssistantSending(true);
     try {
       const { data, error } = await supabase.functions.invoke('ai-studio-assist', {
-        body: { prompt, history, context },
+        body: { prompt, mode: assistantMode, history, context },
       });
       if (error) {
         let providerReason = '';
@@ -167,13 +171,40 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           origin_not_allowed: 'عنوان التطبيق غير مضاف إلى AI_STUDIO_ALLOWED_ORIGINS.',
           gemini_rate_limited: 'تم الوصول إلى حد طلبات Gemini. حاول لاحقاً.',
           gemini_provider_error: 'تعذر على Gemini معالجة الطلب. راجع إعدادات مزود الخدمة.',
+          change_context_required: 'اختر ملفاً واقرأه أولاً قبل طلب اقتراح تعديل.',
         };
         throw new Error(messages[providerReason] || 'تعذر الاتصال بخدمة مساعد التطوير. تحقق من نشر Edge Function وإعداداتها.');
       }
-      if (!data?.success || typeof data.text !== 'string' || !data.text.trim()) {
-        throw new Error('لم تصل إجابة صالحة من Gemini.');
+      if (!data?.success) throw new Error('لم تصل إجابة صالحة من Gemini.');
+
+      if (assistantMode === 'propose_changes') {
+        const change = data?.proposal?.changes?.[0];
+        if (
+          data.kind !== 'change_proposal' ||
+          typeof data?.proposal?.summary !== 'string' ||
+          change?.path !== selectedFile ||
+          typeof change?.content !== 'string' ||
+          !change.content.trim()
+        ) {
+          throw new Error('مقترح التعديل غير صالح أو لا يطابق الملف المفتوح.');
+        }
+        setPendingProposal({
+          summary: data.proposal.summary,
+          path: change.path,
+          before: draftContent,
+          content: change.content,
+        });
+        setAssistantMessages((messages) => [
+          ...messages,
+          { role: 'model', text: 'تم إعداد مقترح تعديل للملف ' + change.path + '. راجعه في تبويب التغييرات قبل تطبيقه على المسودة.' },
+        ]);
+        setSurface('changes');
+      } else {
+        if (data.kind !== 'chat' || typeof data.text !== 'string' || !data.text.trim()) {
+          throw new Error('لم تصل إجابة صالحة من Gemini.');
+        }
+        setAssistantMessages((messages) => [...messages, { role: 'model', text: data.text }]);
       }
-      setAssistantMessages((messages) => [...messages, { role: 'model', text: data.text }]);
     } catch (error) {
       setAssistantError(error instanceof Error ? error.message : 'حدث خطأ غير متوقع أثناء إرسال الطلب.');
     } finally {
@@ -590,7 +621,48 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     {fileReadStatus !== 'loaded' ? 'لا يوجد ملف' : draftContent !== fileContent ? 'تعديلات غير محفوظة' : 'لا توجد تعديلات'}
                   </span>
                 </div>
-                {fileReadStatus !== 'loaded' ? (
+                {pendingProposal ? (
+                  <div className="flex min-h-0 flex-1 flex-col gap-3 p-3" dir="rtl">
+                    <div className="rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-3">
+                      <p className="text-[9px] font-black text-indigo-200">مقترح Gemini — ينتظر موافقتك</p>
+                      <h4 className="mt-2 text-xs font-black text-white">{pendingProposal.summary}</h4>
+                      <p className="mt-2 break-all text-[9px] text-slate-400" dir="ltr">{pendingProposal.path}</p>
+                    </div>
+                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+                      <div className="flex min-h-[190px] flex-col overflow-hidden rounded-xl border border-white/10">
+                        <div className="border-b border-white/10 bg-black/20 px-3 py-2 text-[9px] font-bold text-slate-400">المسودة قبل المقترح</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-400" dir="ltr"><code>{pendingProposal.before}</code></pre>
+                      </div>
+                      <div className="flex min-h-[190px] flex-col overflow-hidden rounded-xl border border-indigo-300/20">
+                        <div className="border-b border-indigo-300/10 bg-indigo-300/5 px-3 py-2 text-[9px] font-bold text-indigo-200">نسخة Gemini المقترحة</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-200" dir="ltr"><code>{pendingProposal.content}</code></pre>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                      <p className="max-w-md text-[9px] leading-5 text-amber-200">
+                        الموافقة تستبدل المسودة المحلية المفتوحة فقط. لا يتم حفظ أي شيء على GitHub أو تشغيل الكود.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button type="button" onClick={() => setPendingProposal(null)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
+                          رفض المقترح
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded'}
+                          onClick={() => {
+                            if (pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded') return;
+                            setDraftContent(pendingProposal.content);
+                            setPendingProposal(null);
+                            setSurface('code');
+                          }}
+                          className="rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          قبول وإضافة للمسودة
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : {fileReadStatus !== 'loaded' ? (
                   <div className="flex flex-1 flex-col items-center justify-center p-6 text-center" dir="rtl">
                     <History className="h-9 w-9 text-slate-600" />
                     <p className="mt-3 text-xs font-bold text-slate-300">اختر ملفاً أولاً</p>
@@ -699,6 +771,25 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             </div>
 
             <form onSubmit={handleSendAssistantMessage} className="space-y-3 border-t border-white/10 p-3">
+              <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/15 p-1">
+                <button
+                  type="button"
+                  onClick={() => setAssistantMode('chat')}
+                  aria-pressed={assistantMode === 'chat'}
+                  className={`flex-1 rounded-lg px-2 py-2 text-[9px] font-bold transition ${assistantMode === 'chat' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-500 hover:text-white'}`}
+                >
+                  محادثة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAssistantMode('propose_changes')}
+                  disabled={fileReadStatus !== 'loaded' || !selectedFile}
+                  aria-pressed={assistantMode === 'propose_changes'}
+                  className={`flex-1 rounded-lg px-2 py-2 text-[9px] font-bold transition ${assistantMode === 'propose_changes' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-500 hover:text-white'} disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  اقتراح تعديل للملف
+                </button>
+              </div>
               {selectedFile && fileReadStatus === 'loaded' && (
                 <div className="flex items-center gap-2 rounded-lg border border-indigo-300/15 bg-indigo-400/5 px-2.5 py-2 text-[9px] text-indigo-200">
                   <FileCode2 className="h-3 w-3 shrink-0" />
@@ -714,16 +805,16 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 onChange={(event) => setAssistantDraft(event.target.value)}
                 disabled={!assistantEnabled || assistantSending}
                 maxLength={8000}
-                placeholder={assistantEnabled ? 'اسأل عن الكود أو اكتب طلب تطوير...' : 'يتطلب تفعيل بوابة Gemini بعد نشر الدالة وضبط الإعدادات...'}
+                placeholder={assistantEnabled ? (assistantMode === 'propose_changes' ? 'اشرح التعديل المطلوب على الملف المفتوح...' : 'اسأل عن الكود أو اكتب طلب تطوير...') : 'يتطلب تفعيل بوابة Gemini بعد نشر الدالة وضبط الإعدادات...'}
                 className="w-full resize-none rounded-xl border border-white/10 bg-[#101217] p-3 text-xs text-slate-300 outline-none placeholder:text-slate-600 focus:border-indigo-400/60 disabled:cursor-not-allowed disabled:opacity-60"
               />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[9px] leading-4 text-slate-500">
-                  {assistantEnabled ? 'الرد استشاري فقط؛ لا يتم تعديل الملفات أو تشغيلها.' : 'يلزم نشر ai-studio-assist وضبط GEMINI_API_KEY وVITE_AI_STUDIO_ENABLED.'}
+                  {assistantEnabled ? (assistantMode === 'propose_changes' ? 'سيُعرض مقترح واحد للمراجعة. لن يتغير الملف إلا بعد قبولك.' : 'الرد استشاري فقط؛ لا يتم تعديل الملفات أو تشغيلها.') : 'يلزم نشر ai-studio-assist وضبط GEMINI_API_KEY وVITE_AI_STUDIO_ENABLED.'}
                 </span>
                 <button
                   type="submit"
-                  disabled={!assistantEnabled || assistantSending || !assistantDraft.trim()}
+                  disabled={!assistantEnabled || assistantSending || !assistantDraft.trim() || (assistantMode === 'propose_changes' && fileReadStatus !== 'loaded')}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="إرسال الطلب إلى Gemini"
                 >
