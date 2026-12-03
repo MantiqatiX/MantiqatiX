@@ -783,13 +783,34 @@ test('Role Isolation & Demo Accounts: Customer as Customer, Business as Business
   const custPerms = getRolePermissionsSummary('customer');
   assert.equal(custPerms.isCustomer, true);
   assert.equal(custPerms.canViewMerchantTools, false);
+  assert.equal(custPerms.canAccessMerchantDashboard, false);
   assert.equal(custPerms.canAccessAdminDashboard, false);
 
   const merchantPerms = getRolePermissionsSummary('subscriber');
+  assert.equal(merchantPerms.isMerchant, true);
   assert.equal(merchantPerms.canViewMerchantTools, true);
+  assert.equal(merchantPerms.canAccessMerchantDashboard, true);
+  assert.equal(merchantPerms.canSwitchBusinessesInDashboard, false, 'Merchant cannot switch to other businesses');
+  assert.equal(merchantPerms.canAccessAdminDashboard, false);
 
   const adminPerms = getRolePermissionsSummary('admin');
+  assert.equal(adminPerms.isAdmin, true);
+  assert.equal(adminPerms.canViewMerchantTools, true);
   assert.equal(adminPerms.canAccessAdminDashboard, true);
+  assert.equal(adminPerms.canSwitchBusinessesInDashboard, true);
+
+  // 5. Personal customer wallets exist in initial platform wallets
+  const allWallets = createInitialPlatformWallets(INITIAL_BUSINESSES);
+  const karimWallet = allWallets.find((w) => w.id === 'wallet_cust_cust_demo_1');
+  assert.ok(karimWallet, 'Demo customer must have a personal wallet');
+  assert.equal(karimWallet?.ownerId, 'cust_demo_1');
+  assert.ok((karimWallet?.availableBalance || 0) > 0);
+
+  // 6. Official Platform Logo & PWA Installation Icon URL
+  assert.equal(
+    PLATFORM_OFFICIAL_LOGO_URL,
+    '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png'
+  );
 });
 
 test('Adopted businesses have empty phone/WhatsApp until Admin edits, and each of the 15 sectors has 3x default images (12 per sector = 180 total)', async () => {
