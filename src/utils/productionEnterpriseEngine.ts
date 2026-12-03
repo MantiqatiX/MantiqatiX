@@ -651,6 +651,13 @@ export function writeJsonFileAtomically(targetPath: string, jsonContents: string
     fs.closeSync(fd);
     fd = undefined;
     fs.renameSync(tempPath, targetPath);
+    const readBack = fs.readFileSync(targetPath, 'utf-8');
+    JSON.parse(readBack);
+    const expectedDigest = crypto.createHash('sha256').update(jsonContents).digest();
+    const actualDigest = crypto.createHash('sha256').update(readBack).digest();
+    if (!crypto.timingSafeEqual(expectedDigest, actualDigest)) {
+      throw new Error('Atomic JSON write read-after-write verification failed.');
+    }
     const directoryFd = fs.openSync(directory, 'r');
     try { fs.fsyncSync(directoryFd); } finally { fs.closeSync(directoryFd); }
   } catch (error) {
