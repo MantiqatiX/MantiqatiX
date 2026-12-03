@@ -33,14 +33,14 @@ export function buildSandboxPreviewDocument(source: string): string {
     );
 
   const runtimeBridge = createPreviewRuntimeBridge();
-  if (/<html[\\s>]/i.test(stripped)) {
-    let document = /<head[\\s>]/i.test(stripped)
+  if (/<html[\s>]/i.test(stripped)) {
+    let document = /<head[\s>]/i.test(stripped)
       ? stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp)
       : stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + '</head>');
-    if (/<body[\\s>]/i.test(document)) {
-      document = document.replace(/<\\/body\\s*>/i, runtimeBridge + '</body>');
-    } else if (/<\\/html\\s*>/i.test(document)) {
-      document = document.replace(/<\\/html\\s*>/i, '<body>' + runtimeBridge + '</body></html>');
+    if (/<body[\s>]/i.test(document)) {
+      document = document.replace(/<\/body\s*>/i, runtimeBridge + '</body>');
+    } else if (/<\/html\s*>/i.test(document)) {
+      document = document.replace(/<\/html\s*>/i, '<body>' + runtimeBridge + '</body></html>');
     } else {
       document += runtimeBridge;
     }
