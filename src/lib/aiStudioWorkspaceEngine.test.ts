@@ -23,6 +23,8 @@ test("sandbox preview injects a restrictive CSP and removes external scripts", (
   assert.doesNotMatch(preview, /https:/);
   assert.match(preview, /window\.ready=true/);
   assert.match(preview, /External scripts disabled in the isolated preview/);
+  assert.match(preview, /parent\\.postMessage/);
+  assert.match(preview, /runtime-error/);
 });
 
 test("sandbox preview wraps fragments in a complete document", () => {
