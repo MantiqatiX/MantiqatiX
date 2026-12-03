@@ -1023,11 +1023,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Keep real Supabase identity separate from app roles. A successful Auth session
   // alone must never grant merchant or platform-admin access.
   useEffect(() => {
-    if (!supabase) return;
+    const supabaseClient = supabase;
+    if (!supabaseClient) return;
     let active = true;
 
     const loadMembershipSnapshot = async (userId: string) => {
-      const { data, error } = await supabase.rpc('mnty_active_membership', {
+      const { data, error } = await supabaseClient.rpc('mnty_active_membership', {
         p_tenant_id: 'MNTY-PLATFORM',
         p_business_id: null,
         p_branch_id: null,
@@ -1079,7 +1080,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }, 0);
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabaseClient.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session) {
         syncSession(session, event === 'SIGNED_IN');
@@ -1088,7 +1089,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     });
 
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void supabaseClient.auth.getSession().then(({ data, error }) => {
       if (active && !error && data.session) syncSession(data.session);
     });
 
