@@ -4,8 +4,11 @@ import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
 import { formatSourceCode, inferSourceLanguage } from '../../lib/aiStudioSyntax';
 import {
   addLocalStudioProject,
+  buildLocalStudioProjectTree,
+  filterLocalStudioProjectTree,
   createLocalStudioFile,
   deleteLocalStudioFile,
+  isSafeLocalStudioPath,
   deleteLocalStudioProject,
   duplicateLocalStudioProject,
   exportLocalStudioProject,
@@ -269,7 +272,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const projectImportInputRef = useRef<HTMLInputElement | null>(null);
   const [localProjects, setLocalProjects] = useState(() => readLocalStudioProjects());
   const [activeLocalProjectId, setActiveLocalProjectId] = useState(() => readLocalStudioProjects()[0]?.id ?? '');
+  const [expandedLocalFolders, setExpandedLocalFolders] = useState<string[]>(['src']);
+  const [localProjectSearch, setLocalProjectSearch] = useState('');
   const activeLocalProject = localProjects.find((project) => project.id === activeLocalProjectId) ?? null;
+  const localProjectTree = buildLocalStudioProjectTree(activeLocalProject?.files ?? {});
+  const filteredLocalProjectTree = filterLocalStudioProjectTree(localProjectTree, localProjectSearch);
   const selectedLocalProjectFile = parseLocalProjectFileRef(selectedFile);
   const [fileContent, setFileContent] = useState('');
   const [draftContent, setDraftContent] = useState('');
