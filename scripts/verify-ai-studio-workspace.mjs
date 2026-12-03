@@ -134,6 +134,26 @@ assert.match(localProjects, /deleteLocalStudioFile/);
 assert.match(localProjectsTests, /creates, saves, renames, moves and deletes project files/);
 assert.match(localProjectsTests, /rejects unsafe paths and duplicate files/);
 
+const syntaxPath = 'src/lib/aiStudioSyntax.ts';
+const syntaxTestsPath = 'src/lib/aiStudioSyntax.test.ts';
+const syntaxEditorPath = 'src/components/admin/SyntaxHighlightedEditor.tsx';
+const [syntaxEngine, syntaxTests, syntaxEditor] = await Promise.all([
+  readFile(syntaxPath, 'utf8'),
+  readFile(syntaxTestsPath, 'utf8'),
+  readFile(syntaxEditorPath, 'utf8'),
+]);
+assert.match(workspace, /import \{ SyntaxHighlightedEditor \} from '\.\/SyntaxHighlightedEditor'/);
+assert.match(workspace, /<SyntaxHighlightedEditor/);
+assert.match(workspace, /onScrollPositionChange=\{setEditorScrollTop\}/);
+assert.match(syntaxEngine, /function escapeHtml/);
+assert.match(syntaxEngine, /highlightSourceCode/);
+assert.match(syntaxEngine, /escapeHtml\(token\)/);
+assert.match(syntaxEditor, /dangerouslySetInnerHTML=\{\{ __html: highlighted \}\}/);
+assert.match(syntaxEditor, /text-transparent caret-slate-100/);
+assert.match(syntaxTests, /escapes hostile source in every language mode/);
+assert.match(syntaxTests, /doesNotMatch\(html, \/<button/);
+
+
 assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
 
 assert.match(engine, /opaque-origin iframe sandbox/);
