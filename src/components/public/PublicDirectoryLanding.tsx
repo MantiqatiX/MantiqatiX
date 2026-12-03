@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { publicAssetUrl } from '../../utils/publicAssetUrl';
+import { supabase } from '../../lib/supabaseClient';
+import { isRegisteredPlatformAdminResult } from '../../lib/platformAdminAuth';
+import { PlatformAdminConsole } from '../admin/PlatformAdminConsole';
 import {
   ArrowLeft,
   ArrowUpLeft,
@@ -220,6 +223,50 @@ export const PublicDirectoryLanding: React.FC = () => {
   const [activeSector, setActiveSector] = useState<string | null>(null);
   const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
   const [hasLoadedOwnerPortal, setHasLoadedOwnerPortal] = useState(false);
+  const [isPlatformAdminVerified, setIsPlatformAdminVerified] = useState(false);
+  const [isPlatformAdminConsoleOpen, setIsPlatformAdminConsoleOpen] = useState(false);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    let active = true;
+    let currentUserId = '';
+
+    const verifyPlatformRoot = async (session: { user: { id: string; is_anonymous?: boolean } } | null) => {
+      const userId = session?.user?.id || '';
+      currentUserId = userId;
+      if (!userId || session?.user?.is_anonymous) {
+        setIsPlatformAdminVerified(false);
+        setIsPlatformAdminConsoleOpen(false);
+        return;
+      }
+      const { data, error } = await client.rpc('mnty_platform_admin_list_custom_roles');
+      if (!active || currentUserId !== userId) return;
+      const verified = isRegisteredPlatformAdminResult(data, error);
+      setIsPlatformAdminVerified(verified);
+      if (!verified) setIsPlatformAdminConsoleOpen(false);
+    };
+
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        currentUserId = '';
+        setIsPlatformAdminVerified(false);
+        setIsPlatformAdminConsoleOpen(false);
+        return;
+      }
+      currentUserId = session.user.id;
+      window.setTimeout(() => { void verifyPlatformRoot(session); }, 0);
+    });
+
+    void client.auth.getSession().then(({ data, error }) => {
+      if (active && !error && !currentUserId) void verifyPlatformRoot(data.session);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const sharedActivitySlug = useMemo(
     () => new URLSearchParams(window.location.search).get('activity') || '',
@@ -397,6 +444,19 @@ export const PublicDirectoryLanding: React.FC = () => {
     );
   }
 
+  if (isPlatformAdminConsoleOpen && isPlatformAdminVerified) {
+    return (
+      <div lang="ar" dir="rtl" className="min-h-screen bg-slate-50">
+        <div className="border-b border-slate-200 bg-white px-4 py-2">
+          <div className="mx-auto max-w-7xl">
+            <button type="button" onClick={() => setIsPlatformAdminConsoleOpen(false)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">العودة إلى الدليل</button>
+          </div>
+        </div>
+        <PlatformAdminConsole />
+      </div>
+    );
+  }
+
   return (
     <div lang="ar" dir="rtl" className="min-h-screen bg-slate-50 text-slate-800">
       <div className="bg-slate-950 px-4 py-2 text-slate-300">
@@ -428,6 +488,7 @@ export const PublicDirectoryLanding: React.FC = () => {
             <button type="button" onClick={() => { setHasLoadedOwnerPortal(true); setIsOwnerPortalOpen(true); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800 sm:px-4">
               <Store className="h-4 w-4" /> إدارة نشاطك
             </button>
+            {isPlatformAdminVerified && <button type="button" onClick={() => setIsPlatformAdminConsoleOpen(true)} className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-black text-amber-900 shadow-sm transition hover:bg-amber-100 sm:px-4"><ShieldCheck className="h-4 w-4" /> إدارة المنصة</button>}
             <a href="#public-activities" className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-emerald-800 sm:px-4">
               <Search className="h-4 w-4" /> استكشف الدليل
             </a>
