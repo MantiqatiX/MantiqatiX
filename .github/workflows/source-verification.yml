@@ -151,6 +151,18 @@ jobs:
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
+      - name: Test Paymob transaction disposition and HMAC query handling
+        run: node --test supabase/functions/paymob-webhook/_shared/transaction-disposition.test.mjs
+
+      - name: Test Paymob webhook signed-order correlation boundary
+        run: node --test supabase/functions/paymob-webhook/index-contract.test.mjs
+
+      - name: Test atomic MantiGO Paymob callback proposal
+        run: node --test supabase/proposals/mantigo-paymob-payment-atomicity.test.mjs
+
+      - name: Type-check Paymob webhook candidate
+        run: deno check --no-lock supabase/functions/paymob-webhook/index.ts
+
       - name: Test Production API route release contracts
         run: node --test supabase/functions/api/route-contract.test.mjs
 
