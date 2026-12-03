@@ -9,6 +9,8 @@ testRunner("platform admin console requires the private platform-admin registry"
   assert.match(source, /registryError\|\|!Array\.isArray\(registryResult\)/);
   assert.match(source, /service\.auth\.getUser\(token\)/);
   assert.match(source, /actor\.is_anonymous/);
+  assert.match(source, /user\?\.email_confirmed_at\?user\.email:null/);
+  assert.match(source, /user\?\.phone_confirmed_at\?user\.phone:null/);
 });
 
 testRunner("platform admin console exposes only explicit read actions", () => {
