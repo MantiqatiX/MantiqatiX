@@ -468,3 +468,17 @@ Last updated: 2026-12-03.
 - Status: `LOCAL_PREVIEW_AND_PATCH=IMPLEMENTED / CI PASS`; `GEMINI_PROPOSALS=SOURCE READY / NOT DEPLOYED`; `PROJECT_PERSISTENCE=NOT IMPLEMENTED`; `FULL_REACT_PREVIEW=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
 
 Last updated: 2026-12-03.
+
+
+## 2026-12-03 — AI Studio execution and production Edge checkpoint
+
+- The workspace now supports a real isolated HTML preview for selected `.html` files and their local drafts. It runs in a fresh opaque-origin iframe with scripts only, restrictive CSP, and no same-origin, network, external scripts, forms, or nested frames. This does not run React/Vite or install packages.
+- Local drafts persist per public repository path in this browser's localStorage (maximum 180,000 characters per file). They are browser-local only, not cloud-synced or pushed to GitHub.
+- Gemini single-file proposals are parsed and validated server-side, reviewed before/after in the UI, and applied only to the browser-local draft after explicit approval. A baseline check rejects stale proposals when the draft changes after proposal generation.
+- Added bounded unified patch generation and download of the patch or edited file. Export is not a GitHub commit or push.
+- Deployed the new Supabase Production Edge Function `ai-studio-assist` to project `moyhiluyhjsujhwlyeuu` (`MANTIQATIX FINAL`) as version 1, retaining `verify_jwt=true`. Post-deploy read-back matched all three deployed files byte-for-byte with the branch sources: `index.ts`, `_shared/platform-root.mjs`, and `_shared/request.mjs`.
+- The frontend feature flag remains disabled by default. No hosted secret values were read or modified and no live authenticated Gemini smoke test was run. Do not enable `VITE_AI_STUDIO_ENABLED` until secret presence is confirmed and an authenticated platform-root test succeeds.
+- Exact-head CI passed on `526766bed3b47ddad0228005108a2154bc0d5797`: source verification `47144888286`; GitHub Pages PR build `47144888283`.
+- PR #71 remains open as Draft, targeting `main`; it is not merged or released from the PR workflow.
+- No Production SQL, schema, row data, Auth settings, RLS, Storage, payments, wallet, settlement, order, or business/customer records were changed.
+- Remaining work: full React/Vite isolated preview, syntax-aware editor, multi-file change proposals and true multi-file review, cloud project/chat persistence, authenticated GitHub commits with rollback, live Gemini smoke test/enablement, and Vercel preview deployment integration.
