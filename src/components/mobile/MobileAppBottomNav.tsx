@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Store,
@@ -48,6 +48,47 @@ export const MobileAppBottomNav: React.FC = () => {
   } = useApp();
 
   const [isSponsoredFeedDrawerOpen, setIsSponsoredFeedDrawerOpen] = useState(false);
+  const sponsoredFeedDialogRef = useRef<HTMLDivElement>(null);
+  const sponsoredFeedCloseButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isSponsoredFeedDrawerOpen) return;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    sponsoredFeedCloseButtonRef.current?.focus();
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsSponsoredFeedDrawerOpen(false);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusable = sponsoredFeedDialogRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleDialogKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [isSponsoredFeedDrawerOpen]);
   const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   // Only approved sponsored-ad requests belong in the sponsored feed.
@@ -187,8 +228,21 @@ export const MobileAppBottomNav: React.FC = () => {
 
       {/* Mobile Sponsored Ads Feed Bottom Drawer Modal */}
       {isSponsoredFeedDrawerOpen && (
-        <div role="dialog" aria-modal="true" aria-label="مركز العروض الممولة" className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex flex-col justify-end p-0 animate-in fade-in duration-200" dir="rtl">
-          <div className="bg-slate-900 border-t-2 border-amber-400 rounded-t-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 text-white space-y-4 shadow-2xl">
+        <div
+          role="presentation"
+          onClick={() => setIsSponsoredFeedDrawerOpen(false)}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex flex-col justify-end p-0 animate-in fade-in duration-200"
+          dir="rtl"
+        >
+          <div
+            id="mobile-sponsored-feed-dialog"
+            ref={sponsoredFeedDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-sponsored-feed-title"
+            onClick={(event) => event.stopPropagation()}
+            className="bg-slate-900 border-t-2 border-amber-400 rounded-t-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 text-white space-y-4 shadow-2xl"
+          >
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
@@ -196,14 +250,15 @@ export const MobileAppBottomNav: React.FC = () => {
                   <Flame className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">مركز الإعلانات الممولة المعتمدة</h3>
+                  <h3 id="mobile-sponsored-feed-title" className="font-black text-sm text-white">مركز الإعلانات الممولة المعتمدة</h3>
                   <p className="text-[10px] text-amber-300 font-bold">{sponsoredAdsList.length} حملة إعلانية معتمدة حالياً</p>
                 </div>
               </div>
               <button
+                ref={sponsoredFeedCloseButtonRef}
                 type="button"
                 onClick={() => setIsSponsoredFeedDrawerOpen(false)}
-                aria-label="إغلاق مركز العروض الممولة"
+                aria-label="إغلاق مركز الإعلانات الممولة"
                 className="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
