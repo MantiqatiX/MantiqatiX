@@ -1605,11 +1605,15 @@ export const DirectoryView: React.FC = () => {
                             {biz.name}
                           </h3>
                         </div>
-                        <p className="text-[11px] font-bold text-emerald-700">{biz.category}</p>
-                        {isVerifiedBiz && medicalSpecialty && (
-                          <p className="inline-flex max-w-full rounded-lg border border-sky-100 bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">
-                            التخصص الطبي: {medicalSpecialty.name}
-                          </p>
+                        {isVerifiedBiz && (
+                          <div className="space-y-1">
+                            <p className="text-[11px] font-bold text-emerald-700">{biz.category}</p>
+                            {medicalSpecialty && (
+                              <p className="inline-flex max-w-full rounded-lg border border-sky-100 bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">
+                                التخصص الطبي: {medicalSpecialty.name}
+                              </p>
+                            )}
+                          </div>
                         )}
 
                         {/* Unverified businesses are restricted to Name, Location, and Number until verified */}
