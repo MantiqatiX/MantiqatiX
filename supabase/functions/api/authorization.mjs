@@ -45,7 +45,27 @@ function hasScopedOperationalAccess(membership, order, userId, roles, permission
 
 /** Platform access is never inferred from a role label or client-supplied flag. */
 export function isTrustedPlatformAdmin(registryResult, registryError) {
-  return !registryError && registryResult === true;
+  return !registryError && Array.isArray(registryResult);
+}
+
+const CATALOG_READ_ROLES = new Set([
+  "OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER", "EMPLOYEE", "STAFF",
+  "SERVICE_PROVIDER", "PROVIDER_OWNER", "PROVIDER_ADMIN", "BRANCH_MANAGER",
+]);
+
+export function canReadScopedCatalog({ userId, business, branchId = null, memberships = [], isPlatformAdmin = false }) {
+  if (!business || !text(business.id) || !text(business.tenant_id)) return false;
+  if (isPlatformAdmin === true) return true;
+  return memberships.some((membership) =>
+    CATALOG_READ_ROLES.has(upper(membership?.role)) &&
+    isMembershipInResourceScope(membership, {
+      userId,
+      tenantId: business.tenant_id,
+      businessId: business.id,
+      branchId,
+      allowTenantOwner: true,
+    })
+  );
 }
 
 export function canReadOperationalOrder({ userId, order, memberships = [], isPlatformAdmin = false }) {
