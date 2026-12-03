@@ -391,16 +391,14 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   };
 
   const closeRepositoryFile = (path: string) => {
-    setOpenFiles((files) => {
-      const next = files.filter((file) => file !== path);
-      if (selectedFile === path) {
-        const previousIndex = files.indexOf(path);
-        const nextPath = next[Math.max(0, previousIndex - 1)] || next[previousIndex] || '';
-        setSelectedFile(nextPath);
-        if (!nextPath) setSurface('preview');
-      }
-      return next;
-    });
+    const next = openFiles.filter((file) => file !== path);
+    setOpenFiles(next);
+    if (selectedFile === path) {
+      const previousIndex = openFiles.indexOf(path);
+      const nextPath = next[Math.max(0, previousIndex - 1)] || next[previousIndex] || '';
+      setSelectedFile(nextPath);
+      if (!nextPath) setSurface('preview');
+    }
   };
 
   const renderRepositoryNode = (node: RepositoryTreeNode, depth = 0): React.ReactNode => {
@@ -415,7 +413,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         </button>
       );
     }
-    const expanded = expandedFolders.includes(node.path);
+    const expanded = Boolean(repositorySearch.trim()) || expandedFolders.includes(node.path);
     return (
       <div key={node.path}>
         <button type="button" onClick={() => setExpandedFolders((folders) => expanded ? folders.filter((path) => path !== node.path) : [...folders, node.path])}
