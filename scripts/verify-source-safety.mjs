@@ -94,6 +94,34 @@ assert.ok(loginUi.includes('المتابعة باستخدام Google') &&
   loginUi.includes('لا يمنح صلاحيات إدارة أو ملكية نشاط تلقائيًا'),
   'Unified login UI must use real account flows and clearly avoid client-side privilege grants');
 
+const authBootstrapStart = appContext.indexOf('async function resolveAuthenticatedUserSession');
+const authBootstrapEnd = appContext.indexOf('export type ViewMode', authBootstrapStart);
+const authBootstrap = appContext.slice(authBootstrapStart, authBootstrapEnd);
+assert.ok(authBootstrap.includes("role: 'guest'") &&
+  authBootstrap.includes(".eq('role', 'CUSTOMER')") &&
+  authBootstrap.includes('findActiveCustomerMembership') &&
+  authBootstrap.includes('if (error) return guestSession'),
+  'Auth bootstrap must grant only one server-read CUSTOMER membership and otherwise remain guest');
+
+const emailLoginStart = appContext.indexOf('const loginWithEmail = async');
+const googleLoginStart = appContext.indexOf('const loginWithGoogle = async', emailLoginStart);
+const registrationStart = appContext.indexOf('const registerWithEmail = async', googleLoginStart);
+const customerLoginBoundary = appContext.indexOf('const loginAsCustomer = async', registrationStart);
+const emailLoginFlow = appContext.slice(emailLoginStart, googleLoginStart);
+const googleLoginFlow = appContext.slice(googleLoginStart, registrationStart);
+const registrationFlow = appContext.slice(registrationStart, customerLoginBoundary);
+assert.ok(emailLoginFlow.includes('supabase.auth.signInWithPassword') &&
+  emailLoginFlow.includes('resolveAuthenticatedUserSession'),
+  'Unified email login must authenticate through Supabase and resolve permissions from membership data');
+assert.ok(googleLoginFlow.includes("provider: 'google'") &&
+  googleLoginFlow.includes('supabase.auth.signInWithOAuth'),
+  'Google login must use the real Supabase OAuth provider flow');
+assert.ok(registrationFlow.includes('supabase.auth.signUp') &&
+  registrationFlow.includes('emailRedirectTo') &&
+  !registrationFlow.includes(".from('user_memberships')") &&
+  !registrationFlow.includes('role:'),
+  'Signup must create an Auth account only and never assign membership or roles in the browser');
+
 const adminLoginStart = appContext.indexOf('const loginAsAdmin = async');
 const contextLogin = appContext.slice(
   adminLoginStart,
