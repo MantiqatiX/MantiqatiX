@@ -102,6 +102,9 @@ test("validates transaction identity, order correlation, integer cents, and curr
   assert.equal(validatePaymobTransaction({ ...tx, amount_cents: "NaN" }, order), false);
   assert.equal(validatePaymobTransaction({ ...tx, amount_cents: 0 }, order), false);
   assert.equal(validatePaymobTransaction({ ...tx, amount_cents: 5.5 }, order), false);
+  assert.equal(validatePaymobTransaction({ ...tx, amount_cents: "5e3" }, order), false);
+  assert.equal(validatePaymobTransaction({ ...tx, id: {} }, order), false);
+  assert.equal(validatePaymobTransaction(tx, { id: [] }), false);
   assert.equal(validatePaymobTransaction({ ...tx, currency: "EG" }, order), false);
 });
 
