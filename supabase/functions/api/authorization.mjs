@@ -77,6 +77,28 @@ export function canReadScopedCatalog({ userId, business, branchId = null, member
   );
 }
 
+const ORDER_CREATE_ROLES = new Set([
+  "OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER", "EMPLOYEE", "STAFF",
+  "CASHIER", "SERVICE_PROVIDER", "PROVIDER_OWNER", "PROVIDER_ADMIN", "BRANCH_MANAGER",
+]);
+
+/** Public customers may order from a published catalog; operational members must match its business and branch. */
+export function canCreateCustomerOrder({ userId, business, branchId, memberships = [] }) {
+  if (!text(userId) || !business || !text(business.id) || !text(business.tenant_id) || !text(branchId)) return false;
+  return memberships.some((membership) => {
+    if (upper(membership?.status) !== "ACTIVE" || text(membership?.user_id) !== text(userId)) return false;
+    if (upper(membership?.role) === "CUSTOMER") return true;
+    const scoped = isMembershipInResourceScope(membership, {
+      userId,
+      tenantId: business.tenant_id,
+      businessId: business.id,
+      branchId,
+      allowTenantOwner: true,
+    });
+    return scoped && (ORDER_CREATE_ROLES.has(upper(membership?.role)) || hasPermission(membership, "ORDER_CREATE"));
+  });
+}
+
 /**
  * @param {{
  *   userId: string,
