@@ -11,6 +11,7 @@ Pull request: #157 — registry-gated read-only Super Admin console
 - Production schema inspection found the P4 data surfaces: `businesses`, `user_memberships`, `business_subscriptions`, `legal_documents`, `business_sectors`, `business_categories`, and `audit_logs`. The tables inspected have RLS enabled.
 - Live table row counts observed at inspection: 10 businesses, 34 memberships, 0 rows in `business_subscriptions`, 9 legal documents, 27 business sectors, 27 business categories, and 99 audit log rows. These are point-in-time observations, not guarantees.
 - `authSession.role` intentionally remains `guest` for Supabase identities. The app stores `supabasePlatformAdminVerified` only after the private-registry RPC succeeds. The old unified dashboard still uses legacy role state and must not be opened by merely changing that role.
+- The deployed `catalog-platform-admin` v25 Edge Function currently identifies platform admins from `user_memberships` rows with `SUPER_ADMIN`, `permissions.scope = PLATFORM`, and `full_control = true`; it also contains privileged membership/business mutations. This is not the private registry proof. The new console deliberately does not call it; its authorization and mutation paths require a separate P0 review before reuse.
 
 ## PR #157 scope
 
