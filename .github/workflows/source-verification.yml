@@ -70,6 +70,9 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Test strict catalog platform-root authorization
+        run: node --test supabase/functions/catalog-admin/_shared/platform-root.test.mjs
+
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
 
