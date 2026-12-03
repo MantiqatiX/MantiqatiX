@@ -661,7 +661,7 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `UI`: diagnostics panel appears in preview-only and split modes; line and column are shown when the browser provides them.
 - `TESTS`: engine test confirms the token-bound message bridge is injected only when a per-run token is supplied. PR #107 source-verification run `47201252712` and Pages build run `47201252529` passed; TypeScript and production frontend build passed.
 - `MERGE`: `a8096983a4e3a0314c9a9114c18d0c8f6c59efb3`.
-- `NEXT`: conservative HTML formatting, richer visual build feedback, and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
+- `NEXT`: final mobile/tablet RTL/LTR keyboard, accessibility, and real-device acceptance.
 - `BACKEND EXCLUDED`: no Supabase, Gemini activation, server persistence, GitHub writes, or deployment automation changes.
 
 
@@ -682,3 +682,13 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `VALIDATION`: source-verification run `47202142307` and Pages build run `47202142329` passed; TypeScript and production frontend build passed.
 - `MERGE`: `984a479fe38d7c37ee65f937a1a6a6dcccae3cc9`.
 - `UI LABEL`: editor and split view now label the action correctly as `تنسيق JSON` or `تنسيق HTML` based on the selected file. PR #111 passed source verification, TypeScript, production frontend build, and Pages build; merge commit `3dc6ad930d47cb922baa665c5efa82469ba359c7`.
+
+
+## Studio editor keyboard shortcuts — 2026-12-03
+
+- `Ctrl/⌘ + S`: saves a local project file into the selected browser-local project; for GitHub reference files it saves only a browser-local draft and explicitly does not push to GitHub.
+- `Ctrl/⌘ + Shift + F`: formats supported JSON or structurally safe HTML/HTM source.
+- `ACCESSIBILITY`: shortcut metadata is exposed through `aria-keyshortcuts`; visible hints are shown below the editor; save status is announced through a live status region.
+- `VALIDATION`: source-contract checks cover key handling, local-only save semantics, and shortcut metadata. TypeScript and production frontend build are required before merge.
+- `NEXT`: final mobile/tablet RTL/LTR keyboard, accessibility, and real-device acceptance.
+- `BACKEND EXCLUDED`: shortcuts operate only on local browser drafts and local project files; no API, Supabase, or GitHub write request is sent.
