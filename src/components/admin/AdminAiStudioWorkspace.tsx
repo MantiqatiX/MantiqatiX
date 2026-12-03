@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowUp,
   CircleDot,
@@ -21,6 +21,26 @@ import {
   Sparkles,
   Tablet,
 } from 'lucide-react';
+
+type RepositoryFile = {
+  path: string;
+  size: number;
+};
+
+type RepositoryTreeStatus = 'loading' | 'ready' | 'partial' | 'error';
+type FileReadStatus = 'idle' | 'loading' | 'loaded' | 'error';
+
+const repositoryTreeUrl = 'https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1';
+const rawRepositoryBaseUrl = 'https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/';
+
+const isBrowsableRepositoryPath = (path: string, size: number) => {
+  const allowedRoots = ['src/', 'supabase/functions/', 'scripts/', 'docs/'];
+  const allowedRoot = allowedRoots.some((root) => path.startsWith(root));
+  const allowedRootFile = ['server.ts', 'vite.config.ts', 'package.json', 'index.html', 'TODO.md', 'PROJECT_CONTINUITY.md'].includes(path);
+  const allowedExtension = /\\.(tsx?|jsx?|mjs|json|css|html|md|ya?ml|sql)$/i.test(path);
+  const blockedPath = /(^|\\/)(?:node_modules|dist|\\.data|secrets?)(?:\\/|$)|(^|\\/)\\.env[^/]*$/i.test(path);
+  return (allowedRoot || allowedRootFile) && allowedExtension && !blockedPath && size <= 180_000;
+};
 
 type WorkspaceSurface = 'preview' | 'code' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
@@ -47,6 +67,85 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
   const [filesPanelOpen, setFilesPanelOpen] = useState(true);
   const [assistantPanelOpen, setAssistantPanelOpen] = useState(true);
+  const [repositoryFiles, setRepositoryFiles] = useState<RepositoryFile[]>([]);
+  const [repositoryStatus, setRepositoryStatus] = useState<RepositoryTreeStatus>('loading');
+  const [repositoryWasTruncated, setRepositoryWasTruncated] = useState(false);
+  const [repositorySearch, setRepositorySearch] = useState('');
+  const [treeReload, setTreeReload] = useState(0);
+  const [selectedFile, setSelectedFile] = useState('');
+  const [fileContent, setFileContent] = useState('');
+  const [fileReadStatus, setFileReadStatus] = useState<FileReadStatus>('idle');
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadRepositoryTree = async () => {
+      setRepositoryStatus('loading');
+      try {
+        const response = await fetch(repositoryTreeUrl, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(response.status === 403 ? 'GITHUB_RATE_LIMIT' : 'GITHUB_TREE_UNAVAILABLE');
+        }
+        const payload = (await response.json()) as {
+          truncated?: boolean;
+          tree?: Array<{ path?: string; type?: string; size?: number }>;
+        };
+        const files = (payload.tree || [])
+          .filter((entry) => entry.type === 'blob' && typeof entry.path === 'string')
+          .map((entry) => ({ path: entry.path as string, size: Number(entry.size || 0) }))
+          .filter((entry) => isBrowsableRepositoryPath(entry.path, entry.size))
+          .sort((a, b) => a.path.localeCompare(b.path));
+
+        if (!controller.signal.aborted) {
+          setRepositoryFiles(files);
+          setRepositoryWasTruncated(Boolean(payload.truncated));
+          setRepositoryStatus(payload.truncated ? 'partial' : 'ready');
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setRepositoryFiles([]);
+          setRepositoryStatus('error');
+        }
+      }
+    };
+
+    void loadRepositoryTree();
+    return () => controller.abort();
+  }, [treeReload]);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setFileContent('');
+      setFileReadStatus('idle');
+      return;
+    }
+
+    const controller = new AbortController();
+    const encodedPath = selectedFile.split('/').map((segment) => encodeURIComponent(segment)).join('/');
+    const loadFile = async () => {
+      setFileReadStatus('loading');
+      setFileContent('');
+      try {
+        const response = await fetch(rawRepositoryBaseUrl + encodedPath, { signal: controller.signal });
+        if (!response.ok) throw new Error('GITHUB_FILE_UNAVAILABLE');
+        const content = await response.text();
+        if (content.length > 220_000) throw new Error('GITHUB_FILE_TOO_LARGE');
+        if (!controller.signal.aborted) {
+          setFileContent(content);
+          setFileReadStatus('loaded');
+        }
+      } catch {
+        if (!controller.signal.aborted) setFileReadStatus('error');
+      }
+    };
+
+    void loadFile();
+    return () => controller.abort();
+  }, [selectedFile]);
+
+  const visibleRepositoryFiles = repositoryFiles
+    .filter((file) => file.path.toLocaleLowerCase().includes(repositorySearch.trim().toLocaleLowerCase()))
+    .slice(0, 100);
 
   return (
     <section
@@ -83,8 +182,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             <ExternalLink className="h-3 w-3" />
           </a>
           <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[10px] text-slate-400" dir="rtl">
-            <CircleDot className="h-3 w-3 text-amber-300" />
-            ربط المشروع قيد الإعداد
+            <CircleDot className={`h-3 w-3 ${repositoryStatus === 'ready' || repositoryStatus === 'partial' ? 'text-emerald-300' : repositoryStatus === 'loading' ? 'text-amber-300' : 'text-rose-300'}`} />
+            {repositoryStatus === 'ready' ? 'GitHub • قراءة فقط' : repositoryStatus === 'partial' ? 'GitHub • قائمة جزئية' : repositoryStatus === 'loading' ? 'جارٍ تحميل الملفات' : 'تعذر الاتصال بـ GitHub'}
           </div>
         </div>
       </header>
@@ -125,16 +224,53 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 </a>
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black text-slate-400">مستكشف الملفات</span>
-                <span className="rounded-md bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">غير متصل</span>
-              </div>
-              <div className="rounded-xl border border-dashed border-white/15 bg-black/10 px-3 py-5 text-center">
-                <FileCode2 className="mx-auto h-6 w-6 text-slate-600" />
-                <p className="mt-2 text-[11px] font-bold text-slate-300">لم يتم تحميل ملفات المشروع</p>
-                <p className="mt-1 text-[10px] leading-5 text-slate-500">
-                  سيظهر مستكشف الملفات بعد إضافة اتصال آمن بالمستودع. لا يتم عرض ملفات تجريبية على أنها ملفات حقيقية.
-                </p>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black text-slate-400">مستكشف الملفات</span>
+                  <span className={`rounded-md px-2 py-1 text-[9px] font-bold ${repositoryStatus === 'ready' || repositoryStatus === 'partial' ? 'bg-emerald-300/10 text-emerald-200' : 'bg-amber-300/10 text-amber-200'}`}>
+                    {repositoryStatus === 'ready' ? `${repositoryFiles.length} ملف` : repositoryStatus === 'partial' ? 'نتائج جزئية' : repositoryStatus === 'loading' ? 'تحميل...' : 'غير متاح'}
+                  </span>
+                </div>
+                <input
+                  type="search"
+                  value={repositorySearch}
+                  onChange={(event) => setRepositorySearch(event.target.value)}
+                  placeholder="ابحث في ملفات المصدر..."
+                  aria-label="البحث في ملفات المستودع"
+                  className="w-full rounded-lg border border-white/10 bg-[#101217] px-3 py-2 text-[10px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400/60"
+                />
+                <div className="max-h-[340px] space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/10 p-1.5">
+                  {repositoryStatus === 'loading' && (
+                    <p className="px-2 py-4 text-center text-[10px] text-slate-500">جارٍ قراءة قائمة الملفات العامة...</p>
+                  )}
+                  {repositoryStatus === 'error' && (
+                    <div className="space-y-2 px-2 py-4 text-center">
+                      <p className="text-[10px] leading-5 text-rose-200">تعذر تحميل شجرة الملفات. قد تكون خدمة GitHub غير متاحة أو وصلت إلى حد الطلبات العامة.</p>
+                      <button type="button" onClick={() => setTreeReload((value) => value + 1)} className="text-[10px] font-bold text-indigo-300 hover:text-indigo-200">إعادة المحاولة</button>
+                    </div>
+                  )}
+                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.map((file) => (
+                    <button
+                      key={file.path}
+                      type="button"
+                      onClick={() => { setSelectedFile(file.path); setSurface('code'); }}
+                      aria-pressed={selectedFile === file.path}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[10px] transition hover:bg-white/5 ${selectedFile === file.path ? 'bg-indigo-500/15 text-indigo-100' : 'text-slate-400'}`}
+                      title={file.path}
+                    >
+                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
+                      <span className="min-w-0 flex-1 truncate" dir="ltr">{file.path}</span>
+                    </button>
+                  ))}
+                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.length === 0 && (
+                    <p className="px-2 py-4 text-center text-[10px] text-slate-500">لا توجد ملفات مطابقة للبحث.</p>
+                  )}
+                </div>
+                {repositoryWasTruncated && <p className="text-[9px] leading-4 text-amber-200">GitHub أعاد شجرة جزئية؛ قد لا تظهر جميع الملفات.</p>}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[9px] text-slate-600">قراءة عامة فقط • بدون صلاحيات كتابة</span>
+                  <button type="button" onClick={() => setTreeReload((value) => value + 1)} className="text-[9px] font-bold text-slate-400 hover:text-white">تحديث</button>
+                </div>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
@@ -262,12 +398,25 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             )}
 
             {surface === 'code' && (
-              <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-[#1b1e26] p-7 text-center" dir="rtl">
-                <Code2 className="mx-auto h-9 w-9 text-indigo-300" />
-                <h3 className="mt-4 text-sm font-black text-white">محرر الأكواد في مرحلة الربط</h3>
-                <p className="mt-2 text-xs leading-6 text-slate-400">
-                  لم يتم تحميل ملفات المصدر من GitHub بعد. لن نعرض محتوى ثابتًا على أنه كود حقيقي ولن نسمح بحفظ تعديلات قبل تفعيل صلاحيات المستودع.
-                </p>
+              <div className="flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171a21]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-2 text-[10px] text-slate-300">
+                    <FileCode2 className="h-4 w-4 shrink-0 text-indigo-300" />
+                    <span className="truncate" dir="ltr">{selectedFile || 'لم يتم اختيار ملف'}</span>
+                  </div>
+                  <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">عرض قراءة فقط</span>
+                </div>
+                {fileReadStatus === 'loading' && <div className="flex flex-1 items-center justify-center text-xs text-slate-500">جارٍ تحميل محتوى الملف...</div>}
+                {fileReadStatus === 'error' && <div role="alert" className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-rose-200">تعذر قراءة الملف من GitHub. اختر ملفاً آخر أو أعد المحاولة من مستكشف الملفات.</div>}
+                {fileReadStatus === 'idle' && <div className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-slate-500">اختر ملفاً من مستكشف الملفات لعرض محتواه الفعلي من المستودع.</div>}
+                {fileReadStatus === 'loaded' && (
+                  <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-4 text-left text-[11px] leading-6 text-slate-200" dir="ltr">
+                    <code>{fileContent}</code>
+                  </pre>
+                )}
+                <div className="border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
+                  يتم عرض نسخة main العامة فقط. لا يوجد تحرير أو حفظ أو دفع تغييرات من هذه الشاشة.
+                </div>
               </div>
             )}
 
@@ -287,9 +436,9 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               <CircleDot className="h-3 w-3 text-amber-300" />
               <span>المعاينة: غير متصلة</span>
               <span className="text-slate-700">•</span>
-              <span>المحرر: غير متصل</span>
+              <span>عارض المصدر: {fileReadStatus === 'loaded' ? 'قراءة فقط' : 'غير محدد'}</span>
             </div>
-            <span>لم يتم تنفيذ أي تعديل على ملفات المشروع من هذه الشاشة</span>
+            <span>GitHub: قراءة فقط • لا يتم تنفيذ أي تعديل على ملفات المشروع من هذه الشاشة</span>
           </footer>
         </main>
 
