@@ -144,3 +144,97 @@ test("supports legacy body HMAC fallback only when the URL has no HMAC parameter
   );
   assert.equal(extractPaymobHmac("https://example.test/paymob", {}, {}), "");
 });
+
+test("does not settle Auth/Capture callbacks until captured amount is independently verified", () => {
+  assert.equal(
+    classifyPaymobTransaction(callback({
+      is_auth: true,
+      is_capture: true,
+      is_standalone_payment: false,
+    })),
+    "CAPTURE_REQUIRES_RECONCILIATION",
+  );
+  assert.equal(
+    classifyPaymobTransaction(callback({
+      is_auth: false,
+      is_capture: true,
+      is_standalone_payment: false,
+    })),
+    "CAPTURE_REQUIRES_RECONCILIATION",
+  );
+  assert.equal(
+    classifyPaymobTransaction(callback({
+      is_auth: false,
+      is_capture: false,
+      is_standalone_payment: false,
+    })),
+    "CAPTURE_REQUIRES_RECONCILIATION",
+  );
+});
+
+test("audit payload excludes card suffixes, HMAC, payment tokens, redirect URL and billing data", async () => {
+  const { buildPaymobAuditPayload } = await import("./transaction-disposition.mjs");
+  const payload = buildPaymobAuditPayload(
+    {
+      type: "TRANSACTION",
+      hmac: "secret-hmac",
+      obj: {
+        payment_key_claims: {
+          payment_token: "sensitive-payment-token",
+          billing_data: { email: "private@example.test" },
+        },
+        data: { redirect_url: "https://accept.example/checkout?payment_token=sensitive-payment-token" },
+      },
+    },
+    {
+      id: 123,
+      amount_cents: 25000,
+      currency: "EGP",
+      success: true,
+      source_data: { type: "card", pan: "1234", sub_type: "VISA" },
+    },
+    { id: 456, merchant_order_id: "ledger-789" },
+  );
+
+  assert.equal(payload.provider, "PAYMOB");
+  assert.equal(payload.transaction.order_id, 456);
+  assert.equal(payload.transaction.merchant_order_id, "ledger-789");
+  assert.equal(payload.transaction.source_data_type, "card");
+  const serialized = JSON.stringify(payload);
+  for (const forbidden of [
+    "secret-hmac",
+    "sensitive-payment-token",
+    "redirect_url",
+    "payment_key_claims",
+    "billing_data",
+    "private@example.test",
+    '"pan"',
+    "1234",
+  ]) {
+    assert.equal(serialized.includes(forbidden), false, forbidden);
+  }
+});
+
+test("reads bounded JSON and rejects oversized or malformed request bodies", async () => {
+  const { readBoundedPaymobJson } = await import("./transaction-disposition.mjs");
+  const valid = new Request("https://example.test/paymob", {
+    method: "POST",
+    body: JSON.stringify({ type: "TRANSACTION", obj: { id: 42 } }),
+  });
+  assert.deepEqual(await readBoundedPaymobJson(valid), {
+    type: "TRANSACTION",
+    obj: { id: 42 },
+  });
+
+  const oversized = new Request("https://example.test/paymob", {
+    method: "POST",
+    body: JSON.stringify({ data: "x".repeat(100) }),
+  });
+  await assert.rejects(readBoundedPaymobJson(oversized, 32), /PAYMOB_BODY_TOO_LARGE/);
+
+  const malformed = new Request("https://example.test/paymob", {
+    method: "POST",
+    body: "{",
+  });
+  await assert.rejects(readBoundedPaymobJson(malformed), /PAYMOB_BODY_INVALID_JSON/);
+});
