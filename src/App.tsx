@@ -175,7 +175,6 @@ const MainContent: React.FC = () => {
                     {role}
                   </span>
                 ))}
-              </div>
                 <button
                   type="button"
                   data-testid="dashboard-open-live-backend-center-btn"
