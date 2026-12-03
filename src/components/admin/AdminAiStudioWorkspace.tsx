@@ -109,6 +109,40 @@ type WorkspaceSurface = 'preview' | 'code' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
 type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
+type AssistantConversation = { id: string; title: string; updatedAt: number; messages: AssistantMessage[] };
+
+const localAssistantConversationsKey = 'mantiqatix:ai-studio:conversations:v1';
+
+const createLocalConversationId = () => {
+  try { return crypto.randomUUID(); } catch { return 'local-chat-' + Date.now().toString(36); }
+};
+
+const readLocalAssistantConversations = (): AssistantConversation[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(localAssistantConversationsKey);
+    if (!raw || raw.length > 280_000) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is AssistantConversation => {
+      if (!item || typeof item !== 'object') return false;
+      const chat = item as Partial<AssistantConversation>;
+      return typeof chat.id === 'string' && typeof chat.title === 'string' &&
+        typeof chat.updatedAt === 'number' && Array.isArray(chat.messages);
+    }).slice(0, 20).map((chat) => ({
+      id: chat.id,
+      title: chat.title.slice(0, 80),
+      updatedAt: chat.updatedAt,
+      messages: chat.messages.filter((message): message is AssistantMessage =>
+        !!message && typeof message === 'object' &&
+        ((message as AssistantMessage).role === 'user' || (message as AssistantMessage).role === 'model') &&
+        typeof (message as AssistantMessage).text === 'string'
+      ).slice(-80).map((message) => ({ role: message.role, text: message.text.slice(0, 8000) })),
+    }));
+  } catch {
+    return [];
+  }
+};
 type AssistantMode = 'chat' | 'propose_changes';
 type PendingChangeProposal = { summary: string; path: string; before: string; content: string };
 
@@ -220,13 +254,59 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       'text/plain;charset=utf-8',
     );
   };
-  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
+  const [localConversations, setLocalConversations] = useState<AssistantConversation[]>(readLocalAssistantConversations);
+  const [activeConversationId, setActiveConversationId] = useState<string>(() => readLocalAssistantConversations()[0]?.id ?? createLocalConversationId());
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>(() => readLocalAssistantConversations()[0]?.messages ?? []);
   const [assistantMode, setAssistantMode] = useState<AssistantMode>('chat');
   const [pendingProposal, setPendingProposal] = useState<PendingChangeProposal | null>(null);
   const [assistantDraft, setAssistantDraft] = useState('');
   const [assistantSending, setAssistantSending] = useState(false);
   const [assistantError, setAssistantError] = useState('');
   const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
+
+  useEffect(() => {
+    setLocalConversations((conversations) => {
+      const existing = conversations.find((conversation) => conversation.id === activeConversationId);
+      const firstUserMessage = assistantMessages.find((message) => message.role === 'user')?.text.trim();
+      const title = existing?.title && existing.title !== 'محادثة جديدة'
+        ? existing.title
+        : firstUserMessage ? firstUserMessage.slice(0, 54) : 'محادثة جديدة';
+      const updated: AssistantConversation = {
+        id: activeConversationId,
+        title,
+        updatedAt: Date.now(),
+        messages: assistantMessages.slice(-80).map((message) => ({ role: message.role, text: message.text.slice(0, 8000) })),
+      };
+      return [updated, ...conversations.filter((conversation) => conversation.id !== activeConversationId)].slice(0, 20);
+    });
+  }, [assistantMessages, activeConversationId]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(localAssistantConversationsKey, JSON.stringify(localConversations));
+    } catch {
+      // Conversation history is a best-effort browser-local feature; a full quota never blocks editing.
+    }
+  }, [localConversations]);
+
+  const startNewConversation = () => {
+    const id = createLocalConversationId();
+    setActiveConversationId(id);
+    setAssistantMessages([]);
+    setAssistantDraft('');
+    setAssistantError('');
+    setPendingProposal(null);
+    setAssistantMode('chat');
+  };
+
+  const selectConversation = (conversation: AssistantConversation) => {
+    setActiveConversationId(conversation.id);
+    setAssistantMessages(conversation.messages);
+    setAssistantError('');
+    setPendingProposal(null);
+    setAssistantMode('chat');
+  };
+
 
   const handleSendAssistantMessage = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -544,11 +624,28 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               </div>
 
               <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
-                <div className="flex items-center gap-2 text-[10px] font-black text-slate-400">
-                  <History className="h-3.5 w-3.5" />
-                  سجل المحادثات
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[10px] font-black text-slate-400">
+                    <History className="h-3.5 w-3.5" /> سجل المحادثات
+                  </div>
+                  <button type="button" onClick={startNewConversation} className="inline-flex items-center gap-1 rounded-lg border border-indigo-300/20 bg-indigo-400/10 px-2 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-400/15">
+                    <Plus className="h-3 w-3" /> محادثة جديدة
+                  </button>
                 </div>
-                <p className="mt-2 text-[10px] leading-5 text-slate-500">حفظ المحادثات واستعادتها غير مفعّل حتى ربط تخزين المشاريع.</p>
+                <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
+                  {localConversations.length === 0 ? (
+                    <p className="px-1 py-3 text-[9px] leading-5 text-slate-500">ابدأ محادثة جديدة. سيتم حفظ سجلها محلياً في هذا المتصفح.</p>
+                  ) : localConversations.slice(0, 8).map((conversation) => (
+                    <button key={conversation.id} type="button" onClick={() => selectConversation(conversation)}
+                      aria-current={activeConversationId === conversation.id ? 'page' : undefined}
+                      className={'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-right transition ' + (activeConversationId === conversation.id ? 'bg-indigo-400/10 text-indigo-100' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200')}>
+                      <MessageSquare className="h-3 w-3 shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-[9px]">{conversation.title}</span>
+                      <span className="shrink-0 text-[8px] text-slate-600">{conversation.messages.length}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[8px] leading-4 text-slate-600">حفظ محلي على هذا المتصفح فقط، وليس على خادم أو حساب سحابي.</p>
               </div>
             </div>
 
