@@ -144,6 +144,9 @@ Deno.serve(async (req: Request) => {
   )) {
     return json({ error: "INVALID_ITEM_QUANTITY_OR_OPTION" }, 400);
   }
+  if (normalizedItems.some((x: any) => x.selectedOptionIds.length > 0)) {
+    return json({ error: "PUBLIC_ITEM_OPTIONS_NOT_PUBLISHED" }, 409);
+  }
 
   const itemIds = [...new Set(normalizedItems.map((x: any) => x.catalogItemId))];
   const { data: catalogItems, error: itemError } = await admin
