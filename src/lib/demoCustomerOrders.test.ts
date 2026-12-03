@@ -18,7 +18,6 @@ test("maps only safe order summary fields and status history", () => {
   }], [{
     order_id: orderId,
     new_status: "PROCESSING",
-    reason: "تم تجهيز الطلب",
     created_at: "2026-12-03T00:10:00.000Z",
   }]);
 
@@ -32,7 +31,6 @@ test("maps only safe order summary fields and status history", () => {
     updatedAt: "2026-12-03T00:10:00.000Z",
     history: [{
       status: "PROCESSING",
-      reason: "تم تجهيز الطلب",
       createdAt: "2026-12-03T00:10:00.000Z",
     }],
   }]);
