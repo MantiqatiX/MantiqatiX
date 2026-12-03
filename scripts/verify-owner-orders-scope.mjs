@@ -47,6 +47,13 @@ assert.ok(statusMigration.includes('m.branch_id IS NULL OR m.branch_id = v_order
   statusMigration.includes('p_user_id IS DISTINCT FROM auth.uid()') &&
   statusMigration.includes("v_order.status IN ('PENDING', 'CREATED')"),
   'Order status RPC must enforce matching business and branch membership for the authenticated actor');
+assert.ok(statusMigration.includes('INSERT INTO public.order_status_history') &&
+  statusMigration.includes('old_status') &&
+  statusMigration.includes('new_status') &&
+  statusMigration.includes('changed_by') &&
+  !statusMigration.includes('notes = coalesce(p_reason, notes)') &&
+  statusMigration.includes('REASON_TOO_LONG'),
+  'Order status changes must be audited atomically without overwriting the customer notes');
 
 const permissionMigration = fs.readFileSync('supabase/migrations/20261203_honor_order_update_membership_permissions.sql', 'utf8');
 assert.ok(permissionMigration.includes("m.permissions ->> 'orders_update'") &&
