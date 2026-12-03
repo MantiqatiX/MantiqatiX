@@ -661,7 +661,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                       اختر الفرع لإدارة كتالوجه
                       <select
                         value={selectedWorkspace.branchId}
-                        disabled={isSwitchingBranch || isSaving}
+                        disabled={isSwitchingBranch || isSaving || isSavingBranchLocation || isDetectingBranchLocation}
                         onChange={(event) => void handleBranchChange(event.target.value)}
                         className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600 disabled:opacity-60"
                       >
