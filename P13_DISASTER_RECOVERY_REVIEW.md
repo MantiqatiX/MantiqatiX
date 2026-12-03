@@ -1,7 +1,7 @@
 # P13 — Disaster Recovery and Verified Backup/Restore
 
 **Branch:** `fix/p13-recovery-verified-20261204`  
-**Base:** `main` at `74e59bd702037ee04b21158af2186c73940dd2a9`  
+**Base:** `main` at `4b1f1e848e3390e828a2fe3aa4fb8bd1aa2e666a`  
 **Status:** Code changes prepared for CI review; production recovery is NOT approved.
 
 ## Scope and source-of-truth boundary
