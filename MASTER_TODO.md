@@ -386,3 +386,11 @@ The historical `[VERIFIED]` entries below are not, by themselves, evidence that 
 - Exact-head source verification and Pages PR build passed; function files read back byte-for-byte against `main`.
 - Public location disclosure remains governed by explicit contact-consent + verified audit flags.
 - Live data gap remains: 10 active branches, 0 coordinates stored. Branch owners must record the real location; no generated or guessed coordinates are permitted.
+
+
+## 2026-12-04 — final P2 public directory deployment confirmation
+
+- GitHub Pages deployment run `47220190250` succeeded for main commit `3a03af554f48c53e0472bb5200c736d86f7d2e14`; canonical route HTTP 200 and unknown route HTTP 404.
+- Main build deployed the owner GPS editor flag after confirming `business-branch-admin` v8 ACTIVE and `verify_jwt=true`.
+- Live public-directory smoke: branch detail PASS; foreign branch ID rejected; OPTIONS 200; GET 200; canonical CORS exact; 10 businesses; 47 public items; 12 explicitly public prices.
+- Branch location data remains owner supplied: 10 active branches, 0 stored coordinates. No coordinates were invented or written during release.
