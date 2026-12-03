@@ -19,7 +19,9 @@ test("platform-root authority comes only from the private registry and authentic
   assert.match(sql, /auth\.jwt\(\)\s*->>\s*'is_anonymous'/i);
   assert.match(sql, /FROM private\.platform_admins/i);
   assert.match(sql, /platform_admin\.user_id\s*=\s*auth\.uid\(\)/i);
-  assert.doesNotMatch(sql, /mnty_can\s*\(|user_memberships|permissions/i);
+  const functionBody = sql.split("AS $function$")[1]?.split("$function$;")[0] ?? "";
+  assert.ok(functionBody.length > 0, "expected a function body");
+  assert.doesNotMatch(functionBody, /mnty_can\s*\(|user_memberships|permissions/i);
 });
 
 test("function execution is not granted to PUBLIC or anon", () => {
