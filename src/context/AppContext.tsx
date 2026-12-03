@@ -1561,8 +1561,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!supabase || !isSupabaseConfigured) {
       return { success: false, error: 'استعادة كلمة المرور غير متاحة في بيئة التشغيل الحالية.' };
     }
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
+      redirectTo,
     });
     return error
       ? { success: false, error: 'تعذر إرسال رابط إعادة التعيين. راجع إعدادات البريد وعناوين إعادة التوجيه.' }
