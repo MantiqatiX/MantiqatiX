@@ -56,10 +56,13 @@ Deno.serve(async (req: Request) => {
 
   // Do not let this DEMO endpoint mutate any non-synthetic order in the isolated project.
   const { data: order, error: orderError } = await admin.from("orders")
-    .select("id,tenant_id,business_id,branch_id,metadata")
+    .select("id,tenant_id,business_id,branch_id,customer_id,status,metadata")
     .eq("id", orderId).eq("tenant_id", tenantId).maybeSingle();
   if (orderError) return reply({ error: "DEMO_ORDER_LOOKUP_FAILED" }, 500, origin);
   if (!order) return reply({ error: "ORDER_NOT_FOUND" }, 404, origin);
+  if (order.customer_id === user.id && newStatus === "CANCELLED" && !["PENDING", "CREATED"].includes(String(order.status || "").toUpperCase())) {
+    return reply({ error: "CUSTOMER_CANCELLATION_NOT_ALLOWED" }, 403, origin);
+  }
   if (order.metadata?.environment !== "DEMO" ||
       order.metadata?.payments_enabled !== false ||
       order.metadata?.synthetic_only !== true ||
