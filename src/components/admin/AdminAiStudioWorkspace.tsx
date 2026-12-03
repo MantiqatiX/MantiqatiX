@@ -1196,6 +1196,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 </div>
                 <select value={activeLocalProjectId} onChange={(event) => {
                   setActiveLocalProjectId(event.target.value);
+                  setLocalProjectSearch('');
+                  setExpandedLocalFolders(['src']);
                   setSelectedFile('');
                   setOpenFiles((files) => files.filter((item) => !item.startsWith(LOCAL_PROJECT_FILE_PREFIX)));
                   setFileContent('');
@@ -1210,6 +1212,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <button type="button" onClick={createLocalProject} className="rounded-lg bg-emerald-600/90 px-2.5 py-2 text-[9px] font-bold text-white hover:bg-emerald-500">+ مشروع جديد</button>
                   <button type="button" onClick={renameActiveLocalProject} disabled={!activeLocalProject} className="rounded-lg border border-white/10 px-2.5 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">إعادة تسمية</button>
                   <button type="button" onClick={createLocalProjectFile} disabled={!activeLocalProject} className="rounded-lg border border-emerald-300/20 px-2.5 py-2 text-[9px] font-bold text-emerald-200 hover:bg-emerald-300/10 disabled:opacity-40">+ ملف</button>
+                  <button type="button" onClick={createLocalProjectFolder} disabled={!activeLocalProject} className="rounded-lg border border-amber-300/20 px-2.5 py-2 text-[9px] font-bold text-amber-200 hover:bg-amber-300/10 disabled:opacity-40">+ مجلد</button>
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <button type="button" onClick={duplicateActiveLocalProject} disabled={!activeLocalProject} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1.5 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">
@@ -1231,8 +1234,19 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <div className="flex items-center justify-between text-[9px] text-slate-500">
                       <span>ملفات المشروع</span><span>{Object.keys(activeLocalProject.files).length} ملف</span>
                     </div>
-                    <div className="max-h-44 space-y-1 overflow-y-auto">
-                      {Object.entries(activeLocalProject.files).sort(([a], [b]) => a.localeCompare(b)).map(renderLocalProjectFile)}
+                    <input
+                      type="search"
+                      value={localProjectSearch}
+                      onChange={(event) => setLocalProjectSearch(event.target.value)}
+                      placeholder="بحث داخل ملفات المشروع..."
+                      aria-label="بحث داخل ملفات المشروع المحلي"
+                      className="mt-2 w-full rounded-lg border border-white/10 bg-[#101217] px-2.5 py-2 text-[10px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-400/60"
+                      dir="auto"
+                    />
+                    <div className="max-h-64 space-y-1 overflow-y-auto">
+                      {filteredLocalProjectTree.length > 0
+                        ? filteredLocalProjectTree.map((node) => renderLocalProjectTreeNode(node))
+                        : <p className="px-2 py-3 text-center text-[9px] text-slate-500">لا توجد ملفات تطابق البحث.</p>}
                     </div>
                   </div>
                 )}
