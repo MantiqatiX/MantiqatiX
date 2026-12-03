@@ -783,12 +783,20 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   };
 
   const selectedEditorPath = selectedLocalProjectFile?.path ?? selectedFile;
-  const canFormatSelectedJson = fileReadStatus === 'loaded' && inferSourceLanguage(selectedEditorPath) === 'json';
+  const canFormatSelectedSource = fileReadStatus === 'loaded' &&
+    (inferSourceLanguage(selectedEditorPath) === 'json' || /\.html?$/i.test(selectedEditorPath));
 
   const formatSelectedDraft = () => {
     const result = formatSourceCode(draftContent, selectedEditorPath);
     if (!result.ok) {
-      setFormattingError(result.reason === 'invalid_json' ? 'تعذر التنسيق: محتوى JSON غير صالح.' : result.reason === 'too_large' ? 'الملف أكبر من الحد المسموح للتنسيق.' : 'التنسيق متاح حالياً لملفات JSON فقط.');
+      const message = result.reason === 'invalid_json'
+        ? 'تعذر التنسيق: محتوى JSON غير صالح.'
+        : result.reason === 'invalid_html'
+          ? 'تعذر التنسيق: بنية HTML غير متوازنة. لم تتغير المسودة.'
+          : result.reason === 'too_large'
+            ? 'الملف أكبر من الحد المسموح للتنسيق.'
+            : 'هذا الملف يحتوي عناصر حساسة أو نوعاً غير مدعوم للتنسيق الآمن.';
+      setFormattingError(message);
       return;
     }
     setDraftContent(result.content);
@@ -1269,7 +1277,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     {fileReadStatus === 'loaded' && draftContent !== fileContent && (
                       <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">تغييرات غير محفوظة</span>
                     )}
-                    {canFormatSelectedJson && (
+                    {canFormatSelectedSource && (
                       <button type="button" onClick={formatSelectedDraft}
                         className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
                     )}
@@ -1344,7 +1352,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <p className="max-w-[320px] truncate text-[9px] text-slate-500" dir="ltr">{selectedFile || 'لم يتم اختيار ملف'}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      {canFormatSelectedJson && (
+                      {canFormatSelectedSource && (
                         <button type="button" onClick={formatSelectedDraft} className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
                       )}
                       {selectedLocalProjectFile && (

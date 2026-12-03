@@ -172,13 +172,21 @@ assert.match(syntaxEditor, /dangerouslySetInnerHTML=\{\{ __html: highlighted \}\
 assert.match(syntaxEditor, /text-transparent caret-slate-100/);
 assert.match(syntaxTests, /escapes hostile source in every language mode/);
 assert.match(workspace, /formatSourceCode/);
-assert.match(workspace, /canFormatSelectedJson/);
+assert.match(workspace, /canFormatSelectedSource/);
 assert.match(workspace, /تنسيق JSON/);
 assert.match(workspace, /formattingError/);
 assert.match(syntaxEngine, /export function formatSourceCode/);
 assert.match(syntaxEngine, /JSON\.stringify\(parsed, null, 2\)/);
 assert.match(syntaxTests, /formats valid JSON with stable two-space indentation/);
 assert.match(syntaxTests, /rejects invalid or unsupported input/);
+assert.match(syntaxEngine, /formatConservativeHtml/);
+assert.match(syntaxEngine, /HTML_VOID_TAGS/);
+assert.match(syntaxEngine, /reason: "invalid_html"/);
+assert.match(syntaxEngine, /whitespace-sensitive elements/);
+assert.match(syntaxTests, /conservatively indents HTML-only lines/);
+assert.match(syntaxTests, /preserves CRLF line endings when formatting HTML/);
+assert.match(syntaxTests, /rejects malformed nesting and whitespace-sensitive HTML elements/);
+assert.match(syntaxTests, /rejects oversized HTML without attempting a rewrite/);
 
 assert.match(syntaxTests, /doesNotMatch\(html, \/<button/);
 
