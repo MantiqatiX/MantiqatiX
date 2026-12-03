@@ -1,5 +1,15 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Production API authorization review — 2026-12-03
+
+- `PASS — READ-ONLY SOURCE INSPECTION`: reviewed deployed Production Edge Function `api` v19, its reported source hash, `user_memberships` columns and current membership SELECT policy.
+- `P0 / BLOCKED`: the Edge Function has `verify_jwt=false` at the gateway but independently validates Bearer tokens with Supabase Auth before protected routes. Do not confuse this gateway setting with an unauthenticated protected API.
+- `P0 / BLOCKED`: catalog, order-read, order-create and payment/cash-confirm handlers contain tenant-level membership checks that do not consistently bind membership to the requested business and branch. Details and exact remediation tests are in `docs/PRODUCTION_API_EDGE_AUTHORIZATION_REVIEW_20261203.md`.
+- `NO PRODUCTION MUTATION`: no SQL, RLS policy, Auth configuration, Edge Function deployment, order, payment, wallet or customer/business record was changed.
+- `NEXT`: implement and test a shared resource-scoped authorization guard in tracked Edge Function source, inspect direct RPC grants/bodies, then request a separately approved Production release. Until then, privileged operations remain blocked.
+
+---
+
 ## Production branch-admin v7 deployment checkpoint — 2026-12-03
 
 - `PASS — PRODUCTION DEPLOY`: deployed `business-branch-admin` to Supabase Production project `MANTIQATIX FINAL` as version `7`, with `verify_jwt=true` retained.
