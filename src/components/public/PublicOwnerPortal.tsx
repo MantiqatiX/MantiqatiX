@@ -716,7 +716,11 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                               <div>
                                 <h4 className="flex items-center gap-2 text-sm font-black text-slate-900"><MapPin className="h-4 w-4 text-emerald-700" />إحداثيات موقع الفرع (GPS)</h4>
                                 <p className="mt-1 max-w-2xl text-[11px] leading-6 text-slate-600">التقط الموقع وأنت داخل الفرع، أو أدخل الإحداثيات الصحيحة يدويًا. لا تحفظ موقع جهازك إلا بعد التأكد أنه يطابق موقع هذا الفرع.</p>
-                                <p className="mt-1 text-[11px] leading-6 text-slate-600">لن تظهر الإحداثيات للزوار إلا بعد تفعيل موافقة نشر بيانات التواصل واعتماد التحقق على الخادم.</p>
+                                {selectedWorkspace.profile.public_contact_enabled === true && selectedWorkspace.profile.public_contact_consent_audit_verified === true ? (
+                                  <p className="mt-1 text-[11px] font-bold leading-6 text-emerald-800">موافقة نشر بيانات التواصل مفعّلة وموثّقة بالفعل؛ حفظ إحداثيات الفرع يجعل موقعه متاحًا لميزة «قريب مني» في الدليل العام.</p>
+                                ) : (
+                                  <p className="mt-1 text-[11px] leading-6 text-slate-600">ستظل الإحداثيات خاصة حتى تفعيل موافقة نشر بيانات التواصل واعتماد التحقق على الخادم.</p>
+                                )}
                               </div>
                               {branchLocationLoading ? <span className="text-[11px] font-bold text-slate-500">جارٍ تحميل موقع الفرع...</span> : null}
                             </div>
