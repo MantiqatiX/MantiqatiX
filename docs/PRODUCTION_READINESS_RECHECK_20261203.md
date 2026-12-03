@@ -111,3 +111,9 @@ Therefore the frontend can build and the static page can deploy while many mutat
 9. Add browser E2E coverage that proves persistence after reload and cross-account/tenant/branch isolation against the real staging Supabase project.
 
 This is a major P1/P2 integration workstream. It is not included in PR #118, which is limited to MantiGO global authorization hardening.
+
+## 5B. DEMO project cross-check (read-only)
+
+The separate `MantiqatiX-DEMO` Supabase project (`lkijdgqanbqjudiducjt`) is ACTIVE_HEALTHY and has its own 17-row migration history. Read-only function inspection shows that its versions of the four global MantiGO RPCs already call `mnty_can_platform_admin()`, pin an empty `search_path`, and deny `anon` execution. Its `list_open_mantigo_rides_backend` also checks caller identity plus ACTIVE + VERIFIED + AVAILABLE captain status. This confirms the proposed authorization pattern is already used in the separate demo database.
+
+The DEMO project is **not Production** and was not modified or used as the authoritative source for Production schema. Its function/table definitions and migration history are separate; the production patch still must be generated from Production read-back, reconciled against the 328-row Production migration history, and tested with explicit staging identities. Do not copy all Demo SQL wholesale into Production.
