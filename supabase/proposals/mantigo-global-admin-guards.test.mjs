@@ -5,7 +5,7 @@ const sql=await readFile(new URL("./MANTIGO_GLOBAL_ADMIN_GUARDS.sql",import.meta
 function body(name){
  const start=sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
  assert.notEqual(start,-1,`missing ${name}`);
- const end=sql.indexOf("\\nREVOKE ALL ON FUNCTION",start);
+ const end=sql.indexOf("REVOKE ALL ON FUNCTION",start);
  assert.notEqual(end,-1,`missing grants following ${name}`);
  return sql.slice(start,end);
 }
