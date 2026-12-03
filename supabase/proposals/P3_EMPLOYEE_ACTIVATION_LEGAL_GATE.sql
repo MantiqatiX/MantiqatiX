@@ -15,9 +15,8 @@
 -- The private helper below only evaluates the subject's required consents.
 -- It is not executable by browser roles.
 
-CREATE OR REPLACE FUNCTION private.legal_assert_action_for_subject(
+CREATE OR REPLACE FUNCTION private.legal_assert_employee_activation_consent(
   p_user_id uuid,
-  p_action_key text,
   p_business_id uuid
 )
 RETURNS jsonb
@@ -52,7 +51,7 @@ BEGIN
   FOR v_req IN
     SELECT *
     FROM public.legal_requirements
-    WHERE action_key = p_action_key
+    WHERE action_key = 'EMPLOYEE_ACTIVATION'
       AND enabled
       AND required
   LOOP
@@ -84,16 +83,16 @@ BEGIN
 
   RETURN jsonb_build_object(
     'allowed', true,
-    'action_key', p_action_key,
+    'action_key', 'EMPLOYEE_ACTIVATION',
     'audience', v_audience
   );
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION private.legal_assert_action_for_subject(uuid, text, uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION private.legal_assert_action_for_subject(uuid, text, uuid) FROM anon;
-REVOKE ALL ON FUNCTION private.legal_assert_action_for_subject(uuid, text, uuid) FROM authenticated;
-REVOKE ALL ON FUNCTION private.legal_assert_action_for_subject(uuid, text, uuid) FROM service_role;
+REVOKE ALL ON FUNCTION private.legal_assert_employee_activation_consent(uuid, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION private.legal_assert_employee_activation_consent(uuid, uuid) FROM anon;
+REVOKE ALL ON FUNCTION private.legal_assert_employee_activation_consent(uuid, uuid) FROM authenticated;
+REVOKE ALL ON FUNCTION private.legal_assert_employee_activation_consent(uuid, uuid) FROM service_role;
 
 CREATE OR REPLACE FUNCTION public.legal_gate_employee_activation()
 RETURNS trigger
@@ -110,9 +109,8 @@ BEGIN
        OR upper(coalesce(OLD.role, '')) IS DISTINCT FROM upper(coalesce(NEW.role, ''))
      )
   THEN
-    PERFORM private.legal_assert_action_for_subject(
+    PERFORM private.legal_assert_employee_activation_consent(
       NEW.user_id,
-      'EMPLOYEE_ACTIVATION',
       NEW.business_id
     );
   END IF;
