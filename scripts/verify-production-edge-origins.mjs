@@ -31,6 +31,15 @@ assert.ok(orderCreate.includes('create_order_backend') &&
   orderCreate.includes('priceMap') &&
   orderCreate.includes('clientIdempotencyKey'),
   'Order create must preserve server-authoritative pricing and idempotency');
+assert.ok(orderCreate.includes('const tenantId = String(business.tenant_id || "")') &&
+  orderCreate.includes('.select("id,tenant_id,status")') &&
+  !orderCreate.includes('body.tenantId'),
+  'Order create must derive tenant scope from the selected business on the server, not trust or require a public tenant identifier');
+assert.ok(orderCreate.includes('x.metadata?.catalog_public?.is_available === true') &&
+  orderCreate.includes('x.metadata?.catalog_public?.show_price === true') &&
+  orderCreate.includes('CATALOG_ITEM_NOT_PUBLICLY_ORDERABLE'),
+  'Production checkout must require both public item availability and explicitly published pricing');
+
 
 const paymentIntent = fs.readFileSync('supabase/functions/payment-intent/index.ts', 'utf8');
 assert.ok(paymentIntent.includes('PAYMOB_SECRET_KEY') &&
