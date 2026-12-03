@@ -33,6 +33,12 @@ assert.match(workspace, /Minimize2/);
 assert.ok(workspace.includes('!\\/\\.html?$/i.test(selectedFile)') || workspace.includes('!\\.html?$/i.test(selectedFile)'));
 
 assert.match(workspace, /مستكشف الملفات/);
+assert.match(workspace, /buildRepositoryTree/);
+assert.match(workspace, /RepositoryTreeNode/);
+assert.match(workspace, /aria-expanded=\\{expanded\\}/);
+assert.match(workspace, /role="tablist" aria-label="الملفات المفتوحة"/);
+assert.match(workspace, /closeRepositoryFile/);
+assert.match(workspace, /setMobilePane\\('workspace'\\)/);
 assert.match(workspace, /معاينة HTML حقيقية داخل Sandbox معزول/);
 assert.match(workspace, /sandbox="allow-scripts"/);
 assert.doesNotMatch(workspace, /allow-same-origin/);
