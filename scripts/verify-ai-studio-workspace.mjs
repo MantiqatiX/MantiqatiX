@@ -193,7 +193,7 @@ assert.match(conversations, /let remaining = 100_000/);
 assert.match(conversations, /STUDIO_CONVERSATIONS_PREFIX/);
 assert.match(conversations, /storage.setItem\(studioConversationsStorageKey/);
 assert.match(workspace, /حفظ محلي على هذا المتصفح فقط|سجل المحادثات/);
-assert.match(workspace, /isPreviewableHtml\(diagnosticFilePath, draftContent\)/);
+assert.match(workspace, /isPreviewableHtml\(selectedFile, draftContent\)/);
 
 
 
