@@ -403,3 +403,30 @@ Last updated: 2026-12-03.
 - Full Production remains BLOCKED / NOT CERTIFIED for orders, admin operations, finance, wallet, payments, backups and disaster recovery.
 
 Last updated: 2026-12-03.
+
+---
+
+## 2026-12-03 — AI Studio Build-style workspace shell
+
+- Work branch: `feat/ai-studio-workspace-shell-20261203`, based on current `main`.
+- Re-read the primary project continuity instructions and the full current TODO. Checked the supporting `MantiqatiX/Manty` continuity, session-log and TODO registers; no AI code-editor or sandboxed preview module was imported into this source-only UI pass.
+- Source audit found an existing `admin_ai_studio` tab calling `POST /api/ai-studio-assist`, while the server's legacy-route lock deliberately returns HTTP 410 for that endpoint. The previous form also implied real Gemini execution and returned a fallback success-shaped response. That misleading client call and state were removed.
+- Added `src/components/admin/AdminAiStudioWorkspace.tsx`, mounted only when the authenticated admin opens `admin_ai_studio`. The shell provides collapsible project/assistant panels, preview/code/changes surfaces, and desktop/tablet/mobile viewport controls.
+- Added read-only public GitHub source browsing to the workspace: the UI reads the recursive tree of the public `main` branch and fetches bounded raw text files. Paths are restricted to source, selected docs/scripts and allowlisted root config files; `.env`, data, secret, build and dependency paths are excluded. No OAuth token, private-repository access, or write method is present.
+- The center code surface now supports in-memory local drafts: users can edit the selected public source file in a textarea, compare original and draft side by side, and discard/reset the draft. It is not a syntax-aware IDE and does not persist, save, push, or execute changes. The Gemini assistant can receive the selected draft as context.
+- Corrected the source-path allowlist regex and expanded `verify:ai-studio-workspace` to check pinned public endpoints, path/size bounds, and absence of auth/write methods.
+- Added `supabase/functions/ai-studio-assist` as source-only server integration. It verifies the bearer token through Supabase Auth, requires an active global platform-root `SUPER_ADMIN` membership via the strict helper, checks exact CORS origins, bounds prompt/history/context input, and keeps `GEMINI_API_KEY` in server environment variables. Generic tenant/admin roles are denied.
+- The endpoint calls the Google Gemini Interactions REST API using `gemini-3.8-flash` by default. The request uses the top-level `system_instruction`, role-typed stateless `user_input`/`model_output` steps, `generation_config.max_output_tokens=4096`, and `store:false`. Selected source/draft contents are untrusted context. The assistant is advisory-only; it cannot edit GitHub files or execute code.
+- Frontend now invokes the Edge Function via the existing Supabase client, keeps chat only in component memory, and sends the selected file as bounded context. The feature remains disabled by default with `VITE_AI_STUDIO_ENABLED=false`.
+- Updated `.env.example` with server-only `GEMINI_API_KEY`, optional `GEMINI_MODEL`, exact allowed-origin configuration and the disabled-by-default Vite flag. This is documentation only; hosted secrets and build settings were not read or changed.
+- Updated source-verification workflow to Deno-type-check the Edge Function and run input-validation and strict platform-root tests. Exact-head source verification `47138841258` and GitHub Pages PR build `47138840971` both passed on `0246b412b850d49b9f23831022bd233b908c75d8`.
+- No Supabase Edge Function was deployed and no Production SQL, Auth settings, secrets, RLS, schema, Storage, payments or business/customer data was changed.
+- The UI explicitly labels preview and persistence as not connected. The source browser is read-only; editor changes stay in browser memory only. Gemini chat is controlled by a disabled-by-default build flag; no client-side Gemini key, locked legacy endpoint, GitHub write, or project execution is present.
+- Added `scripts/verify-ai-studio-workspace.mjs`, `npm run verify:ai-studio-workspace`, and a GitHub Pages build step to assert admin-only mounting and prevent reintroduction of the dead endpoint or fake client generation.
+- Exact-head CI passed on the current code head (`0246b412...`): source verification `47138841258`, Pages PR build `47138840971`. Human browser acceptance and live Gemini smoke test remain pending. Do not mark live preview, durable project persistence, authenticated GitHub writes, or AI-applied code changes complete.
+- No Production Supabase, Auth, RLS/grants, Storage, Edge, payment, wallet, settlement, or customer/business data was modified.
+- Release status: `WORKSPACE_SHELL=IMPLEMENTED / CI PASS`; `LOCAL_EDITOR_DRAFTS=IMPLEMENTED / NOT PERSISTED`; `GEMINI_SOURCE=IMPLEMENTED / NOT DEPLOYED`; `LIVE_PREVIEW=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+- Next exact action: configure the required Supabase secrets and exact production origin, deploy the Edge Function separately, smoke-test real Gemini chat, then build authenticated project persistence/change-sets and an isolated live preview before enabling GitHub writes or code execution.
+
+Last updated: 2026-12-03.
+

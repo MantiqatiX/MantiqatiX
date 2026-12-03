@@ -479,3 +479,19 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 
 
 - `CI FIX`: Deno strict type-check flagged inference of `branchId` as null and empty membership arrays as `never[]`; the helper now has an explicit JSDoc contract and the API request context explicitly types the Supabase membership result.
+
+---
+
+## AI Studio execution checkpoint — 2026-12-03
+
+- `IMPLEMENTED — ISOLATED HTML LIVE PREVIEW`: an opened `.html` draft can run inside an opaque-origin `iframe sandbox="allow-scripts"`. The preview injects a restrictive Content Security Policy, blocks external scripts and network/resource connections, and does not grant same-origin access, forms, frames, or plugins.
+- `SCOPE LIMIT`: this preview runs standalone HTML with inline CSS/JavaScript only. It does not yet boot the full React/Vite application, resolve npm packages, compile TSX, or start a project development server. A separate sandboxed build/runtime is still required for full AI Studio Build parity.
+- `IMPLEMENTED — GEMINI CHANGE PROPOSALS`: the authenticated Edge Function supports proposal mode. It asks Gemini for one complete-file replacement, validates the JSON, restricts the proposal to the exact source path supplied in context, and rejects multiple files, path substitution, invalid JSON, and oversized output.
+- `IMPLEMENTED — HUMAN APPROVAL`: proposed content is displayed alongside the previous local draft. The user can reject it or explicitly accept it into the in-browser draft. Acceptance does not save to GitHub, deploy, or execute code.
+- `SAFETY`: proposal mode is disabled for files larger than 16,000 characters because full-file context is required. Chat explanation mode can still use bounded partial context.
+- `TESTS ADDED`: preview eligibility and size limits, CSP/network restrictions, external-script removal, exact-file proposal approval, JSON response shape, single-file restriction, and oversized-content rejection.
+- `NOT DEPLOYED / NOT CONFIGURED`: the new Edge Function remains repository source only. Production Supabase secrets, Edge deployment, and `VITE_AI_STUDIO_ENABLED` were not changed. No live Gemini API request or real browser acceptance was run.
+- `NOT IMPLEMENTED`: full React/Vite sandboxed preview, syntax-aware editor/language services, multi-file proposals, true unified Git diff, persistent project/chat storage, reviewed GitHub commits/rollback, streamed Gemini responses, usage metering, and Vercel deployment.
+- `VERIFICATION PENDING`: exact-head CI must run on the reconciled branch tip; human browser acceptance remains outstanding.
+- `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+

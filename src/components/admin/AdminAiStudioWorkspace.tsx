@@ -1,0 +1,817 @@
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabaseClient';
+import { approveLocalChangeProposal, buildSandboxPreviewDocument, canRunHtmlPreview as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
+import {
+  ArrowUp,
+  CircleDot,
+  Code2,
+  ExternalLink,
+  Eye,
+  FileCode2,
+  Files,
+  Folder,
+  GitBranch,
+  History,
+  LockKeyhole,
+  MessageSquare,
+  Monitor,
+  PanelLeftClose,
+  PanelRightClose,
+  Plus,
+  RefreshCw,
+  Smartphone,
+  Sparkles,
+  Tablet,
+} from 'lucide-react';
+
+type RepositoryFile = {
+  path: string;
+  size: number;
+};
+
+type RepositoryTreeStatus = 'loading' | 'ready' | 'partial' | 'error';
+type FileReadStatus = 'idle' | 'loading' | 'loaded' | 'error';
+
+const repositoryTreeUrl = 'https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1';
+const rawRepositoryBaseUrl = 'https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/';
+
+const isBrowsableRepositoryPath = (path: string, size: number) => {
+  const allowedRoots = ['src/', 'supabase/functions/', 'scripts/', 'docs/'];
+  const allowedRoot = allowedRoots.some((root) => path.startsWith(root));
+  const allowedRootFile = ['server.ts', 'vite.config.ts', 'package.json', 'index.html', 'TODO.md', 'PROJECT_CONTINUITY.md'].includes(path);
+  const allowedExtension = /\.(tsx?|jsx?|mjs|json|css|html|md|ya?ml|sql)$/i.test(path);
+  const blockedPath = /(^|\/)(?:node_modules|dist|\.data|secrets?)(\/|$)|(^|\/)\.env[^/]*$/i.test(path);
+  return (allowedRoot || allowedRootFile) && allowedExtension && !blockedPath && size <= 180_000;
+};
+
+type WorkspaceSurface = 'preview' | 'code' | 'changes';
+type PreviewSize = 'desktop' | 'tablet' | 'mobile';
+type AssistantMessage = { role: 'user' | 'model'; text: string };
+type AssistantMode = 'chat' | 'propose_changes';
+type PendingChangeProposal = { summary: string; path: string; before: string; content: string };
+
+const surfaceLabels: Record<WorkspaceSurface, string> = {
+  preview: 'المعاينة',
+  code: 'الكود',
+  changes: 'التغييرات',
+};
+
+const countChangedLines = (original: string, draft: string) => {
+  const originalLines = original.split('\n');
+  const draftLines = draft.split('\n');
+  const lineCount = Math.max(originalLines.length, draftLines.length);
+  let changed = 0;
+  for (let index = 0; index < lineCount; index += 1) {
+    if (originalLines[index] !== draftLines[index]) changed += 1;
+  }
+  return changed;
+};
+
+const previewWidths: Record<PreviewSize, string> = {
+  desktop: 'max-w-full',
+  tablet: 'max-w-[760px]',
+  mobile: 'max-w-[390px]',
+};
+
+/**
+ * The workspace shell is intentionally UI-only until secure project storage,
+ * repository access, a sandboxed preview service, and an authenticated Gemini
+ * endpoint are available. It must never pretend that edits or AI requests ran.
+ */
+export const AdminAiStudioWorkspace: React.FC = () => {
+  const [surface, setSurface] = useState<WorkspaceSurface>('preview');
+  const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
+  const [filesPanelOpen, setFilesPanelOpen] = useState(true);
+  const [assistantPanelOpen, setAssistantPanelOpen] = useState(true);
+  const [repositoryFiles, setRepositoryFiles] = useState<RepositoryFile[]>([]);
+  const [repositoryStatus, setRepositoryStatus] = useState<RepositoryTreeStatus>('loading');
+  const [repositoryWasTruncated, setRepositoryWasTruncated] = useState(false);
+  const [repositorySearch, setRepositorySearch] = useState('');
+  const [treeReload, setTreeReload] = useState(0);
+  const [selectedFile, setSelectedFile] = useState('');
+  const [fileContent, setFileContent] = useState('');
+  const [draftContent, setDraftContent] = useState('');
+  const [fileReadStatus, setFileReadStatus] = useState<FileReadStatus>('idle');
+  const [previewDocument, setPreviewDocument] = useState('');
+  const [previewSourcePath, setPreviewSourcePath] = useState('');
+  const [previewRevision, setPreviewRevision] = useState(0);
+  const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
+
+  const runHtmlPreview = () => {
+    if (!canRunHtmlPreviewNow) return;
+    setPreviewDocument(buildSandboxPreviewDocument(draftContent));
+    setPreviewSourcePath(selectedFile);
+    setPreviewRevision((revision) => revision + 1);
+  };
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
+  const [assistantMode, setAssistantMode] = useState<AssistantMode>('chat');
+  const [pendingProposal, setPendingProposal] = useState<PendingChangeProposal | null>(null);
+  const [assistantDraft, setAssistantDraft] = useState('');
+  const [assistantSending, setAssistantSending] = useState(false);
+  const [assistantError, setAssistantError] = useState('');
+  const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
+
+  const handleSendAssistantMessage = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const prompt = assistantDraft.trim();
+    if (!prompt || !assistantEnabled || !supabase || assistantSending) return;
+
+    const history = assistantMessages.slice(-8).map((message) => ({
+      role: message.role,
+      text: message.text,
+    }));
+    const context = fileReadStatus === 'loaded' && selectedFile
+      ? { path: selectedFile, content: assistantMode === 'propose_changes' ? draftContent : draftContent.slice(0, 16000) }
+      : undefined;
+
+    setAssistantMessages((messages) => [...messages, { role: 'user', text: prompt }]);
+    setAssistantDraft('');
+    setAssistantError('');
+    setAssistantSending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('ai-studio-assist', {
+        body: { prompt, mode: assistantMode, history, context },
+      });
+      if (error) {
+        let providerReason = '';
+        const response = (error as any).context;
+        if (response && typeof response.json === 'function') {
+          try {
+            const payload = await response.json();
+            providerReason = String(payload?.error || '');
+          } catch {
+            providerReason = '';
+          }
+        }
+        const messages: Record<string, string> = {
+          gemini_not_configured: 'مفتاح Gemini غير مضبوط في أسرار Supabase.',
+          platform_admin_required: 'هذه الأداة متاحة لحساب Super Admin بصلاحية المنصة فقط.',
+          confirmed_auth_required: 'سجّل الدخول بحساب موثّق ثم أعد المحاولة.',
+          authorization_check_unavailable: 'تعذر التحقق من صلاحية Super Admin حالياً.',
+          origin_not_allowed: 'عنوان التطبيق غير مضاف إلى AI_STUDIO_ALLOWED_ORIGINS.',
+          gemini_rate_limited: 'تم الوصول إلى حد طلبات Gemini. حاول لاحقاً.',
+          gemini_provider_error: 'تعذر على Gemini معالجة الطلب. راجع إعدادات مزود الخدمة.',
+          change_context_required: 'اختر ملفاً واقرأه أولاً قبل طلب اقتراح تعديل.',
+        };
+        throw new Error(messages[providerReason] || 'تعذر الاتصال بخدمة مساعد التطوير. تحقق من نشر Edge Function وإعداداتها.');
+      }
+      if (!data?.success) throw new Error('لم تصل إجابة صالحة من Gemini.');
+
+      if (assistantMode === 'propose_changes') {
+        const change = data?.proposal?.changes?.[0];
+        if (
+          data.kind !== 'change_proposal' ||
+          typeof data?.proposal?.summary !== 'string' ||
+          change?.path !== selectedFile ||
+          typeof change?.content !== 'string' ||
+          !change.content.trim()
+        ) {
+          throw new Error('مقترح التعديل غير صالح أو لا يطابق الملف المفتوح.');
+        }
+        setPendingProposal({
+          summary: data.proposal.summary,
+          path: change.path,
+          before: draftContent,
+          content: change.content,
+        });
+        setAssistantMessages((messages) => [
+          ...messages,
+          { role: 'model', text: 'تم إعداد مقترح تعديل للملف ' + change.path + '. راجعه في تبويب التغييرات قبل تطبيقه على المسودة.' },
+        ]);
+        setSurface('changes');
+      } else {
+        if (data.kind !== 'chat' || typeof data.text !== 'string' || !data.text.trim()) {
+          throw new Error('لم تصل إجابة صالحة من Gemini.');
+        }
+        setAssistantMessages((messages) => [...messages, { role: 'model', text: data.text }]);
+      }
+    } catch (error) {
+      setAssistantError(error instanceof Error ? error.message : 'حدث خطأ غير متوقع أثناء إرسال الطلب.');
+    } finally {
+      setAssistantSending(false);
+    }
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadRepositoryTree = async () => {
+      setRepositoryStatus('loading');
+      try {
+        const response = await fetch(repositoryTreeUrl, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(response.status === 403 ? 'GITHUB_RATE_LIMIT' : 'GITHUB_TREE_UNAVAILABLE');
+        }
+        const payload = (await response.json()) as {
+          truncated?: boolean;
+          tree?: Array<{ path?: string; type?: string; size?: number }>;
+        };
+        const files = (payload.tree || [])
+          .filter((entry) => entry.type === 'blob' && typeof entry.path === 'string')
+          .map((entry) => ({ path: entry.path as string, size: Number(entry.size || 0) }))
+          .filter((entry) => isBrowsableRepositoryPath(entry.path, entry.size))
+          .sort((a, b) => a.path.localeCompare(b.path));
+
+        if (!controller.signal.aborted) {
+          setRepositoryFiles(files);
+          setRepositoryWasTruncated(Boolean(payload.truncated));
+          setRepositoryStatus(payload.truncated ? 'partial' : 'ready');
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setRepositoryFiles([]);
+          setRepositoryStatus('error');
+        }
+      }
+    };
+
+    void loadRepositoryTree();
+    return () => controller.abort();
+  }, [treeReload]);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setFileContent('');
+      setDraftContent('');
+      setFileReadStatus('idle');
+      return;
+    }
+
+    const controller = new AbortController();
+    const encodedPath = selectedFile.split('/').map((segment) => encodeURIComponent(segment)).join('/');
+    const loadFile = async () => {
+      setFileReadStatus('loading');
+      setFileContent('');
+      try {
+        const response = await fetch(rawRepositoryBaseUrl + encodedPath, { signal: controller.signal });
+        if (!response.ok) throw new Error('GITHUB_FILE_UNAVAILABLE');
+        const content = await response.text();
+        if (content.length > 220_000) throw new Error('GITHUB_FILE_TOO_LARGE');
+        if (!controller.signal.aborted) {
+          setFileContent(content);
+          setDraftContent(content);
+          setFileReadStatus('loaded');
+        }
+      } catch {
+        if (!controller.signal.aborted) setFileReadStatus('error');
+      }
+    };
+
+    void loadFile();
+    return () => controller.abort();
+  }, [selectedFile]);
+
+  const visibleRepositoryFiles = repositoryFiles
+    .filter((file) => file.path.toLocaleLowerCase().includes(repositorySearch.trim().toLocaleLowerCase()))
+    .slice(0, 100);
+
+  return (
+    <section
+      aria-label="مساحة تطوير MantiqatiX"
+      dir="ltr"
+      className="-mx-5 -my-5 flex min-h-[calc(100vh-5rem)] flex-col overflow-hidden bg-[#111318] text-slate-100 lg:-mx-8"
+      data-testid="ai-studio-workspace"
+    >
+      <header className="flex min-h-[62px] flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171a21] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-violet-600 text-white shadow-lg shadow-indigo-950/40">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="min-w-0" dir="rtl">
+            <div className="flex items-center gap-2">
+              <h2 className="truncate text-sm font-black text-white">MantiqatiX Studio</h2>
+              <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[9px] font-bold text-amber-200">
+                واجهة أولية
+              </span>
+            </div>
+            <p className="truncate text-[10px] text-slate-400">بيئة تطوير شبيهة بتجربة AI Studio Build</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://github.com/MantiqatiX/mantiqatiX"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-[11px] font-bold text-slate-300 transition hover:bg-white/5 hover:text-white"
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            <span>المستودع</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[10px] text-slate-400" dir="rtl">
+            <CircleDot className={`h-3 w-3 ${repositoryStatus === 'ready' || repositoryStatus === 'partial' ? 'text-emerald-300' : repositoryStatus === 'loading' ? 'text-amber-300' : 'text-rose-300'}`} />
+            {repositoryStatus === 'ready' ? 'GitHub • قراءة فقط' : repositoryStatus === 'partial' ? 'GitHub • قائمة جزئية' : repositoryStatus === 'loading' ? 'جارٍ تحميل الملفات' : 'تعذر الاتصال بـ GitHub'}
+          </div>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {filesPanelOpen && (
+          <aside className="flex w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:w-[244px] lg:border-b-0 lg:border-r" dir="rtl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2 text-xs font-black text-slate-200">
+                <Files className="h-4 w-4 text-indigo-300" />
+                ملفات المشروع
+              </div>
+              <button
+                type="button"
+                onClick={() => setFilesPanelOpen(false)}
+                className="rounded-md p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white"
+                aria-label="إخفاء لوحة الملفات"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-3">
+              <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                  <Folder className="h-4 w-4 text-amber-300" />
+                  MantiqatiX
+                </div>
+                <p className="mt-1 break-all text-[10px] text-slate-500" dir="ltr">MantiqatiX/mantiqatiX</p>
+                <a
+                  href="https://github.com/MantiqatiX/mantiqatiX"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 hover:text-indigo-200"
+                >
+                  فتح المستودع على GitHub
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black text-slate-400">مستكشف الملفات</span>
+                  <span className={`rounded-md px-2 py-1 text-[9px] font-bold ${repositoryStatus === 'ready' || repositoryStatus === 'partial' ? 'bg-emerald-300/10 text-emerald-200' : 'bg-amber-300/10 text-amber-200'}`}>
+                    {repositoryStatus === 'ready' ? `${repositoryFiles.length} ملف` : repositoryStatus === 'partial' ? 'نتائج جزئية' : repositoryStatus === 'loading' ? 'تحميل...' : 'غير متاح'}
+                  </span>
+                </div>
+                <input
+                  type="search"
+                  value={repositorySearch}
+                  onChange={(event) => setRepositorySearch(event.target.value)}
+                  placeholder="ابحث في ملفات المصدر..."
+                  aria-label="البحث في ملفات المستودع"
+                  className="w-full rounded-lg border border-white/10 bg-[#101217] px-3 py-2 text-[10px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400/60"
+                />
+                <div className="max-h-[340px] space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/10 p-1.5">
+                  {repositoryStatus === 'loading' && (
+                    <p className="px-2 py-4 text-center text-[10px] text-slate-500">جارٍ قراءة قائمة الملفات العامة...</p>
+                  )}
+                  {repositoryStatus === 'error' && (
+                    <div className="space-y-2 px-2 py-4 text-center">
+                      <p className="text-[10px] leading-5 text-rose-200">تعذر تحميل شجرة الملفات. قد تكون خدمة GitHub غير متاحة أو وصلت إلى حد الطلبات العامة.</p>
+                      <button type="button" onClick={() => setTreeReload((value) => value + 1)} className="text-[10px] font-bold text-indigo-300 hover:text-indigo-200">إعادة المحاولة</button>
+                    </div>
+                  )}
+                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.map((file) => (
+                    <button
+                      key={file.path}
+                      type="button"
+                      onClick={() => { setSelectedFile(file.path); setSurface('code'); }}
+                      aria-pressed={selectedFile === file.path}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[10px] transition hover:bg-white/5 ${selectedFile === file.path ? 'bg-indigo-500/15 text-indigo-100' : 'text-slate-400'}`}
+                      title={file.path}
+                    >
+                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
+                      <span className="min-w-0 flex-1 truncate" dir="ltr">{file.path}</span>
+                    </button>
+                  ))}
+                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.length === 0 && (
+                    <p className="px-2 py-4 text-center text-[10px] text-slate-500">لا توجد ملفات مطابقة للبحث.</p>
+                  )}
+                </div>
+                {repositoryWasTruncated && <p className="text-[9px] leading-4 text-amber-200">GitHub أعاد شجرة جزئية؛ قد لا تظهر جميع الملفات.</p>}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[9px] text-slate-600">قراءة عامة فقط • بدون صلاحيات كتابة</span>
+                  <button type="button" onClick={() => setTreeReload((value) => value + 1)} className="text-[9px] font-bold text-slate-400 hover:text-white">تحديث</button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
+                <div className="flex items-center gap-2 text-[10px] font-black text-slate-400">
+                  <History className="h-3.5 w-3.5" />
+                  سجل المحادثات
+                </div>
+                <p className="mt-2 text-[10px] leading-5 text-slate-500">حفظ المحادثات واستعادتها غير مفعّل حتى ربط تخزين المشاريع.</p>
+              </div>
+            </div>
+
+            <div className="mt-auto border-t border-white/10 p-3">
+              <button
+                type="button"
+                disabled
+                className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[11px] font-bold text-slate-500 opacity-70"
+                title="يتطلب ربط خدمة إدارة المشروعات"
+              >
+                <Plus className="h-4 w-4" />
+                مشروع جديد
+              </button>
+            </div>
+          </aside>
+        )}
+
+        <main className="flex min-h-[520px] min-w-0 flex-1 flex-col bg-[#111318]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171a21] px-3 py-2.5">
+            <div className="flex items-center gap-2">
+              {!filesPanelOpen && (
+                <button
+                  type="button"
+                  onClick={() => setFilesPanelOpen(true)}
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  aria-label="إظهار لوحة الملفات"
+                >
+                  <Files className="h-4 w-4" />
+                </button>
+              )}
+              <div className="text-[11px] font-bold text-slate-300" dir="rtl">مساحة العمل <span className="px-1.5 text-slate-600">/</span> مشروع MantiqatiX</div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+              {(['preview', 'code', 'changes'] as WorkspaceSurface[]).map((item) => {
+                const Icon = item === 'preview' ? Eye : item === 'code' ? Code2 : History;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setSurface(item)}
+                    aria-pressed={surface === item}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-bold transition ${surface === item ? 'bg-indigo-500/20 text-indigo-200 shadow-inner' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {surfaceLabels[item]}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1">
+              <div className="mr-1 hidden items-center gap-1 rounded-lg border border-white/10 p-1 sm:flex">
+                {([
+                  ['desktop', Monitor],
+                  ['tablet', Tablet],
+                  ['mobile', Smartphone],
+                ] as const).map(([size, Icon]) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setPreviewSize(size)}
+                    aria-label={size === 'desktop' ? 'عرض الكمبيوتر' : size === 'tablet' ? 'عرض التابلت' : 'عرض الهاتف'}
+                    aria-pressed={previewSize === size}
+                    className={`rounded-md p-1.5 transition ${previewSize === size ? 'bg-white/10 text-white' : 'text-slate-500 hover:text-slate-200'}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </button>
+                ))}
+              </div>
+              {!assistantPanelOpen && (
+                <button
+                  type="button"
+                  onClick={() => setAssistantPanelOpen(true)}
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  aria-label="إظهار لوحة المساعد"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-4 sm:p-7">
+            {surface === 'preview' && (
+              <div className={`flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all ${previewWidths[previewSize]}`}>
+                <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-rose-400" />
+                      <span className="h-2 w-2 rounded-full bg-amber-400" />
+                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    </div>
+                    <div className="ml-2 flex min-w-0 items-center gap-2 rounded-lg bg-slate-100 px-3 py-1 text-[10px] text-slate-500" dir="ltr">
+                      <LockKeyhole className="h-3 w-3 shrink-0" />
+                      <span className="max-w-[250px] truncate">{previewSourcePath || selectedFile || 'sandbox://preview'}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={runHtmlPreview}
+                    disabled={!canRunHtmlPreviewNow}
+                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    تشغيل المعاينة
+                  </button>
+                </div>
+                {previewDocument ? (
+                  <iframe
+                    key={previewRevision}
+                    title="معاينة HTML معزولة لمشروع MantiqatiX"
+                    srcDoc={previewDocument}
+                    sandbox="allow-scripts"
+                    referrerPolicy="no-referrer"
+                    className="min-h-0 w-full flex-1 border-0 bg-white"
+                    data-testid="ai-studio-sandbox-preview"
+                  />
+                ) : (
+                  <div className="flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#edf2ff_0%,#f8fafc_60%)] p-6 text-center" dir="rtl">
+                    <div className="max-w-lg">
+                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                        <Eye className="h-8 w-8" />
+                      </div>
+                      <h3 className="mt-5 text-base font-black text-slate-900">معاينة HTML حقيقية داخل Sandbox معزول</h3>
+                      <p className="mt-2 text-xs leading-6 text-slate-500">
+                        افتح ملف HTML من مستكشف الملفات ثم اضغط تشغيل المعاينة. يتم تشغيل المسودة داخل iframe معزول بلا وصول إلى ملفات الصفحة أو جلسة المستخدم.
+                      </p>
+                      <div className="mt-4 rounded-xl border border-indigo-100 bg-white p-3 text-right">
+                        <p className="text-[10px] font-bold text-slate-700">حدود المعاينة الحالية</p>
+                        <p className="mt-1 text-[10px] leading-5 text-slate-500">
+                          تدعم ملفات HTML المستقلة ومحتواها الداخلي من CSS وJavaScript. لا تشغّل React/Vite أو TypeScript أو الحزم الخارجية بعد.
+                        </p>
+                      </div>
+                      {fileReadStatus === 'loaded' && !/\\.html?$/i.test(selectedFile) && (
+                        <p className="mt-3 text-[10px] font-bold text-amber-700">الملف المحدد ليس HTML. اختر ملف .html للمعاينة.</p>
+                      )}
+                      {fileReadStatus === 'loaded' && /\\.html?$/i.test(selectedFile) && (
+                        <button type="button" onClick={runHtmlPreview} disabled={!canRunHtmlPreview} className="mt-4 rounded-xl bg-indigo-600 px-5 py-3 text-[11px] font-bold text-white hover:bg-indigo-500 disabled:opacity-40">
+                          تشغيل الملف المحدد
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 text-[9px] text-slate-500" dir="rtl">
+                  <span>Sandbox: scripts only • no same-origin • no network requests</span>
+                  <span>{previewDocument ? 'المسودة المعروضة: ' + previewSourcePath : 'لم يتم تشغيل ملف بعد'}</span>
+                </div>
+              </div>
+            )}
+
+            {surface === 'code' && (
+              <div className="flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171a21]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-2 text-[10px] text-slate-300">
+                    <FileCode2 className="h-4 w-4 shrink-0 text-indigo-300" />
+                    <span className="truncate" dir="ltr">{selectedFile || 'لم يتم اختيار ملف'}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {fileReadStatus === 'loaded' && draftContent !== fileContent && (
+                      <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">مسودة محلية غير محفوظة</span>
+                    )}
+                    <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
+                  </div>
+                </div>
+                {fileReadStatus === 'loading' && <div className="flex flex-1 items-center justify-center text-xs text-slate-500">جارٍ تحميل محتوى الملف...</div>}
+                {fileReadStatus === 'error' && <div role="alert" className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-rose-200">تعذر قراءة الملف من GitHub. اختر ملفاً آخر أو أعد المحاولة من مستكشف الملفات.</div>}
+                {fileReadStatus === 'idle' && <div className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-slate-500">اختر ملفاً من مستكشف الملفات لعرض محتواه وتحرير مسودة محلية.</div>}
+                {fileReadStatus === 'loaded' && (
+                  <textarea
+                    aria-label={`تحرير مسودة الملف ${selectedFile}`}
+                    value={draftContent}
+                    onChange={(event) => setDraftContent(event.target.value)}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    wrap="off"
+                    className="min-h-0 flex-1 resize-none overflow-auto bg-[#101217] p-4 text-left font-mono text-[11px] leading-6 text-slate-200 outline-none selection:bg-indigo-500/30"
+                    dir="ltr"
+                  />
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
+                  <span>المصدر من main العامة. المسودة محفوظة في ذاكرة الصفحة فقط.</span>
+                  {fileReadStatus === 'loaded' && draftContent !== fileContent && (
+                    <button type="button" onClick={() => setDraftContent(fileContent)} className="font-bold text-amber-200 hover:text-amber-100">
+                      تجاهل التعديلات المحلية
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {surface === 'changes' && (
+              <div className="flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171a21]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3" dir="rtl">
+                  <div className="flex items-center gap-2 text-xs font-black text-white">
+                    <History className="h-4 w-4 text-indigo-300" />
+                    مراجعة المسودة المحلية
+                  </div>
+                  <span className={`rounded-md px-2 py-1 text-[9px] font-bold ${draftContent !== fileContent && fileReadStatus === 'loaded' ? 'bg-amber-300/10 text-amber-200' : 'bg-emerald-300/10 text-emerald-200'}`}>
+                    {fileReadStatus !== 'loaded' ? 'لا يوجد ملف' : draftContent !== fileContent ? 'تعديلات غير محفوظة' : 'لا توجد تعديلات'}
+                  </span>
+                </div>
+                {pendingProposal ? (
+                  <div className="flex min-h-0 flex-1 flex-col gap-3 p-3" dir="rtl">
+                    <div className="rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-3">
+                      <p className="text-[9px] font-black text-indigo-200">مقترح Gemini — ينتظر موافقتك</p>
+                      <h4 className="mt-2 text-xs font-black text-white">{pendingProposal.summary}</h4>
+                      <p className="mt-2 break-all text-[9px] text-slate-400" dir="ltr">{pendingProposal.path}</p>
+                    </div>
+                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+                      <div className="flex min-h-[190px] flex-col overflow-hidden rounded-xl border border-white/10">
+                        <div className="border-b border-white/10 bg-black/20 px-3 py-2 text-[9px] font-bold text-slate-400">المسودة قبل المقترح</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-400" dir="ltr"><code>{pendingProposal.before}</code></pre>
+                      </div>
+                      <div className="flex min-h-[190px] flex-col overflow-hidden rounded-xl border border-indigo-300/20">
+                        <div className="border-b border-indigo-300/10 bg-indigo-300/5 px-3 py-2 text-[9px] font-bold text-indigo-200">نسخة Gemini المقترحة</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-200" dir="ltr"><code>{pendingProposal.content}</code></pre>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                      <p className="max-w-md text-[9px] leading-5 text-amber-200">
+                        الموافقة تستبدل المسودة المحلية المفتوحة فقط. لا يتم حفظ أي شيء على GitHub أو تشغيل الكود.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button type="button" onClick={() => setPendingProposal(null)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
+                          رفض المقترح
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded'}
+                          onClick={() => {
+                            if (pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded') return;
+                            const approval = approveLocalChangeProposal(selectedFile, pendingProposal);
+                            if (!approval.ok) return;
+                            setDraftContent(approval.content);
+                            setPendingProposal(null);
+                            setSurface('code');
+                          }}
+                          className="rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          قبول وإضافة للمسودة
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : fileReadStatus !== 'loaded' ? (
+                  <div className="flex flex-1 flex-col items-center justify-center p-6 text-center" dir="rtl">
+                    <History className="h-9 w-9 text-slate-600" />
+                    <p className="mt-3 text-xs font-bold text-slate-300">اختر ملفاً أولاً</p>
+                    <p className="mt-2 text-[10px] leading-5 text-slate-500">ستظهر هنا مقارنة النسخة العامة بالمسودة التي حررتها داخل الصفحة.</p>
+                  </div>
+                ) : draftContent === fileContent ? (
+                  <div className="flex flex-1 flex-col items-center justify-center p-6 text-center" dir="rtl">
+                    <CircleDot className="h-9 w-9 text-emerald-300" />
+                    <p className="mt-3 text-xs font-bold text-slate-300">لا توجد تغييرات محلية</p>
+                    <p className="mt-2 text-[10px] leading-5 text-slate-500">عند تحرير الملف ستظهر مقارنة النص الأصلي والمسودة هنا.</p>
+                  </div>
+                ) : (
+                  <div className="flex min-h-0 flex-1 flex-col gap-3 p-3" dir="rtl">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+                      <span className="break-all" dir="ltr">{selectedFile}</span>
+                      <span>{countChangedLines(fileContent, draftContent)} سطراً مختلفاً تقريبياً</span>
+                    </div>
+                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+                      <div className="flex min-h-[180px] flex-col overflow-hidden rounded-xl border border-white/10">
+                        <div className="border-b border-white/10 bg-black/20 px-3 py-2 text-[9px] font-bold text-slate-400">الأصل من GitHub</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-400" dir="ltr"><code>{fileContent}</code></pre>
+                      </div>
+                      <div className="flex min-h-[180px] flex-col overflow-hidden rounded-xl border border-amber-300/20">
+                        <div className="border-b border-amber-300/10 bg-amber-300/5 px-3 py-2 text-[9px] font-bold text-amber-200">المسودة المحلية</div>
+                        <pre className="min-h-0 flex-1 overflow-auto bg-[#101217] p-3 text-left font-mono text-[10px] leading-5 text-slate-200" dir="ltr"><code>{draftContent}</code></pre>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3" dir="rtl">
+                      <span className="text-[9px] leading-5 text-amber-200">هذه مقارنة محلية وليست Git diff. لا يوجد حفظ أو دفع للمستودع.</span>
+                      <button type="button" onClick={() => setDraftContent(fileContent)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
+                        التراجع عن كل التعديلات
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#171a21] px-4 py-2.5 text-[10px] text-slate-500">
+            <div className="flex items-center gap-2">
+              <CircleDot className="h-3 w-3 text-amber-300" />
+              <span>المعاينة: غير متصلة</span>
+              <span className="text-slate-700">•</span>
+              <span>المحرر: {fileReadStatus === 'loaded' ? (draftContent !== fileContent ? 'مسودة محلية' : 'جاهز') : 'غير محدد'}</span>
+            </div>
+            <span>المصدر من GitHub للقراءة فقط • لا يتم حفظ المسودة أو دفعها من هذه الشاشة</span>
+          </footer>
+        </main>
+
+        {assistantPanelOpen && (
+          <aside className="flex w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:w-[340px] lg:border-l lg:border-t-0" dir="rtl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-black text-white">مساعد Gemini</h3>
+                  <p className="text-[9px] text-slate-500">مساعدة تطوير مرتبطة بالكود المحدد</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssistantPanelOpen(false)}
+                className="rounded-md p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white"
+                aria-label="إخفاء لوحة المساعد"
+              >
+                <PanelRightClose className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-4">
+              {assistantMessages.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center px-2 py-8 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-300/15 bg-indigo-400/10 text-indigo-200">
+                    <MessageSquare className="h-6 w-6" />
+                  </div>
+                  <h4 className="mt-4 text-xs font-black text-slate-200">مساعد تطوير MantiqatiX</h4>
+                  <p className="mt-2 text-[10px] leading-6 text-slate-500">
+                    اسأل عن الملفات أو اطلب شرحاً أو اقتراحاً لتعديل. عند تحديد ملف، يمكن إرساله كسياق للمحادثة.
+                  </p>
+                  <div className={`mt-4 flex items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-bold ${assistantEnabled ? 'border-emerald-300/20 bg-emerald-300/10 text-emerald-200' : 'border-amber-300/20 bg-amber-300/10 text-amber-200'}`}>
+                    <CircleDot className="h-3 w-3" />
+                    {assistantEnabled ? 'بوابة Gemini مفعّلة في إعدادات التطبيق' : 'Gemini متوقف حتى اكتمال إعدادات النشر'}
+                  </div>
+                </div>
+              ) : assistantMessages.map((message, index) => (
+                <div key={index} className={`max-w-full rounded-xl px-3 py-2.5 text-[11px] leading-6 ${message.role === 'user' ? 'ml-4 border border-indigo-400/20 bg-indigo-500/15 text-indigo-50' : 'mr-2 border border-white/10 bg-[#101217] text-slate-200'}`}>
+                  <div className="mb-1 text-[9px] font-black text-slate-500">{message.role === 'user' ? 'أنت' : 'Gemini'}</div>
+                  <pre className="whitespace-pre-wrap break-words font-sans">{message.text}</pre>
+                </div>
+              ))}
+              {assistantSending && (
+                <div className="mr-2 rounded-xl border border-white/10 bg-[#101217] px-3 py-3 text-[10px] text-indigo-200">
+                  جاري إرسال الطلب إلى Gemini...
+                </div>
+              )}
+              {assistantError && (
+                <div role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 px-3 py-2 text-[10px] leading-5 text-rose-200">
+                  {assistantError}
+                </div>
+              )}
+            </div>
+
+            <form onSubmit={handleSendAssistantMessage} className="space-y-3 border-t border-white/10 p-3">
+              <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/15 p-1">
+                <button
+                  type="button"
+                  onClick={() => setAssistantMode('chat')}
+                  aria-pressed={assistantMode === 'chat'}
+                  className={`flex-1 rounded-lg px-2 py-2 text-[9px] font-bold transition ${assistantMode === 'chat' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-500 hover:text-white'}`}
+                >
+                  محادثة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAssistantMode('propose_changes')}
+                  disabled={fileReadStatus !== 'loaded' || !selectedFile || draftContent.length > 16000}
+                  aria-pressed={assistantMode === 'propose_changes'}
+                  className={`flex-1 rounded-lg px-2 py-2 text-[9px] font-bold transition ${assistantMode === 'propose_changes' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-500 hover:text-white'} disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  اقتراح تعديل للملف
+                </button>
+              </div>
+              {assistantMode === 'propose_changes' && draftContent.length > 16000 && (
+                <p role="alert" className="rounded-lg border border-amber-300/15 bg-amber-300/5 px-3 py-2 text-[9px] leading-5 text-amber-200">
+                  لا يمكن اقتراح تعديل لهذا الملف لأن حجمه يتجاوز حد السياق الكامل 16 ألف حرف. استخدم المحادثة للشرح دون إنشاء مقترح.
+                </p>
+              )}
+              {selectedFile && fileReadStatus === 'loaded' && (
+                <div className="flex items-center gap-2 rounded-lg border border-indigo-300/15 bg-indigo-400/5 px-2.5 py-2 text-[9px] text-indigo-200">
+                  <FileCode2 className="h-3 w-3 shrink-0" />
+                  <span className="truncate" dir="ltr">{selectedFile}</span>
+                  <span className="mr-auto shrink-0">مرفق للسياق</span>
+                </div>
+              )}
+              <label htmlFor="ai-studio-prompt" className="sr-only">اكتب طلب تطوير</label>
+              <textarea
+                id="ai-studio-prompt"
+                rows={3}
+                value={assistantDraft}
+                onChange={(event) => setAssistantDraft(event.target.value)}
+                disabled={!assistantEnabled || assistantSending}
+                maxLength={8000}
+                placeholder={assistantEnabled ? (assistantMode === 'propose_changes' ? 'اشرح التعديل المطلوب على الملف المفتوح...' : 'اسأل عن الكود أو اكتب طلب تطوير...') : 'يتطلب تفعيل بوابة Gemini بعد نشر الدالة وضبط الإعدادات...'}
+                className="w-full resize-none rounded-xl border border-white/10 bg-[#101217] p-3 text-xs text-slate-300 outline-none placeholder:text-slate-600 focus:border-indigo-400/60 disabled:cursor-not-allowed disabled:opacity-60"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9px] leading-4 text-slate-500">
+                  {assistantEnabled ? (assistantMode === 'propose_changes' ? 'سيُعرض مقترح واحد للمراجعة. لن يتغير الملف إلا بعد قبولك.' : 'الرد استشاري فقط؛ لا يتم تعديل الملفات أو تشغيلها.') : 'يلزم نشر ai-studio-assist وضبط GEMINI_API_KEY وVITE_AI_STUDIO_ENABLED.'}
+                </span>
+                <button
+                  type="submit"
+                  disabled={!assistantEnabled || assistantSending || !assistantDraft.trim() || (assistantMode === 'propose_changes' && (fileReadStatus !== 'loaded' || draftContent.length > 16000))}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="إرسال الطلب إلى Gemini"
+                >
+                  {assistantSending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
+                </button>
+              </div>
+            </form>
+          </aside>
+        )}
+      </div>
+    </section>
+  );
+};
