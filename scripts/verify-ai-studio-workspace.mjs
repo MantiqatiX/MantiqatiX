@@ -44,7 +44,7 @@ assert.doesNotMatch(workspace, /(?:GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\s*[
 assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
 assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
 
-assert.match(engine, /sandbox preview/);
+assert.match(engine, /opaque-origin iframe sandbox/);
 assert.ok(engine.includes("connect-src \'none\'"));
 assert.ok(engine.includes("frame-src \'none\'"));
 assert.ok(engine.includes("form-action \'none\'"));
