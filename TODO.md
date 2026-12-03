@@ -1,5 +1,16 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Supabase migration-history reconciliation — 2026-12-03
+
+- `PASS — READ-ONLY INVENTORY`: linked Production migration history contains 326 entries; this repository currently tracks only 2 SQL migration files under `supabase/migrations/`.
+- These are different kinds of records (remote applied history vs. local source files). Do not assume the 324-entry difference means 324 migrations can be reconstructed safely, and do not mass-repair the remote history.
+- `BLOCKED — TOOLING / HISTORY RECONCILIATION`: Supabase CLI is not installed in the current execution environment. The official CLI workflow supports `supabase migration fetch` to recover migration files from remote history, followed by `supabase migration list` to compare local and remote timestamps.
+- `NEXT SAFE SEQUENCE`: install/authenticate CLI → `supabase link --project-ref moyhiluyhjsujhwlyeuu` → `supabase migration fetch` → `supabase migration list` → reconcile each missing/mismatched timestamp from source evidence → create the new change with `supabase migration new <descriptive_name>` → test on isolated staging → review `supabase db push --dry-run` output.
+- `NOT APPLIED`: no DDL, SQL helper replacement, migration repair, database push, Edge Function deployment, key, RLS, Auth, or production data change was performed.
+- Supporting references are recorded in `docs/PRODUCTION_PLATFORM_ROOT_AUTHORIZATION_FOLLOWUP_20261203.md`.
+
+---
+
 ## Central platform-admin SQL authority follow-up — 2026-12-03
 
 - `PASS — READ-ONLY PRODUCTION AUDIT`: `public.mnty_can_platform_admin()` currently delegates to `public.mnty_can('admin',NULL,NULL,NULL)`; the generic helper grants `admin` through OWNER/ADMIN role fallbacks without enforcing global platform scope for those branches.
