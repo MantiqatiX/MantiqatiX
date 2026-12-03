@@ -572,3 +572,15 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `CI`: source-verification and API candidate Deno type-check/authorization/route-contract tests passed in the merged PR #98 workflow.
 - `RUNTIME SMOKE — PENDING`: external HTTP health/unauthenticated-route checks could not be executed from the current environment; complete these before marking the API release fully accepted.
 - `NOT CERTIFIED`: do not mark the whole platform Production-ready. Remaining release gates include live authenticated negative tests with a separate non-registry tenant admin, route-by-route browser/API acceptance, Auth/OTP/OAuth end-to-end checks, RLS review, backups/restore, monitoring, and disaster recovery.
+
+
+## Studio frontend progress — 2026-12-03
+
+- `MERGED — PR #99`: improved the frontend workspace only; no backend or Supabase changes were included.
+- `MOBILE WORKSPACE NAVIGATION`: added separate mobile views for Files, Workspace, and Assistant instead of stacking all three panels. Selecting a file from the explorer now opens the editor pane on mobile.
+- `PREVIEW UX`: added a full-screen preview control with Escape-to-close and accessible labels; retained the sandboxed iframe boundary.
+- `FILE EXPLORER`: converted the flat file list into a collapsible folder tree while preserving bounded search and the public read-only GitHub source boundary.
+- `EDITOR`: added multiple open-file tabs with close/switch actions, plus synchronized line numbers and scroll state. Drafts remain browser-local; GitHub source remains read-only.
+- `VALIDATION`: latest-head source verification and frontend build succeeded before merge. Main Pages publication is tracked by its GitHub Actions run; do not claim production UI deployment until that run succeeds.
+- `STILL OPEN — FRONTEND FIRST`: project selector/new local project workflow, per-project chat history, project-level file create/rename/move/delete (local workspace only until persistence exists), syntax highlighting/basic formatting, resizable desktop panels, split editor/preview, and runtime/build diagnostics. Keep all these UI-only until the frontend phase is approved as complete.
+- `NOT STARTED IN THIS PHASE`: new backend integration, database persistence, GitHub write access, AI service activation, or deployment mutations.
