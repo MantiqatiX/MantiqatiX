@@ -108,6 +108,15 @@ test("validates transaction identity, order correlation, integer cents, and curr
   assert.equal(validatePaymobTransaction({ ...tx, currency: "EG" }, order), false);
 });
 
+test("correlates callbacks with the signed Paymob order ID, not the unsigned merchant reference", () => {
+  assert.equal(isPaymobOrderBound("217503754", 217503754), true);
+  assert.equal(isPaymobOrderBound("217503754", "217503754"), true);
+  assert.equal(isPaymobOrderBound("another-order", 217503754), false);
+  assert.equal(isPaymobOrderBound("", 217503754), false);
+  assert.equal(isPaymobOrderBound("217503754", ""), false);
+  assert.equal(isPaymobOrderBound({}, 217503754), false);
+});
+
 test("reads Paymob HMAC from the callback URL query parameter", () => {
   assert.equal(
     extractPaymobHmac("https://example.test/paymob?hmac=provider-signature", {}, {}),
