@@ -852,7 +852,13 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     if (path === null) return;
     const result = createLocalStudioFile(localProjects, activeLocalProject.id, path, '');
     if (!result.ok) {
-      window.alert(result.reason === 'duplicate' ? 'هذا الملف موجود بالفعل.' : result.reason === 'file_limit' ? 'وصل المشروع إلى الحد الأقصى لعدد الملفات.' : 'المسار غير صالح أو تجاوز حدود التخزين.');
+      let message = 'المسار غير صالح أو تجاوز حدود التخزين.';
+      if (result.reason === 'duplicate') {
+        message = 'هذا الملف موجود بالفعل.';
+      } else if (result.reason === 'file_limit') {
+        message = 'وصل المشروع إلى الحد الأقصى لعدد الملفات.';
+      }
+      window.alert(message);
       return;
     }
     setLocalProjects(result.projects);
