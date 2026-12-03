@@ -100,6 +100,12 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test Production API resource authorization
+        run: node --test supabase/functions/api/authorization.test.mjs
+
+      - name: Type-check recovered Production API Edge Function baseline
+        run: deno check --no-lock supabase/functions/api/index.ts
+
       - name: TypeScript validation
         run: npm run lint
 
