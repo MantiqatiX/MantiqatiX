@@ -1,0 +1,4 @@
+# Edge Function JWT verification settings.
+# Paymob callbacks are authenticated by the provider HMAC, not Supabase user JWTs.
+[functions.paymob-webhook]
+verify_jwt = false

@@ -104,6 +104,9 @@ jobs:
       - name: Type-check authenticated AI Studio Gemini Edge Function
         run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
 
+      - name: Type-check Paymob webhook Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/paymob-webhook/index.ts
+
       - name: Test AI Studio prompt validation and change proposals
         run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
 
@@ -173,6 +176,15 @@ jobs:
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
+
+      - name: Test Paymob callback disposition guards
+        run: node --test supabase/functions/paymob-webhook/_shared/transaction-disposition.test.mjs
+
+      - name: Test Paymob webhook JWT configuration
+        run: node --test supabase/functions/paymob-webhook/paymob-config.test.mjs
+
+      - name: Test atomic MantiGO Paymob payment persistence contract
+        run: node --test supabase/proposals/mantigo-paymob-payment-atomicity.test.mjs
 
       - name: Type-check immutable Production API v19 baseline
         run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
