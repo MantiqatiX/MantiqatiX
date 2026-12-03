@@ -1,40 +1,30 @@
-## Current verified execution snapshot — 2026-12-03
+## Current verified execution snapshot — 2026-12-03 23:22 EET
 
-- `main` is the production source branch. PRs #75 (private-registry boolean RPC migration), #76 (business/branch-scoped order creation), #77 (production audit/reference material), #84 (AI Studio workspace shell and verified-only platform-root status), and #86 (active membership workspace selector) are merged.
-- Frontend deployment run `47155775446` completed successfully after PR #86. Build, TypeScript, source-safety, Supabase membership normalization/workspace-selection tests, AI Studio boundary, public-directory privacy, bundle fixture-exclusion, canonical URL HTTP 200, and deployed 404 smoke checks passed. Site: https://mantiqatix.github.io/mantiqatiX/.
-- Production Supabase project ref is `moyhiluyhjsujhwlyeuu` (MANTIQATIX FINAL), status ACTIVE_HEALTHY. Production migration history contains 326 entries.
-- `mnty_active_membership(NULL,NULL,NULL)` is verified to return the authenticated user's active memberships; `anon` cannot execute it and `authenticated` can. PR #86 now lists and selects a membership in the UI. The selected membership is only session/UI context: it does not grant a role, permission, or server-side access, and is not persisted across reloads.
-- Supabase Auth records a separate `supabasePlatformAdminVerified` flag only when the deployed `mnty_platform_admin_list_custom_roles()` RPC returns a successful JSON array. The application role remains `guest`; the full admin dashboard remains closed because its operations and data are not yet Supabase-authoritative.
-- The AI Studio workspace source is in `main`, but `VITE_AI_STUDIO_ENABLED=false`; the production Gemini workspace is not active. Drafts remain browser-local, preview is standalone HTML only, and no GitHub commit/deploy automation exists.
-- Live Edge Functions remain `api` v19 (`verify_jwt=false`, with Bearer validation in source) and `ai-studio-assist` v1 (`verify_jwt=true`). No Production Edge Function was replaced.
-- The repository tracks `20261203153000_platform_admin_registry_boolean_guard`, but it is NOT present in live migration history; `mnty_is_registered_platform_admin()` is absent in Production. The separate API candidate that calls this RPC must not be deployed before the migration is reviewed and applied.
-- A separate P0 authorization gap remains: `mnty_can_platform_admin()` still delegates to the generic permission engine and is referenced by four platform-global SECURITY DEFINER operations. The new boolean RPC does not fix those callers; they require a dedicated reviewed migration and positive/negative tests.
-- Security Advisor reports 68 authenticated-executable SECURITY DEFINER functions, one anon-executable SECURITY DEFINER ad-delivery function, and disabled leaked-password protection. A read-only policy check found no anon/PUBLIC INSERT, UPDATE, DELETE, or permissive ALL policies in the public schema. The anonymous-policy warnings include public-read and explicit-deny policies; zero critical Security Advisor issues were returned.
-- `New-production-code` remains independent reusable reference material only. No SaaS starter migrations or runtime were imported into MantiqatiX Production. No Supabase SQL, Auth/RLS/GRANT setting, secret, payment, wallet, order, or user record was changed in this session.
+This checkpoint supersedes the earlier API-v19 and pre-registry-migration snapshots below. Evidence was collected read-only from GitHub and the live Production Supabase project.
+
+- **Repository:** `MantiqatiX/mantiqatiX`, default branch `main`, observed head `098305ef18411ec92a686d191009f231dbec137e`.
+- **PR chain:** #73, #74, #75, #76, #97, and #98 are merged. PR #76's order-creation guard requires an active customer membership or matching operational tenant/business/branch membership and independently verifies the requested active branch.
+- **Production Supabase:** project `moyhiluyhjsujhwlyeuu`, status `ACTIVE_HEALTHY`. Live migration history contains `20261203195838_platform_admin_registry_boolean_guard` and `20261203195847_platform_admin_helper_registry_only`.
+- **Platform-root helper:** live `mnty_can_platform_admin()` delegates only to `mnty_is_registered_platform_admin()`; both use an empty `search_path`. Live ACL read-back: `anon` cannot execute; `authenticated` can.
+- **Production API:** Edge Function `api` is ACTIVE **v20**, `verify_jwt=false`; the handler independently requires and validates a Bearer token with Supabase Auth. The deployed `index.ts` and `authorization.mjs` were compared with `main` and match exactly (same full text and length). This supersedes the earlier v19 statements.
+- **Remaining SECURITY DEFINER hardening:** four global operations still call the registry-backed helper, but their function configs retain non-empty search paths: `admin_create_global_ad` and `fulfill_digital_page_publish` use `public, pg_temp`; `review_mantigo_captain_application` and `set_mantigo_financial_config_backend` use `public`. Their current ACL read-back denies `anon` and allows `authenticated`. Prepare a reviewed forward migration to set safe function search paths and test both registered-root success and tenant-admin denial; do not change Production without an approved release window.
+- **AI Studio assistant:** Edge Function `ai-studio-assist` is ACTIVE v1 with `verify_jwt=true`. Its deployed `request.mjs` matches `main`, but deployed `index.ts` and `_shared/platform-root.mjs` do **not** match current `main`: Production still uses a membership-shape check, while `main` expects the strict registry-RPC result. Keep the frontend feature disabled until the strict-registry candidate is deployed and authenticated Gemini smoke tests pass.
+- **Release boundary:** this checkpoint performed read-only inspections only. No Production SQL, migration, Auth/RLS/GRANT setting, Edge Function, secret, order, payment, wallet, or customer/business record was changed.
 
 ### Next execution order
 
-1. **P0:** harden `mnty_can_platform_admin()` and its four platform-global SECURITY DEFINER callers using a new, reviewed migration; test tenant-admin denial and registered-platform-admin success.
-2. **P0 / approval-gated:** review and apply `20261203153000_platform_admin_registry_boolean_guard` to Production; verify function ownership, `search_path`, grants, anon denial, authenticated positive/negative behavior, and migration ledger reconciliation.
-3. **P0 / approval-gated:** deploy the resource-scoped API candidate only after its migration dependencies are live; verify cross-tenant/business/branch positive and negative cases with authenticated accounts.
-4. **P0 / approval-gated:** deploy the strict-registry `ai-studio-assist` candidate while preserving `verify_jwt=true`; run authenticated Gemini smoke tests before enabling the frontend flag.
-5. **P1:** bind the selected membership to server-validated business/branch API scopes for every operation; selection remains UI context until then.
-6. **P1/P2:** replace seed/localStorage-backed production business/order/catalog state with Supabase-authoritative reads and writes. Keep localStorage only for UI preferences and bounded drafts.
-7. **P4/P5:** connect Super Admin operations, subscriptions, orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks to verified backend contracts.
-8. **P6:** complete desktop/mobile E2E, accessibility, performance, backup/restore, disaster-recovery, branch-protection, and final release acceptance.
+1. **P0:** prepare and test a forward migration to harden the four SECURITY DEFINER caller search paths; include PostgreSQL 17 positive/negative authorization tests and exact-head CI.
+2. **P0 / approval-gated:** review the migration and apply it to Production only in an approved release window; read back exact function definitions, ownership, search paths, ACLs, and caller behavior.
+3. **P0 / approval-gated:** deploy the strict-registry `ai-studio-assist` source candidate with `verify_jwt=true`; compare every deployed file against `main` and run authenticated Gemini smoke tests.
+4. **P1:** retain the API v20 source/deployment parity check and expand route-level authorization tests across every business/branch operation.
+5. **P1/P2:** replace seed/localStorage-backed production business/order/catalog state with Supabase-authoritative reads and writes; keep localStorage for UI preferences and bounded drafts.
+6. **P4–P6:** connect remaining Super Admin and financial workflows to verified backend contracts, then complete desktop/mobile E2E, accessibility, performance, backup/restore, disaster recovery, and final release acceptance.
 
 ---
-## Production API authorization checkpoint — 2026-12-03
 
-- `PASS — PR #73 MERGED`: documented the read-only review of deployed Production API v19 and its tenant/business/branch authorization gaps.
-- `PASS — PR #74 MERGED`: preserved the exact v19 baseline and added scoped authorization helpers/tests for catalog, order reads, payment-intent access, and cash confirmation. This did not deploy the candidate.
-- `IN PROGRESS — PR #76 OPEN`: closes the remaining `POST /api/v1/orders` route gap by requiring either an active CUSTOMER membership for public checkout or an active operational membership scoped to the requested business and branch; independently checks that the selected branch is active and belongs to that business/tenant.
-- `RPC REVIEW — READ ONLY`: `create_order_backend` is executable by authenticated users but binds `p_customer_id` to `auth.uid()`, requires a published/operational business and active matching branch/provider, and recalculates item availability and current prices server-side. `confirm_cash_payment` is not executable by anon/authenticated and is service_role-only; its edge route still requires the scoped authorization guard.
-- `PLATFORM ADMIN`: `mnty_can_platform_admin()` is broader than the private registry. The candidate uses `mnty_platform_admin_list_custom_roles()`, whose body checks `private.platform_admins`; do not infer platform-root access from tenant roles.
-- `PRODUCTION BOUNDARY`: active Supabase `api` remains version 19 (`verify_jwt=false`, with Bearer validation in source). No production SQL, grants, RLS, Auth settings, Edge Function, order, payment, wallet, or business data has been changed by PR #76.
-- `NEXT GATES`: wait for PR #76 Source Verification and Build checks; inspect results; then continue direct-RPC and route-level authorization coverage. Do not deploy the Edge Function until CI, source/RPC review, and explicit production release approval are complete.
+### Historical baseline and implementation ledger
 
----
+The following older sections are retained as project history. Their earlier API-v19, pre-migration, and pre-registry statements are superseded by the verified snapshot above.
 
 # MANTIQATIX ENTERPRISE PLATFORM — MASTER PRODUCTION TODO LEDGER
 
