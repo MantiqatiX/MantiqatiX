@@ -62,9 +62,17 @@ export function classifyPaymobTransaction(transaction) {
   if (flags.error_occured || !flags.success) return "FAILED";
   if (flags.is_auth && !flags.is_capture) return "AUTHORIZED";
 
-  // Standalone payments can succeed with is_capture=false. Non-standalone
-  // transactions require an explicit capture signal before settlement.
-  if (flags.is_standalone_payment || flags.is_capture) return "SUCCEEDED";
+  // Auth/Capture can be partially captured. Paymob documents captured_amount
+  // separately from the HMAC-covered fields, so the callback alone cannot
+  // prove that the full order amount was captured. Require a provider inquiry
+  // or a separately verified settlement reconciliation before crediting it.
+  if (flags.is_capture || !flags.is_standalone_payment) {
+    return "CAPTURE_REQUIRES_RECONCILIATION";
+  }
+
+  // A completed standalone payment is the only payment disposition settled
+  // directly from the signed callback without an additional provider inquiry.
+  if (flags.is_standalone_payment) return "SUCCEEDED";
   return "UNCONFIRMED";
 }
 
