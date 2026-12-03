@@ -126,7 +126,7 @@ assert.match(localProjects, /isSafeLocalStudioPath/);
 assert.match(localProjects, /renameOrMoveLocalStudioFile/);
 assert.match(localProjects, /deleteLocalStudioFile/);
 assert.match(localProjectsTests, /creates, saves, renames, moves and deletes project files/);
-assert.match(localProjectsTests, /rejects traversal, absolute, secret and unsafe paths/);
+assert.match(localProjectsTests, /rejects unsafe paths and duplicate files/);
 
 assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
 
