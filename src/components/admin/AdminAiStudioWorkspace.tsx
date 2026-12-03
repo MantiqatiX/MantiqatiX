@@ -1308,6 +1308,21 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </button>
                   )}
                 </div>
+                <section aria-label="تشخيص الملف" className="max-h-32 shrink-0 overflow-y-auto border-t border-white/10 bg-black/15 px-3 py-2" dir="rtl">
+                  <div className="mb-1 flex items-center justify-between gap-2 text-[9px] font-bold text-slate-400">
+                    <span>التشخيص المحلي</span>
+                    <span>{canShowStaticDiagnostics ? diagnostics.length + ' ملاحظة' : 'فحص JSON وHTML فقط'}</span>
+                  </div>
+                  {editorNotice && <p role="status" className="mb-1 text-[9px] leading-5 text-indigo-200">{editorNotice}</p>}
+                  {diagnostics.length === 0 ? (
+                    <p className="text-[9px] leading-5 text-slate-500">{canShowStaticDiagnostics ? 'لا توجد أخطاء مبدئية في الفحص المحدود.' : 'لا يتوفر فحص لغوي لهذا النوع من الملفات داخل المحرر.'}</p>
+                  ) : diagnostics.map((item, index) => (
+                    <p key={index} className={item.severity === 'error' ? 'text-[9px] leading-5 text-rose-300' : 'text-[9px] leading-5 text-amber-200'}>
+                      {item.source === 'runtime' ? 'تشغيل' : 'مصدر'} • {item.message}{item.line > 0 ? ' — السطر ' + item.line + '، العمود ' + item.column : ''}
+                    </p>
+                  ))}
+                  <p className="mt-1 text-[8px] text-slate-600">فحص محلي أولي، وليس بديلاً عن TypeScript أو Vite build.</p>
+                </section>
               </div>
             )}
 
