@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSupabaseUserProfile } from './supabaseUserProfile';
+import { normalizeSupabaseUserProfile, shouldShowNavbarLogin } from './supabaseUserProfile';
 
 test('normalizes only display fields from Supabase Auth metadata', () => {
   const profile = normalizeSupabaseUserProfile({
@@ -34,4 +34,14 @@ test('rejects missing, malformed, array, and blank profile metadata', () => {
   assert.deepEqual(normalizeSupabaseUserProfile({ user_metadata: null }), {});
   assert.deepEqual(normalizeSupabaseUserProfile({ user_metadata: [] }), {});
   assert.deepEqual(normalizeSupabaseUserProfile({ user_metadata: { full_name: '  ', phone: 123 } }), {});
+});
+
+
+test('shows login only when there is neither an app role nor a Supabase identity', () => {
+  assert.equal(shouldShowNavbarLogin('guest', undefined), true);
+  assert.equal(shouldShowNavbarLogin('guest', null), true);
+  assert.equal(shouldShowNavbarLogin('guest', '  '), true);
+  assert.equal(shouldShowNavbarLogin('guest', 'supabase-user-1'), false);
+  assert.equal(shouldShowNavbarLogin('customer', undefined), false);
+  assert.equal(shouldShowNavbarLogin('subscriber', 'supabase-user-2'), false);
 });
