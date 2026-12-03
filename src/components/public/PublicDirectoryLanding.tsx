@@ -10,6 +10,7 @@ import {
   Filter,
   HeartPulse,
   MapPin,
+  LocateFixed,
   Megaphone,
   Search,
   Share2,
@@ -33,8 +34,11 @@ import {
 } from 'lucide-react';
 import {
   buildPublicActivityShareUrl,
+  buildPublicBranchShareUrl,
   buildPublicDirectorySearchText,
   fetchPublicDirectory,
+  getPublicActivityDistanceKm,
+  sortPublicDirectoryByDistance,
   isPublicDirectoryLaunchEnabled,
   type PublicDirectoryActivity,
 } from '../../lib/publicPagesDirectory';
@@ -101,7 +105,8 @@ const ActivityCard: React.FC<{
   activity: PublicDirectoryActivity;
   expanded: boolean;
   onToggle: () => void;
-}> = ({ activity, expanded, onToggle }) => {
+  distanceKm?: number | null;
+}> = ({ activity, expanded, onToggle, distanceKm = null }) => {
   const place = [activity.governorate, activity.markaz, activity.village].filter(Boolean).join(' · ');
   const [shareStatus, setShareStatus] = useState('');
   const handleShare = async () => {
@@ -141,6 +146,7 @@ const ActivityCard: React.FC<{
         </div>
         <div className="space-y-2 p-4">
           {place ? <p className="flex items-center gap-1.5 text-xs font-bold text-slate-500"><MapPin className="h-3.5 w-3.5 text-emerald-600" />{place}</p> : null}
+          {distanceKm !== null ? <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700"><LocateFixed className="h-3.5 w-3.5" />يبعد حوالي {distanceKm.toLocaleString('ar-EG', { maximumFractionDigits: 1 })} كم</p> : null}
           {activity.description ? <p className="line-clamp-2 text-sm leading-6 text-slate-600">{activity.description}</p> : null}
           <div className="flex items-center justify-between border-t border-slate-100 pt-3">
             <span className="text-xs font-black text-emerald-700">{activity.isOfficialShowcase ? 'دليل المنصة' : activity.isFeatured ? 'نشاط مميز' : 'عرض التفاصيل'}</span>
@@ -204,19 +210,35 @@ export const PublicDirectoryLanding: React.FC = () => {
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
+  const [specialty, setSpecialty] = useState('all');
   const [governorate, setGovernorate] = useState('all');
+  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [expandedId, setExpandedId] = useState('');
   const [activeSector, setActiveSector] = useState<string | null>(null);
   const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
   const [hasLoadedOwnerPortal, setHasLoadedOwnerPortal] = useState(false);
 
+  const sharedActivitySlug = useMemo(
+    () => new URLSearchParams(window.location.search).get('activity') || '',
+    [],
+  );
+  const requestedBranchId = useMemo(
+    () => new URLSearchParams(window.location.search).get('branch_id') || '',
+    [],
+  );
+  const sharedActivity = useMemo(
+    () => sharedActivitySlug
+      ? activities.find((activity) => activity.id === sharedActivitySlug || activity.slug === sharedActivitySlug) || null
+      : null,
+    [activities, sharedActivitySlug],
+  );
+
   useEffect(() => {
-    const sharedActivity = new URLSearchParams(window.location.search).get('activity');
-    if (!sharedActivity || !activities.length) return;
-    const match = activities.find((activity) => activity.id === sharedActivity || activity.slug === sharedActivity);
-    if (match) setExpandedId(match.id);
-  }, [activities]);
+    if (sharedActivity) setExpandedId(sharedActivity.id);
+  }, [sharedActivity]);
 
   useEffect(() => {
     let active = true;
@@ -224,7 +246,7 @@ export const PublicDirectoryLanding: React.FC = () => {
       setLoading(false);
       return () => { active = false; };
     }
-    void fetchPublicDirectory().then((rows) => {
+    void fetchPublicDirectory(sharedActivitySlug ? { slug: sharedActivitySlug, branchId: requestedBranchId || undefined } : {}).then((rows) => {
       if (active) setActivities(rows);
     }).catch((error) => {
       console.warn('Public directory request failed:', error instanceof Error ? error.message : 'UNKNOWN');
@@ -233,7 +255,12 @@ export const PublicDirectoryLanding: React.FC = () => {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, []);
+  }, [sharedActivitySlug, requestedBranchId]);
+
+  const selectedBranch = useMemo(
+    () => sharedActivity?.branches.find((branch) => branch.id === sharedActivity.selectedBranchId) || null,
+    [sharedActivity],
+  );
 
   const categories = useMemo(
     () => Array.from(new Set(activities.map((activity) => activity.category).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
@@ -243,25 +270,69 @@ export const PublicDirectoryLanding: React.FC = () => {
     () => Array.from(new Set(activities.map((activity) => activity.governorate).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
     [activities],
   );
+  const specialties = useMemo(
+    () => Array.from(new Set(activities
+      .filter((activity) => category === 'all' || activity.category === category)
+      .map((activity) => activity.activitySpecialty)
+      .filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
+    [activities, category],
+  );
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('ar');
     const sector = SECTORS.find((entry) => entry.id === activeSector);
-    return activities.filter((activity) => {
+    const matches = activities.filter((activity) => {
       if (category !== 'all' && activity.category !== category) return false;
+      if (specialty !== 'all' && activity.activitySpecialty !== specialty) return false;
       if (governorate !== 'all' && activity.governorate !== governorate) return false;
       const haystack = buildPublicDirectorySearchText(activity);
       if (query && !haystack.includes(query)) return false;
       if (sector && !sector.keywords.some((word) => haystack.includes(word))) return false;
       return true;
     });
-  }, [activities, category, governorate, search, activeSector]);
+    return userLocation ? sortPublicDirectoryByDistance(matches, userLocation) : matches;
+  }, [activities, category, specialty, governorate, search, activeSector, userLocation]);
 
   const resetFilters = () => {
     setSearch('');
     setCategory('all');
+    setSpecialty('all');
     setGovernorate('all');
     setActiveSector(null);
+    setUserLocation(null);
+    setLocationError('');
     setVisibleCount(20);
+  };
+
+  const requestNearby = () => {
+    if (userLocation) {
+      setUserLocation(null);
+      setLocationError('');
+      setVisibleCount(20);
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationError('المتصفح لا يدعم تحديد الموقع الجغرافي.');
+      return;
+    }
+    setIsLocating(true);
+    setLocationError('');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        setVisibleCount(20);
+        setIsLocating(false);
+      },
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? 'لم تسمح بالوصول إلى موقعك. يمكنك متابعة تصفح جميع محافظات مصر.'
+          : error.code === error.TIMEOUT
+            ? 'استغرق تحديد الموقع وقتًا أطول من اللازم. حاول مرة أخرى.'
+            : 'تعذر تحديد موقعك حاليًا. يمكنك متابعة تصفح جميع محافظات مصر.';
+        setLocationError(message);
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 },
+    );
   };
 
   const chooseSector = (id: string) => {
@@ -269,6 +340,62 @@ export const PublicDirectoryLanding: React.FC = () => {
     setVisibleCount(20);
     document.getElementById('public-activities')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  if (sharedActivitySlug) {
+    if (loading) {
+      return (
+        <main lang="ar" dir="rtl" className="min-h-screen bg-slate-50 px-4 py-16 text-slate-800">
+          <div className="mx-auto max-w-4xl rounded-2xl bg-white p-8 text-center text-sm font-bold text-slate-600 shadow-sm">جارٍ تحميل صفحة النشاط...</div>
+        </main>
+      );
+    }
+    if (failed || !sharedActivity) {
+      return (
+        <main lang="ar" dir="rtl" className="min-h-screen bg-slate-50 px-4 py-16 text-slate-800">
+          <div className="mx-auto max-w-4xl rounded-2xl bg-white p-8 text-center shadow-sm">
+            <h1 className="text-xl font-black">النشاط غير متاح</h1>
+            <p className="mt-3 text-sm leading-7 text-slate-600">قد يكون النشاط غير منشور أو تم تغيير رابطه.</p>
+            <a href={window.location.pathname} className="mt-6 inline-flex rounded-xl bg-emerald-700 px-5 py-3 text-sm font-black text-white">العودة إلى دليل الأنشطة</a>
+          </div>
+        </main>
+      );
+    }
+    return (
+      <main lang="ar" dir="rtl" className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800">
+        <div className="mx-auto max-w-5xl">
+          <a href={window.location.pathname} className="inline-flex rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 shadow-sm hover:border-emerald-500 hover:text-emerald-700">العودة إلى دليل الأنشطة</a>
+          <header className="mt-5 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+            <p className="text-xs font-black text-emerald-700">دليل الأنشطة {sharedActivity.category ? ` · ${sharedActivity.category}` : ''}{sharedActivity.activitySpecialty ? ` · ${sharedActivity.activitySpecialty}` : ''}</p>
+            <h1 className="mt-3 text-2xl font-black text-slate-950 sm:text-3xl">{sharedActivity.name}</h1>
+            {sharedActivity.description ? <p className="mt-3 max-w-3xl text-sm leading-8 text-slate-600">{sharedActivity.description}</p> : null}
+            {selectedBranch ? <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">الفرع المحدد: {selectedBranch.name}{selectedBranch.code ? ` · ${selectedBranch.code}` : ''}</p> : null}
+          </header>
+          {sharedActivity.branches.length > 1 ? (
+            <nav aria-label="فروع النشاط" className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="mb-3 text-sm font-black text-slate-900">فروع النشاط</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {sharedActivity.branches.map((branch) => {
+                  const active = branch.id === sharedActivity.selectedBranchId;
+                  const href = buildPublicBranchShareUrl(window.location.href, sharedActivity, branch);
+                  return (
+                    <a key={branch.id} href={href} aria-current={active ? 'page' : undefined} className={`rounded-xl border p-4 transition ${active ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-slate-50 hover:border-emerald-400'}`}>
+                      <span className="block text-sm font-black text-slate-900">{branch.name || 'فرع'}</span>
+                      {branch.address ? <span className="mt-1 block text-xs leading-6 text-slate-600">{branch.address}</span> : null}
+                      {branch.phoneDisplay ? <span className="mt-1 block text-xs font-bold text-slate-600">{branch.phoneDisplay}</span> : null}
+                      {branch.googleMapsUrl ? <span className="mt-2 block text-xs font-black text-emerald-700">عرض الموقع على الخريطة</span> : null}
+                    </a>
+                  );
+                })}
+              </div>
+            </nav>
+          ) : null}
+          <section className="mt-6" aria-label={`تفاصيل نشاط ${sharedActivity.name}`}>
+            <ActivityCard activity={sharedActivity} expanded onToggle={() => setExpandedId(sharedActivity.id)} />
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div lang="ar" dir="rtl" className="min-h-screen bg-slate-50 text-slate-800">
@@ -428,11 +555,20 @@ export const PublicDirectoryLanding: React.FC = () => {
               </label>
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
                 <Filter className="h-4 w-4 text-slate-400" />
-                <select value={category} onChange={(event) => { setCategory(event.target.value); setVisibleCount(20); }} aria-label="تصفية التخصص" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
-                  <option value="all">كل التخصصات</option>
+                <select value={category} onChange={(event) => { setCategory(event.target.value); setSpecialty('all'); setVisibleCount(20); }} aria-label="اختيار النشاط" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
+                  <option value="all">كل الأنشطة</option>
                   {categories.map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
               </label>
+              {category !== 'all' && specialties.length > 0 ? (
+                <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
+                  <Filter className="h-4 w-4 text-slate-400" />
+                  <select value={specialty} onChange={(event) => { setSpecialty(event.target.value); setVisibleCount(20); }} aria-label="اختيار التخصص" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
+                    <option value="all">كل تخصصات النشاط</option>
+                    {specialties.map((value) => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+              ) : null}
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
                 <MapPin className="h-4 w-4 text-slate-400" />
                 <select value={governorate} onChange={(event) => { setGovernorate(event.target.value); setVisibleCount(20); }} aria-label="تصفية المحافظة" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
@@ -440,8 +576,14 @@ export const PublicDirectoryLanding: React.FC = () => {
                   {governorates.map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
               </label>
-              {(search || category !== 'all' || governorate !== 'all' || activeSector) ? <button type="button" onClick={resetFilters} className="h-11 rounded-xl px-4 text-xs font-black text-rose-700 transition hover:bg-rose-50">مسح الفلاتر</button> : null}
+              <button type="button" onClick={requestNearby} disabled={isLocating} aria-pressed={Boolean(userLocation)} className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-black transition disabled:cursor-wait disabled:opacity-60 ${userLocation ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}>
+                <LocateFixed className="h-4 w-4" />
+                {isLocating ? 'جارٍ تحديد موقعك...' : userLocation ? 'إلغاء القرب مني' : 'قريب مني'}
+              </button>
+              {(search || category !== 'all' || specialty !== 'all' || governorate !== 'all' || activeSector || userLocation) ? <button type="button" onClick={resetFilters} className="h-11 rounded-xl px-4 text-xs font-black text-rose-700 transition hover:bg-rose-50">مسح الفلاتر</button> : null}
             </div>
+            {locationError ? <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold leading-6 text-amber-900">{locationError}</p> : null}
+            {userLocation ? <p role="status" className="mb-5 text-xs font-bold text-emerald-800">يتم ترتيب الأنشطة التي نشرت مواقع فروعها المصرح بها من الأقرب إلى الأبعد دون تحديد نطاق مسافة ثابت.</p> : null}
 
             {activeSector ? (
               <div className="mb-5 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3 text-xs">
@@ -455,8 +597,8 @@ export const PublicDirectoryLanding: React.FC = () => {
             {!loading && !failed && isPublicDirectoryLaunchEnabled && filtered.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm"><Store className="h-7 w-7" /></div>
-                <h3 className="mt-4 text-base font-black text-slate-800">لا توجد أنشطة منشورة مطابقة حاليًا</h3>
-                <p className="mt-2 text-sm text-slate-500">جرّب تغيير كلمات البحث أو اختيار محافظة أو تخصص آخر.</p>
+                <h3 className="mt-4 text-base font-black text-slate-800">{userLocation ? 'لا توجد أنشطة لديها مواقع فروع منشورة بموافقة موثقة' : 'لا توجد أنشطة منشورة مطابقة حاليًا'}</h3>
+                <p className="mt-2 text-sm text-slate-500">{userLocation ? 'يمكنك إلغاء وضع قريب مني لمتابعة تصفح جميع الأنشطة المنشورة في مصر.' : 'جرّب تغيير كلمات البحث أو اختيار محافظة أو تخصص آخر.'}</p>
                 <button type="button" onClick={resetFilters} className="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-black text-white hover:bg-slate-700">عرض كل النتائج</button>
               </div>
             ) : null}
@@ -464,7 +606,7 @@ export const PublicDirectoryLanding: React.FC = () => {
               <>
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {filtered.slice(0, visibleCount).map((activity) => (
-                    <ActivityCard key={activity.id} activity={activity} expanded={expandedId === activity.id} onToggle={() => setExpandedId((current) => current === activity.id ? '' : activity.id)} />
+                    <ActivityCard key={activity.id} activity={activity} expanded={expandedId === activity.id} distanceKm={userLocation ? getPublicActivityDistanceKm(activity, userLocation) : null} onToggle={() => setExpandedId((current) => current === activity.id ? '' : activity.id)} />
                   ))}
                 </div>
                 {visibleCount < filtered.length ? <div className="mt-8 text-center"><button type="button" onClick={() => setVisibleCount((count) => count + 20)} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-7 py-3 text-xs font-black text-slate-800 shadow-sm transition hover:border-emerald-500 hover:text-emerald-700">عرض المزيد من الأنشطة <ChevronDown className="h-4 w-4" /></button></div> : null}

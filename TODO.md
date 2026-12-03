@@ -702,3 +702,36 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `MERGE`: `ef4427d36cd102eb299e424d859b60ab523dba15`.
 - `NEXT`: final mobile/tablet RTL/LTR keyboard, accessibility, and real-device acceptance.
 - `BACKEND EXCLUDED`: no backend, Supabase, Gemini, cloud persistence, GitHub writes, or deployment automation changes.
+
+## 2026-12-03 — P2 public directory geolocation candidate
+
+- `IMPLEMENTED IN REVIEW BRANCH`: the canonical public Pages directory now requests browser location only after the visitor selects `قريب مني`, sorts published activities by nearest consented branch coordinates, and displays approximate distance.
+- `PRIVACY`: branch coordinates are returned only when both public-contact opt-in and verified consent-audit flags are true; the client independently enforces the same gate. Coordinates stay in page memory and are never sent to the Edge Function or persisted.
+- `DEFAULT`: Egypt-wide directory browsing remains the default. Nearby mode has no arbitrary radius and excludes only listings without consented valid coordinates. Permission denial and timeout preserve ordinary browsing.
+- `TESTS ADDED`: consent-gated coordinate mapping, invalid/missing coordinate behavior, Haversine distance and nearest-first ordering.
+- `LIVE DATA LIMIT`: read-only Production aggregate found 10 active branches, 0 with stored latitude/longitude, and 0 with both public-contact consent flags. Nearby mode therefore has no eligible live results until owners provide branch coordinates and verify public-location consent; Egypt-wide search remains unaffected.
+- `NOT DEPLOYED`: source-only candidate pending exact-head CI and review. No Production Edge Function, database, Auth, RLS, or live data was changed.
+
+## 2026-12-03 — P2 public Activity → Specialty filter candidate
+
+- `IMPLEMENTED IN REVIEW BRANCH`: the canonical public directory now reads the existing server-published activity classification and specialty fields and presents the filter hierarchy as Activity first, then Specialty.
+- `SEARCH`: specialty values are included in public search text; changing the selected activity resets the specialty filter.
+- `DATA BOUNDARY`: uses only fields already whitelisted by the read-only public directory Edge Function. No database, Auth, RLS, Edge Function, or business data changes.
+- `TESTS ADDED`: verifies classification/specialty mapping and specialty search indexing.
+- `NOT DEPLOYED`: source-only candidate pending exact-head CI and review.
+- `CONSOLIDATION`: PR #120 was closed as superseded; PR #121 is the single main-targeted P2 candidate containing its consent-gated nearby-search changes.
+## 2026-12-03 — P2 shareable activity detail pages
+
+- `IMPLEMENTED IN REVIEW BRANCH`: direct `?activity=<slug-or-id>` links now render a dedicated activity detail view with the activity heading, description, full expanded catalog/contact section, and a return-to-directory link.
+- `NOT FOUND`: unpublished, removed, or unknown activity identifiers fail closed with a clear unavailable page.
+- `NO NEW DATA SOURCE`: uses the same read-only public directory response and existing share-link format; no database or backend change.
+- `SUPERSEDED BY LATER CHECKPOINT`: dedicated company/branch pages and branch-specific public catalog selection are implemented in the following P2 branch-page checkpoint.
+
+## 2026-12-03 — P2 company and branch-specific public pages
+
+- `IMPLEMENTED IN REVIEW BRANCH`: activity detail links can now select a specific active branch through `?activity=<slug-or-id>&branch_id=<branch-id>`.
+- `SERVER VALIDATION`: the Edge Function resolves the requested branch only from the active branches already scoped to the requested business; an unrelated or inactive branch ID fails closed.
+- `BRANCH CATALOG`: catalog items and public prices are loaded using the selected branch ID, while shared business-wide items remain available through the existing null-branch scope.
+- `PRIVACY`: branch address, phone, WhatsApp, map URL and coordinates are returned only through the existing explicit public-contact consent and verified audit gate.
+- `TESTS ADDED`: requested-branch ownership selection, branch-specific URL construction, and branch contact consent filtering.
+- `NOT DEPLOYED`: source-only candidate pending exact-head CI and separately approved production release.

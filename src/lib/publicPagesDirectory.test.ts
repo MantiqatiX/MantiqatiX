@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicActivityShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
+import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, sortPublicDirectoryByDistance } from './publicPagesDirectory';
+import { selectPublicBranch } from '../../supabase/functions/public-catalog-directory/_shared/public-branch-selection.mjs';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
   id: 'business-1',
   status: 'ACTIVE',
   name: 'نشاط تجريبي موافق على النشر',
+  activityClassificationType: 'activity',
+  activitySpecialty: 'تجارة البن والمشروبات',
   publicEnabled: true,
   catalogPublished: true,
   selectedBranchId: 'branch-1',
@@ -21,7 +24,7 @@ const baseBusiness = {
     additionalContactPhones: ['01012345678', '+201098765432'],
   },
   provider: { verified: true },
-  branches: [{ id: 'branch-1' }],
+  branches: [{ id: 'branch-1', name: 'الفرع الرئيسي', code: 'MAIN', status: 'ACTIVE', address: 'شارع التحرير', phoneDisplay: '01012345678', whatsappUrl: 'https://wa.me/201012345678', googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=30.0444%2C31.2357', latitude: 30.0444, longitude: 31.2357 }],
   items: [{
     id: 'item-1',
     status: 'ACTIVE',
@@ -48,6 +51,8 @@ test('accepts explicitly published active businesses and current public prices',
   const result = mapPublicDirectoryPayload(payload([baseBusiness]), new Date('2026-12-02T00:00:00.000Z'));
   assert.equal(result.length, 1);
   assert.equal(result[0].name, 'نشاط تجريبي موافق على النشر');
+  assert.equal(result[0].activityClassificationType, 'activity');
+  assert.equal(result[0].activitySpecialty, 'تجارة البن والمشروبات');
   assert.equal(result[0].items[0].price, 25);
   assert.equal(result[0].publicPhone, '01000000000');
   assert.equal(result[0].whatsappUrl, 'https://wa.me/201000000000');
@@ -80,6 +85,67 @@ test('hides all contact fields unless consent and its audit evidence are both tr
   assert.equal(business.address, '');
   assert.equal(business.mapsUrl, '');
   assert.deepEqual(business.additionalContactPhones, []);
+});
+
+test('selects only a branch belonging to the requested activity', () => {
+  const branches = [
+    { id: 'branch-1', status: 'ACTIVE' },
+    { id: 'branch-2', status: 'ACTIVE' },
+    { id: 'branch-inactive', status: 'INACTIVE' },
+  ];
+  assert.equal(selectPublicBranch(branches, '').id, 'branch-1');
+  assert.equal(selectPublicBranch(branches, 'branch-2').id, 'branch-2');
+  assert.equal(selectPublicBranch(branches, 'branch-inactive'), null);
+  assert.equal(selectPublicBranch(branches, 'branch-from-another-business'), null);
+});
+
+test('builds a branch-specific share URL without losing existing query parameters', () => {
+  const url = new URL(buildPublicBranchShareUrl('https://example.com/?source=share', { id: 'business-1', slug: 'coffee-house' }, { id: 'branch-2' }));
+  assert.equal(url.searchParams.get('source'), 'share');
+  assert.equal(url.searchParams.get('activity'), 'coffee-house');
+  assert.equal(url.searchParams.get('branch_id'), 'branch-2');
+});
+
+test('returns branch coordinates only when public contact consent and audit are both verified', () => {
+  const [withConsent] = mapPublicDirectoryPayload(payload([baseBusiness]));
+  assert.equal(withConsent.branches[0].latitude, 30.0444);
+  assert.equal(withConsent.branches[0].longitude, 31.2357);
+  assert.equal(withConsent.branches[0].address, 'شارع التحرير');
+  assert.equal(withConsent.branches[0].phoneDisplay, '01012345678');
+  assert.equal(withConsent.selectedBranchId, 'branch-1');
+
+  const withoutConsent = {
+    ...baseBusiness,
+    profile: { ...baseBusiness.profile, public_contact_consent_audit_verified: false },
+  };
+  const [privateLocation] = mapPublicDirectoryPayload(payload([withoutConsent]));
+  assert.equal(privateLocation.branches[0].latitude, null);
+  assert.equal(privateLocation.branches[0].longitude, null);
+  assert.equal(privateLocation.branches[0].address, '');
+  assert.equal(privateLocation.branches[0].phoneDisplay, '');
+});
+
+test('calculates nearest published branch distance and sorts only geocoded activities', () => {
+  const [cairo] = mapPublicDirectoryPayload(payload([baseBusiness]));
+  const [alexandria] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    id: 'business-alex',
+    branches: [{ id: 'branch-alex', name: 'فرع الإسكندرية', latitude: 31.2001, longitude: 29.9187 }],
+  }]));
+  const [noLocation] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    id: 'business-no-location',
+    branches: [{ id: 'branch-no-location', name: 'فرع بلا إحداثيات', latitude: null, longitude: null }],
+  }]));
+  const origin = { latitude: 30.0444, longitude: 31.2357 };
+
+  assert.equal(getPublicActivityDistanceKm(cairo, origin), 0);
+  assert.ok((getPublicActivityDistanceKm(alexandria, origin) ?? 0) > 170 && (getPublicActivityDistanceKm(alexandria, origin) ?? 0) < 190);
+  assert.equal(getPublicActivityDistanceKm(noLocation, origin), null);
+  assert.deepEqual(sortPublicDirectoryByDistance([alexandria, noLocation, cairo], origin).map((item) => item.id), [
+    'business-1',
+    'business-alex',
+  ]);
 });
 
 test('does not expose unapproved, inactive or stale item prices', () => {
@@ -122,6 +188,7 @@ test('search text includes published product and service names and descriptions'
     prices: [],
   }]));
   const searchable = buildPublicDirectorySearchText(business);
+  assert.match(searchable, /تجارة البن والمشروبات/);
   assert.match(searchable, /قهوة تركي/);
   assert.match(searchable, /بن محوج مطحون/);
   assert.match(searchable, /توصيل للمنازل/);
