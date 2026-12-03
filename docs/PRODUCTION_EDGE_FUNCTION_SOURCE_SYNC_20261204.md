@@ -13,7 +13,7 @@ This PR does not deploy functions, change `verify_jwt`, rotate secrets, alter Au
 | `mnty-registration-review` | v6 | `true` | exact-production-readback |
 | `ai-studio-assist` | v1 | `true` | candidate-differs-from-production |
 | `mnty-customer-registration` | v5 | `true` | exact-production-readback |
-| `mnty-push-dispatch` | v5 | `false` | exact-production-readback |
+| `mnty-push-dispatch` | v5 | `false` | candidate-differs-from-production |
 | `catalog-platform-admin` | v25 | `true` | exact-production-readback |
 | `digital-page-order-create` | v5 | `true` | exact-production-readback |
 | `marketing-lead-create` | v9 | `true` | exact-production-readback |
@@ -68,6 +68,7 @@ Immutable snapshots:
 - `supabase/production-snapshots/paymob-webhook/v11/`
 - `supabase/production-snapshots/facebook-page-import/v3/`
 - `supabase/production-snapshots/mnty-provider-onboarding-review/v4/`
+- `supabase/production-snapshots/mnty-push-dispatch/v5/`
 
 ## Authentication review
 
