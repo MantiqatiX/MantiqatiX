@@ -19,8 +19,8 @@ test("proposal is explicitly review-only and outside the migration path", () => 
 
 test("subject-consent helper is private, SECURITY DEFINER and pins an empty search_path", () => {
   const body = functionBody(
-    "CREATE OR REPLACE FUNCTION private.legal_assert_action_for_subject(",
-    "REVOKE ALL ON FUNCTION private.legal_assert_action_for_subject"
+    "CREATE OR REPLACE FUNCTION private.legal_assert_employee_activation_consent(",
+    "REVOKE ALL ON FUNCTION private.legal_assert_employee_activation_consent"
   );
   assert.match(body, /SECURITY DEFINER/);
   assert.match(body, /SET search_path TO ''/);
@@ -34,7 +34,7 @@ test("subject-consent helper is not executable by browser or service roles", () 
   for (const role of ["PUBLIC", "anon", "authenticated", "service_role"]) {
     assert.match(
       sql,
-      new RegExp(`REVOKE ALL ON FUNCTION private\\.legal_assert_action_for_subject\\(uuid, text, uuid\\) FROM ${role};`)
+      new RegExp(`REVOKE ALL ON FUNCTION private\\.legal_assert_employee_activation_consent\\(uuid, uuid\\) FROM ${role};`)
     );
   }
 });
@@ -46,7 +46,7 @@ test("trigger uses an empty search_path and calls the subject helper, not actor-
   );
   assert.match(body, /SECURITY DEFINER/);
   assert.match(body, /SET search_path TO ''/);
-  assert.match(body, /private\.legal_assert_action_for_subject\(/);
+  assert.match(body, /private\.legal_assert_employee_activation_consent\(/);
   assert.doesNotMatch(body, /public\.legal_assert_action\(/);
   assert.match(body, /TG_OP = 'INSERT'/);
   assert.match(body, /OLD\.status IS DISTINCT FROM NEW\.status/);
