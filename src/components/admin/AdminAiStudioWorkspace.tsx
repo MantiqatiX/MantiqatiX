@@ -424,6 +424,17 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setPreviewSourcePath('');
     setSelectedFile(project ? Object.keys(project.files).sort()[0] ?? '' : '');
     setRepositoryStatus(project ? 'ready' : repositoryFiles.length ? 'ready' : 'loading');
+    const nextConversation = localConversations.find((conversation) => conversation.projectId === nextProjectId);
+    if (nextConversation) {
+      setActiveConversationId(nextConversation.id);
+      setAssistantMessages(nextConversation.messages);
+    } else {
+      setActiveConversationId(createLocalConversationId());
+      setAssistantMessages([]);
+    }
+    setAssistantDraft('');
+    setAssistantError('');
+    setPendingProposal(null);
     setMobilePane('workspace');
     setSurface(project ? 'code' : 'preview');
   };
@@ -438,6 +449,12 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     const project: LocalStudioProject = { id, name, createdAt: now, updatedAt: now, files };
     setLocalProjects((projects) => [project, ...projects].slice(0, 10));
     setActiveProjectId(id);
+    setActiveConversationId(createLocalConversationId());
+    setAssistantMessages([]);
+    setAssistantDraft('');
+    setAssistantError('');
+    setPendingProposal(null);
+    setAssistantMode('chat');
     setNewProjectName('');
     setProjectCreatorOpen(false);
     setRepositoryStatus('ready');
