@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { isPlatformAdminRole } from '../../utils/admin-action-authorization.mjs';
 import { AdRequestType, GeneratedMarketingCampaign, MarketingCampaignGoal } from '../../types';
 import { DEFAULT_BUSINESS_COVER_URL } from '../../utils/rules';
 import {
@@ -28,8 +29,9 @@ export const SmartMarketingModal: React.FC = () => {
     publishCampaignAsFreeAdminAd,
   } = useApp();
 
+  const isAdmin = isPlatformAdminRole(authSession.role);
   const selectableBusinesses =
-    authSession.role === 'subscriber' && accessibleBusinesses.length > 0
+    authSession.role === 'subscriber'
       ? accessibleBusinesses
       : businesses;
 
@@ -43,32 +45,39 @@ export const SmartMarketingModal: React.FC = () => {
   const [durationDays, setDurationDays] = useState<number>(14);
 
   useEffect(() => {
-    if (smartMarketingTargetBiz) {
-      const target =
-        authSession.role === 'subscriber' && accessibleBusinesses[0]
-          ? accessibleBusinesses[0]
-          : smartMarketingTargetBiz;
-      setSelectedBizId(target.id);
-      const existing = generatedCampaigns.find((c) => c.businessId === target.id);
-      if (existing) {
-        setActiveCampaign(existing);
-      } else {
-        const fresh = generateMarketingForBusiness(target.id, {
-          goal: 'sales_boost',
-          discountPercent: 30,
-        });
-        setActiveCampaign(fresh);
-      }
+    if (!smartMarketingTargetBiz) return;
+    const target =
+      authSession.role === 'subscriber'
+        ? accessibleBusinesses[0]
+        : smartMarketingTargetBiz;
+    if (!target) {
+      setSelectedBizId('');
+      setActiveCampaign(null);
       setPublishSuccessMsg(null);
+      return;
     }
-  }, [smartMarketingTargetBiz, authSession.role]);
+    setSelectedBizId(target.id);
+    const existing = generatedCampaigns.find((c) => c.businessId === target.id);
+    if (existing) {
+      setActiveCampaign(existing);
+    } else {
+      const fresh = generateMarketingForBusiness(target.id, {
+        goal: 'sales_boost',
+        discountPercent: 30,
+      });
+      setActiveCampaign(fresh);
+    }
+    setPublishSuccessMsg(null);
+  }, [smartMarketingTargetBiz, authSession.role, accessibleBusinesses]);
 
   if (!smartMarketingTargetBiz) return null;
 
   const currentBiz =
     selectableBusinesses.find((b) => b.id === selectedBizId) ||
     selectableBusinesses[0] ||
-    smartMarketingTargetBiz;
+    (authSession.role === 'subscriber' ? undefined : smartMarketingTargetBiz);
+
+  if (!currentBiz) return null;
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -273,8 +282,9 @@ export const SmartMarketingModal: React.FC = () => {
                   </div>
                 </div>
 
-                {/* One-Click Free Admin Publishing Controls */}
-                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
+                {/* Free platform-sponsored publishing is reserved for authenticated admins. */}
+                {isAdmin ? (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs font-black text-amber-950">
                     <span>نشر الإعلان الممول مجاناً للإدارة:</span>
                     <select
@@ -306,7 +316,12 @@ export const SmartMarketingModal: React.FC = () => {
                       <span>نشر كيافطة إعلانية معتمدة مجاناً للإدارة (0 ج.م)</span>
                     </button>
                   </div>
-                </div>
+                  </div>
+                ) : (
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 leading-6">
+                    النشر المجاني المعتمد على حساب المنصة مخصص للإدارة العليا فقط. يمكنك نسخ محتوى الحملة واستخدامه في قنوات نشاطك.
+                  </div>
+                )}
               </div>
 
               {/* Right Column: Generated Multi-Channel Marketing Copies */}
