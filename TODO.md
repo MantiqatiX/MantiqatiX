@@ -1,5 +1,16 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Search delivery checkpoint — 2026-12-03
+
+- `PASS — PR #47`: business and product/service search now renders 20 results initially and loads additional results in increments of 20. Visible counts reset when the query, sector, or governorate changes.
+- `PASS — PR #48`: added a clear-all-filters action, active-filter context, and accessible labels for the search field and clear control.
+- `PASS — CI/DEPLOY`: merged changes are included in main commit `494ebd2f4c0f52bdd33dcc478aa5cce44da69932`; workflow runs `47126959834` and `47126956835` both completed successfully, including build and deploy jobs.
+- `HUMAN ACCEPTANCE PENDING`: test search pagination and filter reset on a real mobile device and desktop browser with live directory data. CI does not replace browser acceptance.
+- No Supabase schema, Auth, RLS, Edge Function, payment, wallet, order, or production business data was changed by these search UI PRs.
+- Full Production remains `BLOCKED / NOT CERTIFIED`; the outstanding role-specific server authorization and operational gates in this ledger remain in force.
+
+---
+
 ## Supabase identity and authentication UI checkpoint — 2026-12-03
 
 > This checkpoint records the deployed Auth UI integration. It does not certify all role-based workspace operations or full Production readiness.
