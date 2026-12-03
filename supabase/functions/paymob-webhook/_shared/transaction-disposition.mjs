@@ -62,9 +62,17 @@ export function classifyPaymobTransaction(transaction) {
   if (flags.error_occured || !flags.success) return "FAILED";
   if (flags.is_auth && !flags.is_capture) return "AUTHORIZED";
 
-  // Standalone payments can succeed with is_capture=false. Non-standalone
-  // transactions require an explicit capture signal before settlement.
-  if (flags.is_standalone_payment || flags.is_capture) return "SUCCEEDED";
+  // Auth/Capture can be partially captured. Paymob documents captured_amount
+  // separately from the HMAC-covered fields, so the callback alone cannot
+  // prove that the full order amount was captured. Require a provider inquiry
+  // or a separately verified settlement reconciliation before crediting it.
+  if (flags.is_capture || !flags.is_standalone_payment) {
+    return "CAPTURE_REQUIRES_RECONCILIATION";
+  }
+
+  // A completed standalone payment is the only payment disposition settled
+  // directly from the signed callback without an additional provider inquiry.
+  if (flags.is_standalone_payment) return "SUCCEEDED";
   return "UNCONFIRMED";
 }
 
@@ -79,4 +87,97 @@ export function extractPaymobHmac(requestUrl, payload, transaction) {
     if (typeof candidate === "string") return candidate;
   }
   return "";
+}
+
+/**
+ * Build a minimal audit projection for payment-provider callbacks.
+ * Raw callbacks may contain a payment token, redirect URL, billing data,
+ * card suffix and an HMAC value; none of those belong in event JSONB.
+ */
+export function buildPaymobAuditPayload(raw, transaction, order) {
+  const scalar = (value) => {
+    if (typeof value === "string") return value.slice(0, 160);
+    if (typeof value === "number" && Number.isSafeInteger(value)) return value;
+    if (typeof value === "boolean") return value;
+    return null;
+  };
+
+  return {
+    provider: "PAYMOB",
+    callback_type: scalar(raw?.type),
+    transaction: {
+      id: scalar(transaction?.id),
+      order_id: scalar(order?.id),
+      merchant_order_id: scalar(order?.merchant_order_id),
+      amount_cents: scalar(transaction?.amount_cents),
+      currency: scalar(transaction?.currency),
+      created_at: scalar(transaction?.created_at),
+      integration_id: scalar(transaction?.integration_id),
+      profile_id: scalar(transaction?.profile_id),
+      owner: scalar(transaction?.owner),
+      pending: scalar(transaction?.pending),
+      success: scalar(transaction?.success),
+      error_occured: scalar(transaction?.error_occured),
+      is_auth: scalar(transaction?.is_auth),
+      is_capture: scalar(transaction?.is_capture),
+      is_standalone_payment: scalar(transaction?.is_standalone_payment),
+      is_refunded: scalar(transaction?.is_refunded),
+      refunded_amount_cents: scalar(transaction?.refunded_amount_cents),
+      is_voided: scalar(transaction?.is_voided),
+      is_void: scalar(transaction?.is_void),
+      is_refund: scalar(transaction?.is_refund),
+      source_data_type: scalar(transaction?.source_data?.type),
+      source_data_sub_type: scalar(transaction?.source_data?.sub_type),
+    },
+  };
+}
+
+/**
+ * Read callback JSON with a hard byte ceiling before parsing. Content-Length
+ * is only an early rejection hint; the streaming byte count is authoritative.
+ */
+export async function readBoundedPaymobJson(request, maxBytes = 256 * 1024) {
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new Error("PAYMOB_BODY_TOO_LARGE");
+  }
+  if (!request.body) throw new Error("PAYMOB_BODY_EMPTY");
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("PAYMOB_BODY_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (total === 0) throw new Error("PAYMOB_BODY_EMPTY");
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error("PAYMOB_BODY_INVALID_UTF8");
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("PAYMOB_BODY_INVALID_JSON");
+  }
 }
