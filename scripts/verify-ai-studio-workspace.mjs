@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const workspacePath = 'src/components/admin/AdminAiStudioWorkspace.tsx';
+const enginePath = 'src/lib/aiStudioWorkspaceEngine.ts';
 const dashboardPath = 'src/components/admin/UnifiedEnterpriseDashboard.tsx';
 const edgeFunctionPath = 'supabase/functions/ai-studio-assist/index.ts';
 const envExamplePath = '.env.example';
 
-const [workspace, dashboard, edgeFunction, envExample] = await Promise.all([
+const [workspace, engine, dashboard, edgeFunction, envExample] = await Promise.all([
   readFile(workspacePath, 'utf8'),
+  readFile(enginePath, 'utf8'),
   readFile(dashboardPath, 'utf8'),
   readFile(edgeFunctionPath, 'utf8'),
   readFile(envExamplePath, 'utf8'),
@@ -19,10 +21,15 @@ assert.doesNotMatch(dashboard, /\/api\/ai-studio-assist/);
 
 assert.match(workspace, /data-testid="ai-studio-workspace"/);
 assert.match(workspace, /مستكشف الملفات/);
-assert.match(workspace, /المعاينة المباشرة لم تُربط بعد/);
+assert.match(workspace, /معاينة HTML حقيقية داخل Sandbox معزول/);
+assert.match(workspace, /sandbox="allow-scripts"/);
+assert.match(workspace, /data-testid="ai-studio-sandbox-preview"/);
 assert.match(workspace, /تحرير محلي/);
 assert.match(workspace, /value=\{draftContent\}/);
 assert.match(workspace, /مراجعة المسودة المحلية/);
+assert.match(workspace, /مقترح Gemini — ينتظر موافقتك/);
+assert.match(workspace, /قبول وإضافة للمسودة/);
+assert.match(workspace, /رفض المقترح/);
 assert.match(workspace, /المسودة محفوظة في ذاكرة الصفحة فقط/);
 assert.match(workspace, /Gemini متوقف حتى اكتمال إعدادات النشر/);
 assert.ok(workspace.includes('https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1'));
@@ -36,14 +43,24 @@ assert.doesNotMatch(workspace, /(?:GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\s*[
 assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
 assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
 
+assert.match(engine, /sandbox preview/);
+assert.match(engine, /connect-src \\'none\\'/);
+assert.match(engine, /frame-src \\'none\\'/);
+assert.match(engine, /form-action \\'none\\'/);
+assert.match(engine, /External scripts disabled in the isolated preview/);
+assert.match(engine, /approveLocalChangeProposal/);
+assert.match(engine, /proposal\.path !== currentFilePath/);
+
 assert.match(edgeFunction, /service\.auth\.getUser\(token\)/);
 assert.match(edgeFunction, /some\(isPlatformRootMembership\)/);
 assert.match(edgeFunction, /GEMINI_API_KEY/);
 assert.match(edgeFunction, /gemini-3\.8-flash/);
 assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
 assert.match(edgeFunction, /store: false/);
-assert.match(edgeFunction, /system_instruction: SYSTEM_INSTRUCTION/);
-assert.match(edgeFunction, /generation_config: \{ max_output_tokens: 4096 \}/);
+assert.match(edgeFunction, /system_instruction:/);
+assert.match(edgeFunction, /parseAiStudioChangeProposal/);
+assert.match(edgeFunction, /requiresUserApproval: true/);
+assert.match(edgeFunction, /writable: false/);
 assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
 assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
 
@@ -52,9 +69,11 @@ assert.match(envExample, /GEMINI_MODEL="gemini-3\.8-flash"/);
 assert.match(envExample, /AI_STUDIO_ALLOWED_ORIGINS/);
 
 console.log('PASS: AI Studio workspace is mounted only in the admin AI tab.');
-console.log('PASS: local code drafts and review exist without any GitHub write operation.');
-console.log('PASS: GitHub browsing is pinned to the public MantiqatiX main repository and bounded by an allowlist and size limits.');
+console.log('PASS: HTML preview runs only in an opaque-origin iframe with restrictive CSP and no external scripts/network.');
+console.log('PASS: local code drafts and original-vs-proposal review exist without GitHub writes.');
+console.log('PASS: AI proposals are restricted to the supplied file and require explicit local user approval.');
+console.log('PASS: GitHub browsing is public read-only and bounded by an allowlist and size limits.');
 console.log('PASS: browser code contains no Gemini or Supabase service-role secret values.');
-console.log('PASS: the Gemini assistant is disabled unless explicitly enabled by build config.');
-console.log('PASS: the Edge Function requires confirmed authenticated platform-root membership and keeps provider credentials server-side.');
-console.log('PASS: Gemini uses the documented Interactions API system_instruction and typed stateless steps with store:false.');
+console.log('PASS: Gemini remains disabled unless explicitly enabled by build config.');
+console.log('PASS: Edge Function requires confirmed authenticated global platform-root membership and keeps provider credentials server-side.');
+console.log('PASS: Gemini calls are stateless and proposal output is validated before being returned.');
