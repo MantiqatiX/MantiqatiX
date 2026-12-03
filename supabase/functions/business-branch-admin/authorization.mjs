@@ -33,11 +33,14 @@ export function canUpdateBusinessBranchLocation(membership, { tenantId, business
   if (!membership || typeof membership !== "object") return false;
   if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
   if (String(membership.tenant_id || "") !== String(tenantId || "")) return false;
-  if (String(membership.business_id || "") !== String(businessId || "")) return false;
   if (membership.branch_id !== null && membership.branch_id !== undefined && String(membership.branch_id).trim() !== "") return false;
 
   const role = String(membership.role || "").trim().toUpperCase();
   if (!BUSINESS_BRANCH_LOCATION_ROLES.has(role)) return false;
+  const membershipBusinessId = String(membership.business_id || "").trim();
+  const matchesBusiness = membershipBusinessId === String(businessId || "");
+  const isTenantWideOwner = role === "OWNER" && !membershipBusinessId;
+  if (!matchesBusiness && !isTenantWideOwner) return false;
   if (explicitlyDenied(membership.permissions)) return false;
   return true;
 }
