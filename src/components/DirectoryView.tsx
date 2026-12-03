@@ -403,7 +403,7 @@ export const DirectoryView: React.FC = () => {
       title: request.title,
       subtitle: request.description,
       governorates: linkedBusiness?.governorate ? [linkedBusiness.governorate] : ['all'],
-      businessId: request.businessId,
+      businessId: linkedBusiness ? request.businessId : undefined,
     };
   });
 
@@ -444,11 +444,15 @@ export const DirectoryView: React.FC = () => {
       (slide) => slide.governorates.includes('all') || slide.governorates.includes(selectedGovFilter)
     );
     return matched.length > 0 ? matched : coverSlides;
-  }, [selectedGovFilter]);
+  }, [coverSlides, selectedGovFilter]);
 
   useEffect(() => {
     setCurrentCoverIndex(0);
   }, [selectedGovFilter]);
+
+  useEffect(() => {
+    setCurrentCoverIndex((index) => Math.min(index, Math.max(0, activeCoverSlides.length - 1)));
+  }, [activeCoverSlides.length]);
 
   useEffect(() => {
     if (activeCoverSlides.length < 2) return;
