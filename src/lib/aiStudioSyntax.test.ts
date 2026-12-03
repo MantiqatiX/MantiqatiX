@@ -44,15 +44,15 @@ test("formats valid JSON with stable two-space indentation", () => {
   const result = formatSourceCode('{"name":"MantiqatiX","active":true,"items":[1,2]}', "package.json");
   assert.equal(result.ok, true);
   if (result.ok) {
-    assert.match(result.content, /\\n  "name": "MantiqatiX"/);
-    assert.match(result.content, /"items": \\[\\n    1,/);
+    assert.match(result.content, /\n  "name": "MantiqatiX"/);
+    assert.match(result.content, /"items": \[\n    1,/);
   }
 });
 
 test("preserves a trailing newline and rejects invalid or unsupported input", () => {
-  const formatted = formatSourceCode('{"ok":true}\\n', "data.json");
+  const formatted = formatSourceCode('{"ok":true}\n', "data.json");
   assert.equal(formatted.ok, true);
-  if (formatted.ok) assert.equal(formatted.content.endsWith("\\n"), true);
+  if (formatted.ok) assert.equal(formatted.content.endsWith("\n"), true);
   assert.deepEqual(formatSourceCode("{bad json}", "data.json"), { ok: false, reason: "invalid_json" });
   assert.deepEqual(formatSourceCode("const x=1", "src/App.ts"), { ok: false, reason: "unsupported" });
 });
