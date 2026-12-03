@@ -5240,9 +5240,8 @@ async function startServer() {
   app.post('/api/production/backups/verify-restore', (_req, res) => res.status(410).json({
     success: false, error: 'LEGACY_BACKUP_VERIFY_DISABLED',
   }));
-  app.post('/api/production/rollback', (_req, res) => res.status(410).json({
-    success: false, error: 'LEGACY_LOCAL_JSON_ROLLBACK_DISABLED',
-  }));
+  // The verified, Super Admin-only rollback handler is registered with the
+  // backup restore routes above. Do not shadow it with the legacy 410 endpoint.
 
   app.get('/api/data/export-csv', (_req, res) => {
     const db = ensureProductionDb();
