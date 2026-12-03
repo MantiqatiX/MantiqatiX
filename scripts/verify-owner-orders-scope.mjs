@@ -35,4 +35,30 @@ assert.ok(portal.includes('loadOwnerOrders(session, selectedWorkspace)') &&
   portal.includes('لا توجد طلبات مسجلة لهذا الفرع'),
   'Owner portal must load and render the branch-scoped order inbox');
 
+const statusMigration = fs.readFileSync('supabase/migrations/20261203_enforce_branch_scope_on_order_status_updates.sql', 'utf8');
+assert.ok(statusMigration.includes('m.branch_id IS NULL OR m.branch_id = v_order.branch_id') &&
+  statusMigration.includes('m.business_id = v_order.business_id') &&
+  statusMigration.includes('p_user_id IS DISTINCT FROM auth.uid()'),
+  'Order status RPC must enforce matching business and branch membership for the authenticated actor');
+
+const statusFunction = fs.readFileSync('supabase/functions/order-status-update/index.ts', 'utf8');
+assert.ok(statusFunction.includes('userClient.rpc("update_order_status_backend"') &&
+  statusFunction.includes('Authorization:`Bearer ${token}`') &&
+  !statusFunction.includes('admin.rpc("update_order_status_backend"'),
+  'Order status RPC must receive the verified customer/merchant JWT so auth.uid() is correct');
+
+const portalClient = fs.readFileSync('src/lib/catalogAdminClient.ts', 'utf8');
+assert.ok(portalClient.includes("'/functions/v1/order-status-update'") &&
+  portalClient.includes('updateOwnerOrderStatus') &&
+  portalClient.includes('credentials: \'omit\''),
+  'Owner order status writes must go through the authenticated Edge Function with cookies omitted');
+
+assert.ok(portal.includes('updateOwnerOrderStatus(session, selectedWorkspace, order.id, action.status)') === false,
+  'Do not bypass the isolated order action handler');
+assert.ok(portal.includes('handleUpdateOrderStatus(order.id, action.status)') &&
+  portal.includes('OUT_FOR_DELIVERY') &&
+  portal.includes('DELIVERED') &&
+  portal.includes('CONFIRMED'),
+  'Owner order status actions must expose the permitted operational progression only');
+
 console.log('OWNER_ORDERS_SCOPE=PASS; authenticated membership, tenant/business/branch filter, sanitized output, owner portal integration');
