@@ -214,30 +214,42 @@ export const PublicDirectoryLanding: React.FC = () => {
     return activities.filter((activity) => {
       if (category !== 'all' && activity.category !== category) return false;
       if (governorate !== 'all' && activity.governorate !== governorate) return false;
-      const haystack = [activity.name, activity.category, activity.description, activity.governorate, activity.markaz, activity.village]
-        .join(' ').toLocaleLowerCase('ar');
+      const searchableCatalogText = activity.items.flatMap((item) => [item.name, item.description]);
+      const haystack = [
+        activity.name,
+        activity.category,
+        activity.description,
+        activity.governorate,
+        activity.markaz,
+        activity.village,
+        ...searchableCatalogText,
+      ].join(' ').toLocaleLowerCase('ar');
       if (query && !haystack.includes(query)) return false;
       if (sector && !sector.keywords.some((word) => haystack.includes(word))) return false;
       return true;
     });
   }, [activities, category, governorate, search, activeSector]);
 
+  const visibleActivities = filtered.slice(0, visibleCount);
+
   const resetFilters = () => {
     setSearch('');
     setCategory('all');
     setGovernorate('all');
     setActiveSector(null);
+    setExpandedId('');
     setVisibleCount(20);
   };
 
   const chooseSector = (id: string) => {
     setActiveSector((current) => current === id ? null : id);
+    setExpandedId('');
     setVisibleCount(20);
     document.getElementById('public-activities')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
-    <div lang="ar" dir="rtl" className="min-h-screen bg-slate-50 text-slate-800">
+    <div lang="ar" dir="rtl" className="mx-public-directory min-h-screen bg-slate-50 pb-24 text-slate-800 md:pb-0">
       <div className="bg-slate-950 px-4 py-2 text-slate-300">
         <div className="mx-auto flex max-w-[1720px] flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex items-center gap-2">
@@ -377,7 +389,7 @@ export const PublicDirectoryLanding: React.FC = () => {
                 <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">الأنشطة والخدمات المتاحة</h2>
                 <p className="mt-2 text-sm text-slate-500">النتائج المعروضة تقتصر على الأنشطة التي سمح أصحابها بالنشر العام.</p>
               </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-500"><Store className="h-4 w-4 text-emerald-700" />{loading ? 'جارٍ تحميل الدليل' : failed ? 'تعذر تحميل النتائج' : `${filtered.length} نتيجة`}</div>
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-500" aria-live="polite"><Store className="h-4 w-4 text-emerald-700" />{loading ? 'جارٍ تحميل الدليل' : failed ? 'تعذر تحميل النتائج' : `${filtered.length} نتيجة · معروض ${visibleActivities.length}`}</div>
             </div>
 
             {!isPublicDirectoryLaunchEnabled ? (
@@ -429,11 +441,11 @@ export const PublicDirectoryLanding: React.FC = () => {
             {!loading && !failed && filtered.length > 0 ? (
               <>
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {filtered.slice(0, visibleCount).map((activity) => (
+                  {visibleActivities.map((activity) => (
                     <ActivityCard key={activity.id} activity={activity} expanded={expandedId === activity.id} onToggle={() => setExpandedId((current) => current === activity.id ? '' : activity.id)} />
                   ))}
                 </div>
-                {visibleCount < filtered.length ? <div className="mt-8 text-center"><button type="button" onClick={() => setVisibleCount((count) => count + 20)} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-7 py-3 text-xs font-black text-slate-800 shadow-sm transition hover:border-emerald-500 hover:text-emerald-700">عرض المزيد من الأنشطة <ChevronDown className="h-4 w-4" /></button></div> : null}
+                {visibleCount < filtered.length ? <div className="mt-8 flex flex-col items-center gap-2 text-center" aria-live="polite"><p className="text-xs font-semibold text-slate-500">يتم عرض {visibleActivities.length} من أصل {filtered.length} نشاطًا</p><button type="button" data-testid="public-directory-load-more-btn" onClick={() => setVisibleCount((count) => count + 20)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-7 py-3 text-xs font-black text-slate-800 shadow-sm transition hover:border-emerald-500 hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">عرض 20 نشاطًا إضافيًا ({filtered.length - visibleCount} متبقٍ) <ChevronDown className="h-4 w-4" /></button></div> : null}
               </>
             ) : null}
           </div>
@@ -460,6 +472,26 @@ export const PublicDirectoryLanding: React.FC = () => {
           <p className="text-[11px] text-slate-400">جميع الحقوق محفوظة © {new Date().getFullYear()} MantiqatiX</p>
         </div>
       </footer>
+      <nav aria-label="التنقل السريع في الدليل" className="mx-public-mobile-nav fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-2xl backdrop-blur-xl md:hidden" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
+        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
+          <a href="#home" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+            <Compass className="h-5 w-5" aria-hidden="true" />
+            <span>الرئيسية</span>
+          </a>
+          <a href="#sectors" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+            <Filter className="h-5 w-5" aria-hidden="true" />
+            <span>القطاعات</span>
+          </a>
+          <a href="#public-activities" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+            <Store className="h-5 w-5" aria-hidden="true" />
+            <span>الدليل</span>
+          </a>
+          <a href="#publishing-policy" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-black text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            <span>الخصوصية</span>
+          </a>
+        </div>
+      </nav>
       {hasLoadedOwnerPortal ? (
         <React.Suspense
           fallback={isOwnerPortalOpen ? (
