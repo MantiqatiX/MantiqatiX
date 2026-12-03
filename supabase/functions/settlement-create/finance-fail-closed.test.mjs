@@ -19,3 +19,12 @@ test("direct financial journal posting remains closed until an actor-scoped ledg
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(source, /post_financial_journal/);
 });
+
+
+test("pending settlement creation stays disabled until an actor- and business-scoped database RPC exists", async () => {
+  const source = await read("../settlement-create/index.ts");
+  assert.match(source, /SETTLEMENT_REQUEST_DATABASE_CONTRACT_REQUIRED/);
+  assert.match(source, /}, 503\)/);
+  assert.doesNotMatch(source, /\.rpc\("create_settlement_backend"/);
+  assert.doesNotMatch(source, /SUPABASE_ANON_KEY/);
+});
