@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { calculateCartTotals, calculatePaymobFee } from '../../utils/rules';
+import { isDemoSupabaseRuntime } from '../../lib/supabaseClient';
 import { PaymobChannel } from '../../types';
 import {
   X,
@@ -844,12 +845,18 @@ export const CartDrawer: React.FC = () => {
                 <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span>
                   {currentBusiness?.isPublicReadOnly
-                    ? 'سيتم التحقق من عضوية العميل وتوافر المنتجات والسعر على خادم DEMO. لا يوجد دفع إلكتروني أو خصم من محفظة.'
+                    ? isDemoSupabaseRuntime
+                      ? 'بيئة DEMO: سيتم التحقق من عضوية العميل والمنتجات والأسعار على خادم المعاينة. لا يوجد دفع إلكتروني أو خصم من محفظة.'
+                      : authSession.role === 'customer'
+                        ? 'Production: سيتم حفظ الطلب من خلال خادم المنصة بعد التحقق من العضوية والفرع والأسعار الفعلية. الدفع عند الاستلام فقط.'
+                        : currentBusiness.publicContactEnabled && currentBusiness.ownerWhatsApp
+                          ? 'سيتم تجهيز رسالة واتساب يدوية للنشاط بعد موافقته على نشر رقم التواصل. لن يُسجل طلب في قاعدة المنصة.'
+                          : 'تسجيل الطلب يتطلب حساب عميل معتمداً، وطلب واتساب اليدوي يتطلب موافقة النشاط على نشر رقم التواصل.'
                     : paymentMethod === 'paymob'
-                    ? 'سيتم دفع المبلغ بأمان عبر Paymob وإرسال الفاتورة فوراً للنشاط.'
+                    ? 'سيتم دفع المبلغ عبر Paymob بعد إنشاء نية دفع خادمية والتحقق من المعاملة.'
                     : currentBusiness?.ownerWhatsApp
                     ? `سيتم تحويل هذا الطلب مباشرة إلى واتساب النشاط (${currentBusiness.ownerWhatsApp}).`
-                    : 'سيتم تسجيل هذا الطلب وإرسال تنبيه فوري إلى لوحة تحكم صاحب النشاط.'}
+                    : 'تسجيل الطلب غير متاح لهذا النشاط حتى ربط مسار خادمي معتمد.'}
                 </span>
               </div>
 
@@ -877,7 +884,17 @@ export const CartDrawer: React.FC = () => {
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>{currentBusiness?.isPublicReadOnly ? 'التحقق وتسجيل طلب DEMO' : currentBusiness?.ownerWhatsApp ? 'إرسال الطلب لواتساب صاحب النشاط' : 'تأكيد وإرسال الطلب للنشاط'}</span>
+                    <span>{currentBusiness?.isPublicReadOnly
+                      ? isDemoSupabaseRuntime
+                        ? 'التحقق وتسجيل طلب DEMO'
+                        : authSession.role === 'customer'
+                          ? 'تسجيل الطلب في المنصة'
+                          : currentBusiness.publicContactEnabled && currentBusiness.ownerWhatsApp
+                            ? 'تجهيز رسالة واتساب للنشاط'
+                            : 'التواصل غير متاح لهذا النشاط'
+                      : currentBusiness?.ownerWhatsApp
+                        ? 'إرسال الطلب لواتساب صاحب النشاط'
+                        : 'تأكيد وإرسال الطلب للنشاط'}</span>
                   </>
                 )}
               </button>
