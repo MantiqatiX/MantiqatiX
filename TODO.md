@@ -1,3 +1,13 @@
+## 2026-12-03 — Production API candidate release-contract follow-up
+
+- `SOURCE CANDIDATE`: corrected the API CORS fallback to the canonical GitHub Pages origin and limited allowed origins to the canonical site plus local development hosts; removed the stale previous-owner Pages host.
+- `SOURCE CANDIDATE`: branch-specific catalog reads now filter current prices to branch-neutral or requested-branch rows, preventing sibling-branch price rows from leaking into a selected branch response.
+- `TESTS`: added route-level source-contract assertions and included them in exact-head source verification.
+- `DEMO MIGRATION`: applied `mnty_is_registered_platform_admin()` only to the isolated DEMO project; verified the SQL function returns true for a temporarily registered Auth user and false for an unregistered user and an anonymous session. Temporary registry test rows were rolled back.
+- `PRODUCTION BOUNDARY`: no Production SQL, Auth, RLS, secrets, data, or Edge Function deployment changed. The live Production API remains v19 until all candidate release gates and approval are met.
+
+---
+
 ## 2026-12-03 — Catalog administration private-registry authorization candidate
 
 - `P0 FINDING`: the deployed `catalog-admin` v34 source uses `mnty_can_platform_admin()` for platform-root bypass; production review found this helper delegates to the broader generic admin permission engine and is not proof of registration in `private.platform_admins`.
