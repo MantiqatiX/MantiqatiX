@@ -11,5 +11,6 @@ Current snapshots:
 - `ai-studio-assist/v1`
 - `catalog-admin/v34`
 - `paymob-webhook/v11`
+- `mantigo-payment-intent/v6`
 
 Paymob v11 remains active in Production; PR #135 is a separate un-deployed atomic v12 candidate.
