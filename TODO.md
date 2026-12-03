@@ -745,3 +745,12 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `LIVE DATA LIMIT`: current Production read-only aggregate: 10 active branches, 0 with latitude/longitude. Nearby mode therefore returns no eligible branches until owners record coordinates and explicitly enable public contact with the verified consent audit. Egypt-wide directory browsing remains the default.
 - `NO DATABASE MUTATION`: no migration, SQL, row, RLS, Auth setting, permission, secret, payment, or business data was changed during this P2 deployment.
 - `REMAINING P2 RELEASE GATE`: owner-facing branch coordinate capture/update and a real branch-specific runtime smoke test remain open. Do not mark GPS data collection complete while active branches have no coordinates.
+
+## P2 branch GPS owner-management release — 2026-12-04
+
+- `MERGED`: PR #131 merged to `main` at `5383e8e558a4f21807f460c8a56d97cd03e4c3c9`. Exact-head source verification and Pages PR build passed.
+- `DEPLOYED`: authenticated `business-branch-admin` Edge Function v8 ACTIVE with `verify_jwt=true`. Deployed `index.ts` and `authorization.mjs` were read back and matched the merged `main` source exactly.
+- `OWNER GPS EDITOR`: captures browser location only after an explicit button click, allows manual coordinate entry, validates latitude/longitude on both client and server, checks exact tenant/business/active-branch scope, requires an active business-wide OWNER/BUSINESS_OWNER/ADMIN (or tenant-wide OWNER within that tenant), denies branch-scoped and non-owner roles, and records audit entries. Concurrent edits use compare-and-swap. If audit insertion fails, the handler attempts a conditional rollback.
+- `CONSENT`: saving coordinates does not itself publish them. The public directory still exposes coordinates only when both public-contact opt-in and the verified consent-audit flag are true.
+- `LIVE DATA`: Production has 10 active branches and 0 stored coordinates. No coordinates were invented or written automatically. Nearby search will return results progressively as each branch owner records the real branch location and completes the required public-consent process.
+- `NO BUSINESS DATA MUTATION BY RELEASE`: no branch coordinates were modified by the release/deployment process.
