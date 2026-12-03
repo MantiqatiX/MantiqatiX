@@ -702,3 +702,11 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `MERGE`: `ef4427d36cd102eb299e424d859b60ab523dba15`.
 - `NEXT`: final mobile/tablet RTL/LTR keyboard, accessibility, and real-device acceptance.
 - `BACKEND EXCLUDED`: no backend, Supabase, Gemini, cloud persistence, GitHub writes, or deployment automation changes.
+
+## 2026-12-03 — P2 public directory geolocation candidate
+
+- `IMPLEMENTED IN REVIEW BRANCH`: the canonical public Pages directory now requests browser location only after the visitor selects `قريب مني`, sorts published activities by nearest consented branch coordinates, and displays approximate distance.
+- `PRIVACY`: branch coordinates are returned only when both public-contact opt-in and verified consent-audit flags are true; the client independently enforces the same gate. Coordinates stay in page memory and are never sent to the Edge Function or persisted.
+- `DEFAULT`: Egypt-wide directory browsing remains the default. Nearby mode has no arbitrary radius and excludes only listings without consented valid coordinates. Permission denial and timeout preserve ordinary browsing.
+- `TESTS ADDED`: consent-gated coordinate mapping, invalid/missing coordinate behavior, Haversine distance and nearest-first ordering.
+- `NOT DEPLOYED`: source-only candidate pending exact-head CI and review. No Production Edge Function, database, Auth, RLS, or live data was changed.
