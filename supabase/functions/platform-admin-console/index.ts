@@ -72,7 +72,7 @@ Deno.serve(async (req:Request)=>{
       return json(origin,{businesses:data||[],total:count||0,page,pageSize});
     }
     if(action==="LIST_USERS"){
-      const {data:memberships,error:membershipError}=await service.from("user_memberships")
+      const {data:memberships,error:membershipError,count:membershipCount}=await service.from("user_memberships")
         .select("id,user_id,tenant_id,organization_id,business_id,branch_id,role,status,created_at",{count:"exact"})
         .in("tenant_id",tenantIds).order("created_at",{ascending:false}).range(from,from+pageSize-1);
       if(membershipError)throw new Error("MEMBERSHIP_LIST_FAILED");
@@ -84,7 +84,7 @@ Deno.serve(async (req:Request)=>{
         return {userId,email:user?.email||null,phone:user?.phone||null,createdAt:user?.created_at||null,lastSignInAt:user?.last_sign_in_at||null,
           memberships:(memberships||[]).filter((m:any)=>String(m.user_id)===userId)};
       }));
-      return json(origin,{users,totalMemberships:memberships?.length||0,total:membershipError?0:undefined,page,pageSize});
+      return json(origin,{users,totalMemberships:membershipCount||0,total:membershipCount||0,page,pageSize});
     }
     if(action==="LIST_SUBSCRIPTIONS"){
       const result=businessIds.length?await service.from("business_subscriptions")
