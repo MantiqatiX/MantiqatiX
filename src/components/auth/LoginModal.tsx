@@ -31,7 +31,6 @@ export const LoginModal: React.FC = () => {
     isLoginModalOpen,
     setIsLoginModalOpen,
     authSession,
-    setCurrentView,
     logout,
   } = useApp();
 
@@ -238,16 +237,9 @@ export const LoginModal: React.FC = () => {
                 <p className="text-[11px] leading-6 text-emerald-900">
                   تم إثبات الصلاحية من سجل الإدارة الخاص في قاعدة البيانات، وليس من اسم الدور أو بيانات المتصفح.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentView('super_admin');
-                    setIsLoginModalOpen(false);
-                  }}
-                  className="w-full min-h-11 rounded-xl bg-emerald-700 px-4 py-3 text-xs font-black text-white hover:bg-emerald-800"
-                >
-                  فتح لوحة الإدارة العليا
-                </button>
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-6 text-amber-900">
+                  لوحة الإدارة الإنتاجية ما زالت قيد ربط بياناتها وعملياتها بقاعدة Supabase. لن نعرض بيانات DEMO أو بيانات المتصفح باعتبارها بيانات إنتاج، ولن نفتح أدوات الإدارة قبل اكتمال الحماية والاختبارات.
+                </p>
               </div>
             ) : (
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2">
