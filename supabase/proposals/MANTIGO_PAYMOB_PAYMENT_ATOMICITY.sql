@@ -82,13 +82,61 @@ BEGIN
        OR v_existing_ledger_id IS DISTINCT FROM p_ledger_id THEN
       RAISE EXCEPTION 'MANTIGO_PROVIDER_EVENT_REPLAY_MISMATCH';
     END IF;
+
+    -- Recover the legacy v11 failure mode where the event was inserted before
+    -- the ledger update and the update failed. Re-verified callbacks can repair
+    -- that exact event/ledger pair without creating a second provider event.
+    IF v_existing.status IN ('PAID', 'FAILED') AND v_ledger.payment_status = 'PENDING' THEN
+      UPDATE public.mantigo_financial_ledger
+         SET payment_status = v_existing.status,
+             payment_reference = p_external_event_id,
+             provider = 'PAYMOB',
+             provider_intent_id = p_provider_order_id,
+             provider_transaction_id = p_provider_transaction_id,
+             payment_confirmed_at = CASE WHEN v_existing.status = 'PAID' THEN now() ELSE NULL END,
+             updated_at = now()
+       WHERE id = p_ledger_id
+         AND payment_status = 'PENDING'
+      RETURNING * INTO v_ledger;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'MANTIGO_LEGACY_EVENT_RECOVERY_RACE';
+      END IF;
+      RETURN jsonb_build_object(
+        'ok', true,
+        'idempotent', true,
+        'recovered_legacy_event', true,
+        'status', v_ledger.payment_status,
+        'ride_id', v_ledger.ride_id,
+        'customer_id', v_ledger.customer_id,
+        'reconciliation_required', false
+      );
+    END IF;
+
+    IF v_existing.status IN ('PAID', 'FAILED')
+       AND v_ledger.payment_status = v_existing.status THEN
+      RETURN jsonb_build_object(
+        'ok', true,
+        'idempotent', true,
+        'status', v_ledger.payment_status,
+        'ride_id', v_ledger.ride_id,
+        'customer_id', v_ledger.customer_id,
+        'reconciliation_required', false
+      );
+    END IF;
+
+    -- Any other existing event/ledger state disagreement is surfaced for
+    -- manual reconciliation; never overwrite a final ledger state.
+    UPDATE public.payment_provider_events
+       SET status = 'RECONCILIATION_REQUIRED',
+           error_message = 'MANTIGO_PROVIDER_EVENT_LEDGER_STATE_CONFLICT'
+     WHERE id = v_existing.id;
     RETURN jsonb_build_object(
-      'ok', true,
+      'ok', false,
       'idempotent', true,
       'status', v_ledger.payment_status,
       'ride_id', v_ledger.ride_id,
       'customer_id', v_ledger.customer_id,
-      'reconciliation_required', v_existing.status = 'RECONCILIATION_REQUIRED'
+      'reconciliation_required', true
     );
   END IF;
 
