@@ -17,6 +17,7 @@
     "test:ai-studio-engine": "node --import tsx --test src/lib/aiStudioWorkspaceEngine.test.ts",
     "test:ai-studio-local-projects": "node --import tsx --test src/lib/aiStudioLocalProjects.test.ts",
     "test:ai-studio-syntax": "node --import tsx --test src/lib/aiStudioSyntax.test.ts",
+    "test:ai-studio-diagnostics": "node --import tsx --test src/lib/aiStudioDiagnostics.test.ts",
     "test:platform-admin-auth": "node --import tsx --test src/lib/platformAdminAuth.test.ts",
     "test:supabase-memberships": "node --import tsx --test src/lib/supabaseMemberships.test.ts"
   },
