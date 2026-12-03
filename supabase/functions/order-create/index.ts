@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
   if (!/^[0-9a-f-]{36}$/i.test(businessId)) return json({ error: "INVALID_BUSINESS_ID" }, 400);
   const { data: business, error: businessError } = await admin
     .from("businesses")
-    .select("id,tenant_id,status")
+    .select("id,tenant_id,status,settings")
     .eq("id", businessId)
     .maybeSingle();
   if (businessError) return json({ error: "BUSINESS_READ_FAILED" }, 500);
@@ -60,6 +60,22 @@ Deno.serve(async (req: Request) => {
   }
   const tenantId = String(business.tenant_id || "");
   if (!tenantId) return json({ error: "BUSINESS_TENANT_MISSING" }, 409);
+  const businessSettings = business.settings && typeof business.settings === "object" ? business.settings : {};
+  const catalogSettings = businessSettings.bizcatalog && typeof businessSettings.bizcatalog === "object"
+    ? businessSettings.bizcatalog : {};
+  const operationalStatus = String(
+    catalogSettings.operationalStatus || (catalogSettings.isFrozen === true ? "FROZEN" : "ACTIVE")
+  ).toUpperCase();
+  if (businessSettings.catalog_public_enabled !== true) {
+    return json({ error: "PUBLIC_CATALOG_NOT_PUBLISHED" }, 409);
+  }
+  if (
+    operationalStatus !== "ACTIVE" ||
+    catalogSettings.isFrozen === true ||
+    String(catalogSettings.paymentStatus || "").toLowerCase() === "frozen"
+  ) {
+    return json({ error: "BUSINESS_NOT_OPERATIONAL" }, 409);
+  }
   if (!String(body.clientIdempotencyKey).trim() || String(body.clientIdempotencyKey).length > 200) return json({ error: "INVALID_IDEMPOTENCY_KEY" }, 400);
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) return json({ error: "INVALID_ITEMS" }, 400);
   if (!["EGP"].includes(String(body.currency).toUpperCase())) return json({ error: "UNSUPPORTED_CURRENCY" }, 400);
