@@ -144,7 +144,14 @@ function isAllowedFacebookImageUrl(value: string): boolean {
   }
 }
 
-type FacebookImageStorageBucket = ReturnType<ReturnType<typeof createClient>["storage"]["from"]>;
+type FacebookImageStorageBucket = {
+  upload(
+    path: string,
+    body: Uint8Array,
+    options: { contentType: string; cacheControl: string; upsert: boolean },
+  ): Promise<{ error: { name?: string } | null }>;
+  getPublicUrl(path: string): { data?: { publicUrl?: string } };
+};
 type FacebookImageStorageService = {
   storage: {
     from: (bucket: string) => FacebookImageStorageBucket;
