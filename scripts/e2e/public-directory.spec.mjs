@@ -100,9 +100,8 @@ test("production public directory desktop, mobile, accessibility and performance
   const entryScriptPath = initialPageSnapshot.scripts.find((value) => value !== "inline") || "";
   const normalizedBaseUrl = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
   const expectedAssetPrefix = new URL("assets/", normalizedBaseUrl).toString();
-  expect(entryScriptPath, "The app must load its built JavaScript bundle under the configured base path")
-    .toMatch(new RegExp("^" + expectedAssetPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\  expect(entryScriptPath, "The canonical Pages app must load a built JavaScript bundle")
-    .toMatch(/^https:\/\/mantiqatix\.github\.io\/mantiqatiX\/assets\/.+\.js(?:\?.*)?$/);") + ".+\\.js(?:\\?.*)?$"));
+  expect(entryScriptPath.startsWith(expectedAssetPrefix), "The app must load its built JavaScript bundle under the configured base path").toBe(true);
+  expect(/\.js(?:\?.*)?$/.test(entryScriptPath), "The app entry must be a compiled JavaScript asset, not a TypeScript source path").toBe(true);
   const bootFailure = desktop.getByRole("heading", { name: "تعذر تشغيل واجهة منطقتي X" });
   if (await bootFailure.count()) {
     throw new Error(`PUBLIC_PAGES_BOOT_FAILURE: entry=${entryScriptPath}; failedRequests=${JSON.stringify(failedRequests)}; scriptResponses=${JSON.stringify(scriptResponses)}`);
