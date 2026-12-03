@@ -159,7 +159,7 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
-      - name: Test MantiGO platform-global authorization proposal
+      - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 
       - name: Test SECURITY DEFINER search_path hardening proposal
