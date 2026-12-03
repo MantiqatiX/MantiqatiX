@@ -1,6 +1,5 @@
 /** @typedef {{ status?: unknown, tenant_id?: unknown, business_id?: unknown, branch_id?: unknown, role?: unknown, permissions?: unknown }} Membership */
 /** @typedef {{ tenantId: string, businessId: string }} BusinessScope */
-/** @typedef {{ tenantId: string }} TenantScope */
 
 const BUSINESS_BRANCH_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"]);
 
@@ -48,11 +47,16 @@ export function canCreateBusinessBranch(membership, { tenantId, businessId }) {
   return true;
 }
 
-/** @param {Membership | null | undefined} membership @param {TenantScope} scope */
-export function isPlatformRootMembership(membership, { tenantId }) {
+/**
+ * Platform-root membership belongs to the platform tenant, not necessarily
+ * the tenant of the business being administered. Keep its own business and
+ * branch scopes empty, and require the explicit reserved root permission set.
+ * @param {Membership | null | undefined} membership
+ */
+export function isPlatformRootMembership(membership) {
   if (!membership || typeof membership !== "object") return false;
   if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
-  if (String(membership.tenant_id || "") !== String(tenantId || "")) return false;
+  if (!String(membership.tenant_id || "").trim()) return false;
   if (String(membership.role || "").trim().toUpperCase() !== "SUPER_ADMIN") return false;
   if (membership.business_id !== null && membership.business_id !== undefined && String(membership.business_id).trim() !== "") return false;
   if (membership.branch_id !== null && membership.branch_id !== undefined && String(membership.branch_id).trim() !== "") return false;
