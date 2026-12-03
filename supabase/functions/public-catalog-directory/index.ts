@@ -163,7 +163,7 @@ Deno.serve(async (req: Request) => {
     const buildPublicBusiness = async (business: any): Promise<any | null> => {
       const tenantId = String(business.tenant_id || "");
       const { data: branches, error: branchError } = await db.from("branches")
-        .select("id,name,code,status,address,phone").eq("tenant_id", tenantId).eq("business_id", business.id).eq("status", "ACTIVE").order("name").limit(100);
+        .select("id,name,code,status,address,phone,latitude,longitude").eq("tenant_id", tenantId).eq("business_id", business.id).eq("status", "ACTIVE").order("name").limit(100);
       if (branchError) throw branchError;
       const catalogPublished = business.settings?.catalog_public_enabled === true;
       const bizcatalog = business.settings?.bizcatalog && typeof business.settings.bizcatalog === "object"
@@ -225,7 +225,18 @@ Deno.serve(async (req: Request) => {
         activitySpecialty: sanitizePublicText(String(business.settings?.activity_specialty || ""), 180),
         profile: { bio: sanitizePublicText(String(profile.bio || provider?.description || business.settings?.headline || ""), 1200), governorate: sanitizePublicText(String(profile.governorate || ""), 100), markaz: sanitizePublicText(String(profile.markaz || ""), 100), village: sanitizePublicText(String(profile.village || ""), 160), workingHours: sanitizePublicText(String(profile.working_hours || ""), 160), logoUrl: externalLogoUrl || defaultImages.logoUrl, coverUrl: externalCoverUrl || defaultImages.coverUrl, logo_image_source: String(profile.logo_image_source || ""), cover_image_source: String(profile.cover_image_source || ""), promotionalImages: sanitizePublicPromotionalImages(profile.promotional_images), externalLogoUrl, externalCoverUrl, google_maps_url: publicContact.googleMapsUrl, public_contact_enabled: profile.public_contact_enabled === true, public_contact_consent_audit_verified: profile.public_contact_consent_audit_verified === true, category: activityCategory, phoneDisplay: publicContact.phoneDisplay, whatsappNumber: publicContact.whatsappNumber, whatsappUrl: publicContact.whatsappUrl, address: publicContact.address, additionalContactPhones: publicContact.additionalContactPhones, whatsappPhone },
         provider: { kind: activityCategory, description: sanitizePublicText(String(provider?.description || profile.bio || business.settings?.headline || ""), 1200), slug: provider?.slug || "", verified: Boolean(provider?.is_verified), featured: Boolean(provider?.is_featured) },
-        branches: (branches || []).map((entry: any) => ({ id: entry.id, name: entry.name, code: entry.code })),
+        branches: (branches || []).map((entry: any) => {
+          const latitude = entry.latitude == null ? Number.NaN : Number(entry.latitude);
+          const longitude = entry.longitude == null ? Number.NaN : Number(entry.longitude);
+          const locationConsented = profile.public_contact_enabled === true && profile.public_contact_consent_audit_verified === true;
+          return {
+            id: entry.id,
+            name: sanitizePublicText(String(entry.name || ""), 160),
+            code: sanitizePublicText(String(entry.code || ""), 80),
+            latitude: locationConsented && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 ? latitude : null,
+            longitude: locationConsented && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 ? longitude : null,
+          };
+        }),
         selectedBranchId: branchId || null,
         items: items.map((item: any) => ({
           id: item.id, status: String(item.status || "ACTIVE").trim().toUpperCase(),
