@@ -682,6 +682,8 @@ export const CatalogSection: React.FC = () => {
                   className="relative aspect-4/3 w-full bg-slate-100 overflow-hidden text-right cursor-pointer block"
                 >
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={resolveProductImage(product, currentBusiness?.functionalGroupId)}
                     alt={product.name}
                     referrerPolicy="no-referrer"
@@ -880,6 +882,8 @@ export const CatalogSection: React.FC = () => {
                     className="w-20 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 cursor-pointer border border-slate-200"
                   >
                     <img
+                      loading="lazy"
+                      decoding="async"
                       src={resolveProductImage(product, currentBusiness?.functionalGroupId)}
                       alt={product.name}
                       referrerPolicy="no-referrer"
