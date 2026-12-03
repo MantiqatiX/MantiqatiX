@@ -504,9 +504,9 @@ export const DirectoryView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 pb-20" dir="rtl">
+    <div className="mx-directory-view space-y-8 pb-20" dir="rtl">
       {/* Top Banner */}
-      <div className="w-full bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white py-6 px-8 shadow-md border-y border-emerald-500/20">
+      <div className="mx-directory-hero w-full bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white py-6 px-8 shadow-md border-y border-emerald-500/20">
         <div className="max-w-[1720px] mx-auto flex flex-row items-center justify-between gap-4 text-right">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-black px-3 py-0.5 rounded-full mb-1">
@@ -635,7 +635,7 @@ export const DirectoryView: React.FC = () => {
             - Right Column (flex-1): 15 Sectors, Curated Sections, Search & Businesses Grid
             - Left Column (w-[340px]): Full-Height Vertical Sponsored Ads Column (بالشمال من تحت مساحة الـ Cover)
            ========================================================================= */}
-        <div className="flex flex-row gap-6 items-stretch">
+        <div className="mx-directory-columns flex flex-row gap-6 items-stretch">
           <div className="flex-1 min-w-0 space-y-8">
             {/* PROMOTIONAL SIGNAGE & SPONSORED BANNERS SHOWCASE */}
             <PromotionalSignageShowcase
