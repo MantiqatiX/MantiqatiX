@@ -31,6 +31,15 @@ export interface PublicDirectoryActivity {
   items: PublicDirectoryItem[];
 }
 
+export function buildPublicActivityShareUrl(
+  baseUrl: string,
+  activity: Pick<PublicDirectoryActivity, 'id' | 'slug'>,
+): string {
+  const url = new URL(baseUrl);
+  url.searchParams.set('activity', activity.slug || activity.id);
+  return url.toString();
+}
+
 type Row = Record<string, any>;
 
 export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity): string {
