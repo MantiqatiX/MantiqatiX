@@ -105,9 +105,10 @@ assert.ok(appContext.includes("supabaseClient.auth.onAuthStateChange") &&
   appContext.includes("supabaseClient.rpc('mnty_active_membership'") &&
   appContext.includes("supabaseClient.rpc('mnty_platform_admin_list_custom_roles'") &&
   appContext.includes("isRegisteredPlatformAdminResult") &&
-  appContext.includes("role: isPlatformAdmin ? 'super_admin' : 'guest'") &&
+  appContext.includes("supabasePlatformAdminVerified: isPlatformAdmin") &&
+  appContext.includes("role: 'guest'") &&
   appContext.includes("supabaseMembershipRoles: roles"),
-  'AppContext must grant platform-admin access only from the deployed private-registry RPC');
+  'AppContext must record private-registry verification without unlocking local admin routes');
 assert.ok(appContext.includes("role: 'guest'") &&
   appContext.includes('never inherit an old browser role'),
   'Supabase identity must reset browser workspace roles to guest before server-side registry verification');
