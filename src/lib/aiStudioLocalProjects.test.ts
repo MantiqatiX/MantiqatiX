@@ -27,7 +27,7 @@ test("creates a local project with an Arabic HTML starter file", () => {
 
 test("rejects unsafe paths and duplicate files", () => {
   assert.equal(isSafeLocalStudioPath("src/App.tsx"), true);
-  for (const path of ["../secret.txt", "/root.txt", ".env", "src/.env.local", "node_modules/pkg.js", "src\\\u0000bad"]) {
+  for (const path of ["../secret.txt", "/root.txt", ".env", "src/.env.local", "node_modules/pkg.js", "__proto__/payload.txt", "constructor/file.js", "src/prototype/file.js", "src\\\u0000bad"]) {
     assert.equal(isSafeLocalStudioPath(path), false, path);
   }
   const created = addLocalStudioProject([], "Test");
