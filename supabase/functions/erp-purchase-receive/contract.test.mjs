@@ -69,3 +69,20 @@ test("Edge Function validates positive quantities and non-negative unit costs", 
   assert.match(edge, /Number\.isFinite\(receivedQuantity\).*receivedQuantity <= 0/);
   assert.match(edge, /Number\.isFinite\(unitCost\).*unitCost < 0/);
 });
+
+test("SQL rejects non-finite and out-of-range numeric values", () => {
+  assert.match(body, /p_received_quantity::text IN \('NaN', 'Infinity', '-Infinity'\)/);
+  assert.match(body, /p_unit_cost::text IN \('NaN', 'Infinity', '-Infinity'\)/);
+  assert.match(body, /p_received_quantity > 1000000000/);
+  assert.match(body, /p_unit_cost > 1000000000000/);
+});
+
+test("product must belong to the selected warehouse branch or be business-wide", () => {
+  assert.match(body, /ci\.branch_id IS NULL OR ci\.branch_id::text = v_branch/);
+});
+
+test("Edge Function validates UUID identifiers and bounded receipt input", () => {
+  assert.match(edge, /uuidPattern\.test\(businessId\)/);
+  assert.match(edge, /uuidPattern\.test\(productId\)/);
+  assert.match(edge, /receivedQuantity > 1_000_000_000/);
+});
