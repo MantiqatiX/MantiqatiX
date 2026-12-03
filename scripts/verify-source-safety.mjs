@@ -82,31 +82,196 @@ assert.ok(!appContext.includes('localStorage.getItem(STORAGE_KEYS.AUTH_SESSION)'
   !appContext.includes('localStorage.setItem(STORAGE_KEYS.AUTH_SESSION'),
   'Client-selected roles must not be restored or persisted');
 
+const publicOrderStart = appContext.indexOf('if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime)');
+const demoOrderStart = appContext.indexOf('if (currentBusiness.isPublicReadOnly) {', publicOrderStart + 1);
+const publicOrderHandoff = appContext.slice(publicOrderStart, demoOrderStart);
+const cartUi = read('src/components/cart/CartDrawer.tsx');
+assert.ok(publicOrderHandoff.includes('publicContactEnabled !== true') &&
+  publicOrderHandoff.includes('generateWhatsAppOrderUrl') &&
+  publicOrderHandoff.includes("source: 'whatsapp_handoff'") &&
+  publicOrderHandoff.includes("customer.paymentMethod === 'paymob'") &&
+  !publicOrderHandoff.includes("supabase.functions.invoke"),
+  'Production public catalogue checkout may only create an explicit WhatsApp handoff after audited public contact consent; it must not claim a stored order or payment');
+assert.ok(cartUi.includes("source: 'demo' | 'legacy' | 'whatsapp_handoff'") &&
+  cartUi.includes('لم يتم تسجيل طلب في قاعدة البيانات أو إنشاء فاتورة') &&
+  cartUi.includes("completedOrderDetails.source === 'legacy'"),
+  'Manual WhatsApp handoff must not display a fake invoice or live order tracker');
+
+const adminQuickActions = read('src/components/admin/AdminQuickActionModal.tsx');
+for (const [handlerName, boundaryName, expectedMessage] of [
+  ['handleSaveEdit', 'handleSaveOwner', 'catalog-admin'],
+  ['handleSaveOwner', 'handleResetToZeroDefault', 'تغيير العضويات من الواجهة'],
+  ['handleSaveCommission', 'handleSaveAd', 'دفتر مالي وإدارة اشتراكات خادميين'],
+]) {
+  const start = adminQuickActions.indexOf('const ' + handlerName + ' =');
+  const end = adminQuickActions.indexOf('const ' + boundaryName + ' =', start);
+  const handler = start >= 0 && end > start ? adminQuickActions.slice(start, end) : '';
+  assert.ok(handler.includes(expectedMessage) &&
+    !handler.includes('updateBusiness(') &&
+    !handler.includes('setSuccessMsg('),
+    handlerName + ' must fail closed without local mutation or false success messaging');
+}
+
+const storefrontHeader = read('src/components/storefront/BusinessProfileHeader.tsx');
+assert.ok(storefrontHeader.includes("currentBusiness.countryCode === 'EG'") &&
+  storefrontHeader.includes("cleanOwnerPhone = '20' + cleanOwnerPhone.slice(1)") &&
+  storefrontHeader.includes('cleanOwnerPhone.length >= 8 && cleanOwnerPhone.length <= 15') &&
+  storefrontHeader.includes('{cleanOwnerPhone && ('),
+  'Public business WhatsApp actions must normalize Egyptian local numbers and reject invalid destinations');
+assert.ok(storefrontHeader.includes('إطلاق إعلانات الغلاف وخصم تكلفتها متوقفان') &&
+  !storefrontHeader.includes('performWalletTransaction(') &&
+  !storefrontHeader.includes('addAdRequest(') &&
+  !storefrontHeader.includes('setAdSuccessMsg(`تم بنجاح تسجيل وتفعيل إعلان الغلاف'),
+  'Public storefront cover-ad controls must not debit local wallet state or claim a campaign was activated');
+
+const walletUi = read('src/components/common/WalletModal.tsx');
+const walletHandlerStart = walletUi.indexOf('const handleExecuteOperation');
+const walletHandlerEnd = walletUi.indexOf('\n  };', walletHandlerStart) + 5;
+const walletHandler = walletUi.slice(walletHandlerStart, walletHandlerEnd);
+assert.ok(walletHandler.includes('دفتر Supabase المالي لم يُربط') &&
+  !walletHandler.includes('performWalletTransaction(') &&
+  !walletHandler.includes("type: 'success'"),
+  'Wallet UI must not mutate local balances or claim successful financial writes before the production ledger is connected');
+
+const quickActionUi = read('src/components/admin/AdminQuickActionModal.tsx');
+const adSaveStart = quickActionUi.indexOf('const handleSaveAd');
+const adSaveEnd = quickActionUi.indexOf('\n  };', adSaveStart) + 5;
+const adSaveHandler = quickActionUi.slice(adSaveStart, adSaveEnd);
+assert.ok(adSaveHandler.includes('يلزم عقد خادمي موثوق') &&
+  !adSaveHandler.includes('updateSubscriber(') &&
+  !adSaveHandler.includes('updateBusiness('),
+  'Ad publishing and wallet deduction must not run as client-side mutations');
+
+const resetStart = appContext.indexOf('const requestPasswordReset = async');
+const resetEnd = appContext.indexOf('const completePasswordRecovery', resetStart);
+const passwordResetFlow = appContext.slice(resetStart, resetEnd);
+assert.ok(passwordResetFlow.includes('window.location.origin') &&
+  passwordResetFlow.includes('window.location.pathname') &&
+  !passwordResetFlow.includes('redirectTo: window.location.origin'),
+  'Password recovery must redirect back to the GitHub Pages repository path, not the hosting-domain root');
+
+const publicDirectoryClient = read('src/lib/publicCatalogClient.ts');
+const directoryUi = read('src/components/DirectoryView.tsx');
+const currentBusinessStart = appContext.indexOf('const currentBusiness =');
+const currentBusinessEnd = appContext.indexOf('const accessibleBusinesses', currentBusinessStart);
+const currentBusinessResolver = appContext.slice(currentBusinessStart, currentBusinessEnd);
+assert.ok(publicDirectoryClient.includes('if (!isSupabaseConfigured || !supabase)') &&
+  !publicDirectoryClient.includes('!isDemoSupabaseRuntime'),
+  'Public directory must load from the configured Production or isolated DEMO Supabase project, not only DEMO');
+assert.ok(currentBusinessResolver.includes('if (isSupabaseConfigured)') &&
+  currentBusinessResolver.includes('publicDirectoryBusinesses[0]'),
+  'Server-backed storefront resolution must use the authoritative public directory');
+const serverResolverIndex = currentBusinessResolver.indexOf('if (isSupabaseConfigured)');
+const offlineResolverIndex = currentBusinessResolver.indexOf('return businesses.find', serverResolverIndex);
+assert.ok(serverResolverIndex >= 0 && offlineResolverIndex > serverResolverIndex &&
+  !currentBusinessResolver.slice(serverResolverIndex, offlineResolverIndex).includes('businesses[0]'),
+  'Server-backed storefronts must not fall back to local seed businesses');
+assert.ok(directoryUi.includes('if (!isSupabaseConfigured)') &&
+  directoryUi.includes('isSupabaseConfigured && publicDirectoryHasMore'),
+  'Directory cards and pagination must use server data in all configured Supabase environments');
+
+const productionOrderStart = appContext.indexOf("if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime && authSession.role === 'customer')");
+const productionOrderEnd = appContext.indexOf('// Published Production storefronts allow an explicit customer-to-business WhatsApp handoff.', productionOrderStart);
+const productionOrderFlow = appContext.slice(productionOrderStart, productionOrderEnd);
+assert.ok(productionOrderFlow.includes("supabase.functions.invoke('order-create'") &&
+  productionOrderFlow.includes('authSession.supabaseUserId') &&
+  productionOrderFlow.includes('clientIdempotencyKey') &&
+  productionOrderFlow.includes("currency: 'EGP'") &&
+  productionOrderFlow.includes('catalogItemId: item.product.id') &&
+  !productionOrderFlow.includes('tenantId,'),
+  'Authenticated Production customers must save orders through order-create with user JWT, idempotency, and catalog item ids');
+assert.ok(productionOrderFlow.includes("customer.paymentMethod === 'paymob'") &&
+  productionOrderFlow.includes('order-create'),
+  'Production public customer checkout must remain cash-on-delivery until Paymob E2E verification');
+const productionCartUi = read('src/components/cart/CartDrawer.tsx');
+assert.ok(productionCartUi.includes("source: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production'") &&
+  productionCartUi.includes("completedOrderDetails.source === 'production'") &&
+  productionCartUi.includes('تم حفظ الطلب في قاعدة بيانات المنصة'),
+  'Cart confirmation must distinguish a saved Production order from a manual WhatsApp handoff');
+
 const loginUi = read('src/components/auth/LoginModal.tsx');
 for (const value of ['karim_customer', 'customer123', 'ahmed_horizon', 'horizon123', "loginAsAdmin('admin')"]) {
   assert.ok(!loginUi.includes(value), `Login UI must not contain demo credential ${value}`);
 }
 assert.ok(!loginUi.includes('أدخل بريد Google GMAIL الخاص بك للتسجيل الفوري'),
   'Google sign-in must not be simulated from an email prompt');
-assert.ok(loginUi.includes('تسجيل الدخول والتسجيل متوقفان مؤقتًا'),
-  'Local registration must stay closed until Supabase Auth is integrated');
+assert.ok(loginUi.includes('المتابعة باستخدام Google') &&
+  loginUi.includes('إنشاء الحساب') &&
+  loginUi.includes('تسجيل الدخول') &&
+  loginUi.includes('لا يمنح صلاحيات إدارة أو ملكية نشاط تلقائيًا'),
+  'Unified login UI must use real account flows and clearly avoid client-side privilege grants');
 
+const authBootstrapStart = appContext.indexOf('async function resolveAuthenticatedUserSession');
+const authBootstrapEnd = appContext.indexOf('export type ViewMode', authBootstrapStart);
+const authBootstrap = appContext.slice(authBootstrapStart, authBootstrapEnd);
+assert.ok(authBootstrap.includes("role: 'guest'") &&
+  authBootstrap.includes(".eq('role', 'CUSTOMER')") &&
+  authBootstrap.includes('findActiveCustomerMembership') &&
+  authBootstrap.includes('if (error) return guestSession'),
+  'Auth bootstrap must grant only one server-read CUSTOMER membership and otherwise remain guest');
+
+const emailLoginStart = appContext.indexOf('const loginWithEmail = async');
+const googleLoginStart = appContext.indexOf('const loginWithGoogle = async', emailLoginStart);
+const registrationStart = appContext.indexOf('const registerWithEmail = async', googleLoginStart);
+const customerLoginBoundary = appContext.indexOf('const loginAsCustomer = async', registrationStart);
+const emailLoginFlow = appContext.slice(emailLoginStart, googleLoginStart);
+const googleLoginFlow = appContext.slice(googleLoginStart, registrationStart);
+const registrationFlow = appContext.slice(registrationStart, customerLoginBoundary);
+assert.ok(emailLoginFlow.includes('supabase.auth.signInWithPassword') &&
+  emailLoginFlow.includes('resolveAuthenticatedUserSession'),
+  'Unified email login must authenticate through Supabase and resolve permissions from membership data');
+assert.ok(googleLoginFlow.includes("provider: 'google'") &&
+  googleLoginFlow.includes('supabase.auth.signInWithOAuth'),
+  'Google login must use the real Supabase OAuth provider flow');
+assert.ok(registrationFlow.includes('supabase.auth.signUp') &&
+  registrationFlow.includes('emailRedirectTo') &&
+  !registrationFlow.includes(".from('user_memberships')") &&
+  !registrationFlow.includes('role:'),
+  'Signup must create an Auth account only and never assign membership or roles in the browser');
+
+const appShell = read('src/App.tsx');
+const ownerPortal = read('src/components/public/PublicOwnerPortal.tsx');
+const ownerPortalClient = read('src/lib/catalogAdminClient.ts');
+assert.ok(loginUi.includes('open-owner-catalog-portal-btn') &&
+  loginUi.includes('setIsOwnerPortalOpen(true)'),
+  'Unified login must expose the independent verified owner catalog portal');
+assert.ok(appShell.includes("import { PublicOwnerPortal } from './components/public/PublicOwnerPortal'") &&
+  appShell.includes('<PublicOwnerPortal isOpen={isOwnerPortalOpen}'),
+  'The verified owner catalog portal must be mounted from the main application shell');
+assert.ok(ownerPortal.includes('requestOwnerPortalOtp') &&
+  ownerPortal.includes('verifyOwnerPortalOtp') &&
+  ownerPortal.includes('loadOwnerCatalogWorkspaces'),
+  'Owner portal must require existing-account email OTP and load server-scoped workspaces');
+assert.ok(ownerPortalClient.includes('shouldCreateUser: false') &&
+  ownerPortalClient.includes("supabase.rpc('mnty_can_platform_admin')") &&
+  ownerPortalClient.includes("action: 'CATALOG_READ'") &&
+  ownerPortalClient.includes("credentials: 'omit'"),
+  'Owner portal must prohibit implicit signup, verify platform authority server-side and use authenticated catalog reads without cookies');
+
+
+
+const adminLoginStart = appContext.indexOf('const loginAsAdmin = async');
 const contextLogin = appContext.slice(
-  appContext.indexOf('const loginAsAdmin = async'),
-  appContext.indexOf('const logout', appContext.indexOf('const loginAsAdmin = async'))
+  adminLoginStart,
+  appContext.indexOf('const requestPasswordReset', adminLoginStart)
 );
-assert.ok(contextLogin.includes('await fetch') || contextLogin.includes('await response.json'),
-  'Admin UI state must only follow a server-verified login response');
-assert.ok(contextLogin.includes('!response.ok || !result?.success || !result?.token'),
-  'Admin login must reject unsuccessful or tokenless server responses');
-const customerLogin = appContext.slice(
-  appContext.indexOf('const loginAsCustomer ='),
-  appContext.indexOf('const loginAsAdmin = async')
-);
-assert.ok(customerLogin.includes('تسجيل دخول العملاء المحلي متوقف') &&
-  customerLogin.includes('تسجيل دخول أصحاب الأنشطة المحلي متوقف') &&
-  !customerLogin.includes('setAuthSession('),
-  'Customer/subscriber preview login must not grant roles before Supabase Auth verification');
+assert.ok(contextLogin.includes('success: false') &&
+  contextLogin.includes('دخول إدارة المنصة غير متاح عبر كلمة مرور محلية') &&
+  !contextLogin.includes('setAuthSession('),
+  'Platform-admin login must remain fail-closed until an independent server-verified admin registry is wired');
+const customerLoginStart = appContext.indexOf('const loginAsCustomer = async');
+const subscriberLoginStart = appContext.indexOf('const loginAsSubscriber =', customerLoginStart);
+const adminLoginBoundary = appContext.indexOf('const loginAsAdmin = async', subscriberLoginStart);
+const customerLogin = appContext.slice(customerLoginStart, subscriberLoginStart);
+const subscriberLogin = appContext.slice(subscriberLoginStart, adminLoginBoundary);
+assert.ok(customerLogin.includes('supabase.auth.signInWithPassword') &&
+  customerLogin.includes('findActiveCustomerMembership') &&
+  customerLogin.includes("setAuthSession({\n      role: 'customer'"),
+  'Customer login must grant the customer role only after Supabase Auth and one active customer membership are verified');
+assert.ok(subscriberLogin.includes('success: false') &&
+  subscriberLogin.includes('دخول صاحب النشاط متوقف مؤقتًا') &&
+  !subscriberLogin.includes('setAuthSession('),
+  'Merchant login must remain fail-closed until private business catalog reads and writes are fully wired');
 
 const serverGuardStart = server.indexOf('const legacyRouteLocks');
 const serverGuardEnd = server.indexOf('app.use((req, res, next)', serverGuardStart);

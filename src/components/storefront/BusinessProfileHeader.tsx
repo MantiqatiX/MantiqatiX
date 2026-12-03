@@ -49,8 +49,6 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
     setIsSubscribeModalOpen,
     openSectorDevelopmentStudio,
     openMemberMessagingForTarget,
-    addAdRequest,
-    performWalletTransaction,
     openUnifiedBookingModal,
     businessActiveStages,
   } = useApp();
@@ -64,6 +62,7 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
   const [adDurationDays, setAdDurationDays] = useState(7);
   const [adActivationSource, setAdActivationSource] = useState<'buyer_wallet' | 'admin_free'>('buyer_wallet');
   const [adSuccessMsg, setAdSuccessMsg] = useState<string | null>(null);
+  const [adErrorMsg, setAdErrorMsg] = useState<string | null>(null);
 
   const platformAdCover = resolveBusinessCover(currentBusiness);
 
@@ -108,11 +107,20 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
     }
   };
 
-  const cleanOwnerPhone = (currentBusiness.ownerWhatsApp || currentBusiness.phone || '').replace(/[^\d]/g, '');
-  const merchantWhatsAppUrl = `https://wa.me/${cleanOwnerPhone}?text=${encodeURIComponent(
-    `مرحباً، أود الاستفسار والطلب من نشاطكم: ${currentBusiness.name}`
-  )}`;
+  const rawOwnerPhone = currentBusiness.ownerWhatsApp || currentBusiness.phone || '';
+  let cleanOwnerPhone = rawOwnerPhone.replace(/[^0-9]/g, '');
+  if (rawOwnerPhone.trim().startsWith('00')) {
+    cleanOwnerPhone = cleanOwnerPhone.slice(2);
+  } else if (currentBusiness.countryCode === 'EG' && cleanOwnerPhone.startsWith('0')) {
+    cleanOwnerPhone = '20' + cleanOwnerPhone.slice(1);
+  }
+  const merchantWhatsAppUrl = cleanOwnerPhone.length >= 8 && cleanOwnerPhone.length <= 15
+    ? `https://wa.me/${cleanOwnerPhone}?text=${encodeURIComponent(
+        `مرحباً، أود الاستفسار والطلب من نشاطكم: ${currentBusiness.name}`
+      )}`
+    : '';
 
+  const isPublicReadOnly = currentBusiness.isPublicReadOnly === true;
   const isFrozen = currentBusiness.isFrozen || currentBusiness.overdueDaysCount > 5;
   const isUnverifiedFreeDirectory = !currentBusiness.isVerified || currentBusiness.verificationStatus === 'unverified';
   const isCurrentSlideAd =
@@ -246,13 +254,13 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
 
         {/* Share & Cover Ad Options top left */}
         <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
-          <button
-            onClick={() => setIsCoverAdModalOpen(true)}
+          {!isPublicReadOnly && <button
+            onClick={() => { setAdErrorMsg(null); setAdSuccessMsg(null); setIsCoverAdModalOpen(true); }}
             className="w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md backdrop-blur-md flex items-center justify-center transition-all active:scale-95 cursor-pointer font-black text-lg"
             title="خيارات إعلان الغلاف المُموّل"
           >
             ⋯
-          </button>
+          </button>}
 
           <button
             onClick={handleShare}
@@ -274,7 +282,7 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
       </div>
 
       {/* Cover Ad Modal */}
-      {isCoverAdModalOpen && (
+      {isCoverAdModalOpen && !isPublicReadOnly && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -337,6 +345,11 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                   {adSuccessMsg}
                 </div>
               )}
+              {adErrorMsg && (
+                <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl font-bold text-center leading-6">
+                  {adErrorMsg}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -347,42 +360,13 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                 إغلاق
               </button>
               <button
+                type="button"
                 onClick={() => {
-                  const titleText =
-                    adTitleInput.trim() ||
-                    `إعلان غلاف ممول لنشاط ${currentBusiness.name} (${currentBusiness.category})`;
-                  const adCost = adActivationSource === 'admin_free' ? 0 : adDurationDays * 50;
-                  performWalletTransaction({
-                    type: adActivationSource === 'admin_free' ? 'admin_free_ad_grant' : 'ad_payment',
-                    amount: adCost,
-                    description: `تفعيل إعلان غلاف ممول لمدة ${adDurationDays} يوماً: ${titleText}`,
-                    isFreeAdminGrant: adActivationSource === 'admin_free',
-                  });
-                  addAdRequest({
-                    type: 'billboard_banner',
-                    title: titleText,
-                    description: `إعلان غلاف ممول (${
-                      adActivationSource === 'admin_free' ? 'تفعيل مجاني من الإدارة' : `تكلفة ${adCost} ج.م`
-                    })`,
-                    imageUrl: resolveBusinessCover(currentBusiness),
-                    durationDays: adDurationDays,
-                    budgetOrPrice: adCost,
-                    businessId: currentBusiness.id,
-                    businessName: currentBusiness.name,
-                    contactPhone: currentBusiness.ownerWhatsApp || currentBusiness.phone || '',
-                    contactWhatsApp: currentBusiness.ownerWhatsApp || currentBusiness.phone || '',
-                    isFreeAdminSponsored: adActivationSource === 'admin_free',
-                  });
-                  setAdSuccessMsg(`تم بنجاح تسجيل وتفعيل إعلان الغلاف لمدة ${adDurationDays} يوماً!`);
-                  setAdTitleInput('');
-                  setTimeout(() => {
-                    setAdSuccessMsg(null);
-                    setIsCoverAdModalOpen(false);
-                  }, 1800);
+                  setAdErrorMsg('إطلاق إعلانات الغلاف وخصم تكلفتها متوقفان حتى ربط خدمة خادمية موثوقة تسجل الإعلان وتخصم التكلفة من دفتر الأستاذ في معاملة واحدة. لم يتم نشر إعلان أو تغيير رصيد.');
                 }}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-5 py-2 rounded-xl text-xs shadow-md shadow-emerald-600/25 cursor-pointer"
+                className="bg-slate-500 hover:bg-slate-600 text-white font-black px-5 py-2 rounded-xl text-xs shadow-md cursor-pointer"
               >
-                تأكيد وإطلاق الإعلان
+                غير متاح حتى ربط دفتر الأستاذ
               </button>
             </div>
           </div>
@@ -671,8 +655,8 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                       );
                     })}
 
-                  {/* 8. باقات وأدوات القطاع والـ 5 مراحل */}
-                  <button
+                  {/* Owner-only development tools are hidden for the public read-only projection. */}
+                  {!isPublicReadOnly && <button
                     type="button"
                     onClick={() =>
                       openSectorDevelopmentStudio(currentBusiness.functionalGroupId, currentBusiness)
@@ -682,10 +666,10 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                   >
                     <Layers className="w-4 h-4 text-amber-600 shrink-0" />
                     <span className="truncate">المراحل الـ 5 والباقات</span>
-                  </button>
+                  </button>}
 
-                  {/* 8.b حجز ودفع فوري */}
-                  <button
+                  {/* Public directory storefront uses WhatsApp handoff, not local payment flows. */}
+                  {!isPublicReadOnly && <button
                     type="button"
                     onClick={() => openUnifiedBookingModal({ business: currentBusiness })}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-2.5 px-3.5 rounded-2xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
@@ -693,7 +677,7 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                   >
                     <Calendar className="w-4 h-4 shrink-0" />
                     <span className="truncate">حجز ودفع فوري</span>
-                  </button>
+                  </button>}
 
                   {/* 9. رمز QR */}
                   <button
@@ -715,8 +699,8 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
                 )}
               </div>
 
-              {/* Sector Specialized Operational Tools & 3-Tier Package Strip inside the Business Storefront */}
-              {(() => {
+              {/* Sector tools are not editable from a public directory projection. */}
+              {!isPublicReadOnly && (() => {
                 const blueprint = getSectorDevelopmentBlueprint(currentBusiness.functionalGroupId);
                 const { activeLevel, activeTierSpec } = getUnlockedSectorToolsForBusiness(currentBusiness);
 

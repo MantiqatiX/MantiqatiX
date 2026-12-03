@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import { sha256Hex } from './sha256';
 import { Business, FunctionalGroupId, Product } from '../types';
 import { DEFAULT_FUNCTIONAL_GROUPS } from '../data/seedData';
 
@@ -335,7 +335,7 @@ export function executeAuditedFinancialTransaction(params: {
 
   const createdAt = new Date().toISOString();
   const rawSig = `${key}|${params.wallet.id}|${params.operationType}|${amount}|${prevBalance}|${newBalance}|${createdAt}`;
-  const checksumSha256 = crypto.createHash('sha256').update(rawSig).digest('hex').slice(0, 32);
+  const checksumSha256 = sha256Hex(rawSig).slice(0, 32);
 
   return {
     success: true,
@@ -718,7 +718,7 @@ export function verifyBackupRestoreIntegrity(
   const productsCount = Array.isArray(parsed.products) ? parsed.products.length : 0;
   const isHealthy = businessesCount >= 1 && productsCount >= 1;
 
-  const checksum = crypto.createHash('sha256').update(serialized).digest('hex').slice(0, 32);
+  const checksum = sha256Hex(serialized).slice(0, 32);
 
   return {
     verified: isHealthy,

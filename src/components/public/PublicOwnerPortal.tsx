@@ -4,6 +4,10 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  ClipboardList,
+  Phone,
+  MapPin,
+  Clock,
   LoaderCircle,
   LogIn,
   LogOut,
@@ -21,6 +25,8 @@ import {
   getOwnerPortalSession,
   isSupabaseOwnerPortalAvailable,
   loadOwnerCatalogWorkspaces,
+  loadOwnerOrders,
+  updateOwnerOrderStatus,
   loadOwnerCatalogWorkspaceForBranch,
   setOwnerCatalogItemStatus,
   updateOwnerCatalogItem,
@@ -31,6 +37,8 @@ import {
   verifyOwnerPortalOtp,
   subscribeToOwnerPortalAuth,
   type OwnerCatalogWorkspace,
+  type OwnerOrder,
+  type OwnerOrderNextStatus,
 } from '../../lib/catalogAdminClient';
 
 interface PublicOwnerPortalProps {
@@ -46,6 +54,12 @@ const friendlyError = (error: unknown): string => {
   if (/CATALOG_READ_ONLY|CATALOG_ACCESS_RESTRICTED/i.test(raw)) return 'الحساب مسموح له بالاطلاع فقط على هذا النشاط.';
   if (/BUSINESS_MANAGEMENT_REQUIRED|CATALOG_BUSINESS_LIST_FORBIDDEN/i.test(raw)) return 'لا توجد صلاحية إدارة لهذا النشاط بالحساب الحالي.';
   if (/BRANCH_REQUIRED|BRANCH_SCOPE_FORBIDDEN/i.test(raw)) return 'لا يوجد فرع نشط متاح لهذا الحساب.';
+  if (/ORDER_SCOPE_FORBIDDEN/i.test(raw)) return 'لا تملك صلاحية الاطلاع على طلبات هذا النشاط أو الفرع.';
+  if (/ORDER_LIST_FAILED|ORDER_STATUS_UPDATE_FAILED|OWNER_ORDERS_REQUEST_FAILED/i.test(raw)) return 'تعذر تحميل الطلبات أو تحديث حالتها من الخادم. حاول مرة أخرى.';
+  if (/BRANCH_NOT_AVAILABLE|BUSINESS_NOT_AVAILABLE/i.test(raw)) return 'النشاط أو الفرع المحدد غير نشط أو لم يعد متاحًا.';
+  if (/INVALID_ORDER_TRANSITION/i.test(raw)) return 'لا يمكن تنفيذ انتقال الحالة المطلوب من الحالة الحالية.';
+  if (/ORDER_PAID_REQUIRES_REFUND_BEFORE_CANCELLATION/i.test(raw)) return 'الطلب مدفوع بالفعل؛ يجب معالجة رد المبلغ قبل إلغائه.';
+
   if (/SUBSCRIPTION_FROZEN|BUSINESS_INACTIVE/i.test(raw)) return 'التعديلات متوقفة بسبب حالة النشاط أو الاشتراك.';
   if (/CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED/i.test(raw)) return 'تعديل الأسعار متوقف حاليًا حتى اكتمال التحقق المالي.';
   if (/CATALOG_ITEM_SCOPE_FORBIDDEN/i.test(raw)) return 'هذا الصنف خارج نطاق الفرع المسموح لهذا الحساب.';
@@ -64,6 +78,11 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const [booting, setBooting] = useState(true);
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(false);
   const [workspaces, setWorkspaces] = useState<OwnerCatalogWorkspace[]>([]);
+  const [ownerOrders, setOwnerOrders] = useState<OwnerOrder[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+  const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
+  const [updatingOrderId, setUpdatingOrderId] = useState('');
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -173,6 +192,35 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       active = false;
     };
   }, [isOpen, session?.access_token, refreshKey]);
+
+  useEffect(() => {
+    if (!isOpen || !session || !selectedWorkspace || !selectedWorkspace.branchId) {
+      setOwnerOrders([]);
+      setOrdersError('');
+      setLoadingOrders(false);
+      return undefined;
+    }
+
+    let active = true;
+    setLoadingOrders(true);
+    setOrdersError('');
+    void loadOwnerOrders(session, selectedWorkspace)
+      .then((orders) => {
+        if (active) setOwnerOrders(orders);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setOwnerOrders([]);
+        setOrdersError(friendlyError(error));
+      })
+      .finally(() => {
+        if (active) setLoadingOrders(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, session?.access_token, selectedWorkspace?.id, selectedWorkspace?.branchId, ordersRefreshKey]);
 
   useEffect(() => {
     if (!selectedWorkspace) return;
@@ -428,6 +476,76 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     }
   };
 
+  const handleUpdateOrderStatus = async (orderId: string, nextStatus: OwnerOrderNextStatus) => {
+    if (!session || !selectedWorkspace || !orderId) return;
+    setOrdersError('');
+    setUpdatingOrderId(orderId);
+    try {
+      await updateOwnerOrderStatus(session, selectedWorkspace, orderId, nextStatus);
+      setOrdersRefreshKey((value) => value + 1);
+    } catch (error) {
+      setOrdersError(friendlyError(error));
+    } finally {
+      setUpdatingOrderId('');
+    }
+  };
+
+  const canUpdateOwnerOrders = (() => {
+    if (!selectedWorkspace) return false;
+    const role = selectedWorkspace.role.toUpperCase();
+    const updateRoles = new Set([
+      'OWNER', 'ADMIN', 'MANAGER', 'STAFF', 'CASHIER', 'DRIVER',
+      'BUSINESS_OWNER', 'SERVICE_PROVIDER', 'EMPLOYEE', 'BRANCH_MANAGER',
+    ]);
+    const permissions = selectedWorkspace.permissions || {};
+    const modules = permissions.modules && typeof permissions.modules === 'object'
+      ? permissions.modules as Record<string, unknown>
+      : {};
+    const orderModule = modules.ORDERS;
+    const orderSettings = orderModule && typeof orderModule === 'object' && !Array.isArray(orderModule)
+      ? orderModule as Record<string, unknown>
+      : {};
+    const orderModuleAllowsWrite = Array.isArray(orderModule)
+      ? orderModule.some((action) => ['update', 'write', 'manage'].includes(String(action).toLowerCase()))
+      : orderModule && typeof orderModule === 'object'
+        ? (
+          ('update' in orderSettings || 'write' in orderSettings || 'manage' in orderSettings) &&
+          orderSettings.update !== false &&
+          orderSettings.write !== false &&
+          orderSettings.manage !== false
+        )
+        : orderModule !== false;
+    return updateRoles.has(role) &&
+      permissions.account_restricted !== true &&
+      permissions.orders_update !== false &&
+      permissions.orders_read_only !== true &&
+      permissions.orders !== false &&
+      permissions.order_management !== false &&
+      orderModuleAllowsWrite;
+  })();
+
+  const nextOrderStatuses: Record<string, Array<{ status: OwnerOrderNextStatus; label: string }>> = {
+    PENDING: [
+      { status: 'CONFIRMED', label: 'قبول الطلب' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    CREATED: [
+      { status: 'CONFIRMED', label: 'قبول الطلب' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    CONFIRMED: [
+      { status: 'PREPARING', label: 'بدء التجهيز' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    PREPARING: [
+      { status: 'OUT_FOR_DELIVERY', label: 'خرج للتوصيل' },
+      { status: 'CANCELLED', label: 'إلغاء' },
+    ],
+    OUT_FOR_DELIVERY: [
+      { status: 'DELIVERED', label: 'تأكيد التسليم' },
+    ],
+  };
+
   const activeCount = selectedWorkspace?.items.filter((item) => item.status === 'ACTIVE').length || 0;
   const visibleCount = selectedWorkspace?.items.filter((item) => item.metadata?.catalog_public?.is_available === true).length || 0;
   const canEditBusinessProfile = Boolean(selectedWorkspace && selectedWorkspace.branchId &&
@@ -563,6 +681,141 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                       {isSwitchingBranch ? <span className="mt-2 block text-[10px] font-semibold text-emerald-700">جارٍ تحميل كتالوج الفرع المحدد...</span> : null}
                     </label>
                   ) : null}
+
+                  <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <ClipboardList className="h-5 w-5 text-indigo-700" />
+                        <div>
+                          <h3 className="text-sm font-black text-slate-900">طلبات هذا الفرع</h3>
+                          <p className="mt-0.5 text-[11px] text-slate-500">آخر 50 طلبًا · قراءة خادمية مقيدة بالنشاط والفرع المحددين</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setOrdersRefreshKey((value) => value + 1)}
+                        disabled={loadingOrders || !selectedWorkspace.branchId}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
+                        تحديث الطلبات
+                      </button>
+                    </div>
+
+                    {ordersError ? (
+                      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold leading-6 text-rose-800">
+                        {ordersError}
+                      </div>
+                    ) : null}
+
+                    {loadingOrders ? (
+                      <div className="flex min-h-24 items-center justify-center gap-2 text-xs font-bold text-slate-500">
+                        <LoaderCircle className="h-4 w-4 animate-spin text-indigo-700" /> جارٍ تحميل الطلبات والتحقق من نطاق النشاط والفرع...
+                      </div>
+                    ) : null}
+
+                    {!loadingOrders && !ordersError && ownerOrders.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center">
+                        <ClipboardList className="mx-auto h-7 w-7 text-slate-300" />
+                        <p className="mt-2 text-xs font-black text-slate-700">لا توجد طلبات مسجلة لهذا الفرع حتى الآن</p>
+                        <p className="mt-1 text-[10px] leading-5 text-slate-500">الطلبات التي تظهر هنا هي الطلبات المحفوظة فعليًا في قاعدة البيانات، وليست رسائل واتساب اليدوية.</p>
+                      </div>
+                    ) : null}
+
+                    {!loadingOrders && ownerOrders.length > 0 ? (
+                      <div className="space-y-3">
+                        {ownerOrders.map((order) => {
+                          const statusLabel: Record<string, string> = {
+                            PENDING: 'جديد',
+                            CREATED: 'جديد',
+                            CONFIRMED: 'مؤكد',
+                            PREPARING: 'قيد التجهيز',
+                            OUT_FOR_DELIVERY: 'خرج للتوصيل',
+                            DELIVERED: 'تم التسليم',
+                            CANCELLED: 'ملغي',
+                          };
+                          const date = new Date(order.createdAt);
+                          const dateLabel = Number.isNaN(date.getTime())
+                            ? order.createdAt
+                            : date.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+                          const statusClass = order.status === 'DELIVERED'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : order.status === 'CANCELLED'
+                            ? 'bg-rose-100 text-rose-800'
+                            : order.status === 'PENDING' || order.status === 'CREATED'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-indigo-100 text-indigo-800';
+
+                          return (
+                            <article key={order.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                  <p className="font-mono text-[11px] font-black text-slate-700">#{order.id.slice(0, 8)}</p>
+                                  <p className="mt-1 flex items-center gap-1 text-[10px] text-slate-500"><Clock className="h-3 w-3" />{dateLabel}</p>
+                                </div>
+                                <span className={`rounded-full px-3 py-1 text-[10px] font-black ${statusClass}`}>
+                                  {statusLabel[order.status] || order.status}
+                                </span>
+                              </div>
+
+                              <div className="mt-3 grid gap-2 border-t border-slate-200 pt-3 sm:grid-cols-2">
+                                <div>
+                                  <p className="text-[10px] font-bold text-slate-500">العميل</p>
+                                  <p className="mt-0.5 text-xs font-black text-slate-900">{order.customerName || 'عميل'}</p>
+                                  {order.customerPhone ? (
+                                    <a href={`tel:${order.customerPhone}`} dir="ltr" className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-indigo-700">
+                                      <Phone className="h-3 w-3" /> {order.customerPhone}
+                                    </a>
+                                  ) : null}
+                                </div>
+                                <div>
+                                  <p className="text-[10px] font-bold text-slate-500">عنوان التوصيل</p>
+                                  <p className="mt-0.5 flex items-start gap-1 text-xs leading-5 text-slate-700">
+                                    <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
+                                    {order.deliveryAddress || 'لم يحدد العميل عنوانًا'}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="mt-3 border-t border-slate-200 pt-3">
+                                <p className="text-[10px] font-black text-slate-600">الأصناف</p>
+                                <div className="mt-2 space-y-1.5">
+                                  {order.items.map((item, index) => (
+                                    <div key={item.catalogItemId || index} className="flex flex-wrap justify-between gap-2 text-xs">
+                                      <span className="font-semibold text-slate-700">{item.name} × {item.quantity}</span>
+                                      <span className="font-bold text-slate-600">{item.lineSubtotal.toLocaleString('ar-EG')} {order.currency}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                                {order.notes ? <p className="mt-2 rounded-lg bg-white p-2 text-[11px] leading-5 text-slate-600">ملاحظات العميل: {order.notes}</p> : null}
+                              </div>
+
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+                                <p className="text-[10px] font-bold text-slate-500">الإجمالي</p>
+                                <p className="text-sm font-black text-slate-900">{order.totalAmount.toLocaleString('ar-EG')} {order.currency}</p>
+                              </div>
+                              {canUpdateOwnerOrders && nextOrderStatuses[order.status]?.length ? (
+                                <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+                                  {nextOrderStatuses[order.status].map((action) => (
+                                    <button
+                                      key={action.status}
+                                      type="button"
+                                      disabled={Boolean(updatingOrderId)}
+                                      onClick={() => void handleUpdateOrderStatus(order.id, action.status)}
+                                      className={`rounded-lg px-3 py-2 text-[11px] font-black transition disabled:opacity-50 ${action.status === 'CANCELLED' ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-indigo-700 text-white hover:bg-indigo-800'}`}
+                                    >
+                                      {updatingOrderId === order.id ? 'جارٍ الحفظ...' : action.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : null}
+                            </article>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                    <p className="mt-3 text-[10px] leading-5 text-slate-400">كل تغيير حالة يُراجع في قاعدة البيانات وفق عضوية النشاط والفرع وتسلسل الحالات. إلغاء الطلب المدفوع يحتاج معالجة رد المبلغ أولاً.</p>
+                  </section>
 
                   {canEditBusinessProfile ? (
                     <form onSubmit={handleSaveProfile} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">

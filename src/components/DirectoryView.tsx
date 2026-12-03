@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
 import { Business, FunctionalGroupId } from '../types';
 import { executeEnterpriseSearch } from '../utils/searchEngine';
 import { AdminQuickActionModal } from './admin/AdminQuickActionModal';
@@ -332,8 +333,13 @@ interface CoverSlide {
 
 export const DirectoryView: React.FC = () => {
   const {
-    businesses,
-    products,
+    businesses: localBusinesses,
+    products: localProducts,
+    publicDirectoryBusinesses,
+    publicDirectoryProducts,
+    publicDirectoryHasMore,
+    publicDirectoryLoadingMore,
+    loadMorePublicDirectory,
     functionalGroups,
     selectedFunctionalGroupFilter,
     setSelectedFunctionalGroupFilter,
@@ -355,6 +361,26 @@ export const DirectoryView: React.FC = () => {
     openAIAutonomousModal,
     openMerchantHubModal,
   } = useApp();
+
+  const businesses = React.useMemo(() => {
+    const byId = new Map<string, Business>();
+    // A configured Supabase directory is authoritative in both Production and DEMO.
+    // Never mix local seed fixtures or stale browser businesses into server-backed listings.
+    if (!isSupabaseConfigured) {
+      for (const business of localBusinesses) byId.set(business.id, business);
+    }
+    for (const business of publicDirectoryBusinesses) byId.set(business.id, business);
+    return Array.from(byId.values());
+  }, [localBusinesses, publicDirectoryBusinesses]);
+
+  const products = React.useMemo(() => {
+    const byId = new Map<string, (typeof localProducts)[number]>();
+    if (!isSupabaseConfigured) {
+      for (const product of localProducts) byId.set(product.id, product);
+    }
+    for (const product of publicDirectoryProducts) byId.set(product.id, product);
+    return Array.from(byId.values());
+  }, [localProducts, publicDirectoryProducts]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGovFilter, setSelectedGovFilter] = useState<string>('all');
@@ -478,9 +504,9 @@ export const DirectoryView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 pb-20" dir="rtl">
+    <div className="mx-directory-view space-y-8 pb-20" dir="rtl">
       {/* Top Banner */}
-      <div className="w-full bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white py-6 px-8 shadow-md border-y border-emerald-500/20">
+      <div className="mx-directory-hero w-full bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white py-6 px-8 shadow-md border-y border-emerald-500/20">
         <div className="max-w-[1720px] mx-auto flex flex-row items-center justify-between gap-4 text-right">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-black px-3 py-0.5 rounded-full mb-1">
@@ -609,7 +635,7 @@ export const DirectoryView: React.FC = () => {
             - Right Column (flex-1): 15 Sectors, Curated Sections, Search & Businesses Grid
             - Left Column (w-[340px]): Full-Height Vertical Sponsored Ads Column (بالشمال من تحت مساحة الـ Cover)
            ========================================================================= */}
-        <div className="flex flex-row gap-6 items-stretch">
+        <div className="mx-directory-columns flex flex-row gap-6 items-stretch">
           <div className="flex-1 min-w-0 space-y-8">
             {/* PROMOTIONAL SIGNAGE & SPONSORED BANNERS SHOWCASE */}
             <PromotionalSignageShowcase
@@ -1206,7 +1232,7 @@ export const DirectoryView: React.FC = () => {
                   }`}
                 >
                   {/* Three-Dots Admin Action Menu */}
-                  {isAdmin && (
+                  {isAdmin && !biz.isPublicReadOnly && (
                     <div className="absolute top-3 left-3 z-30">
                       <button
                         onClick={() => setActiveMenuBizId(isMenuOpen ? null : biz.id)}
@@ -1550,17 +1576,29 @@ export const DirectoryView: React.FC = () => {
             })}
           </div>
 
-          {filteredBusinesses.length > visibleCount && (
+          {(filteredBusinesses.length > visibleCount || (isSupabaseConfigured && publicDirectoryHasMore)) && (
             <div className="flex justify-center pt-4">
               <button
                 type="button"
                 data-testid="directory-load-more-businesses-btn"
-                onClick={() => setVisibleCount((prev) => prev + 20)}
-                className="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-lg cursor-pointer transition-all flex items-center gap-2 border border-emerald-500/40"
+                disabled={publicDirectoryLoadingMore}
+                onClick={() => {
+                  if (visibleCount < filteredBusinesses.length) {
+                    setVisibleCount((prev) => prev + 20);
+                    return;
+                  }
+                  if (isSupabaseConfigured && publicDirectoryHasMore) {
+                    void loadMorePublicDirectory().then((loaded) => {
+                      if (loaded) setVisibleCount((prev) => prev + 20);
+                    });
+                  }
+                }}
+                className="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-wait text-white font-black text-xs sm:text-sm shadow-lg cursor-pointer transition-all flex items-center gap-2 border border-emerald-500/40"
               >
                 <span>
-                  عرض المزيد من الأنشطة والخدمات (+20 سجل • متبقي {filteredBusinesses.length - visibleCount} من أصل{' '}
-                  {filteredBusinesses.length})
+                  {publicDirectoryLoadingMore
+                    ? 'جاري تحميل المزيد من الأنشطة...'
+                    : 'عرض المزيد من الأنشطة والخدمات (+20 سجل)'}
                 </span>
               </button>
             </div>

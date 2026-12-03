@@ -46,6 +46,9 @@ jobs:
       - name: Test public directory publication and privacy filters
         run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
 
+      - name: Run Supabase integration unit tests
+        run: npm test
+
       - name: Test DEMO public catalog contact consent
         run: node --test supabase/functions/demo-public-catalog/contact-visibility.test.mjs
 
@@ -70,8 +73,38 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Verify platform admin origin and membership contract
+        run: node scripts/verify-catalog-platform-admin-origin.mjs
+
+      - name: Type-check authenticated platform administration Edge Function
+        run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
+
+      - name: Verify production order payment and admin Edge Function origins
+        run: node scripts/verify-production-edge-origins.mjs
+
+      - name: Verify owner orders business and branch isolation
+        run: node scripts/verify-owner-orders-scope.mjs
+
+      - name: Type-check authenticated owner orders Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/owner-orders/index.ts
+
+      - name: Type-check authenticated production order Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/order-create/index.ts
+
+      - name: Type-check authenticated production order status Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/order-status-update/index.ts
+
+      - name: Type-check authenticated Paymob payment intent Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/payment-intent/index.ts
+
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
+
+      - name: Type-check isolated DEMO order Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-create/index.ts
+
+      - name: Verify isolated DEMO order authorization and server pricing contract
+        run: node scripts/verify-demo-order-create-contract.mjs
 
       - name: Verify catalog item details updates preserve price and visibility
         run: node scripts/verify-catalog-item-edit-contract.mjs

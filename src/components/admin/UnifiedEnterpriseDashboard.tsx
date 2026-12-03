@@ -662,7 +662,7 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-row text-slate-800" dir="rtl">
+    <div className="mx-admin-workspace min-h-screen bg-slate-100 flex flex-row text-slate-800" dir="rtl">
       {/* =========================================================================
           SIDEBAR NAVIGATION
          ========================================================================= */}
@@ -1030,7 +1030,7 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
       {/* =========================================================================
           MAIN WORKSPACE CONTENT
          ========================================================================= */}
-      <main className="flex-1 flex flex-col overflow-y-auto p-5 lg:p-8 space-y-6 bg-slate-50">
+      <main className="mx-admin-main flex-1 flex flex-col overflow-y-auto p-5 lg:p-8 space-y-6 bg-slate-50">
         {/* =========================================================================
             ADMIN TOP VISITORS COUNTER & LIVE METRICS BAR (عداد زوار الموقع)
            ========================================================================= */}
@@ -1045,11 +1045,11 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="font-black text-base text-white">عداد زوار الموقع وإحصائيات المنصة الحية</h2>
                     <span className="bg-emerald-500/20 text-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-emerald-400/30">
-                      النسخة الحقيقية المعتمدة • بيانات فعلية 100%
+                      معاينة تشغيلية • غير معتمدة للإنتاج
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 mt-0.5">
-                    جميع الأنشطة ({businesses.length}) والمنتجات ({businesses.length > 0 ? 'كافة الكتالوجات' : ''}) والمشتركين والإعلانات معتمدة كبيانات فعلية رسمية • آخر حفظ: {lastLiveSyncTimestamp}
+                    بيانات المعاينة الحالية ليست سجلات إنتاج معتمدة ولم يتم حفظها في قاعدة Production • حالة الربط: {lastLiveSyncTimestamp}
                   </p>
                 </div>
               </div>
@@ -1131,15 +1131,15 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
                   type="button"
                   onClick={async () => {
                     const res = await commitCurrentDataAsOfficialLive();
-                    if (res.success) {
-                      setLiveCommitToast(`✓ تم حفظ واعتماد كافة البيانات كبيانات فعلية رسمية بتاريخ (${res.committedAt})`);
-                      setTimeout(() => setLiveCommitToast(null), 5000);
-                    }
+                    setLiveCommitToast(res.success
+                      ? `تم الحفظ بتاريخ (${res.committedAt})`
+                      : (res.error || 'اعتماد الإنتاج غير متاح حتى ربط عقود Supabase المعتمدة.'));
+                    setTimeout(() => setLiveCommitToast(null), 6000);
                   }}
                   className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-4 py-2 rounded-xl shadow-md flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Check className="w-4 h-4" />
-                  <span>اعتماد وحفظ الحالة الحالية كبيانات فعلية</span>
+                  <span>التحقق من حالة ربط قاعدة الإنتاج</span>
                 </button>
               </div>
             </div>

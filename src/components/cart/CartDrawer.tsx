@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { calculateCartTotals, calculatePaymobFee } from '../../utils/rules';
+import { isDemoSupabaseRuntime } from '../../lib/supabaseClient';
 import { PaymobChannel } from '../../types';
 import {
   X,
@@ -50,15 +51,26 @@ export const CartDrawer: React.FC = () => {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [orderSentSuccess, setOrderSentSuccess] = useState(false);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [clientIdempotencyKey, setClientIdempotencyKey] = useState(() => crypto.randomUUID());
   const [completedOrderDetails, setCompletedOrderDetails] = useState<{
     whatsappUrl?: string;
     orderNumber?: string;
+    orderId?: string;
+    source: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production';
+    currency?: string;
     method: 'cod' | 'paymob';
     channel?: PaymobChannel;
     fee: number;
     total: number;
     ref?: string;
   } | null>(null);
+
+  React.useEffect(() => {
+    // Keep one key for the exact cart/customer payload so safe retries reuse
+    // the server idempotency record; edits create a new request identity.
+    setClientIdempotencyKey(crypto.randomUUID());
+  }, [cartItems, customerName, customerPhone, customerAddress, deliveryNotes]);
 
   React.useEffect(() => {
     if (!isCartOpen) return;
@@ -74,7 +86,7 @@ export const CartDrawer: React.FC = () => {
 
   // Paymob Payment Method State
   const paymobConfig = currentBusiness?.paymobConfig;
-  const isPaymobAllowed = Boolean(paymobConfig?.enabled);
+  const isPaymobAllowed = Boolean(paymobConfig?.enabled) && !currentBusiness?.isPublicReadOnly;
 
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'paymob'>('cod');
   const [paymobChannel, setPaymobChannel] = useState<PaymobChannel>('card');
@@ -91,6 +103,13 @@ export const CartDrawer: React.FC = () => {
   const [cardCvv, setCardCvv] = useState('');
   const [walletPhone, setWalletPhone] = useState('');
   const [walletOtp, setWalletOtp] = useState('');
+
+  React.useEffect(() => {
+    if (currentBusiness?.isPublicReadOnly) {
+      setPaymentMethod('cod');
+      setIsPaymobModalOpen(false);
+    }
+  }, [currentBusiness?.id, currentBusiness?.isPublicReadOnly]);
 
   if (!isCartOpen) return null;
 
@@ -126,7 +145,7 @@ export const CartDrawer: React.FC = () => {
       setIsPaymobModalOpen(true);
     } else {
       // Standard Cash on Delivery
-      executeOrderSubmission({
+      void executeOrderSubmission({
         method: 'cod',
         fee: 0,
         total: subtotal,
@@ -135,34 +154,47 @@ export const CartDrawer: React.FC = () => {
   };
 
   // Execute WhatsApp order dispatch
-  const executeOrderSubmission = (details: {
+  const executeOrderSubmission = async (details: {
     method: 'cod' | 'paymob';
     channel?: PaymobChannel;
     fee: number;
     total: number;
     ref?: string;
   }) => {
-    const result = submitOrderViaWhatsApp({
-      customerName,
-      customerPhone,
-      customerAddress,
-      deliveryNotes,
-      paymentMethod: details.method,
-      paymobChannel: details.channel,
-      paymobFee: details.fee,
-      paymobTotalPaid: details.total,
-      paymobTransactionRef: details.ref,
-    });
+    if (isSubmittingOrder) return;
+    setIsSubmittingOrder(true);
+    setErrorMessage('');
+    try {
+      const result = await submitOrderViaWhatsApp({
+        customerName,
+        customerPhone,
+        customerAddress,
+        deliveryNotes,
+        paymentMethod: details.method,
+        paymobChannel: details.channel,
+        paymobFee: details.fee,
+        paymobTotalPaid: details.total,
+        paymobTransactionRef: details.ref,
+      }, undefined, clientIdempotencyKey);
 
-    if (result.success) {
-      setCompletedOrderDetails({
-        whatsappUrl: result.url || '',
-        orderNumber: result.order?.orderNumber,
-        ...details,
-      });
-      setOrderSentSuccess(true);
-    } else {
-      setErrorMessage(result.error || 'حدث خطأ أثناء إرسال الطلب.');
+      if (result.success) {
+        setCompletedOrderDetails({
+          whatsappUrl: result.url || '',
+          orderNumber: result.orderNumber || result.order?.orderNumber,
+          orderId: result.orderId,
+          source: result.source || 'legacy',
+          currency: result.currency || adminSettings.currency,
+          ...details,
+          total: Number.isFinite(result.totalAmount) ? Number(result.totalAmount) : details.total,
+        });
+        setOrderSentSuccess(true);
+      } else {
+        setErrorMessage(result.error || 'حدث خطأ أثناء إرسال الطلب.');
+      }
+    } catch {
+      setErrorMessage('تعذر الاتصال بخادم الطلبات. لم يتم تأكيد الطلب.');
+    } finally {
+      setIsSubmittingOrder(false);
     }
   };
 
@@ -237,7 +269,7 @@ export const CartDrawer: React.FC = () => {
       setIsProcessingPaymob(false);
       setIsPaymobModalOpen(false);
 
-      executeOrderSubmission({
+      await executeOrderSubmission({
         method: 'paymob',
         channel: paymobChannel,
         fee: paymobFee,
@@ -296,6 +328,7 @@ export const CartDrawer: React.FC = () => {
             <div className="flex items-center gap-2">
               {cartItems.length > 0 && !orderSentSuccess && (
                 <button
+                  disabled={isSubmittingOrder}
                   onClick={clearCart}
                   className="text-xs text-rose-600 hover:text-rose-700 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 transition-colors"
                 >
@@ -320,22 +353,38 @@ export const CartDrawer: React.FC = () => {
                   <CheckCircle className="w-8 h-8" />
                 </div>
                 <h3 className="font-black text-lg text-emerald-950">
-                  {completedOrderDetails.method === 'paymob'
+                  {completedOrderDetails.source === 'demo'
+                    ? 'تم تسجيل طلبك في بيئة DEMO بنجاح'
+                    : completedOrderDetails.source === 'production'
+                    ? 'تم تسجيل طلبك في منصة منطقتي X بنجاح'
+                    : completedOrderDetails.source === 'whatsapp_handoff'
+                    ? 'تم تجهيز رسالة الطلب لواتساب النشاط'
+                    : completedOrderDetails.method === 'paymob'
                     ? 'تم سداد الطلب بنجاح عبر Paymob وإرسال التفاصيل!'
                     : 'تم تأكيد طلبك وإرساله عبر الواتساب!'}
                 </h3>
 
                 <div className="bg-white p-3.5 rounded-2xl border border-emerald-300 text-right space-y-1.5 text-xs shadow-xs">
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>رقم الفاتورة الإلكترونية:</span>
-                    <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                      {completedOrderDetails.orderNumber || 'MX-2026-LIVE'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>سياسة عمولة المنصة:</span>
-                    <span className="font-black text-emerald-700">0% عمولة (اشتراك صافي)</span>
-                  </div>
+                  {completedOrderDetails.source !== 'whatsapp_handoff' && (
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>{completedOrderDetails.source === 'demo'
+                        ? 'معرّف طلب DEMO:'
+                        : completedOrderDetails.source === 'production'
+                        ? 'رقم الطلب:'
+                        : 'رقم الفاتورة الإلكترونية:'}</span>
+                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                        {completedOrderDetails.source === 'demo'
+                          ? (completedOrderDetails.orderId || completedOrderDetails.orderNumber || 'غير متاح')
+                          : (completedOrderDetails.orderNumber || 'MX-2026-LIVE')}
+                      </span>
+                    </div>
+                  )}
+                  {completedOrderDetails.source === 'legacy' && (
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>سياسة عمولة المنصة:</span>
+                      <span className="font-black text-emerald-700">0% عمولة (اشتراك صافي)</span>
+                    </div>
+                  )}
                   {completedOrderDetails.method === 'paymob' && (
                     <>
                       <div className="flex items-center justify-between text-slate-500 font-semibold pt-1 border-t border-slate-100">
@@ -357,42 +406,54 @@ export const CartDrawer: React.FC = () => {
                     </>
                   )}
                   <div className="flex items-center justify-between text-emerald-800 font-black pt-1 border-t border-slate-100">
-                    <span>إجمالي قيمة الطلب:</span>
+                    <span>{completedOrderDetails.source === 'whatsapp_handoff'
+                      ? 'إجمالي تقديري حسب الأسعار المعروضة:'
+                      : completedOrderDetails.source === 'production'
+                      ? 'الإجمالي المحسوب من قاعدة البيانات:'
+                      : 'إجمالي قيمة الطلب:'}</span>
                     <span className="text-sm font-black text-emerald-700">
-                      {completedOrderDetails.total.toFixed(2)} {adminSettings.currency}
+                      {completedOrderDetails.total.toFixed(2)} {completedOrderDetails.currency || adminSettings.currency}
                     </span>
                   </div>
                 </div>
 
                 <p className="text-xs text-emerald-800 leading-relaxed">
-                  {currentBusiness?.ownerWhatsApp ? (
-                    <>
-                      تم إرسال كافة تفاصيل الفاتورة وحالة السداد إلى لوحة تحكم النشاط وواتساب صاحب النشاط (
-                      <span dir="ltr" className="font-bold">{currentBusiness.ownerWhatsApp}</span>
-                      ).
-                    </>
-                  ) : (
-                    <>
-                      تم تسجيل الطلب وإصدار الفاتورة الإلكترونية وإرسال إشعار فوري إلى لوحة تحكم النشاط ({currentBusiness?.name}) وصندوق رسائل المنصة بنجاح.
-                    </>
-                  )}
+                  {completedOrderDetails.source === 'demo'
+                    ? 'تم قبول الطلب وحساب الإجمالي من قاعدة بيانات DEMO. لم يتم تحصيل أي مبلغ إلكتروني، ولم يتم إنشاء فاتورة أو حركة مالية إنتاجية.'
+                    : completedOrderDetails.source === 'production'
+                    ? 'تم حفظ الطلب في قاعدة بيانات المنصة، وتم حساب السعر من سجل الأسعار الفعال على الخادم. الدفع عند الاستلام فقط؛ لم يتم تحصيل أي مبلغ إلكتروني. سيظهر الطلب في بوابة إدارة النشاط والفرع المحددين.'
+                    : completedOrderDetails.source === 'whatsapp_handoff'
+                    ? 'تم تجهيز رسالة واتساب فقط. لم يتم تسجيل طلب في قاعدة البيانات أو إنشاء فاتورة أو حجز مخزون أو تحصيل أي مبلغ. افتح واتساب وأرسل الرسالة وانتظر تأكيد النشاط.'
+                    : currentBusiness?.ownerWhatsApp ? (
+                      <>
+                        تم إرسال كافة تفاصيل الفاتورة وحالة السداد إلى لوحة تحكم النشاط وواتساب صاحب النشاط (
+                        <span dir="ltr" className="font-bold">{currentBusiness.ownerWhatsApp}</span>
+                        ).
+                      </>
+                    ) : (
+                      <>
+                        تم تسجيل الطلب وإصدار الفاتورة الإلكترونية وإرسال إشعار فوري إلى لوحة تحكم النشاط ({currentBusiness?.name}) وصندوق رسائل المنصة بنجاح.
+                      </>
+                    )}
                 </p>
 
-                <button
-                  type="button"
-                  data-testid="open-live-order-tracker-from-cart-btn"
-                  onClick={() => {
-                    clearCart();
-                    setOrderSentSuccess(false);
-                    setCompletedOrderDetails(null);
-                    setIsCartOpen(false);
-                    setIsLiveOperationsModalOpen(true);
-                  }}
-                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>📦 فتح تتبع الطلب والفاتورة الإلكترونية الحية</span>
-                </button>
+                {completedOrderDetails.source === 'legacy' && (
+                  <button
+                    type="button"
+                    data-testid="open-live-order-tracker-from-cart-btn"
+                    onClick={() => {
+                      clearCart();
+                      setOrderSentSuccess(false);
+                      setCompletedOrderDetails(null);
+                      setIsCartOpen(false);
+                      setIsLiveOperationsModalOpen(true);
+                    }}
+                    className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>📦 فتح تتبع الطلب والفاتورة الإلكترونية الحية</span>
+                  </button>
+                )}
 
                 {completedOrderDetails.whatsappUrl && (
                   <a
@@ -402,7 +463,11 @@ export const CartDrawer: React.FC = () => {
                     className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
-                    <span>فتح محادثة الواتساب مباشرة</span>
+                    <span>{completedOrderDetails.source === 'demo'
+                      ? 'فتح واتساب وإرسال تفاصيل الطلب'
+                      : completedOrderDetails.source === 'whatsapp_handoff'
+                      ? 'فتح واتساب وإرسال الطلب بنفسك'
+                      : 'فتح محادثة الواتساب مباشرة'}</span>
                   </a>
                 )}
 
@@ -455,6 +520,7 @@ export const CartDrawer: React.FC = () => {
                         {/* Quantity Stepper */}
                         <div className="flex items-center gap-2 mt-2">
                           <button
+                            disabled={isSubmittingOrder}
                             onClick={() => updateCartQuantity(product.id, quantity - 1)}
                             className="w-6 h-6 rounded-lg bg-white border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer"
                             aria-label="إنقاص الكمية"
@@ -465,6 +531,7 @@ export const CartDrawer: React.FC = () => {
                             {quantity}
                           </span>
                           <button
+                            disabled={isSubmittingOrder}
                             onClick={() => updateCartQuantity(product.id, quantity + 1)}
                             className="w-6 h-6 rounded-lg bg-white border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer"
                             aria-label="زيادة الكمية"
@@ -475,6 +542,7 @@ export const CartDrawer: React.FC = () => {
                       </div>
 
                       <button
+                        disabled={isSubmittingOrder}
                         onClick={() => removeFromCart(product.id)}
                         className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition-colors cursor-pointer"
                         title="حذف من السلة"
@@ -509,6 +577,7 @@ export const CartDrawer: React.FC = () => {
                       <input
                         type="text"
                         required
+                        disabled={isSubmittingOrder}
                         placeholder="مثال: محمد عبدالله"
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
@@ -526,6 +595,7 @@ export const CartDrawer: React.FC = () => {
                       <input
                         type="tel"
                         required
+                        disabled={isSubmittingOrder}
                         dir="ltr"
                         placeholder="010xxxxxxxx أو 011xxxxxxxx"
                         value={customerPhone}
@@ -543,6 +613,7 @@ export const CartDrawer: React.FC = () => {
                       <MapPin className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
+                        disabled={isSubmittingOrder}
                         placeholder="المدينة، الحي، الشارع"
                         value={customerAddress}
                         onChange={(e) => setCustomerAddress(e.target.value)}
@@ -559,6 +630,7 @@ export const CartDrawer: React.FC = () => {
                       <FileText className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5" />
                       <textarea
                         rows={2}
+                        disabled={isSubmittingOrder}
                         placeholder="أوقات التوصيل المفضلة، تعليمات التجهيز..."
                         value={deliveryNotes}
                         onChange={(e) => setDeliveryNotes(e.target.value)}
@@ -772,11 +844,19 @@ export const CartDrawer: React.FC = () => {
               <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span>
-                  {paymentMethod === 'paymob'
-                    ? 'سيتم دفع المبلغ بأمان عبر Paymob وإرسال الفاتورة فوراً للنشاط.'
+                  {currentBusiness?.isPublicReadOnly
+                    ? isDemoSupabaseRuntime
+                      ? 'بيئة DEMO: سيتم التحقق من عضوية العميل والمنتجات والأسعار على خادم المعاينة. لا يوجد دفع إلكتروني أو خصم من محفظة.'
+                      : authSession.role === 'customer'
+                        ? 'Production: سيتم حفظ الطلب من خلال خادم المنصة بعد التحقق من العضوية والفرع والأسعار الفعلية. الدفع عند الاستلام فقط.'
+                        : currentBusiness.publicContactEnabled && currentBusiness.ownerWhatsApp
+                          ? 'سيتم تجهيز رسالة واتساب يدوية للنشاط بعد موافقته على نشر رقم التواصل. لن يُسجل طلب في قاعدة المنصة.'
+                          : 'تسجيل الطلب يتطلب حساب عميل معتمداً، وطلب واتساب اليدوي يتطلب موافقة النشاط على نشر رقم التواصل.'
+                    : paymentMethod === 'paymob'
+                    ? 'سيتم دفع المبلغ عبر Paymob بعد إنشاء نية دفع خادمية والتحقق من المعاملة.'
                     : currentBusiness?.ownerWhatsApp
                     ? `سيتم تحويل هذا الطلب مباشرة إلى واتساب النشاط (${currentBusiness.ownerWhatsApp}).`
-                    : 'سيتم تسجيل هذا الطلب وإرسال تنبيه فوري إلى لوحة تحكم صاحب النشاط.'}
+                    : 'تسجيل الطلب غير متاح لهذا النشاط حتى ربط مسار خادمي معتمد.'}
                 </span>
               </div>
 
@@ -784,13 +864,19 @@ export const CartDrawer: React.FC = () => {
               <button
                 type="submit"
                 form="order-form"
-                className={`w-full py-3.5 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer text-white ${
+                disabled={isSubmittingOrder}
+                className={`w-full py-3.5 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer text-white disabled:cursor-wait disabled:opacity-60 ${
                   paymentMethod === 'paymob'
                     ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/25'
                     : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
                 }`}
               >
-                {paymentMethod === 'paymob' ? (
+                {isSubmittingOrder ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <span>جاري التحقق وتسجيل الطلب...</span>
+                  </>
+                ) : paymentMethod === 'paymob' ? (
                   <>
                     <CreditCard className="w-4 h-4" />
                     <span>المتابعة للدفع عبر Paymob ({finalTotal.toFixed(2)} {adminSettings.currency})</span>
@@ -798,7 +884,17 @@ export const CartDrawer: React.FC = () => {
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>{currentBusiness?.ownerWhatsApp ? 'إرسال الطلب لواتساب صاحب النشاط' : 'تأكيد وإرسال الطلب للنشاط'}</span>
+                    <span>{currentBusiness?.isPublicReadOnly
+                      ? isDemoSupabaseRuntime
+                        ? 'التحقق وتسجيل طلب DEMO'
+                        : authSession.role === 'customer'
+                          ? 'تسجيل الطلب في المنصة'
+                          : currentBusiness.publicContactEnabled && currentBusiness.ownerWhatsApp
+                            ? 'تجهيز رسالة واتساب للنشاط'
+                            : 'التواصل غير متاح لهذا النشاط'
+                      : currentBusiness?.ownerWhatsApp
+                        ? 'إرسال الطلب لواتساب صاحب النشاط'
+                        : 'تأكيد وإرسال الطلب للنشاط'}</span>
                   </>
                 )}
               </button>

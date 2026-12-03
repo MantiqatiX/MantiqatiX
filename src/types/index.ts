@@ -209,6 +209,12 @@ export interface Business {
   walletId?: string;
   messagingPrivacy?: MessagingPrivacyConfig;
   adminApprovedPhone?: boolean;
+  /** Read-only public projection; never writable through merchant/admin mutation paths. */
+  isPublicReadOnly?: boolean;
+  publicContactEnabled?: boolean;
+  publicCatalogPublished?: boolean;
+  branchId?: string;
+  businessCode?: string;
 }
 
 export type MessagingPrivacyMode =
@@ -474,6 +480,13 @@ export interface AuthSession {
   userPhone?: string;
   assignedRegion?: string;
   isTwoFactorVerified?: boolean;
+  /** Supabase Auth user ID; never a source of authorization by itself. */
+  supabaseUserId?: string;
+  /** Exact active membership identifier returned by the membership verifier. */
+  membershipId?: string;
+  /** Tenant and branch scope resolved from verified server membership. */
+  tenantId?: string;
+  branchId?: string;
 }
 
 // Enterprise Observability & Hyperscale Simulation Types

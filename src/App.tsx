@@ -14,6 +14,7 @@ import { MemberMessagesView } from './components/MemberMessagesView';
 import { MantyGoBiddingView } from './components/MantyGoBiddingView';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { LoginModal } from './components/auth/LoginModal';
+import { PublicOwnerPortal } from './components/public/PublicOwnerPortal';
 import { UserProfileModal } from './components/auth/UserProfileModal';
 import { SubscribeBusinessModal } from './components/common/SubscribeBusinessModal';
 import { AdRequestModal } from './components/common/AdRequestModal';
@@ -54,6 +55,8 @@ const MainContent: React.FC = () => {
     requestCatalogViaAdminWhatsApp,
     isUserProfileModalOpen,
     setIsUserProfileModalOpen,
+    isOwnerPortalOpen,
+    setIsOwnerPortalOpen,
     authSession,
     loginAsCustomer,
     loginAsSubscriber,
@@ -132,7 +135,7 @@ const MainContent: React.FC = () => {
       data-laptop-lock-active={laptopLock.isScaledMobileOrTablet ? 'true' : 'false'}
       data-laptop-reference-width={laptopLock.referenceWidthPx}
       style={laptopLock.containerStyle}
-      className="min-h-screen flex flex-col bg-slate-50/70 text-slate-800"
+      className="mx-app-shell min-h-screen flex flex-col bg-slate-50/70 text-slate-800"
     >
       {/* Google Maps Platform Demo Quota Notice (Persistent across child unmounts) */}
       {gmpQuotaExceeded && (
@@ -440,6 +443,7 @@ const MainContent: React.FC = () => {
       {/* Modals & Non-Intrusive Ad Windows */}
       <CartDrawer />
       <LoginModal />
+      <PublicOwnerPortal isOpen={isOwnerPortalOpen} onClose={() => setIsOwnerPortalOpen(false)} />
       <UserProfileModal isOpen={isUserProfileModalOpen} onClose={() => setIsUserProfileModalOpen(false)} />
       <SubscribeBusinessModal />
       <AdRequestModal />

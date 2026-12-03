@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './mantiqatix-theme.css';
 
 // Tier-1 Google Maps Platform quota & auth listener at module root
 if (typeof window !== 'undefined') {

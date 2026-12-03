@@ -1,5 +1,21 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
+import { fetchPublicCatalogDirectory } from '../lib/publicCatalogClient';
+import {
+  buildDemoOrderRequest,
+  buildDemoOrderWhatsAppUrl,
+  parseDemoOrderConfirmation,
+} from '../lib/demoOrderClient';
+import { resolveExactBusinessScope } from '../lib/authenticatedBusinessScope';
+import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
+import { findActiveCustomerMembership } from '../lib/supabaseMembershipAuth';
+import {
+  fetchAuthenticatedBusinessCatalog,
+  type CatalogAdminBusinessProjection,
+  type CatalogAdminBranch,
+  type CatalogAdminProviderProjection,
+} from '../lib/catalogAdminRead';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -69,7 +85,6 @@ import {
   canAddProduct,
   createBackupPayload,
   createInitialPlatformWallets,
-  executeWalletLedgerOperation,
   formatDirectCredentialsText,
   generateAdminCatalogRequestWhatsAppUrl,
   generateBusinessMarketingCampaign,
@@ -136,11 +151,31 @@ import {
   LivePlatformOrder,
   OrderFulfillmentStatus,
   createLivePlatformOrder,
-  advanceOrderFulfillmentStatus,
   createInitialSeedLiveOrders,
   normalizeBusinessCommissionAndSubscription,
   deductOrderCommissionFromMerchantWallet,
 } from '../utils/liveOrderFulfillmentEngine';
+
+async function resolveAuthenticatedUserSession(authClient: SupabaseClient, user: User): Promise<AuthSession> {
+  const guestSession: AuthSession = {
+    role: 'guest',
+    supabaseUserId: user.id,
+    userEmail: user.email || undefined,
+  };
+  const { data: memberships, error } = await authClient
+    .from('user_memberships')
+    .select('id,user_id,tenant_id,business_id,branch_id,role,status')
+    .eq('user_id', user.id)
+    .eq('status', 'ACTIVE')
+    .eq('role', 'CUSTOMER')
+    .limit(2);
+
+  if (error) return guestSession;
+  const customerMembership = findActiveCustomerMembership(memberships, user.id);
+  return customerMembership
+    ? { ...guestSession, role: 'customer', membershipId: customerMembership.id }
+    : guestSession;
+}
 
 export type ViewMode =
   | 'public_storefront'
@@ -179,9 +214,16 @@ interface AppContextType {
 
   // Authentication & Session
   authSession: AuthSession;
-  loginAsCustomer: (identifier: string, passwordInput?: string) => { success: boolean; error?: string };
+  loginWithEmail: (email: string, password: string) => Promise<{ success: boolean; error?: string; message?: string }>;
+  loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
+  registerWithEmail: (fullName: string, email: string, password: string) => Promise<{ success: boolean; error?: string; message?: string; needsConfirmation?: boolean }>;
+  loginAsCustomer: (identifier: string, passwordInput?: string) => Promise<{ success: boolean; error?: string }>;
   loginAsSubscriber: (identifier: string, password: string) => { success: boolean; error?: string };
   loginAsAdmin: (password: string) => Promise<{ success: boolean; error?: string }>;
+  isPasswordRecovery: boolean;
+  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
+  completePasswordRecovery: (password: string) => Promise<{ success: boolean; error?: string }>;
+  refreshAuthSession: () => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   demoCustomerAccounts: DemoCustomerAccount[];
   customerAccounts: DemoCustomerAccount[];
@@ -191,12 +233,20 @@ interface AppContextType {
   rolePermissions: ReturnType<typeof getRolePermissionsSummary>;
   isLoginModalOpen: boolean;
   setIsLoginModalOpen: (open: boolean) => void;
+  isOwnerPortalOpen: boolean;
+  setIsOwnerPortalOpen: (open: boolean) => void;
   isUserProfileModalOpen: boolean;
   setIsUserProfileModalOpen: (open: boolean) => void;
 
   // Data Collections
   businesses: Business[];
   products: Product[];
+  /** Published public-only directory projections; never included in admin persistence. */
+  publicDirectoryBusinesses: Business[];
+  publicDirectoryProducts: Product[];
+  publicDirectoryHasMore: boolean;
+  publicDirectoryLoadingMore: boolean;
+  loadMorePublicDirectory: () => Promise<boolean>;
   subscribers: Subscriber[];
   adminSettings: AdminSettings;
 
@@ -284,6 +334,12 @@ interface AppContextType {
     stats: CatalogStatsSummary | null;
     total: number;
     totalFiltered: number;
+    business?: CatalogAdminBusinessProjection | null;
+    provider?: CatalogAdminProviderProjection | null;
+    branches?: CatalogAdminBranch[];
+    selectedBranchId?: string;
+    catalogReadiness?: string;
+    message?: string;
   }>;
 
   // Subscriber Actions & Direct Password Assignment
@@ -316,10 +372,21 @@ interface AppContextType {
   setIsCartOpen: (open: boolean) => void;
   submitOrderViaWhatsApp: (
     customer: CustomerOrderData,
-    overrideCartItems?: CartItem[]
-  ) => { success: boolean; url?: string; error?: string; order?: LivePlatformOrder };
+    overrideCartItems?: CartItem[],
+    clientIdempotencyKey?: string
+  ) => Promise<{
+    success: boolean;
+    url?: string;
+    error?: string;
+    order?: LivePlatformOrder;
+    orderNumber?: string;
+    orderId?: string;
+    totalAmount?: number;
+    currency?: string;
+    source?: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production';
+  }>;
   liveOrders: LivePlatformOrder[];
-  updateLiveOrderStatus: (orderId: string, nextStatus: OrderFulfillmentStatus) => void;
+  updateLiveOrderStatus: (orderId: string, nextStatus: OrderFulfillmentStatus) => { success: boolean; error?: string };
   isLiveOperationsModalOpen: boolean;
   setIsLiveOperationsModalOpen: (open: boolean) => void;
   getAuthHeaders: (extra?: Record<string, string>) => Promise<Record<string, string>>;
@@ -340,7 +407,7 @@ interface AppContextType {
   resetToDefaultData: () => void;
   isOfficialLiveProduction: boolean;
   lastLiveSyncTimestamp: string;
-  commitCurrentDataAsOfficialLive: () => Promise<{ success: boolean; committedAt: string }>;
+  commitCurrentDataAsOfficialLive: () => Promise<{ success: boolean; committedAt: string; error?: string }>;
 
   // Financial & Sales Reports
   salesRecords: SaleRecord[];
@@ -597,7 +664,6 @@ const STORAGE_KEYS = {
   WALLET_TXS: 'mantiqatix_wallet_txs_v8',
   CAMPAIGNS: 'mantiqatix_marketing_campaigns_v8',
   MEMBER_MESSAGES: 'mantiqatix_member_messages_v8',
-  ADOPTED_BASELINE: 'mantiqatix_official_live_baseline_v8',
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -694,6 +760,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return resolveList(INITIAL_PRODUCTS);
     }
   });
+
+  // Public directory projections are kept separate from mutable/local business state.
+  const [publicDirectoryBusinesses, setPublicDirectoryBusinesses] = useState<Business[]>([]);
+  const [publicDirectoryProducts, setPublicDirectoryProducts] = useState<Product[]>([]);
+  const [publicDirectoryHasMore, setPublicDirectoryHasMore] = useState(false);
+  const [publicDirectoryNextCursor, setPublicDirectoryNextCursor] = useState<string | null>(null);
+  const [publicDirectoryLoadingMore, setPublicDirectoryLoadingMore] = useState(false);
+  const publicDirectoryLoadLock = useRef(false);
+
+  const loadMorePublicDirectory = useCallback(async (): Promise<boolean> => {
+    if (
+      !isSupabaseConfigured ||
+      !supabase ||
+      !publicDirectoryHasMore ||
+      !publicDirectoryNextCursor ||
+      publicDirectoryLoadLock.current
+    ) {
+      return false;
+    }
+
+    publicDirectoryLoadLock.current = true;
+    setPublicDirectoryLoadingMore(true);
+    try {
+      const page = await fetchPublicCatalogDirectory(publicDirectoryNextCursor);
+      setPublicDirectoryBusinesses((previous) => {
+        const byId = new Map(previous.map((business) => [business.id, business]));
+        for (const business of page.businesses) byId.set(business.id, business);
+        return Array.from(byId.values());
+      });
+      setPublicDirectoryProducts((previous) => {
+        const byId = new Map(previous.map((product) => [product.id, product]));
+        for (const product of page.products) byId.set(product.id, product);
+        return Array.from(byId.values());
+      });
+      setPublicDirectoryHasMore(page.pagination.hasMore);
+      setPublicDirectoryNextCursor(page.pagination.nextCursor);
+      return page.businesses.length > 0 || page.pagination.hasMore;
+    } catch (error) {
+      console.warn('Could not load the next public directory page:', error instanceof Error ? error.message : 'UNKNOWN');
+      return false;
+    } finally {
+      publicDirectoryLoadLock.current = false;
+      setPublicDirectoryLoadingMore(false);
+    }
+  }, [publicDirectoryHasMore, publicDirectoryNextCursor]);
 
   const [subscribers, setSubscribers] = useState<Subscriber[]>(() =>
     INITIAL_SUBSCRIBERS.map((subscriber) => ({
@@ -983,10 +1094,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return result;
   };
 
-  // Auth Session State
-  // A localStorage role is presentation data, never an authenticated session.
-  // Until Supabase Auth is wired to the UI, always start as guest and clear old roles.
+  // Auth roles are derived only from a verified Supabase session and the caller's
+  // own active membership row. Local storage never grants a role.
   const [authSession, setAuthSession] = useState<AuthSession>({ role: 'guest' });
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   useEffect(() => {
     try {
       localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
@@ -995,17 +1106,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
-  // In-memory signed session token (never stored in localStorage/sessionStorage)
+  // Access tokens stay in Supabase Auth storage and in this in-memory request ref.
   const authTokenRef = useRef<string | null>(null);
   const pendingAuthPromiseRef = useRef<Promise<string | null> | null>(null);
 
-  const getAuthHeaders = useCallback(async (extra: Record<string, string> = {}): Promise<Record<string, string>> => {
-    if (!authTokenRef.current && pendingAuthPromiseRef.current) {
-      try {
-        await pendingAuthPromiseRef.current;
-      } catch {
-        // fallback to HttpOnly cookie session
+  useEffect(() => {
+    const authClient = supabase;
+    if (!authClient || !isSupabaseConfigured) return;
+    let active = true;
+
+    const restoreCustomerSession = async (session: Session | null) => {
+      authTokenRef.current = session?.access_token || null;
+      if (!session?.user) {
+        if (active) setAuthSession({ role: 'guest' });
+        return;
       }
+
+      const nextSession = await resolveAuthenticatedUserSession(authClient, session.user);
+      if (active) setAuthSession(nextSession);
+    };
+
+    void authClient.auth.getSession().then(({ data, error }) => {
+      if (active && !error) void restoreCustomerSession(data.session);
+    });
+
+    const { data: { subscription } } = authClient.auth.onAuthStateChange((event, session) => {
+      authTokenRef.current = session?.access_token || null;
+      if (event === 'SIGNED_OUT') {
+        setAuthSession({ role: 'guest' });
+        setIsPasswordRecovery(false);
+        return;
+      }
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setIsLoginModalOpen(true);
+      }
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        // Avoid awaiting another Supabase call while the Auth event lock is held.
+        setTimeout(() => {
+          if (active) void restoreCustomerSession(session);
+        }, 0);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const getAuthHeaders = useCallback(async (extra: Record<string, string> = {}): Promise<Record<string, string>> => {
+    if (!authTokenRef.current && supabase && isSupabaseConfigured) {
+      const { data } = await supabase.auth.getSession();
+      authTokenRef.current = data.session?.access_token || null;
     }
     const headers: Record<string, string> = {
       'X-Requested-With': 'XMLHttpRequest',
@@ -1018,6 +1171,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
 
   // Read URL query parameter for ?store=slug-or-id
@@ -1147,10 +1301,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(STORAGE_KEYS.SUB_REQUESTS, JSON.stringify(subscriptionRequests));
   }, [subscriptionRequests]);
 
-  // Tenant Isolation logic: Subscriber (Business Owner) is strictly locked to their own assigned business
+  // Tenant Isolation logic: merchants remain pinned to their own mutable business.
+  // Visitors/admins may open a published public projection, which is kept separate from local admin data.
   const currentBusiness = (() => {
-    if (authSession.role === 'subscriber' && authSession.businessId) {
-      return businesses.find((b) => b.id === authSession.businessId) || businesses[0];
+    if (authSession.role === 'subscriber') {
+      return resolveExactBusinessScope(businesses, authSession.businessId) || undefined;
+    }
+    if (isSupabaseConfigured) {
+      // Any configured Supabase runtime (Production or isolated DEMO) is authoritative.
+      // Never mix local seed fixtures or stale browser records into a server-backed directory.
+      return publicDirectoryBusinesses.find((b) => b.id === selectedBusinessId)
+        || publicDirectoryBusinesses[0];
     }
     return businesses.find((b) => b.id === selectedBusinessId) || businesses[0];
   })();
@@ -1165,7 +1326,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [authSession.role]
   );
 
-  const businessProducts = products.filter((p) => p.businessId === currentBusiness?.id);
+  const businessProducts = currentBusiness?.isPublicReadOnly
+    ? publicDirectoryProducts.filter((p) => p.businessId === currentBusiness.id)
+    : products.filter((p) => p.businessId === currentBusiness?.id);
+
+  // Reuse Manty's GET-only public catalog directory. Its results never enter the
+  // writable businesses/products state or the legacy production-state autosave.
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPublicCatalogDirectory().then((snapshot) => {
+      if (cancelled) return;
+      setPublicDirectoryBusinesses(snapshot.businesses);
+      setPublicDirectoryProducts(snapshot.products);
+      setPublicDirectoryHasMore(snapshot.pagination.hasMore);
+      setPublicDirectoryNextCursor(snapshot.pagination.nextCursor);
+
+      // Resolve direct public storefront links after the backend directory arrives.
+      // The initial AppContext state can only resolve seed/local businesses.
+      const requestedStore = new URLSearchParams(window.location.search).get('store')?.trim();
+      if (requestedStore) {
+        const target = snapshot.businesses.find((business) =>
+          business.id === requestedStore ||
+          business.slug === requestedStore ||
+          business.businessCode === requestedStore
+        );
+        if (target) setSelectedBusinessId(target.id);
+      }
+    }).catch((error) => {
+      if (!cancelled) {
+        console.warn('Public catalog directory is unavailable in this runtime:', error instanceof Error ? error.message : 'UNKNOWN');
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   // Taxonomy Category Handlers
   const addCategory = (data: { name: string; functionalGroupId: FunctionalGroupId; description?: string }): ActivityCategory => {
@@ -1205,59 +1398,213 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  // Authentication Handlers (Backed by Live Backend Server Auth & Session JWT)
-  const loginAsCustomer = (_identifier: string, _passwordInput?: string) => {
-    return {
-      success: false,
-      error: 'تسجيل دخول العملاء المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وتأكيد ملف العميل.',
-    };
-  };
-
-  const loginAsSubscriber = (_identifier: string, _password: string) => {
-    return {
-      success: false,
-      error: 'تسجيل دخول أصحاب الأنشطة المحلي متوقف. سيتم تفعيله بعد ربط Supabase Auth وعضوية النشاط.',
-    };
-  };
-
-  const loginAsAdmin = async (passwordInput: string) => {
-    if (!passwordInput.trim()) {
-      return { success: false, error: 'أدخل كلمة المرور المعتمدة.' };
+  const loginWithEmail = async (emailInput: string, passwordInput: string) => {
+    const email = String(emailInput || '').trim().toLowerCase();
+    const password = String(passwordInput || '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
+      return { success: false, error: 'أدخل بريدًا إلكترونيًا صحيحًا وكلمة المرور.' };
+    }
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'خدمة تسجيل الدخول غير مهيأة في بيئة التشغيل الحالية.' };
     }
 
-    // The legacy backend accepts this only in an explicitly enabled non-production
-    // preview. Production startup is blocked and real production auth must use
-    // Supabase Auth + server-side membership/permission checks.
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user || !data.session) {
+      return { success: false, error: 'تعذر تسجيل الدخول. راجع البريد الإلكتروني وكلمة المرور.' };
+    }
+
+    authTokenRef.current = data.session.access_token;
+    const nextSession = await resolveAuthenticatedUserSession(supabase, data.user);
+    setAuthSession(nextSession);
+    setCurrentView('directory');
+    setIsLoginModalOpen(false);
+    return {
+      success: true,
+      message: nextSession.role === 'customer'
+        ? 'تم تسجيل الدخول كعميل.'
+        : 'تم تسجيل الدخول. حسابك يعمل حالياً بصلاحيات مستخدم عام حتى اعتماد العضوية المناسبة.',
+    };
+  };
+
+  const loginWithGoogle = async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'خدمة تسجيل الدخول غير مهيأة في بيئة التشغيل الحالية.' };
+    }
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        credentials: 'include',
-        body: JSON.stringify({ roleType: 'admin', password: passwordInput }),
+      const redirectTo = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, queryParams: { prompt: 'select_account' } },
       });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.success || !result?.token) {
-        return {
-          success: false,
-          error: result?.message || result?.error || 'تسجيل دخول الإدارة غير متاح في هذه البيئة.',
-        };
-      }
-
-      authTokenRef.current = result.token;
-      pendingAuthPromiseRef.current = Promise.resolve(result.token as string);
-      setAuthSession({ role: 'admin' });
-      setCurrentView('super_admin');
-      setIsLoginModalOpen(false);
-      return { success: true };
+      return error
+        ? { success: false, error: 'تعذر بدء تسجيل الدخول باستخدام Google. راجع إعدادات مزود Google وعنوان إعادة التوجيه.' }
+        : { success: true };
     } catch {
-      return { success: false, error: 'تعذر الاتصال بخادم المصادقة.' };
+      return { success: false, error: 'تعذر بدء تسجيل الدخول باستخدام Google.' };
     }
+  };
+
+  const registerWithEmail = async (fullNameInput: string, emailInput: string, passwordInput: string) => {
+    const fullName = String(fullNameInput || '').trim();
+    const email = String(emailInput || '').trim().toLowerCase();
+    const password = String(passwordInput || '');
+    if (fullName.length < 2) return { success: false, error: 'اكتب الاسم الكامل.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { success: false, error: 'اكتب بريدًا إلكترونيًا صحيحًا.' };
+    if (password.length < 8) return { success: false, error: 'كلمة المرور يجب ألا تقل عن 8 أحرف.' };
+    if (!supabase || !isSupabaseConfigured) return { success: false, error: 'خدمة التسجيل غير مهيأة في بيئة التشغيل الحالية.' };
+
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: fullName, name: fullName },
+        emailRedirectTo: redirectTo,
+      },
+    });
+    if (error) {
+      return { success: false, error: 'تعذر إنشاء الحساب. قد يكون البريد مسجلاً بالفعل أو إعدادات البريد غير مكتملة.' };
+    }
+    if (!data.user) return { success: false, error: 'لم يتم إنشاء الحساب. حاول مرة أخرى.' };
+
+    if (data.session) {
+      authTokenRef.current = data.session.access_token;
+      const nextSession = await resolveAuthenticatedUserSession(supabase, data.user);
+      setAuthSession(nextSession);
+      setCurrentView('directory');
+      setIsLoginModalOpen(false);
+      return {
+        success: true,
+        message: nextSession.role === 'customer'
+          ? 'تم إنشاء الحساب وتسجيل الدخول كعميل.'
+          : 'تم إنشاء الحساب. تفعيل صلاحيات العميل أو صاحب النشاط يتطلب اعتماد العضوية.',
+      };
+    }
+
+    return {
+      success: true,
+      needsConfirmation: true,
+      message: 'تم إنشاء الحساب. افتح رسالة التأكيد المرسلة إلى بريدك الإلكتروني. إنشاء الحساب لا يمنح صلاحيات نشاط أو إدارة تلقائيًا.',
+    };
+  };
+
+  // Customer login uses Supabase Auth plus the user's own RLS-protected membership.
+  // No role can be supplied by the browser or inferred from a local account record.
+  const loginAsCustomer = async (identifier: string, passwordInput?: string) => {
+    const email = String(identifier || '').trim().toLowerCase();
+    const password = String(passwordInput || '');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
+      return { success: false, error: 'أدخل البريد الإلكتروني وكلمة المرور.' };
+    }
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'تسجيل الدخول الفعلي غير متاح في بيئة التشغيل الحالية.' };
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user || !data.session) {
+      return { success: false, error: 'تعذر تسجيل الدخول. راجع البريد وكلمة المرور أو حالة الحساب.' };
+    }
+
+    authTokenRef.current = data.session.access_token;
+    const { data: memberships, error: membershipError } = await supabase
+      .from('user_memberships')
+      .select('id,user_id,tenant_id,business_id,branch_id,role,status')
+      .eq('user_id', data.user.id)
+      .eq('status', 'ACTIVE')
+      .eq('role', 'CUSTOMER')
+      .limit(2);
+
+    const customerMembership = membershipError
+      ? null
+      : findActiveCustomerMembership(memberships, data.user.id);
+    if (!customerMembership) {
+      await supabase.auth.signOut();
+      authTokenRef.current = null;
+      return {
+        success: false,
+        error: membershipError
+          ? 'تعذر التحقق من عضوية الحساب. لم يتم فتح أي صلاحيات.'
+          : 'الحساب لا يملك عضوية عميل نشطة منفردة. تواصل مع إدارة المنصة.',
+      };
+    }
+
+    setAuthSession({
+      role: 'customer',
+      supabaseUserId: data.user.id,
+      membershipId: customerMembership.id,
+      userEmail: data.user.email || email,
+    });
+    setCurrentView('directory');
+    setIsLoginModalOpen(false);
+    return { success: true };
+  };
+
+  // Merchant access stays disabled until the private business projection and
+  // catalog mutations are served exclusively by the authenticated backend.
+  const loginAsSubscriber = (_identifier: string, _password: string) => ({
+    success: false,
+    error: 'دخول صاحب النشاط متوقف مؤقتًا حتى اكتمال ربط بيانات النشاط والكتالوج وعمليات التعديل بالخادم.',
+  });
+
+  // Platform-admin access must come from the independent platform-admin registry,
+  // never from a local password or a tenant membership role.
+  const loginAsAdmin = async (_passwordInput: string) => ({
+    success: false,
+    error: 'دخول إدارة المنصة غير متاح عبر كلمة مرور محلية. يلزم ربط تحقق صلاحية المنصة المستقل أولًا.',
+  });
+
+  const requestPasswordReset = async (emailInput: string) => {
+    const email = String(emailInput || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { success: false, error: 'أدخل بريدًا إلكترونيًا صحيحًا أولًا.' };
+    }
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'استعادة كلمة المرور غير متاحة في بيئة التشغيل الحالية.' };
+    }
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo,
+    });
+    return error
+      ? { success: false, error: 'تعذر إرسال رابط إعادة التعيين. راجع إعدادات البريد وعناوين إعادة التوجيه.' }
+      : { success: true };
+  };
+
+  const completePasswordRecovery = async (password: string) => {
+    if (!supabase || !isSupabaseConfigured || !isPasswordRecovery) {
+      return { success: false, error: 'افتح رابط استعادة كلمة المرور المرسل إلى بريدك أولًا.' };
+    }
+    if (password.length < 8) {
+      return { success: false, error: 'كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.' };
+    }
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return { success: false, error: 'تعذر تحديث كلمة المرور. أعد فتح رابط الاستعادة.' };
+    setIsPasswordRecovery(false);
+    setIsLoginModalOpen(false);
+    return { success: true };
+  };
+
+  const refreshAuthSession = async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'تجديد الجلسة غير متاح في بيئة التشغيل الحالية.' };
+    }
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data.session) {
+      authTokenRef.current = null;
+      setAuthSession({ role: 'guest' });
+      setCurrentView('directory');
+      return { success: false, error: 'لا توجد جلسة صالحة لتجديدها. سجّل الدخول مرة أخرى.' };
+    }
+    authTokenRef.current = data.session.access_token;
+    return { success: true };
   };
 
   const logout = () => {
     authTokenRef.current = null;
     pendingAuthPromiseRef.current = null;
-    void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    if (supabase && isSupabaseConfigured) {
+      void supabase.auth.signOut();
+    }
     setAuthSession({ role: 'guest' });
     setCurrentView('directory');
   };
@@ -1341,28 +1688,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSubscribers(adoptedSubs);
     setAdRequests(adoptedAds);
 
-    const nowStr = new Date().toLocaleString('ar-EG');
-    setLastLiveSyncTimestamp(nowStr);
-    void fetch('/api/production-state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        isOfficialProduction: true,
-        committedAt: nowStr,
-        businesses: adoptedList,
-        products,
-        subscribers: adoptedSubs,
-        adminSettings,
-        salesRecords,
-        adRequests: adoptedAds,
-        contactMessages,
-        subscriptionRequests,
-        wallets,
-        walletTransactions,
-        generatedCampaigns,
-        memberDirectMessages,
-      }),
-    }).catch(() => {});
+
   };
 
   const addBusiness = (data: Omit<Business, 'id' | 'createdAt'>): string => {
@@ -2036,6 +2362,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const fetchBusinessCatalog = useCallback(
     async (businessId: string, params: CatalogQueryParams = {}) => {
+      // DEMO merchant catalog reads use the authenticated catalog-admin Edge Function.
+      // Do not fall back to legacy /api/catalog when the caller lacks an exact tenant/business scope.
+      if (isDemoSupabaseRuntime && authSession.role === 'subscriber') {
+        if (!authSession.tenantId || authSession.businessId !== businessId) {
+          return {
+            success: false,
+            products: [],
+            categories: [],
+            stats: null,
+            total: 0,
+            totalFiltered: 0,
+          };
+        }
+        const result = await fetchAuthenticatedBusinessCatalog({
+          tenantId: authSession.tenantId,
+          businessId,
+          branchId: authSession.branchId,
+        }, params);
+        return {
+          success: result.success,
+          products: result.products,
+          categories: result.categories,
+          stats: result.stats,
+          total: result.total,
+          totalFiltered: result.totalFiltered,
+          business: result.business,
+          provider: result.provider,
+          branches: result.branches,
+          selectedBranchId: result.selectedBranchId,
+          catalogReadiness: result.catalogReadiness,
+          message: result.message,
+        };
+      }
+
       const qs = new URLSearchParams();
       if (params.searchQuery) qs.set('searchQuery', params.searchQuery);
       if (params.category && params.category !== 'all') qs.set('category', params.category);
@@ -2085,7 +2445,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
     },
-    []
+    [authSession]
   );
 
   // Subscriber Actions & Direct Password Assignment
@@ -2253,10 +2613,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCartItems([]);
   };
 
-  const submitOrderViaWhatsApp = (
+  const submitOrderViaWhatsApp = async (
     customer: CustomerOrderData,
-    overrideCartItems?: CartItem[]
-  ): { success: boolean; url?: string; error?: string; order?: LivePlatformOrder } => {
+    overrideCartItems?: CartItem[],
+    clientIdempotencyKey?: string
+  ): Promise<{
+    success: boolean;
+    url?: string;
+    error?: string;
+    order?: LivePlatformOrder;
+    orderNumber?: string;
+    orderId?: string;
+    totalAmount?: number;
+    currency?: string;
+    source?: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production';
+  }> => {
     const effectiveItems =
       Array.isArray(overrideCartItems) && overrideCartItems.length > 0 ? overrideCartItems : cartItems;
 
@@ -2276,134 +2647,216 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, error: 'يرجى كتابة الاسم ورقم الجوال للطلب.' };
     }
 
-    const hasDirectWhatsApp = Boolean(currentBusiness.ownerWhatsApp && currentBusiness.ownerWhatsApp.trim().length > 0);
-    const url = hasDirectWhatsApp
-      ? generateWhatsAppOrderUrl(
-          currentBusiness.ownerWhatsApp,
-          currentBusiness.name,
-          effectiveItems,
-          customer,
-          adminSettings.currency || 'ج.م'
-        )
-      : '';
+    // Authenticated Production customers can save an order through the server-authoritative order-create Edge Function.
+    // Guests continue to the consent-gated manual WhatsApp handoff below.
+    if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime && authSession.role === 'customer') {
+      if (customer.paymentMethod === 'paymob' || Number(customer.paymobFee || 0) > 0 || customer.paymobTransactionRef) {
+        return { success: false, error: 'الدفع الإلكتروني غير متاح حاليًا. اختر الدفع عند الاستلام.' };
+      }
+      if (!supabase || !isSupabaseConfigured) {
+        return { success: false, error: 'خدمة الطلبات الإنتاجية غير مهيأة حاليًا.' };
+      }
+      const branchId = String(currentBusiness.branchId || '');
+      if (!branchId) {
+        return { success: false, error: 'لم يتم تحديد فرع إنتاجي نشط لهذا النشاط. لم يتم حفظ الطلب.' };
+      }
+      if (!customer.customerAddress.trim()) {
+        return { success: false, error: 'اكتب عنوان التوصيل قبل تسجيل الطلب.' };
+      }
+      if (effectiveItems.some((item) => !item.product.id || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+        return { success: false, error: 'توجد أصناف أو كميات غير صالحة في السلة.' };
+      }
 
-    const createdOrder = createLivePlatformOrder({
-      business: currentBusiness,
-      cartItems: effectiveItems,
-      customerName: customer.customerName,
-      customerPhone: customer.customerPhone,
-      customerAddress: customer.customerAddress,
-      deliveryNotes: customer.deliveryNotes,
-      paymentMethod: customer.paymentMethod === 'paymob' ? 'paymob' : 'cod',
-      paymobChannel: customer.paymobChannel,
-      paymobFeeEgp: customer.paymobFee || 0,
-      transactionRef: customer.paymobTransactionRef,
-    });
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        const sessionUserId = sessionData.session?.user?.id;
+        if (sessionError || !accessToken || !sessionUserId || sessionUserId !== authSession.supabaseUserId) {
+          return { success: false, error: 'انتهت جلسة العميل أو تغير الحساب. سجّل الدخول مرة أخرى.' };
+        }
 
-    setLiveOrders((prev) => [createdOrder, ...prev]);
-    void fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(createdOrder),
-    }).catch(() => {});
+        const orderId = crypto.randomUUID();
+        const idempotencyKey = clientIdempotencyKey || crypto.randomUUID();
+        const { data, error } = await supabase.functions.invoke('order-create', {
+          body: {
+            orderId,
+            businessId: currentBusiness.id,
+            branchId,
+            clientIdempotencyKey: idempotencyKey,
+            currency: 'EGP',
+            customerName: customer.customerName.trim(),
+            customerPhone: customer.customerPhone.trim(),
+            deliveryAddress: customer.customerAddress.trim(),
+            notes: customer.deliveryNotes?.trim() || null,
+            items: effectiveItems.map((item) => ({
+              catalogItemId: item.product.id,
+              quantity: item.quantity,
+              selectedOptionIds: [],
+            })),
+            metadata: {
+              source: 'MANTIQATIX_PRODUCTION_PUBLIC_CATALOG',
+              checkout: 'CASH_ON_DELIVERY',
+            },
+          },
+        });
 
-    // Automatically deduct calculated commission from the Business Owner's Wallet if commission > 0
-    if (createdOrder.platformCommissionEgp > 0) {
-      const deductionRes = deductOrderCommissionFromMerchantWallet({
-        business: currentBusiness,
-        orderNumber: createdOrder.orderNumber,
-        orderId: createdOrder.id,
-        commissionEgp: createdOrder.platformCommissionEgp,
-        commissionFormulaAr: createdOrder.commissionFormulaAr || 'عمولة المنصة المعتمدة',
-        wallets,
-        subscribers,
-      });
+        if (error || !data || data.error) {
+          return { success: false, error: 'لم يتم تأكيد حفظ الطلب من الخادم. لم نعرض الطلب على أنه مكتمل.' };
+        }
+        const savedOrderId = String(data.id || data.order?.id || '');
+        const serverTotal = Number(data.total_amount ?? data.order?.total_amount);
+        const serverCurrency = String(data.currency || data.order?.currency || 'EGP');
+        if (!savedOrderId || !Number.isFinite(serverTotal) || serverTotal < 0) {
+          return { success: false, error: 'استجابة خادم الطلبات غير مكتملة. لم يتم تأكيد الطلب.' };
+        }
 
-      if (deductionRes.deducted) {
-        setWallets(deductionRes.updatedWallets);
-        if (deductionRes.updatedSubscribers) {
-          setSubscribers(deductionRes.updatedSubscribers);
-        }
-        const newTxs = [
-          ...(deductionRes.merchantTransaction ? [deductionRes.merchantTransaction] : []),
-          ...(deductionRes.adminTransaction ? [deductionRes.adminTransaction] : []),
-        ];
-        if (newTxs.length > 0) {
-          setWalletTransactions((prev) => [...newTxs, ...prev]);
-        }
-        if (deductionRes.updatedMerchantWallet && deductionRes.merchantTransaction) {
-          void fetch('/api/wallets/transaction', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              updatedWallet: deductionRes.updatedMerchantWallet,
-              transaction: deductionRes.merchantTransaction,
-            }),
-          }).catch(() => {});
-        }
-        if (deductionRes.updatedAdminWallet && deductionRes.adminTransaction) {
-          void fetch('/api/wallets/transaction', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              updatedWallet: deductionRes.updatedAdminWallet,
-              transaction: deductionRes.adminTransaction,
-            }),
-          }).catch(() => {});
-        }
+        return {
+          success: true,
+          orderId: savedOrderId,
+          orderNumber: `MX-${savedOrderId.slice(0, 8).toUpperCase()}`,
+          totalAmount: serverTotal,
+          currency: serverCurrency,
+          source: 'production',
+        };
+      } catch {
+        return { success: false, error: 'تعذر الاتصال بخادم الطلبات. لم يتم تأكيد حفظ الطلب.' };
       }
     }
 
-    // Record each cart item as a real completed sale in the backend with accurate item commission
-    effectiveItems.forEach((item, idx) => {
-      const itemTotal = item.product.price * item.quantity;
-      const itemComm = createdOrder.items[idx]?.itemCommissionEgp || 0;
-      addSaleRecord({
+    // Published Production storefronts allow an explicit customer-to-business WhatsApp handoff.
+    // This is NOT a server order, invoice, payment, or inventory reservation.
+    if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime) {
+      if (customer.paymentMethod === 'paymob' || Number(customer.paymobFee || 0) > 0 || customer.paymobTransactionRef) {
+        return { success: false, error: 'الدفع الإلكتروني غير متاح لهذا الكتالوج العام. اختر الدفع عند الاستلام عبر التواصل مع النشاط.' };
+      }
+      if (currentBusiness.publicContactEnabled !== true || !currentBusiness.ownerWhatsApp.trim()) {
+        return { success: false, error: 'النشاط لم يعتمد نشر رقم واتساب للتواصل العام. لا يمكن إرسال طلب عبر رقم غير معتمد.' };
+      }
+
+      let ownerPhoneDigits = currentBusiness.ownerWhatsApp.replace(/[^0-9]/g, '');
+      if (currentBusiness.ownerWhatsApp.trim().startsWith('00')) {
+        ownerPhoneDigits = ownerPhoneDigits.slice(2);
+      } else if (currentBusiness.countryCode === 'EG' && ownerPhoneDigits.startsWith('0')) {
+        ownerPhoneDigits = '20' + ownerPhoneDigits.slice(1);
+      }
+      if (ownerPhoneDigits.length < 8 || ownerPhoneDigits.length > 15) {
+        return { success: false, error: 'رقم واتساب المنشور غير صالح. تواصل مع إدارة المنصة لتحديث بيانات النشاط.' };
+      }
+
+      const estimatedTotal = Math.round(effectiveItems.reduce((sum, item) => {
+        const price = Number(item.product.price);
+        const quantity = Number(item.quantity);
+        return sum + (Number.isFinite(price) && price >= 0 && Number.isFinite(quantity) && quantity > 0 ? price * quantity : 0);
+      }, 0) * 100) / 100;
+      const safeCustomer: CustomerOrderData = {
+        ...customer,
+        paymentMethod: 'cod',
+        paymobChannel: undefined,
+        paymobFee: 0,
+        paymobTotalPaid: undefined,
+        paymobTransactionRef: undefined,
+        paymobPaidAt: undefined,
+        deliveryNotes: [
+          customer.deliveryNotes?.trim(),
+          'تنبيه: هذه رسالة طلب يدوية وليست طلبًا مسجلًا في قاعدة بيانات المنصة. الأسعار والتوافر والتوصيل تحتاج تأكيد النشاط عبر واتساب.',
+        ].filter(Boolean).join('\n'),
+      };
+      const whatsappUrl = generateWhatsAppOrderUrl(
+        ownerPhoneDigits,
+        currentBusiness.name,
+        effectiveItems,
+        safeCustomer,
+        adminSettings.currency || 'ج.م',
+      );
+      if (!whatsappUrl.startsWith('https://wa.me/')) {
+        return { success: false, error: 'تعذر تجهيز رابط واتساب آمن للنشاط.' };
+      }
+      return {
+        success: true,
+        url: whatsappUrl,
+        totalAmount: estimatedTotal,
+        currency: adminSettings.currency || 'ج.م',
+        source: 'whatsapp_handoff',
+      };
+    }
+
+    // Public DEMO storefront orders are handled only by the server-authoritative DEMO Edge Function.
+    if (currentBusiness.isPublicReadOnly) {
+      if (!isDemoSupabaseRuntime || !isSupabaseConfigured || !supabase) {
+        return { success: false, error: 'متجر DEMO غير متصل بقاعدة بيانات المعاينة المعتمدة.' };
+      }
+      if (authSession.role !== 'customer') {
+        return { success: false, error: 'يجب تسجيل الدخول بحساب عميل معتمد قبل إرسال الطلب.' };
+      }
+      if (customer.paymentMethod === 'paymob' || Number(customer.paymobFee || 0) > 0 || customer.paymobTransactionRef) {
+        return { success: false, error: 'الدفع الإلكتروني غير متاح في بيئة DEMO. اختر الدفع عند الاستلام.' };
+      }
+      if (!currentBusiness.branchId) {
+        return { success: false, error: 'لا يوجد فرع معتمد لهذا المتجر حتى الآن.' };
+      }
+
+      const request = buildDemoOrderRequest({
         businessId: currentBusiness.id,
-        itemType: item.product.type === 'service' ? 'service' : 'product',
-        itemName: item.product.name,
-        quantity: item.quantity,
-        unitPrice: item.product.price,
-        totalAmount: itemTotal,
-        platformCommission: itemComm,
-        netRevenue: Number(Math.max(0, itemTotal - itemComm).toFixed(2)),
-        customerName: customer.customerName.trim(),
-        customerPhone: customer.customerPhone.trim(),
-        status: 'completed',
+        branchId: currentBusiness.branchId,
+        customer,
+        cartItems: effectiveItems,
+        clientIdempotencyKey: clientIdempotencyKey || crypto.randomUUID(),
       });
-    });
+      if (!request.success || !request.payload) {
+        return { success: false, error: request.error || 'بيانات الطلب غير صالحة.' };
+      }
 
-    // Trigger instant pop-up toast and chime sound for merchant
-    const totalOrderAmount = effectiveItems.reduce((acc, it) => acc + it.product.price * it.quantity, 0);
-    const commNoteAr =
-      createdOrder.platformCommissionEgp > 0
-        ? ` — تم خصم عمولة المنصة (${createdOrder.platformCommissionEgp} ج.م) من المحفظة`
-        : ' — (بدون عمولة 0 ج.م)';
-    addMerchantNotification({
-      type: 'new_order',
-      title: `طلب شراء جديد (${createdOrder.orderNumber}) 🛍️`,
-      message: `طلب العميل (${customer.customerName.trim()}) عدد ${effectiveItems.length} صنف بقيمة ${totalOrderAmount.toLocaleString('ar-EG')} ج.م${commNoteAr}`,
-      customerName: customer.customerName.trim(),
-      customerPhone: customer.customerPhone.trim(),
-      amountEgp: totalOrderAmount,
-      itemsCount: effectiveItems.length,
-      businessName: currentBusiness.name,
-      whatsappLink: url || undefined,
-    });
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !sessionData.session?.user || !sessionData.session.access_token) {
+          return { success: false, error: 'انتهت جلسة العميل. سجل الدخول مرة أخرى ثم أعد المحاولة.' };
+        }
 
-    return { success: true, url, order: createdOrder };
+        const { data, error } = await supabase.functions.invoke('demo-order-create', {
+          body: request.payload,
+        });
+        if (error) {
+          return { success: false, error: 'تعذر تسجيل الطلب في خادم DEMO. تحقق من نشر النشاط والمنتجات ثم أعد المحاولة.' };
+        }
+
+        const confirmation = parseDemoOrderConfirmation(data);
+        if (!confirmation) {
+          return { success: false, error: 'لم يستقبل الموقع تأكيدًا صالحًا من خادم الطلبات. لم نعرض الطلب على أنه مكتمل.' };
+        }
+
+        const url = buildDemoOrderWhatsAppUrl({
+          ownerPhone: currentBusiness.ownerWhatsApp || '',
+          businessName: currentBusiness.name,
+          orderId: confirmation.orderId,
+          customer,
+          totalAmount: confirmation.totalAmount,
+          currency: confirmation.currency,
+        });
+
+        return {
+          success: true,
+          url,
+          orderId: confirmation.orderId,
+          orderNumber: `DEMO-${confirmation.orderId.slice(0, 8).toUpperCase()}`,
+          totalAmount: confirmation.totalAmount,
+          currency: confirmation.currency,
+          source: 'demo',
+        };
+      } catch {
+        return { success: false, error: 'تعذر الاتصال بخادم الطلبات. لم يتم تأكيد الطلب.' };
+      }
+    }
+
+    return {
+      success: false,
+      error: 'إنشاء الطلبات لهذا النشاط غير متاح بعد. يلزم ربط order-create والتحقق من عضوية العميل والنشاط والفرع وتأكيد السعر من الخادم قبل اعتماد الطلب.',
+    };
   };
 
-  const updateLiveOrderStatus = (orderId: string, nextStatus: OrderFulfillmentStatus) => {
-    setLiveOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? advanceOrderFulfillmentStatus(o, nextStatus) : o))
-    );
-    void fetch(`/api/orders/${encodeURIComponent(orderId)}/status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fulfillmentStatus: nextStatus }),
-    }).catch(() => {});
-  };
+  const updateLiveOrderStatus = (_orderId: string, _nextStatus: OrderFulfillmentStatus) => ({
+    success: false,
+    error: 'تحديث حالة الطلب متوقف مؤقتًا. يلزم ربط order-status-update والتحقق من عضوية التاجر/الفرع وصلاحية الانتقال وتأكيد الخادم قبل تغيير حالة الطلب.',
+  });
 
   const requestCatalogViaAdminWhatsApp = (business = currentBusiness): string => {
     if (!business) return '';
@@ -2414,125 +2867,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const [lastLiveSyncTimestamp, setLastLiveSyncTimestamp] = useState<string>(() => {
-    try {
-      const baseline = localStorage.getItem(STORAGE_KEYS.ADOPTED_BASELINE);
-      if (baseline) {
-        const parsed = JSON.parse(baseline);
-        if (parsed?.committedAt) return parsed.committedAt;
-      }
-    } catch {
-      // ignore
-    }
-    return new Date().toLocaleString('ar-EG');
-  });
-
-  const [isBackendHydrated, setIsBackendHydrated] = useState<boolean>(false);
-
-  // Hydrate from authoritative backend database on startup
-  useEffect(() => {
-    let isMounted = true;
-    fetch('/api/production-state')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isMounted) return;
-        const snap = data?.snapshot;
-        if (snap && Array.isArray(snap.businesses) && snap.businesses.length > 0) {
-          const normalizedSnapBiz = snap.businesses.map((b: Business) => {
-            const staticImages = ensureBusinessStaticImages(b.logoUrl, b.coverUrl, b.functionalGroupId);
-            const hasAdminPhone = Boolean(b.adminApprovedPhone);
-            const pricing = normalizeBusinessCommissionAndSubscription(b, true);
-            return {
-              ...b,
-              ...pricing,
-              ownerWhatsApp: hasAdminPhone ? (b.ownerWhatsApp || '') : '',
-              phone: hasAdminPhone ? (b.phone || '') : '',
-              adminApprovedPhone: hasAdminPhone,
-              customLinks: (b.customLinks || []).filter((l) => hasAdminPhone || l.type === 'link'),
-              logoUrl: staticImages.logoUrl,
-              coverUrl: staticImages.coverUrl,
-              isVerified: true,
-              verificationStatus: 'verified',
-              isFrozen: false,
-              paymentStatus: 'paid',
-            };
-          });
-          const rawSnapProducts =
-            Array.isArray(snap.products) && snap.products.length > 0 ? snap.products : INITIAL_PRODUCTS;
-          const aiCompletedSnap = completeAllMissingImagesWithAi(normalizedSnapBiz, rawSnapProducts);
-          setBusinesses(aiCompletedSnap.businesses);
-          setProducts(aiCompletedSnap.products);
-          if (Array.isArray(snap.subscribers) && snap.subscribers.length > 0) {
-            setSubscribers(snap.subscribers);
-          }
-          if (Array.isArray(snap.customerAccounts) && snap.customerAccounts.length > 0) {
-            setCustomerAccounts(snap.customerAccounts);
-          }
-          if (snap.adminSettings && typeof snap.adminSettings === 'object') {
-            setAdminSettings((prev) => ({
-              ...prev,
-              ...snap.adminSettings,
-              functionalGroups: mergeFunctionalGroups(snap.adminSettings.functionalGroups, DEFAULT_FUNCTIONAL_GROUPS),
-            }));
-          }
-          if (Array.isArray(snap.salesRecords) && snap.salesRecords.length > 0) {
-            setSalesRecords(snap.salesRecords);
-          }
-          if (Array.isArray(snap.adRequests) && snap.adRequests.length > 0) {
-            setAdRequests(snap.adRequests);
-          }
-          if (Array.isArray(snap.contactMessages) && snap.contactMessages.length > 0) {
-            setContactMessages(snap.contactMessages);
-          }
-          if (Array.isArray(snap.subscriptionRequests) && snap.subscriptionRequests.length > 0) {
-            setSubscriptionRequests(snap.subscriptionRequests);
-          }
-          if (Array.isArray(snap.wallets) && snap.wallets.length > 0) {
-            setWallets(snap.wallets);
-          }
-          if (Array.isArray(snap.walletTransactions) && snap.walletTransactions.length > 0) {
-            setWalletTransactions(snap.walletTransactions);
-          }
-          if (Array.isArray(snap.generatedCampaigns) && snap.generatedCampaigns.length > 0) {
-            setGeneratedCampaigns(snap.generatedCampaigns);
-          }
-          if (Array.isArray(snap.memberDirectMessages) && snap.memberDirectMessages.length > 0) {
-            setMemberDirectMessages(snap.memberDirectMessages);
-          }
-          if (Array.isArray(snap.promotionalSignageBanners) && snap.promotionalSignageBanners.length > 0) {
-            setPromotionalSignageBanners(snap.promotionalSignageBanners);
-          }
-          if (Array.isArray(snap.unifiedBookings) && snap.unifiedBookings.length > 0) {
-            setUnifiedBookings(snap.unifiedBookings);
-          }
-          if (Array.isArray(snap.freeAdminGrantLogs) && snap.freeAdminGrantLogs.length > 0) {
-            setFreeAdminGrantLogs(snap.freeAdminGrantLogs);
-          }
-          if (snap.deferredCommissionConfig && typeof snap.deferredCommissionConfig === 'object') {
-            setDeferredCommissionConfig(snap.deferredCommissionConfig);
-          }
-          if (snap.metaPixelConfig && typeof snap.metaPixelConfig === 'object') {
-            setMetaPixelConfig(snap.metaPixelConfig);
-          }
-          if (Array.isArray(snap.metaPixelEvents) && snap.metaPixelEvents.length > 0) {
-            setMetaPixelEvents(snap.metaPixelEvents);
-          }
-          if (Array.isArray(snap.liveOrders) && snap.liveOrders.length > 0) {
-            setLiveOrders(snap.liveOrders);
-          }
-          if (snap.committedAt) {
-            setLastLiveSyncTimestamp(snap.committedAt);
-          }
-        }
-        setIsBackendHydrated(true);
-      })
-      .catch(() => {
-        if (isMounted) setIsBackendHydrated(true);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  // The legacy full-state API returns HTTP 410. Do not label local preview data as Production.
+  const lastLiveSyncTimestamp = 'لم يتم التحقق من اتصال قاعدة الإنتاج';
 
   // Global Real-Time WebSocket / SSE synchronization across Orders, Messages & Catalog
   useEffect(() => {
@@ -2999,7 +3335,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   })();
 
-  const performWalletTransaction = (input: {
+  const performWalletTransaction = (_input: {
     walletId?: string;
     type: WalletTransactionType;
     amount: number;
@@ -3008,41 +3344,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     referenceId?: string;
     isFreeAdminGrant?: boolean;
   }): { success: boolean; error?: string; transaction?: WalletTransaction } => {
-    const targetId = input.walletId || currentWallet?.id || ADMIN_MAIN_WALLET_ID;
-    const targetWallet = wallets.find((w) => w.id === targetId) || wallets[0];
-    if (!targetWallet) {
-      return { success: false, error: 'لم يتم العثور على المحفظة المطلوبة.' };
-    }
-
-    const res = executeWalletLedgerOperation(targetWallet, input);
-    if (!res.success || !res.transaction) {
-      return { success: false, error: res.error };
-    }
-
-    setWallets((prev) => prev.map((w) => (w.id === targetWallet.id ? res.updatedWallet : w)));
-    setWalletTransactions((prev) => [res.transaction!, ...prev]);
-    void fetch('/api/wallets/transaction', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ updatedWallet: res.updatedWallet, transaction: res.transaction }),
-    }).catch(() => {});
-
-    // Sync business credit usage if business wallet
-    if (targetWallet.ownerType === 'business') {
-      setBusinesses((prev) =>
-        prev.map((b) =>
-          b.id === targetWallet.ownerId
-            ? {
-                ...b,
-                usedCredit: res.updatedWallet.usedCredit,
-                usedCreditBalance: res.updatedWallet.usedCredit,
-              }
-            : b
-        )
-      );
-    }
-
-    return { success: true, transaction: res.transaction };
+    return {
+      success: false,
+      error: 'عمليات المحفظة متوقفة مؤقتًا. لا يوجد عقد Supabase مالي معتمد ومختبر لتسجيل القيد والتحقق من الصلاحيات والرصيد من الخادم. لم يتم تعديل الرصيد.',
+    };
   };
 
   // Smart Marketing System State
@@ -3093,65 +3398,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const publishCampaignAsFreeAdminAd = (
-    campaignId: string,
-    adType: AdRequestType = 'sponsored_ad',
-    durationDays: number = 14
-  ): { success: boolean; adRequest?: AdRequest; error?: string } => {
-    const campaign = generatedCampaigns.find((c) => c.id === campaignId);
-    if (!campaign) {
-      return { success: false, error: 'الحملة التسويقية غير موجودة.' };
-    }
-
-    const targetBiz = businesses.find((b) => b.id === campaign.businessId);
-    const imageUrl =
-      targetBiz?.coverUrl ||
-      targetBiz?.logoUrl ||
-      'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&auto=format&fit=crop&q=80';
-
-    const newAd: AdRequest = {
-      id: `ad_free_admin_${Date.now()}`,
-      type: adType,
-      title: campaign.headline,
-      description: campaign.sponsoredAdCopy,
-      imageUrl,
-      durationDays,
-      budgetOrPrice: 0,
-      businessId: campaign.businessId,
-      businessName: campaign.businessName,
-      contactPhone: targetBiz?.phone || targetBiz?.ownerWhatsApp || '01010171770',
-      contactWhatsApp: targetBiz?.ownerWhatsApp || targetBiz?.phone || '01010171770',
-      status: 'approved',
-      createdAt: new Date().toISOString().split('T')[0],
-      adminNotes: 'تم التوليد والنشر مجاناً 100% بواسطة منظومة التسويق الذكي للإدارة (0 ج.م)',
-      isFreeAdminSponsored: true,
-      generatedCampaignId: campaign.id,
-      promoCode: campaign.promoCode,
-      ctaText: campaign.ctaText,
-    };
-
-    setAdRequests((prev) => [newAd, ...prev]);
-    void fetch('/api/ads', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newAd),
-    }).catch(() => {});
-    setGeneratedCampaigns((prev) =>
-      prev.map((c) => (c.id === campaign.id ? { ...c, publishedAdId: newAd.id } : c))
-    );
-
-    // Record 0 EGP Free Admin Sponsored Ad Grant in the Admin Wallet Ledger
-    performWalletTransaction({
-      walletId: ADMIN_MAIN_WALLET_ID,
-      type: 'admin_free_ad_grant',
-      amount: 0,
-      description: `نشر إعلان ممول مجاني للإدارة (0 ج.م) لنشاط: ${campaign.businessName} [كود: ${campaign.promoCode}]`,
-      paymentMethod: 'admin_grant',
-      referenceId: newAd.id,
-      isFreeAdminGrant: true,
-    });
-
-    return { success: true, adRequest: newAd };
-  };
+    _campaignId: string,
+    _adType: AdRequestType = 'sponsored_ad',
+    _durationDays: number = 14
+  ): { success: boolean; adRequest?: AdRequest; error?: string } => ({
+    success: false,
+    error: 'المنح الإعلانية المجانية متوقفة مؤقتًا. يلزم اعتماد خادمي موحد يراجع صلاحية الإدارة ويسجل المنحة والإعلان في معاملة واحدة قبل إظهار الإعلان كمعتمد.',
+  });
 
   // Curated Home Screen Selectors & Enterprise State Summary
   const pickedForYouBusinesses = React.useMemo(
@@ -3187,73 +3440,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const upgradeBusinessSectorPackage = (
-    businessId: string,
-    targetLevel: SectorPackageLevel,
-    paymentMode: 'wallet' | 'admin_free' = 'admin_free'
-  ): { success: boolean; message: string; updatedBusiness?: Business } => {
-    const targetBiz = businesses.find((b) => b.id === businessId);
-    if (!targetBiz) {
-      return { success: false, message: 'لم يتم العثور على النشاط المحدد.' };
-    }
-
-    const blueprint = getSectorDevelopmentBlueprint(targetBiz.functionalGroupId);
-    const tierSpec = blueprint.tiers.find((t) => t.level === targetLevel) || blueprint.tiers[0];
-
-    const isFreeGrant = paymentMode === 'admin_free' || tierSpec.monthlyFeeEgp === 0;
-    const bizWallet =
-      wallets.find((w) => w.ownerType === 'business' && w.ownerId === targetBiz.id) || currentWallet;
-
-    if (!isFreeGrant && bizWallet) {
-      const txRes = performWalletTransaction({
-        walletId: bizWallet.id,
-        type: 'withdrawal',
-        amount: tierSpec.monthlyFeeEgp,
-        description: `ترقية نشاط (${targetBiz.name}) إلى ${tierSpec.name} — قطاع ${blueprint.shortName}`,
-        paymentMethod: 'internal_ledger',
-      });
-      if (!txRes.success) {
-        return {
-          success: false,
-          message: txRes.error || 'رصيد المحفظة غير كافٍ لإتمام الترقية.',
-        };
-      }
-    } else if (isFreeGrant && bizWallet) {
-      performWalletTransaction({
-        walletId: ADMIN_MAIN_WALLET_ID,
-        type: 'admin_free_ad_grant',
-        amount: 0,
-        description: `تفعيل مجاني من الإدارة (0 ج.م): ${tierSpec.name} لنشاط (${targetBiz.name}) — ${blueprint.shortName}`,
-        paymentMethod: 'admin_grant',
-        isFreeAdminGrant: true,
-      });
-    }
-
-    const upgraded = applySectorPackageUpgradeToBusiness(targetBiz, targetLevel);
-    setBusinesses((prev) => prev.map((b) => (b.id === targetBiz.id ? upgraded : b)));
-    void fetch(`/api/businesses/${encodeURIComponent(targetBiz.id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(upgraded),
-    }).catch(() => {});
-    if (sectorDevelopmentTargetBiz?.id === targetBiz.id) {
-      setSectorDevelopmentTargetBiz(upgraded);
-    }
-
-    // Update wallet credit limit to match the new sector package level
-    setWallets((prev) =>
-      prev.map((w) =>
-        w.ownerType === 'business' && w.ownerId === targetBiz.id
-          ? { ...w, creditLimit: tierSpec.creditLimitEgp }
-          : w
-      )
-    );
-
-    return {
-      success: true,
-      message: `تم تفعيل (${tierSpec.name}) لنشاط "${targetBiz.name}" بنجاح وفتح كافة خدمات وأدوات المستوى ${targetLevel}!`,
-      updatedBusiness: upgraded,
-    };
-  };
+    _businessId: string,
+    _targetLevel: SectorPackageLevel,
+    _paymentMode: 'wallet' | 'admin_free' = 'admin_free'
+  ): { success: boolean; message: string; updatedBusiness?: Business } => ({
+    success: false,
+    message: 'ترقية الباقات وتغيير حدود الائتمان متوقفان مؤقتًا. يلزم اعتماد خادمي موثق لعضوية الإدارة/مالك النشاط، وقيد المحفظة أو المنحة، وتحديث حد الائتمان في معاملة واحدة على Supabase قبل تطبيق الترقية.',
+  });
 
   // =========================================================================
   // MEMBER & BUSINESS DIRECT MESSAGING INBOX WITH PRIVACY & LOCATION CONTROLS
@@ -4071,87 +4264,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
-  const commitCurrentDataAsOfficialLive = async (): Promise<{ success: boolean; committedAt: string }> => {
-    const committedAt = new Date().toLocaleString('ar-EG');
-    const snapshot = {
-      isOfficialProduction: true,
-      committedAt,
-      businesses,
-      products,
-      subscribers,
-      customerAccounts,
-      adminSettings,
-      salesRecords,
-      adRequests,
-      contactMessages,
-      subscriptionRequests,
-      wallets,
-      walletTransactions,
-      generatedCampaigns,
-      memberDirectMessages,
-      promotionalSignageBanners,
-      unifiedBookings,
-      businessActiveStages,
-      freeAdminGrantLogs,
-      deferredCommissionConfig,
-      metaPixelConfig,
-      metaPixelEvents,
-    };
-    try {
-      localStorage.setItem(STORAGE_KEYS.ADOPTED_BASELINE, JSON.stringify(snapshot));
-      setLastLiveSyncTimestamp(committedAt);
-      await fetch('/api/production-state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(snapshot),
-      });
-    } catch {
-      // ignore network error if offline
-    }
-    return { success: true, committedAt };
-  };
-
-  useEffect(() => {
-    if (!isBackendHydrated) return;
-    const timer = setTimeout(() => {
-      void commitCurrentDataAsOfficialLive();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [
-    isBackendHydrated,
-    businesses,
-    products,
-    subscribers,
-    customerAccounts,
-    salesRecords,
-    adRequests,
-    contactMessages,
-    subscriptionRequests,
-    wallets,
-    walletTransactions,
-    generatedCampaigns,
-    memberDirectMessages,
-    promotionalSignageBanners,
-    unifiedBookings,
-    businessActiveStages,
-    freeAdminGrantLogs,
-  ]);
+  const commitCurrentDataAsOfficialLive = async (): Promise<{ success: boolean; committedAt: string; error?: string }> => ({
+    success: false,
+    committedAt: '',
+    error: 'لم يتم ربط حفظ واعتماد البيانات بعقود Supabase الإنتاجية المعتمدة. بيانات المعاينة ليست بيانات إنتاج.',
+  });
 
   const resetToDefaultData = () => {
-    try {
-      const savedBaseline = localStorage.getItem(STORAGE_KEYS.ADOPTED_BASELINE);
-      if (savedBaseline) {
-        const parsed = JSON.parse(savedBaseline);
-        if (parsed.businesses?.length) setBusinesses(parsed.businesses);
-        if (parsed.products?.length) setProducts(parsed.products);
-        if (parsed.subscribers?.length) setSubscribers(parsed.subscribers);
-        if (parsed.adminSettings) setAdminSettings(parsed.adminSettings);
-        return;
-      }
-    } catch {
-      // ignore
-    }
-    void commitCurrentDataAsOfficialLive();
+    setBusinesses(INITIAL_BUSINESSES);
+    setProducts(INITIAL_PRODUCTS);
+    setSubscribers(INITIAL_SUBSCRIBERS);
+    setAdminSettings(INITIAL_ADMIN_SETTINGS);
   };
 
   return (
@@ -4174,9 +4297,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedCategoryFilter,
         setSelectedCategoryFilter,
         authSession,
+        loginWithEmail,
+        loginWithGoogle,
+        registerWithEmail,
         loginAsCustomer,
         loginAsSubscriber,
         loginAsAdmin,
+        isPasswordRecovery,
+        requestPasswordReset,
+        completePasswordRecovery,
+        refreshAuthSession,
         logout,
         demoCustomerAccounts: customerAccounts,
         customerAccounts,
@@ -4186,10 +4316,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         rolePermissions,
         isLoginModalOpen,
         setIsLoginModalOpen,
+        isOwnerPortalOpen,
+        setIsOwnerPortalOpen,
         isUserProfileModalOpen,
         setIsUserProfileModalOpen,
         businesses,
         products,
+        publicDirectoryBusinesses,
+        publicDirectoryProducts,
+        publicDirectoryHasMore,
+        publicDirectoryLoadingMore,
+        loadMorePublicDirectory,
         subscribers,
         adminSettings,
         updateBusiness,
@@ -4252,7 +4389,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         downloadBackupFile,
         importBackupJSON,
         resetToDefaultData,
-        isOfficialLiveProduction: true,
+        isOfficialLiveProduction: false,
         lastLiveSyncTimestamp,
         commitCurrentDataAsOfficialLive,
         salesRecords,
