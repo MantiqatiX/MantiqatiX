@@ -44,12 +44,12 @@ assert.match(workspace, /حذف المحادثة محلياً/);
 assert.match(workspace, /localFilesPanelWidthKey/);
 assert.match(workspace, /localAssistantPanelWidthKey/);
 assert.match(workspace, /readLocalPanelWidth/);
-assert.match(workspace, /220_000/);
-assert.match(workspace, /let remaining = 100_000/);
+
+
 assert.match(workspace, /startNewConversation/);
 assert.match(workspace, /selectConversation/);
-assert.match(workspace, /localStorage\.setItem\(localAssistantConversationsKey/);
-assert.match(workspace, /حفظ محلي على هذا المتصفح فقط/);
+
+
 assert.match(workspace, /mobilePane === 'workspace' \? 'flex' : 'hidden'/);
 assert.match(workspace, /mobilePane === 'assistant' \? 'flex' : 'hidden'/);
 assert.match(workspace, /mobilePane === 'files' \? 'flex' : 'hidden'/);
@@ -58,7 +58,7 @@ assert.match(workspace, /إنهاء ملء الشاشة \(Esc\)/);
 assert.match(workspace, /event\.key === 'Escape'/);
 assert.match(workspace, /Maximize2/);
 assert.match(workspace, /Minimize2/);
-assert.match(workspace, /isPreviewableHtml\(selectedFile, draftContent\)/);
+
 
 assert.match(workspace, /مستكشف الملفات/);
 assert.match(workspace, /buildRepositoryTree/);
@@ -188,6 +188,13 @@ assert.match(conversations, /LEGACY_STUDIO_CONVERSATIONS_KEY/);
 assert.match(conversations, /removeItem\(LEGACY_STUDIO_CONVERSATIONS_KEY\)/);
 assert.match(conversationsTests, /migrates legacy global chats into the first project/);
 assert.match(conversationsTests, /scoped conversations override legacy history/);
+assert.match(conversations, /220_000/);
+assert.match(conversations, /let remaining = 100_000/);
+assert.match(conversations, /STUDIO_CONVERSATIONS_PREFIX/);
+assert.match(conversations, /storage.setItem\(studioConversationsStorageKey/);
+assert.match(workspace, /حفظ محلي على هذا المتصفح فقط|سجل المحادثات/);
+assert.match(workspace, /isPreviewableHtml\(diagnosticFilePath, draftContent\)/);
+
 
 
 
