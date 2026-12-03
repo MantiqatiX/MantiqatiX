@@ -79,7 +79,7 @@ jobs:
         run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
 
       - name: Test AI Studio isolated preview and local proposal approval
-        run: node --import tsx --test src/lib/aiStudioWorkspaceEngine.test.ts
+        run: npm run test:ai-studio-engine
 
       - name: Test strict AI Studio platform-root authorization
         run: node --test supabase/functions/ai-studio-assist/_shared/platform-root.test.mjs
