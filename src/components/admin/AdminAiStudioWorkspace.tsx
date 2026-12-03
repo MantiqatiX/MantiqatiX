@@ -47,6 +47,7 @@ const readLocalDraft = (path: string): string | null => {
 };
 
 const writeLocalDraft = (path: string, content: string, original: string): boolean => {
+  if (content.length > 180_000) return false;
   try {
     const key = localDraftStorageKey(path);
     if (content === original) window.localStorage.removeItem(key);
@@ -580,7 +581,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     {fileReadStatus === 'loaded' && draftContent !== fileContent && (
-                      <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">مسودة محلية غير محفوظة</span>
+                      <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">مسودة محفوظة محلياً</span>
                     )}
                     <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
                   </div>
@@ -592,6 +593,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <textarea
                     aria-label={`تحرير مسودة الملف ${selectedFile}`}
                     value={draftContent}
+                    maxLength={180000}
                     onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
                     spellCheck={false}
                     autoCapitalize="off"
@@ -620,7 +622,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     مراجعة المسودة المحلية
                   </div>
                   <span className={`rounded-md px-2 py-1 text-[9px] font-bold ${draftContent !== fileContent && fileReadStatus === 'loaded' ? 'bg-amber-300/10 text-amber-200' : 'bg-emerald-300/10 text-emerald-200'}`}>
-                    {fileReadStatus !== 'loaded' ? 'لا يوجد ملف' : draftContent !== fileContent ? 'تعديلات غير محفوظة' : 'لا توجد تعديلات'}
+                    {fileReadStatus !== 'loaded' ? 'لا يوجد ملف' : draftContent !== fileContent ? 'تعديلات محلية غير منشورة على GitHub' : 'لا توجد تعديلات'}
                   </span>
                 </div>
                 {pendingProposal ? (
