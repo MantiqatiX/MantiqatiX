@@ -91,6 +91,12 @@ jobs:
       - name: Verify catalogue price version locking and branch safety
         run: node scripts/verify-catalog-price-version-safety.mjs
 
+      - name: Test business branch authorization scope
+        run: node --test supabase/functions/business-branch-admin/authorization.test.mjs
+
+      - name: Type-check business branch administration Edge Function
+        run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
+
       - name: TypeScript validation
         run: npm run lint
 
