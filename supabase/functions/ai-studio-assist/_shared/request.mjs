@@ -7,6 +7,8 @@ export function validateAiStudioRequest(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, reason: "invalid_body" };
   const prompt = typeof value.prompt === "string" ? value.prompt.trim() : "";
   if (!prompt || prompt.length > 8000) return { ok: false, reason: "invalid_prompt" };
+  const mode = value.mode === undefined ? "chat" : value.mode;
+  if (!["chat", "propose_changes"].includes(mode)) return { ok: false, reason: "invalid_mode" };
 
   const rawHistory = Array.isArray(value.history) ? value.history : [];
   if (rawHistory.length > 8) return { ok: false, reason: "history_too_long" };
@@ -34,7 +36,8 @@ export function validateAiStudioRequest(value) {
     context = { path, content };
   }
 
-  return { ok: true, value: { prompt, history, context } };
+  if (mode === "propose_changes" && !context) return { ok: false, reason: "change_context_required" };
+  return { ok: true, value: { prompt, mode, history, context } };
 }
 
 export function buildAiStudioInput({ prompt, history, context }) {
@@ -60,4 +63,40 @@ export function buildAiStudioInput({ prompt, history, context }) {
     content: [{ type: "text", text: prompt }],
   });
   return steps;
+}
+
+
+export function parseAiStudioChangeProposal(rawText, allowedPath) {
+  if (typeof rawText !== "string" || rawText.length > 220_000) {
+    return { ok: false, reason: "proposal_size_invalid" };
+  }
+  const cleaned = rawText.trim()
+    .replace(/^\`\`\`(?:json)?\\s*/i, "")
+    .replace(/\\s*\`\`\`$/, "");
+  let parsed;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    return { ok: false, reason: "proposal_json_invalid" };
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { ok: false, reason: "proposal_shape_invalid" };
+  }
+  const summary = typeof parsed.summary === "string" ? parsed.summary.trim() : "";
+  if (!summary || summary.length > 1200) return { ok: false, reason: "proposal_summary_invalid" };
+  if (!Array.isArray(parsed.changes) || parsed.changes.length !== 1) {
+    return { ok: false, reason: "proposal_change_count_invalid" };
+  }
+
+  const change = parsed.changes[0];
+  if (!change || typeof change !== "object" || Array.isArray(change)) {
+    return { ok: false, reason: "proposal_change_invalid" };
+  }
+  const path = typeof change.path === "string" ? change.path.trim() : "";
+  const content = typeof change.content === "string" ? change.content : "";
+  if (!allowedPath || path !== allowedPath) return { ok: false, reason: "proposal_path_forbidden" };
+  if (content.length === 0 || content.length > 180_000) return { ok: false, reason: "proposal_content_invalid" };
+  if (BLOCKED.test(path) || path.includes("..")) return { ok: false, reason: "proposal_path_forbidden" };
+  return { ok: true, proposal: { summary, changes: [{ path, content }] } };
 }
