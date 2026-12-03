@@ -4403,7 +4403,7 @@ async function startServer() {
     }
   });
 
-  const handleVerifiedBackupRestore = (req: any, res: any, action: 'restore' | 'rollback') => {
+  const handleVerifiedBackupRestore = (req: any, res: any) => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
     const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : '';
     const auth = verifySignedSessionToken(token, SESSION_JWT_SECRET);
@@ -4434,7 +4434,7 @@ async function startServer() {
     }
 
     // Preserve a verified snapshot of the currently running DB before any restore.
-    const safetyRecord = createDatabaseBackupRecord(currentDb, `Safety Snapshot قبل ${action} ${backupId}`);
+    const safetyRecord = createDatabaseBackupRecord(currentDb, `Safety Snapshot قبل استعادة النسخة ${backupId}`);
     const safetyFilePath = path.join(BACKUPS_DIR, `${safetyRecord.id}.enc`);
     const safetyAudit = createSecurityAuditEntry(
       {
@@ -4442,7 +4442,7 @@ async function startServer() {
         actorRole: 'super_admin',
         actionType: 'backup_snapshot',
         severity: 'warning',
-        details: `Safety Snapshot قبل ${action} النسخة ${backupId}: ${safetyRecord.id}`,
+        details: `Safety Snapshot قبل استعادة النسخة ${backupId}: ${safetyRecord.id}`,
       },
       SESSION_JWT_SECRET
     );
@@ -4484,7 +4484,7 @@ async function startServer() {
         actorRole: 'super_admin',
         actionType: 'backup_snapshot',
         severity: 'critical',
-        details: `تنفيذ ${action} موثق من النسخة ${backupId} بعد التحقق من SHA-256 وحفظ Safety Snapshot ${safetyRecord.id}`,
+        details: `تنفيذ استعادة موثق من النسخة ${backupId} بعد التحقق من SHA-256 وحفظ Safety Snapshot ${safetyRecord.id}`,
       },
       SESSION_JWT_SECRET
     );
@@ -4505,14 +4505,14 @@ async function startServer() {
       });
     }
 
-    broadcastRealtimeEvent(action === 'rollback' ? 'backup_rollback' : 'backup_restored', {
+    broadcastRealtimeEvent('backup_restored', {
       backupId,
       safetySnapshotId: safetyRecord.id,
       committedAt: restoredDb.committedAt,
     });
     return res.json({
       success: true,
-      action,
+      action: 'restore',
       restoredBackup: verified.record,
       checksumVerification: verified.verification.strength,
       safetySnapshotId: safetyRecord.id,
@@ -4525,12 +4525,17 @@ async function startServer() {
     });
   };
 
-  app.post('/api/backups/restore', (req, res) => handleVerifiedBackupRestore(req, res, 'restore'));
-  app.post('/api/production/rollback', (req, res) => handleVerifiedBackupRestore(req, res, 'rollback'));
+  app.post('/api/backups/restore', (req, res) => handleVerifiedBackupRestore(req, res));
 
   app.post('/api/backups/import', (_req, res) => res.status(410).json({
     success: false, error: 'LEGACY_BACKUP_IMPORT_DISABLED',
     message: 'استيراد نسخ JSON الكاملة متوقف لحماية بيانات المنصة.',
+  }));
+  // Production rollback remains closed until the Supabase-authoritative recovery
+  // contract is implemented and independently verified. Local JSON restore is not
+  // a production rollback and must never be presented as one.
+  app.post('/api/production/rollback', (_req, res) => res.status(410).json({
+    success: false, error: 'LEGACY_LOCAL_JSON_ROLLBACK_DISABLED',
   }));
   app.get('/api/production/phases-status', (_req, res) => res.status(410).json({
     success: false, error: 'LEGACY_PRODUCTION_PHASES_DISABLED',
