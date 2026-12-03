@@ -32,13 +32,13 @@ These were proposed as narrow DEMO/read paths and fail-closed containment, not a
 | Public DEMO cart order submission | `demo-order-create` Edge Function | Requires authenticated customer and server publication/branch/item/price gates; server calculates total and validates response. |
 | DEMO checkout payment | No Paymob or wallet mutation | WhatsApp handoff is optional after server acceptance; no payment is collected. |
 
-The PR removes generic legacy `POST /api/orders`, `POST /api/wallets/transaction` and `PUT /api/orders/:id/status` calls from AppContext. Public DEMO continues to use `demo-order-create`; non-DEMO order creation and wallet transactions now fail closed pending approved server contracts, verified membership and audited pricing/ledger behavior. The Live Operations panel no longer offers local order-status changes until `order-status-update` validates actor, business/branch scope and allowed state transitions. Sector package upgrades, wallet credit-limit changes and free admin ad grants are also disabled until server-authorized atomic transactions exist.
+In the closed PR #21 candidate, generic legacy `POST /api/orders`, `POST /api/wallets/transaction` and `PUT /api/orders/:id/status` were removed from AppContext. That candidate also failed non-DEMO order creation and wallet transactions closed pending approved server contracts, and removed local order-status controls. **None of those containment changes are in current main** because PR #21 was closed without merging. Current main still contains the seven legacy route templates listed above and must not be represented as fail-closed.
 
 ## API route template inventory — current main (47 templates)
 
 The table below lists the 40 templates retained in the closed PR #21 candidate. Current main additionally retains the seven legacy templates listed immediately below; together these make the 47 distinct method/path templates still referenced by current main. Dynamic identifiers are normalized as `:id`, `:businessId`, or `:productId`; query values are represented symbolically.
 
-Compared with Main, seven templates are no longer referenced in AppContext: customer login/logout, full-state production read/write, `POST /api/orders`, `POST /api/wallets/transaction` and `PUT /api/orders/:id/status`.
+The seven templates listed above remain referenced in current main. They were removed only in the closed PR #21 candidate.
 
 | Domain | Method + path | Current migration disposition |
 |---|---|---|
@@ -128,12 +128,9 @@ The current Pages public directory is live; this does not make the full multi-ro
 
 
 
-Previously validated wallet/admin-ad code head `37faf80adee20041f42f6172eec7004e698cf895` passed:
-- Source Verification #172: source safety PASS, 173/173 tests, TypeScript PASS, Vite build PASS.
-- GitHub Pages #91: source safety PASS, case-insensitive Pages paths PASS, TypeScript PASS, Pages build PASS, public bundle verifier PASS.
-- PR-only artifact upload/deploy steps were skipped; no live site deployment occurred.
+Historical PR #21 candidate validation: code head `37faf80adee20041f42f6172eec7004e698cf895` passed Source Verification #172 (173/173 tests, source safety, TypeScript, Vite build) and GitHub Pages #91 (source safety, case-insensitive paths, TypeScript, Pages build, public bundle verifier). These results apply only to that historical candidate head; they do not certify current main, and PR-only deploy steps were skipped.
 
-The fresh AppContext scan after status-update retirement is 54 `/api/*` fetch call sites / 40 distinct method-path templates. Compared with Main, seven templates were removed: customer login/logout, full-state production read/write, generic legacy order creation, direct wallet transaction POST and order-status PUT.
+The 54 `/api/*` fetch call sites / 40 templates count applies only to the closed PR #21 candidate after status-update retirement. Current main remains at 66 fetch call sites / 47 templates and still contains the seven legacy paths.
 
 Public DEMO order creation remains server-authoritative through `demo-order-create`; non-DEMO order creation fails closed pending a reviewed `order-create` integration. Wallet operations fail closed in the AppContext service, and there are no direct `setWallets` / `setWalletTransactions` calls. WalletModal no longer calls the legacy browser Paymob-intention endpoint and labels cached balances/history as local preview data.
 
