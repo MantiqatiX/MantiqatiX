@@ -144,8 +144,15 @@ function isAllowedFacebookImageUrl(value: string): boolean {
   }
 }
 
+type FacebookImageStorageBucket = ReturnType<ReturnType<typeof createClient>["storage"]["from"]>;
+type FacebookImageStorageService = {
+  storage: {
+    from: (bucket: string) => FacebookImageStorageBucket;
+  };
+};
+
 async function mirrorFacebookImage(
-  service: ReturnType<typeof createClient>,
+  service: FacebookImageStorageService,
   businessId: string,
   pageId: string,
   imageKind: "logo" | "cover",
