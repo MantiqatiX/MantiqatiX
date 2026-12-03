@@ -903,7 +903,7 @@ export const MantyGoBiddingView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16" dir="rtl">
+    <div className="mx-mantygo-view min-h-screen bg-slate-50 pb-16" dir="rtl">
       {/* Floating Toast Notification Banner */}
       {toast && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 max-w-lg w-full px-4 animate-bounce-short">

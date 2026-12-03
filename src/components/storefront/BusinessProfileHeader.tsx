@@ -125,7 +125,7 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
   const isMessagingEnabled = messagingPrivacy.enabled && messagingPrivacy.privacyMode !== 'disabled';
 
   return (
-    <div className="relative pb-12" dir="rtl">
+    <div className="mx-storefront-view relative pb-12" dir="rtl">
       {/* Urgent Frozen Notice Banner if activity is frozen past 5 days */}
       {isFrozen && (
         <div className="bg-rose-600 text-white p-3.5 sm:p-4 text-center text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-md">

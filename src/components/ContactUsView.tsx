@@ -74,7 +74,7 @@ export const ContactUsView: React.FC = () => {
   };
 
   return (
-    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-8 space-y-8" dir="rtl">
+    <div className="mx-contact-view max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-8 space-y-8" dir="rtl">
       {/* Welcome Banner (Cover Area) */}
       <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl border border-emerald-500/20">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">

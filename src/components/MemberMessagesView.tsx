@@ -276,7 +276,7 @@ export const MemberMessagesView: React.FC = () => {
   };
 
   return (
-    <div className="pb-16" dir="rtl">
+    <div className="mx-member-messages-view pb-16" dir="rtl">
       {/* 1. FULL-WIDTH TOP COVER AREA (مساحة الـ Cover أعلى الصفحة) */}
       <div className="w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 text-white py-8 px-4 sm:px-8 shadow-xl border-b border-emerald-500/30 relative overflow-hidden">
         <div className="max-w-[1720px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">

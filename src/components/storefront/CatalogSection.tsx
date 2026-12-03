@@ -240,7 +240,7 @@ export const CatalogSection: React.FC = () => {
   const totalCartItemsCount = cartItems.reduce((acc, i) => acc + i.quantity, 0);
 
   return (
-    <section data-testid="storefront-catalog-section" className="pb-12" dir="rtl">
+    <section data-testid="storefront-catalog-section" className="mx-storefront-catalog pb-12" dir="rtl">
       {/* Frozen Alert Banner */}
       {isFrozen && (
         <div className="bg-rose-50 border border-rose-300 rounded-2xl p-4 sm:p-5 mb-6 flex items-center justify-between gap-3 text-rose-950">
