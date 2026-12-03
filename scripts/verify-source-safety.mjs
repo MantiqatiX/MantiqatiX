@@ -95,10 +95,10 @@ const contextLogin = appContext.slice(
   appContext.indexOf('const loginAsAdmin = async'),
   appContext.indexOf('const logout', appContext.indexOf('const loginAsAdmin = async'))
 );
-assert.ok(contextLogin.includes('await fetch') || contextLogin.includes('await response.json'),
-  'Admin UI state must only follow a server-verified login response');
-assert.ok(contextLogin.includes('!response.ok || !result?.success || !result?.token'),
-  'Admin login must reject unsuccessful or tokenless server responses');
+assert.ok(contextLogin.includes('success: false') &&
+  contextLogin.includes('دخول إدارة المنصة غير متاح عبر كلمة مرور محلية') &&
+  !contextLogin.includes('setAuthSession('),
+  'Platform-admin login must remain fail-closed until an independent server-verified admin registry is wired');
 const customerLogin = appContext.slice(
   appContext.indexOf('const loginAsCustomer ='),
   appContext.indexOf('const loginAsAdmin = async')
