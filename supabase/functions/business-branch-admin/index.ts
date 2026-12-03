@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
       if (!authorized) return out(origin, { error: "BRANCH_LOCATION_WRITE_FORBIDDEN" }, 403);
 
       const { data: business, error: businessError } = await db.from("businesses")
-        .select("id,status")
+        .select("id,status,organization_id")
         .eq("id", businessId)
         .eq("tenant_id", tenantId)
         .maybeSingle();
@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const branchQuery = db.from("branches")
-        .select("id,name,code,latitude,longitude")
+        .select("id,name,code,latitude,longitude,organization_id")
         .eq("id", branchId)
         .eq("tenant_id", tenantId)
         .eq("business_id", businessId)
@@ -126,16 +126,50 @@ Deno.serve(async (req: Request) => {
         });
       }
 
+      const { data: previousBranch, error: previousBranchError } = await branchQuery.maybeSingle();
+      if (previousBranchError) return out(origin, { error: "BRANCH_READ_FAILED" }, 500);
+      if (!previousBranch) return out(origin, { error: "BRANCH_NOT_FOUND" }, 404);
+
+      const updatedAt = new Date().toISOString();
       const { data: updatedBranch, error: updateError } = await db.from("branches")
-        .update({ latitude, longitude })
+        .update({ latitude, longitude, updated_at: updatedAt })
         .eq("id", branchId)
         .eq("tenant_id", tenantId)
         .eq("business_id", businessId)
         .eq("status", "ACTIVE")
-        .select("id,latitude,longitude")
+        .select("id,latitude,longitude,updated_at")
         .maybeSingle();
       if (updateError) return out(origin, { error: "BRANCH_LOCATION_UPDATE_FAILED" }, 500);
       if (!updatedBranch) return out(origin, { error: "BRANCH_NOT_FOUND" }, 404);
+
+      const { error: auditError } = await db.from("audit_logs").insert({
+        id: crypto.randomUUID(),
+        tenant_id: tenantId,
+        organization_id: business.organization_id ?? previousBranch.organization_id ?? null,
+        business_id: businessId,
+        branch_id: branchId,
+        actor_user_id: user.id,
+        action: "BUSINESS_BRANCH_LOCATION_UPDATED",
+        entity_type: "BRANCH",
+        entity_id: branchId,
+        old_values: { latitude: previousBranch.latitude, longitude: previousBranch.longitude },
+        new_values: { latitude, longitude },
+        result: "SUCCESS",
+      });
+      if (auditError) {
+        const { error: rollbackError } = await db.from("branches")
+          .update({ latitude: previousBranch.latitude, longitude: previousBranch.longitude, updated_at: new Date().toISOString() })
+          .eq("id", branchId)
+          .eq("tenant_id", tenantId)
+          .eq("business_id", businessId)
+          .eq("updated_at", updatedBranch.updated_at);
+        if (rollbackError) {
+          console.error("BRANCH_LOCATION_AUDIT_ROLLBACK_FAILED", { branchId, code: rollbackError.code || "UNKNOWN" });
+          return out(origin, { error: "BRANCH_LOCATION_AUDIT_FAILED_REVIEW_REQUIRED" }, 500);
+        }
+        return out(origin, { error: "BRANCH_LOCATION_AUDIT_FAILED_ROLLED_BACK" }, 500);
+      }
+
       return out(origin, {
         success: true,
         branch: { id: updatedBranch.id, latitude: Number(updatedBranch.latitude), longitude: Number(updatedBranch.longitude) },
