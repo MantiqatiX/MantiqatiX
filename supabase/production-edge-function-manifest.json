@@ -39,9 +39,9 @@
       "status": "ACTIVE",
       "verify_jwt": false,
       "source_path": "supabase/functions/mnty-push-dispatch",
-      "source_status": "exact-production-readback",
-      "production_snapshot_path": null,
-      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+      "source_status": "candidate-differs-from-production",
+      "production_snapshot_path": "supabase/production-snapshots/mnty-push-dispatch/v5",
+      "note": "Production v5 snapshot retained; current main candidate adds typed push-secret data and safe unknown-error normalization. The x-mnty-push-secret authentication header is unchanged; candidate is not deployed."
     },
     {
       "slug": "catalog-platform-admin",
