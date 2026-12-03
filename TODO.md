@@ -1,3 +1,14 @@
+## 2026-12-03 — Production catalog-admin private-registry authorization hardening
+
+- `READ-ONLY PRODUCTION FINDING`: active `catalog-admin` Edge Function v34 validates the bearer token with Supabase Auth, but its platform-root bypass calls `mnty_can_platform_admin()`.
+- `DATABASE FINDING`: production `mnty_can_platform_admin()` delegates to `mnty_can('admin', NULL, NULL, NULL)`; that generic permission helper can recognize tenant/business administrators and is not proof of membership in `private.platform_admins`.
+- `SOURCE CANDIDATE`: replace that bypass with the already-deployed `mnty_platform_admin_list_custom_roles()` RPC using the user's bearer token. The RPC itself checks `private.platform_admins` against `auth.uid()`; only a successful array result is accepted.
+- `TESTS`: reject non-array responses and all RPC errors; source assertion prevents regressions to `mnty_can_platform_admin()` or role-row inference.
+- `PRODUCTION BOUNDARY`: source-only candidate; no SQL, RLS, Auth settings, data, secrets, or Edge Function deployment changed. The active Production catalog-admin remains v34 until a separately approved release.
+- `DIRECT RPC FOLLOW-UP`: separately review catalog SECURITY DEFINER RPCs that may still contain membership-row platform predicates; Edge Function hardening does not automatically harden direct authenticated RPC execution.
+
+---
+
 ## 2026-12-03 — Google AI Studio Build-style workspace and verified Super Admin entry
 
 - `MERGED TO MAIN IN PR #84`: mounted the dedicated admin workspace with public read-only GitHub source browsing, browser-local drafts, a review surface, and an isolated standalone-HTML preview.
