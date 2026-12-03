@@ -144,3 +144,83 @@ test("supports legacy body HMAC fallback only when the URL has no HMAC parameter
   );
   assert.equal(extractPaymobHmac("https://example.test/paymob", {}, {}), "");
 });
+
+test("audit payload stores only the minimal redacted transaction projection", async () => {
+  const { buildPaymobAuditPayload } = await import("./transaction-disposition.mjs");
+  const payload = buildPaymobAuditPayload(
+    {
+      type: "TRANSACTION",
+      hmac: "sensitive-hmac",
+      obj: {
+        payment_key_claims: { payment_token: "sensitive-token", billing_data: { email: "private@example.test" } },
+        data: { redirect_url: "https://paymob.example/checkout?payment_token=sensitive-token" },
+      },
+    },
+    {
+      id: 123,
+      amount_cents: 25000,
+      currency: "EGP",
+      success: true,
+      source_data: { type: "card", pan: "1234", sub_type: "VISA" },
+    },
+    { id: 456, merchant_order_id: "ledger-789" },
+  );
+
+  assert.equal(payload.provider, "PAYMOB");
+  assert.equal(payload.transaction.id, 123);
+  assert.equal(payload.transaction.order_id, 456);
+  assert.equal(payload.transaction.merchant_order_id, "ledger-789");
+  assert.equal(payload.transaction.source_data_type, "card");
+  assert.equal(payload.transaction.source_data_sub_type, "VISA");
+
+  const serialized = JSON.stringify(payload);
+  for (const secret of [
+    "sensitive-hmac",
+    "sensitive-token",
+    "redirect_url",
+    "payment_key_claims",
+    "billing_data",
+    "private@example.test",
+    '"pan"',
+    "1234",
+  ]) {
+    assert.equal(serialized.includes(secret), false, `unexpected sensitive value: ${secret}`);
+  }
+});
+
+test("reads valid bounded JSON request bodies", async () => {
+  const { readBoundedPaymobJson } = await import("./transaction-disposition.mjs");
+  const request = new Request("https://example.test/callback", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ type: "TRANSACTION", obj: { id: 123 } }),
+  });
+  assert.deepEqual(await readBoundedPaymobJson(request), {
+    type: "TRANSACTION",
+    obj: { id: 123 },
+  });
+});
+
+test("rejects oversized Paymob callback bodies using the streamed byte count", async () => {
+  const { readBoundedPaymobJson } = await import("./transaction-disposition.mjs");
+  const request = new Request("https://example.test/callback", {
+    method: "POST",
+    body: JSON.stringify({ payload: "x".repeat(100) }),
+  });
+  await assert.rejects(
+    readBoundedPaymobJson(request, 32),
+    /PAYMOB_BODY_TOO_LARGE/,
+  );
+});
+
+test("rejects invalid UTF-8 and malformed JSON bodies", async () => {
+  const { readBoundedPaymobJson } = await import("./transaction-disposition.mjs");
+  const invalidJson = new Request("https://example.test/callback", {
+    method: "POST",
+    body: "{",
+  });
+  await assert.rejects(
+    readBoundedPaymobJson(invalidJson),
+    /PAYMOB_BODY_INVALID_JSON/,
+  );
+});
