@@ -8,7 +8,7 @@
 - `DEFAULT`: `VITE_AI_STUDIO_ENABLED=false`; the Gemini workspace remains disabled until the authenticated runtime smoke test and release approval.
 - `PREVIEW BOUNDARY`: preview supports self-contained HTML/CSS/inline JavaScript in an opaque-origin sandbox with restrictive CSP. It does not run the full React/Vite app, install npm dependencies, or compile TSX.
 - `DRAFT BOUNDARY`: drafts and accepted proposals remain browser-local. There are no GitHub writes, commits, rollbacks, code execution, or deployment actions.
-- `NOT COMPLETE`: explicit customer/merchant/business/branch workspace selection, durable project storage, full Vite sandbox, syntax-aware editing, multi-file proposals, Git commits/rollback, and verified production Gemini integration.
+- `NOT COMPLETE`: server-side binding of the selected membership to business/branch API scopes for every operation, durable selection/project storage, full Vite sandbox, syntax-aware editing, multi-file proposals, Git commits/rollback, and verified production Gemini integration.
 - `PRODUCTION BOUNDARY`: no live Edge Function was deployed or replaced. The hardened `ai-studio-assist` source is now in `main`, but Production remains v1 with `verify_jwt=true`.
 - `MIGRATION BOUNDARY`: this workspace/auth path uses the already-deployed private-registry list RPC and does not depend on the unapplied boolean RPC migration. The separate Production API candidate still requires the new migration before deployment.
 
@@ -41,7 +41,7 @@
 
 - `READ-ONLY PRODUCTION EVIDENCE`: the registered global root membership is in tenant `MNTY-PLATFORM`, with role `SUPER_ADMIN`, active status, no business/branch assignment, and explicit `PLATFORM/full_control`.
 - `FOLLOW-UP FINDING IN PR #66 SOURCE`: the initial branch-admin patch filtered the platform-root membership query by the target business tenant. That would incorrectly deny a registered platform root when creating a branch for a business in a different tenant.
-- `IMPLEMENTED IN THIS BRANCH`: platform-root membership lookup is now independent of the target business tenant; exact business-wide manager/owner authorization remains tenant-and-business scoped. The strict root membership still requires active `SUPER_ADMIN`, a tenant assignment, no business/branch scope, and explicit platform full control.
+- `MERGED TO MAIN IN PR #84 AND PR #86`: platform-root membership lookup is now independent of the target business tenant; exact business-wide manager/owner authorization remains tenant-and-business scoped. The strict root membership still requires active `SUPER_ADMIN`, a tenant assignment, no business/branch scope, and explicit platform full control.
 - `ADDED REGRESSION COVERAGE`: verifies that a root membership in `MNTY-PLATFORM` remains global for another tenant, while business-scoped SUPER_ADMIN and non-root role flags remain denied. Also denies string-form read-only branch permission modes.
 - `NOT DEPLOYED`: this follow-up is repository source only; the live Production `business-branch-admin` remains v6 pending successful CI and separately reviewed Edge deployment.
 
