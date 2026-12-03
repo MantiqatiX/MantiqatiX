@@ -25,6 +25,8 @@ test("atomic MantiGO callback RPC is SECURITY DEFINER with an empty search_path"
 test("MantiGO payment row is locked and amount/currency are revalidated server-side", () => {
   assert.match(body, /FROM public\.mantigo_financial_ledger[\s\S]*?FOR UPDATE/);
   assert.match(body, /MANTIGO_AMOUNT_CURRENCY_MISMATCH/);
+  assert.match(body, /upper\\(coalesce\\(v_ledger\\.provider, ''\\)\\) <> 'PAYMOB'/);
+  assert.match(body, /v_ledger\\.provider_intent_id IS NULL[\\s\\S]*?v_ledger\\.provider_intent_id <> p_provider_order_id/);
   assert.match(body, /MANTIGO_PROVIDER_ORDER_MISMATCH/);
 });
 
