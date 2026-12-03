@@ -4,7 +4,7 @@
 
 const BUSINESS_BRANCH_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"]);
 
-/** @param {unknown} value */
+/** @param {unknown} value @returns {Record<string, any>} */
 function asObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
