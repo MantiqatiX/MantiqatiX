@@ -209,9 +209,9 @@
       "status": "ACTIVE",
       "verify_jwt": true,
       "source_path": "supabase/functions/facebook-page-import",
-      "source_status": "exact-production-readback",
-      "production_snapshot_path": null,
-      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+      "source_status": "candidate-differs-from-production",
+      "production_snapshot_path": "supabase/production-snapshots/facebook-page-import/v3",
+      "note": "Production v3 snapshot retained; candidate applies a type-only structural Storage interface correction required by strict Deno checks. Runtime behavior is unchanged; candidate is not deployed."
     },
     {
       "slug": "business-branch-admin",
