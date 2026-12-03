@@ -97,6 +97,9 @@ jobs:
       - name: Test business branch authorization scope
         run: node --test supabase/functions/business-branch-admin/authorization.test.mjs
 
+      - name: Test admin-only marketing and free package grants
+        run: node --test src/utils/admin-action-authorization.test.mjs
+
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
