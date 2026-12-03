@@ -457,3 +457,12 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `P0 / NEXT`: implement shared tenant + business + branch authorization from this baseline, retain token validation, keep customer catalog access separate, and test all positive/negative scope cases.
 - `P0 / NEXT`: inspect grants and full definitions of `create_order_backend` and `confirm_cash_payment` before operational certification.
 - `BLOCKED / NOT CERTIFIED`: v19 remains the live deployment and the documented authorization gaps remain unresolved. Baseline recovery is not a security fix or Production approval.
+
+
+## API authorization test foundation — 2026-12-03
+
+- `IMPLEMENTED IN REVIEW BRANCH`: added isolated resource-scope predicates for authenticated user, tenant, business, branch, active membership, operational order reads, provider isolation, payment intent access, and cash confirmation.
+- `IMPLEMENTED IN REVIEW BRANCH`: platform-root access is accepted only when the trusted `mnty_can_platform_admin` RPC result is literal `true`; role strings alone are not accepted.
+- `TESTS ADDED`: own business/branch access, same-tenant/different-business denial, cross-branch denial, cross-tenant denial, inactive/revoked denial, customer order privacy, provider isolation, payment permissions, and registry fail-closed behavior.
+- `CI UPDATED`: run the Node authorization suite and Deno type-check the recovered API baseline on every source-verification PR.
+- `NOT YET INTEGRATED`: the helper is isolated from Production API route handlers. Do not describe the live API authorization gaps as fixed until each route uses it and integration tests pass.
