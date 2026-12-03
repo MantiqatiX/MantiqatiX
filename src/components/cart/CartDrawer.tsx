@@ -56,7 +56,7 @@ export const CartDrawer: React.FC = () => {
     whatsappUrl?: string;
     orderNumber?: string;
     orderId?: string;
-    source: 'demo' | 'legacy' | 'whatsapp_handoff';
+    source: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production';
     currency?: string;
     method: 'cod' | 'paymob';
     channel?: PaymobChannel;
@@ -354,6 +354,8 @@ export const CartDrawer: React.FC = () => {
                 <h3 className="font-black text-lg text-emerald-950">
                   {completedOrderDetails.source === 'demo'
                     ? 'تم تسجيل طلبك في بيئة DEMO بنجاح'
+                    : completedOrderDetails.source === 'production'
+                    ? 'تم تسجيل طلبك في منصة منطقتي X بنجاح'
                     : completedOrderDetails.source === 'whatsapp_handoff'
                     ? 'تم تجهيز رسالة الطلب لواتساب النشاط'
                     : completedOrderDetails.method === 'paymob'
@@ -364,7 +366,11 @@ export const CartDrawer: React.FC = () => {
                 <div className="bg-white p-3.5 rounded-2xl border border-emerald-300 text-right space-y-1.5 text-xs shadow-xs">
                   {completedOrderDetails.source !== 'whatsapp_handoff' && (
                     <div className="flex items-center justify-between text-slate-700">
-                      <span>{completedOrderDetails.source === 'demo' ? 'معرّف طلب DEMO:' : 'رقم الفاتورة الإلكترونية:'}</span>
+                      <span>{completedOrderDetails.source === 'demo'
+                        ? 'معرّف طلب DEMO:'
+                        : completedOrderDetails.source === 'production' || completedOrderDetails.source === 'whatsapp_handoff'
+                        ? 'رقم الطلب:'
+                        : 'رقم الفاتورة الإلكترونية:'}</span>
                       <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
                         {completedOrderDetails.source === 'demo'
                           ? (completedOrderDetails.orderId || completedOrderDetails.orderNumber || 'غير متاح')
@@ -399,7 +405,11 @@ export const CartDrawer: React.FC = () => {
                     </>
                   )}
                   <div className="flex items-center justify-between text-emerald-800 font-black pt-1 border-t border-slate-100">
-                    <span>{completedOrderDetails.source === 'whatsapp_handoff' ? 'إجمالي تقديري حسب الأسعار المعروضة:' : 'إجمالي قيمة الطلب:'}</span>
+                    <span>{completedOrderDetails.source === 'whatsapp_handoff'
+                      ? 'إجمالي تقديري حسب الأسعار المعروضة:'
+                      : completedOrderDetails.source === 'production'
+                      ? 'الإجمالي المحسوب من قاعدة البيانات:'
+                      : 'إجمالي قيمة الطلب:'}</span>
                     <span className="text-sm font-black text-emerald-700">
                       {completedOrderDetails.total.toFixed(2)} {completedOrderDetails.currency || adminSettings.currency}
                     </span>
@@ -409,6 +419,8 @@ export const CartDrawer: React.FC = () => {
                 <p className="text-xs text-emerald-800 leading-relaxed">
                   {completedOrderDetails.source === 'demo'
                     ? 'تم قبول الطلب وحساب الإجمالي من قاعدة بيانات DEMO. لم يتم تحصيل أي مبلغ إلكتروني، ولم يتم إنشاء فاتورة أو حركة مالية إنتاجية.'
+                    : completedOrderDetails.source === 'production'
+                    ? 'تم حفظ الطلب في قاعدة بيانات المنصة، وتم حساب السعر من سجل الأسعار الفعال على الخادم. الدفع عند الاستلام فقط؛ لم يتم تحصيل أي مبلغ إلكتروني. سيظهر الطلب في بوابة إدارة النشاط والفرع المحددين.'
                     : completedOrderDetails.source === 'whatsapp_handoff'
                     ? 'تم تجهيز رسالة واتساب فقط. لم يتم تسجيل طلب في قاعدة البيانات أو إنشاء فاتورة أو حجز مخزون أو تحصيل أي مبلغ. افتح واتساب وأرسل الرسالة وانتظر تأكيد النشاط.'
                     : currentBusiness?.ownerWhatsApp ? (
