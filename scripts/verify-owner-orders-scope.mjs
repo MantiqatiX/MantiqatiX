@@ -9,8 +9,12 @@ assert.ok(edge.includes('.eq("user_id", user.id)') &&
   edge.includes('.eq("tenant_id", tenantId)') &&
   edge.includes('.eq("status", "ACTIVE")'),
   'Owner order access must be based on the authenticated active membership');
-assert.ok(edge.includes('permissions.orders_read_only !== true') === false,
-  'Read-only order memberships must retain list access');
+const readPermissionStart = edge.indexOf('function hasOrderReadPermission');
+const readPermissionEnd = edge.indexOf('\\n}\\n', readPermissionStart) + 3;
+const readPermissionHelper = edge.slice(readPermissionStart, readPermissionEnd);
+assert.ok(readPermissionHelper.includes('permissions.orders_read === false') &&
+  !readPermissionHelper.includes('orders_read_only === true'),
+  'A read-only membership may view its scoped order inbox while write permission remains separately gated');
 assert.ok(edge.includes('membershipBusinessId === businessId') &&
   edge.includes('membershipBranchId === branchId'),
   'Business and branch-scoped memberships must match the exact requested workspace');
@@ -48,7 +52,9 @@ assert.ok(permissionMigration.includes("m.permissions ->> 'orders_update'") &&
   permissionMigration.includes("m.permissions ->> 'orders'") &&
   permissionMigration.includes("m.permissions ->> 'orders_read_only'") &&
   permissionMigration.includes("'{modules,ORDERS,update}'") &&
-  permissionMigration.includes("'{modules,ORDERS,write}'"),
+  permissionMigration.includes("'{modules,ORDERS,write}'") &&
+  permissionMigration.includes("jsonb_array_elements_text") &&
+  permissionMigration.includes("lower(action.value) IN ('update', 'write', 'manage')"),
   'Order status updates must honor explicit membership-level order write restrictions');
 
 const statusFunction = fs.readFileSync('supabase/functions/order-status-update/index.ts', 'utf8');
@@ -73,6 +79,8 @@ assert.ok(portal.includes('handleUpdateOrderStatus(order.id, action.status)') &&
 assert.ok(portal.includes('const canUpdateOwnerOrders =') &&
   portal.includes('permissions.orders_update !== false') &&
   portal.includes('permissions.orders_read_only !== true') &&
+  portal.includes('Array.isArray(orderModule)') &&
+  portal.includes('orderModuleAllowsWrite') &&
   portal.includes('canUpdateOwnerOrders && nextOrderStatuses[order.status]'),
   'Owner order status controls must be hidden when the workspace role or order permissions are read-only');
 
