@@ -63,10 +63,11 @@ serve(async (req) => {
   if (authError || !user || user.is_anonymous) return json({ error: "Unauthorized" }, 401)
 
   // A root administrator must be present in private.platform_admins.
-  // This RPC checks that table directly and raises for non-admin users.
+  // This registry-only RPC returns a boolean and directly checks private.platform_admins.
   // Do NOT use mnty_can_platform_admin(): it delegates to the broad tenant permission engine.
+  // The matching migration must be applied before this candidate is deployed.
   const getRegisteredPlatformAdmin = async (): Promise<boolean> => {
-    const { data, error } = await supabaseUser.rpc("mnty_platform_admin_list_custom_roles")
+    const { data, error } = await supabaseUser.rpc("mnty_is_registered_platform_admin")
     if (error) {
       console.warn(`[${requestId}] platform registry check denied`, error.code || "RPC_ERROR")
       return false
