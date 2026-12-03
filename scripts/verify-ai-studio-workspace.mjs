@@ -65,7 +65,7 @@ assert.match(workspace, /إنهاء ملء الشاشة \(Esc\)/);
 assert.match(workspace, /event\.key === 'Escape'/);
 assert.match(workspace, /Maximize2/);
 assert.match(workspace, /Minimize2/);
-assert.match(workspace, /isPreviewableHtml\(selectedFile, draftContent\)/);
+assert.match(workspace, /isPreviewableHtml\(diagnosticFilePath, draftContent\)/);
 
 assert.match(workspace, /مستكشف الملفات/);
 assert.match(workspace, /buildRepositoryTree/);
