@@ -31,6 +31,7 @@ export const LoginModal: React.FC = () => {
     isLoginModalOpen,
     setIsLoginModalOpen,
     authSession,
+    selectSupabaseMembership,
     logout,
   } = useApp();
 
@@ -52,7 +53,16 @@ export const LoginModal: React.FC = () => {
   const isAuthenticated = Boolean(authSession.supabaseUserId);
   const isPlatformAdmin = authSession.supabasePlatformAdminVerified === true;
   const activeRoles = authSession.supabaseMembershipRoles || [];
+  const memberships = authSession.supabaseMemberships || [];
+  const selectedMembership = memberships.find((membership) => membership.membershipId === authSession.supabaseActiveMembershipId);
   const membershipStatus = authSession.supabaseMembershipStatus;
+
+  const handleWorkspaceSelection = (membershipId: string) => {
+    const result = selectSupabaseMembership(membershipId);
+    setNotice(result.success
+      ? 'تم تحديد مساحة العمل الحالية. الاختيار لا يفتح لوحة تشغيل ولا يضيف صلاحيات.'
+      : result.error || 'تعذر اختيار مساحة العمل.');
+  };
 
   const handleGoogleSignIn = async () => {
     if (!supabase) {
@@ -210,12 +220,12 @@ export const LoginModal: React.FC = () => {
               <p className="text-xs text-emerald-900 font-bold" dir="ltr">{authSession.userEmail}</p>
               <div className="text-[11px] text-emerald-800">
                 {membershipStatus === 'loading'
-                  ? 'جارٍ التحقق من العضويات النشطة...'
+                  ? 'جارٍ تحميل العضويات النشطة المرتبطة بكل مساحات العمل...'
                   : membershipStatus === 'unavailable'
                     ? 'تعذر قراءة العضويات من الخادم. لم يتم منح أي صلاحيات.'
-                    : activeRoles.length > 0
-                      ? 'العضويات النشطة المسجلة لهذا الحساب:'
-                      : 'لا توجد عضوية نشطة في مساحة العمل الحالية.'}
+                    : memberships.length > 0
+                      ? `تم العثور على ${memberships.length} عضوية نشطة:`
+                      : 'لا توجد عضوية نشطة مرتبطة بهذا الحساب.'}
               </div>
               {activeRoles.length > 0 && (
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -227,6 +237,45 @@ export const LoginModal: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {membershipStatus === 'loaded' && memberships.length > 0 && (
+              <section aria-label="اختيار مساحة العمل" className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+                <div className="space-y-1">
+                  <h4 className="text-xs font-black text-slate-900">اختر مساحة العمل</h4>
+                  <p className="text-[10px] leading-5 text-slate-500">يمكن اختيار النشاط والفرع الحاليين. الاختيار لا يمنح صلاحيات؛ جميع العمليات تحتاج تحققًا من الخادم.</p>
+                </div>
+                <div className="space-y-2">
+                  {memberships.map((membership) => {
+                    const selected = membership.membershipId === authSession.supabaseActiveMembershipId;
+                    const scope = [
+                      membership.tenantId,
+                      membership.businessId ? `نشاط: ${membership.businessId}` : 'نطاق النشاط: عام',
+                      membership.branchId ? `فرع: ${membership.branchId}` : 'كل الفروع المسموح بها',
+                    ].join(' • ');
+                    return (
+                      <button
+                        key={membership.membershipId}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => handleWorkspaceSelection(membership.membershipId)}
+                        className={`w-full rounded-xl border p-3 text-right transition-colors ${selected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-slate-50 hover:border-slate-300'}`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-black text-slate-900">{ROLE_LABELS[membership.role] || membership.role}</span>
+                          <span className={`text-[10px] font-black ${selected ? 'text-emerald-700' : 'text-slate-500'}`}>{selected ? 'محددة حاليًا' : 'اختيار مساحة العمل'}</span>
+                        </span>
+                        <span className="mt-1 block break-all text-[10px] leading-5 text-slate-600" dir="ltr">{scope}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedMembership && (
+                  <p className="text-[10px] font-bold text-emerald-800">
+                    المساحة المختارة: {ROLE_LABELS[selectedMembership.role] || selectedMembership.role} — {selectedMembership.tenantId}
+                  </p>
+                )}
+              </section>
+            )}
 
             {isPlatformAdmin ? (
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
