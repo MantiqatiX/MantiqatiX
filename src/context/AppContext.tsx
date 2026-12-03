@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { realtimeClient } from '../utils/realtimeClient';
 import { supabase } from '../lib/supabaseClient';
 import { isRegisteredPlatformAdminResult } from '../lib/platformAdminAuth';
+import { normalizeSupabaseUserProfile } from '../lib/supabaseUserProfile';
 import { getSupabaseMembershipRoles, normalizeSupabaseMemberships } from '../lib/supabaseMemberships';
 import {
   CatalogCategorySummary,
@@ -1104,6 +1105,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         role: 'guest',
         supabasePlatformAdminVerified: false,
         userEmail: session.user.email || undefined,
+        supabaseUserProfile: normalizeSupabaseUserProfile(session.user),
         supabaseUserId: userId,
         supabaseMembershipRoles: [],
         supabaseMemberships: [],
@@ -1120,7 +1122,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const { data: { subscription } } = supabaseClient.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (session) {
+      if (session && (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED')) {
+        // Profile changes and token refreshes must not discard a selected workspace.
+        setAuthSession((previous) =>
+          previous.supabaseUserId === session.user.id
+            ? {
+                ...previous,
+                userEmail: session.user.email || undefined,
+                supabaseUserProfile: normalizeSupabaseUserProfile(session.user),
+              }
+            : previous
+        );
+      } else if (session) {
         syncSession(session, event === 'SIGNED_IN');
       } else if (event === 'SIGNED_OUT') {
         setAuthSession({ role: 'guest' });

@@ -51,6 +51,9 @@ jobs:
       - name: Test Supabase membership normalization and workspace selection
         run: npm run test:supabase-memberships
 
+      - name: Test Supabase Auth user profile normalization
+        run: npm run test:supabase-user-profile
+
       - name: Verify AI Studio workspace boundaries
         run: npm run verify:ai-studio-workspace
 

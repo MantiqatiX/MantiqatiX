@@ -475,6 +475,13 @@ export interface SupabaseWorkspaceMembership {
   permissions: Record<string, unknown>;
 }
 
+export interface SupabaseUserProfile {
+  /** User-editable display information only; never use it for authorization. */
+  fullName?: string;
+  /** Contact detail only; this value is not phone-verified by Auth. */
+  phone?: string;
+}
+
 export interface AuthSession {
   role: AuthRole;
   subscriberId?: string;
@@ -485,6 +492,7 @@ export interface AuthSession {
   assignedRegion?: string;
   isTwoFactorVerified?: boolean;
   supabaseUserId?: string;
+  supabaseUserProfile?: SupabaseUserProfile;
   supabasePlatformAdminVerified?: boolean;
   supabaseMembershipRoles?: string[];
   supabaseMemberships?: SupabaseWorkspaceMembership[];

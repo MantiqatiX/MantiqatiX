@@ -19,7 +19,8 @@
     "test:ai-studio-conversations": "node --import tsx --test src/lib/aiStudioConversations.test.ts",
     "test:ai-studio-syntax": "node --import tsx --test src/lib/aiStudioSyntax.test.ts",
     "test:platform-admin-auth": "node --import tsx --test src/lib/platformAdminAuth.test.ts",
-    "test:supabase-memberships": "node --import tsx --test src/lib/supabaseMemberships.test.ts"
+    "test:supabase-memberships": "node --import tsx --test src/lib/supabaseMemberships.test.ts",
+    "test:supabase-user-profile": "node --import tsx --test src/lib/supabaseUserProfile.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
