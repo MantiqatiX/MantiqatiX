@@ -81,7 +81,7 @@ Deno.serve(async (req:Request)=>{
         const {data,error}=await service.auth.admin.getUserById(userId);
         if(error)throw new Error("AUTH_USER_DIRECTORY_FAILED");
         const user=data.user;
-        return {userId,email:user?.email||null,phone:user?.phone||null,createdAt:user?.created_at||null,lastSignInAt:user?.last_sign_in_at||null,
+        return {userId,email:user?.email_confirmed_at?user.email:null,emailVerified:Boolean(user?.email_confirmed_at),phone:user?.phone_confirmed_at?user.phone:null,phoneVerified:Boolean(user?.phone_confirmed_at),createdAt:user?.created_at||null,lastSignInAt:user?.last_sign_in_at||null,
           memberships:(memberships||[]).filter((m:any)=>String(m.user_id)===userId)};
       }));
       return json(origin,{users,totalMemberships:membershipCount||0,total:membershipCount||0,page,pageSize});
