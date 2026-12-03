@@ -45,6 +45,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Verify DEMO customer order history security contract
+        run: node scripts/verify-demo-customer-order-history.mjs
+
       - name: Verify source safety contracts
         run: npm run verify:source
 
