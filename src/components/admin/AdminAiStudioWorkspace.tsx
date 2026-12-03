@@ -4,16 +4,21 @@ import { approveLocalChangeProposal, buildSandboxPreviewDocument, buildUnifiedPa
 import {
   ArrowUp,
   CircleDot,
+  ChevronDown,
+  ChevronRight,
   Code2,
   ExternalLink,
   Eye,
   FileCode2,
   Files,
   Folder,
+  FolderOpen,
   GitBranch,
   History,
   LockKeyhole,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Monitor,
   PanelLeftClose,
   PanelRightClose,
@@ -22,11 +27,20 @@ import {
   Smartphone,
   Sparkles,
   Tablet,
+  X,
 } from 'lucide-react';
 
 type RepositoryFile = {
   path: string;
   size: number;
+};
+
+type RepositoryTreeNode = {
+  name: string;
+  path: string;
+  type: 'folder' | 'file';
+  file?: RepositoryFile;
+  children: RepositoryTreeNode[];
 };
 
 type RepositoryTreeStatus = 'loading' | 'ready' | 'partial' | 'error';
@@ -58,6 +72,30 @@ const writeLocalDraft = (path: string, content: string, original: string): boole
   }
 };
 
+const buildRepositoryTree = (files: RepositoryFile[]): RepositoryTreeNode[] => {
+  const root: RepositoryTreeNode = { name: '', path: '', type: 'folder', children: [] };
+  for (const file of files) {
+    const segments = file.path.split('/').filter(Boolean);
+    let parent = root;
+    let currentPath = '';
+    segments.forEach((segment, index) => {
+      currentPath = currentPath ? currentPath + '/' + segment : segment;
+      const isFile = index === segments.length - 1;
+      let node = parent.children.find((item) => item.name === segment);
+      if (!node) {
+        node = { name: segment, path: currentPath, type: isFile ? 'file' : 'folder', ...(isFile ? { file } : {}), children: [] };
+        parent.children.push(node);
+      }
+      parent = node;
+    });
+  }
+  const sortNodes = (nodes: RepositoryTreeNode[]) => {
+    nodes.sort((a, b) => a.type !== b.type ? (a.type === 'folder' ? -1 : 1) : a.name.localeCompare(b.name));
+    nodes.forEach((node) => sortNodes(node.children));
+  };
+  sortNodes(root.children);
+  return root.children;
+};
 const isBrowsableRepositoryPath = (path: string, size: number) => {
   const allowedRoots = ['src/', 'supabase/functions/', 'scripts/', 'docs/'];
   const allowedRoot = allowedRoots.some((root) => path.startsWith(root));
@@ -69,6 +107,7 @@ const isBrowsableRepositoryPath = (path: string, size: number) => {
 
 type WorkspaceSurface = 'preview' | 'code' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
+type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
 type AssistantMode = 'chat' | 'propose_changes';
 type PendingChangeProposal = { summary: string; path: string; before: string; content: string };
@@ -104,22 +143,30 @@ const previewWidths: Record<PreviewSize, string> = {
 export const AdminAiStudioWorkspace: React.FC = () => {
   const [surface, setSurface] = useState<WorkspaceSurface>('preview');
   const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
+  const [mobilePane, setMobilePane] = useState<MobilePane>('workspace');
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [filesPanelOpen, setFilesPanelOpen] = useState(true);
   const [assistantPanelOpen, setAssistantPanelOpen] = useState(true);
   const [repositoryFiles, setRepositoryFiles] = useState<RepositoryFile[]>([]);
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryTreeStatus>('loading');
   const [repositoryWasTruncated, setRepositoryWasTruncated] = useState(false);
   const [repositorySearch, setRepositorySearch] = useState('');
+  const [expandedFolders, setExpandedFolders] = useState<string[]>(['src', 'supabase', 'scripts', 'docs']);
+  const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [treeReload, setTreeReload] = useState(0);
   const [selectedFile, setSelectedFile] = useState('');
   const [fileContent, setFileContent] = useState('');
   const [draftContent, setDraftContent] = useState('');
   const [fileReadStatus, setFileReadStatus] = useState<FileReadStatus>('idle');
+  const [editorScrollTop, setEditorScrollTop] = useState(0);
   const [previewDocument, setPreviewDocument] = useState('');
   const [previewSourcePath, setPreviewSourcePath] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
   const [patchExportError, setPatchExportError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
+  const editorLineCount = Math.max(1, draftContent.split('\n').length);
+
+  useEffect(() => setEditorScrollTop(0), [selectedFile]);
 
   const runHtmlPreview = () => {
     if (!canRunHtmlPreviewNow) return;
@@ -127,6 +174,15 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setPreviewSourcePath(selectedFile);
     setPreviewRevision((revision) => revision + 1);
   };
+
+  useEffect(() => {
+    if (!previewFullscreen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewFullscreen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewFullscreen]);
 
   const downloadWorkspaceText = (filename: string, content: string, mimeType: string) => {
     const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
@@ -325,6 +381,53 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const visibleRepositoryFiles = repositoryFiles
     .filter((file) => file.path.toLocaleLowerCase().includes(repositorySearch.trim().toLocaleLowerCase()))
     .slice(0, 100);
+  const repositoryTree = buildRepositoryTree(visibleRepositoryFiles);
+
+  const openRepositoryFile = (path: string) => {
+    setSelectedFile(path);
+    setOpenFiles((files) => files.includes(path) ? files : [...files, path]);
+    setSurface('code');
+    setMobilePane('workspace');
+  };
+
+  const closeRepositoryFile = (path: string) => {
+    const next = openFiles.filter((file) => file !== path);
+    setOpenFiles(next);
+    if (selectedFile === path) {
+      const previousIndex = openFiles.indexOf(path);
+      const nextPath = next[Math.max(0, previousIndex - 1)] || next[previousIndex] || '';
+      setSelectedFile(nextPath);
+      if (!nextPath) setSurface('preview');
+    }
+  };
+
+  const renderRepositoryNode = (node: RepositoryTreeNode, depth = 0): React.ReactNode => {
+    if (node.type === 'file' && node.file) {
+      return (
+        <button key={node.path} type="button" onClick={() => openRepositoryFile(node.path)}
+          aria-pressed={selectedFile === node.path}
+          className={'flex w-full items-center gap-2 rounded-lg py-2 text-left text-[10px] transition hover:bg-white/5 ' + (selectedFile === node.path ? 'bg-indigo-500/15 text-indigo-100' : 'text-slate-400')}
+          style={{ paddingInlineStart: String(depth * 12 + 10) + 'px', paddingInlineEnd: '10px' }} title={node.path}>
+          <FileCode2 className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
+          <span className="min-w-0 flex-1 truncate" dir="ltr">{node.name}</span>
+        </button>
+      );
+    }
+    const expanded = Boolean(repositorySearch.trim()) || expandedFolders.includes(node.path);
+    return (
+      <div key={node.path}>
+        <button type="button" onClick={() => setExpandedFolders((folders) => expanded ? folders.filter((path) => path !== node.path) : [...folders, node.path])}
+          aria-expanded={expanded}
+          className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[10px] font-bold text-slate-300 transition hover:bg-white/5"
+          style={{ paddingInlineStart: String(depth * 12 + 8) + 'px' }}>
+          {expanded ? <ChevronDown className="h-3 w-3 shrink-0 text-slate-500" /> : <ChevronRight className="h-3 w-3 shrink-0 text-slate-500" />}
+          {expanded ? <FolderOpen className="h-3.5 w-3.5 shrink-0 text-amber-300" /> : <Folder className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
+          <span className="truncate" dir="ltr">{node.name}</span>
+        </button>
+        {expanded && <div>{node.children.map((child) => renderRepositoryNode(child, depth + 1))}</div>}
+      </div>
+    );
+  };
 
   return (
     <section
@@ -341,8 +444,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           <div className="min-w-0" dir="rtl">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-sm font-black text-white">MantiqatiX Studio</h2>
-              <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[9px] font-bold text-amber-200">
-                واجهة أولية
+              <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[9px] font-bold text-emerald-200">
+                مساحة تطوير
               </span>
             </div>
             <p className="truncate text-[10px] text-slate-400">بيئة تطوير شبيهة بتجربة AI Studio Build</p>
@@ -369,7 +472,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {filesPanelOpen && (
-          <aside className="flex w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:w-[244px] lg:border-b-0 lg:border-r" dir="rtl">
+          <aside className={`${mobilePane === 'files' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:flex lg:w-[244px] lg:border-b-0 lg:border-r`} dir="rtl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2 text-xs font-black text-slate-200">
                 <Files className="h-4 w-4 text-indigo-300" />
@@ -428,19 +531,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <button type="button" onClick={() => setTreeReload((value) => value + 1)} className="text-[10px] font-bold text-indigo-300 hover:text-indigo-200">إعادة المحاولة</button>
                     </div>
                   )}
-                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.map((file) => (
-                    <button
-                      key={file.path}
-                      type="button"
-                      onClick={() => { setSelectedFile(file.path); setSurface('code'); }}
-                      aria-pressed={selectedFile === file.path}
-                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[10px] transition hover:bg-white/5 ${selectedFile === file.path ? 'bg-indigo-500/15 text-indigo-100' : 'text-slate-400'}`}
-                      title={file.path}
-                    >
-                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
-                      <span className="min-w-0 flex-1 truncate" dir="ltr">{file.path}</span>
-                    </button>
-                  ))}
+                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && repositoryTree.map((node) => renderRepositoryNode(node))}
                   {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.length === 0 && (
                     <p className="px-2 py-4 text-center text-[10px] text-slate-500">لا توجد ملفات مطابقة للبحث.</p>
                   )}
@@ -475,7 +566,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           </aside>
         )}
 
-        <main className="flex min-h-[520px] min-w-0 flex-1 flex-col bg-[#111318]">
+        <main className={`${mobilePane === 'workspace' ? 'flex' : 'hidden'} min-h-[520px] min-w-0 flex-1 flex-col bg-[#111318] lg:flex`}>
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171a21] px-3 py-2.5">
             <div className="flex items-center gap-2">
               {!filesPanelOpen && (
@@ -543,7 +635,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
           <div className="flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-4 sm:p-7">
             {surface === 'preview' && (
-              <div className={`flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all ${previewWidths[previewSize]}`}>
+              <div className={`${previewFullscreen ? 'fixed inset-3 z-[70] flex h-[calc(100vh-1.5rem)] w-auto max-w-none' : `flex h-full min-h-[440px] w-full ${previewWidths[previewSize]}`} flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all`}>
+
                 <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
                   <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1.5">
@@ -556,15 +649,27 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <span className="max-w-[250px] truncate">{previewSourcePath || selectedFile || 'sandbox://preview'}</span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={runHtmlPreview}
-                    disabled={!canRunHtmlPreviewNow}
-                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    تشغيل المعاينة
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={runHtmlPreview}
+                      disabled={!canRunHtmlPreviewNow}
+                      className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      تحديث المعاينة
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewFullscreen((value) => !value)}
+                      aria-label={previewFullscreen ? 'إنهاء ملء الشاشة' : 'توسيع المعاينة إلى ملء الشاشة'}
+                      aria-pressed={previewFullscreen}
+                      title={previewFullscreen ? 'إنهاء ملء الشاشة (Esc)' : 'ملء الشاشة'}
+                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:bg-slate-100"
+                    >
+                      {previewFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 {previewDocument ? (
                   <iframe
@@ -592,10 +697,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                           تدعم ملفات HTML المستقلة ومحتواها الداخلي من CSS وJavaScript. لا تشغّل React/Vite أو TypeScript أو الحزم الخارجية بعد.
                         </p>
                       </div>
-                      {fileReadStatus === 'loaded' && !/\\.html?$/i.test(selectedFile) && (
+                      {fileReadStatus === 'loaded' && !/\.html?$/i.test(selectedFile) && (
                         <p className="mt-3 text-[10px] font-bold text-amber-700">الملف المحدد ليس HTML. اختر ملف .html للمعاينة.</p>
                       )}
-                      {fileReadStatus === 'loaded' && /\\.html?$/i.test(selectedFile) && (
+                      {fileReadStatus === 'loaded' && /\.html?$/i.test(selectedFile) && (
                         <button type="button" onClick={runHtmlPreview} disabled={!canRunHtmlPreviewNow} className="mt-4 rounded-xl bg-indigo-600 px-5 py-3 text-[11px] font-bold text-white hover:bg-indigo-500 disabled:opacity-40">
                           تشغيل الملف المحدد
                         </button>
@@ -624,22 +729,50 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
                   </div>
                 </div>
+                {openFiles.length > 0 && (
+                  <div role="tablist" aria-label="الملفات المفتوحة" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-black/10 px-2 py-1.5" dir="ltr">
+                    {openFiles.map((path) => (
+                      <div key={path} role="presentation" className={'flex shrink-0 items-center rounded-lg border ' + (selectedFile === path ? 'border-indigo-300/25 bg-indigo-400/10' : 'border-transparent bg-transparent hover:bg-white/5')}>
+                        <button type="button" role="tab" aria-selected={selectedFile === path}
+                          onClick={() => { setSelectedFile(path); setSurface('code'); setMobilePane('workspace'); }}
+                          title={path} className={'max-w-[180px] truncate px-2.5 py-2 text-[10px] font-mono ' + (selectedFile === path ? 'text-indigo-100' : 'text-slate-400')}>
+                          {path.split('/').pop()}
+                        </button>
+                        <button type="button" onClick={() => closeRepositoryFile(path)}
+                          aria-label={'إغلاق الملف ' + path.split('/').pop()} title="إغلاق التبويب"
+                          className="rounded-md p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white">
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {fileReadStatus === 'loading' && <div className="flex flex-1 items-center justify-center text-xs text-slate-500">جارٍ تحميل محتوى الملف...</div>}
                 {fileReadStatus === 'error' && <div role="alert" className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-rose-200">تعذر قراءة الملف من GitHub. اختر ملفاً آخر أو أعد المحاولة من مستكشف الملفات.</div>}
                 {fileReadStatus === 'idle' && <div className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-slate-500">اختر ملفاً من مستكشف الملفات لعرض محتواه وتحرير مسودة محلية.</div>}
                 {fileReadStatus === 'loaded' && (
-                  <textarea
-                    aria-label={`تحرير مسودة الملف ${selectedFile}`}
-                    value={draftContent}
-                    maxLength={180000}
-                    onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
-                    spellCheck={false}
-                    autoCapitalize="off"
-                    autoCorrect="off"
-                    wrap="off"
-                    className="min-h-0 flex-1 resize-none overflow-auto bg-[#101217] p-4 text-left font-mono text-[11px] leading-6 text-slate-200 outline-none selection:bg-indigo-500/30"
-                    dir="ltr"
-                  />
+                  <div className="flex min-h-0 flex-1 overflow-hidden bg-[#101217]">
+                    <div aria-hidden="true" className="w-12 shrink-0 overflow-hidden border-r border-white/10 bg-black/15 pt-4 text-right font-mono text-[11px] leading-6 text-slate-600">
+                      <div style={{ transform: 'translateY(-' + editorScrollTop + 'px)' }}>
+                        {Array.from({ length: editorLineCount }, (_, index) => (
+                          <div key={index + 1} className="px-2">{index + 1}</div>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      aria-label={`تحرير مسودة الملف ${selectedFile}`}
+                      value={draftContent}
+                      maxLength={180000}
+                      onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
+                      onScroll={(event) => setEditorScrollTop(event.currentTarget.scrollTop)}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      wrap="off"
+                      className="min-h-0 min-w-0 flex-1 resize-none overflow-auto bg-transparent p-4 text-left font-mono text-[11px] leading-6 text-slate-200 outline-none selection:bg-indigo-500/30"
+                      dir="ltr"
+                    />
+                  </div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
                   <span>المصدر من main العامة. المسودة تُحفظ محلياً على هذا المتصفح فقط.</span>
@@ -777,7 +910,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         </main>
 
         {assistantPanelOpen && (
-          <aside className="flex w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:w-[340px] lg:border-l lg:border-t-0" dir="rtl">
+          <aside className={`${mobilePane === 'assistant' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:flex lg:w-[340px] lg:border-l lg:border-t-0`} dir="rtl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
@@ -891,6 +1024,33 @@ export const AdminAiStudioWorkspace: React.FC = () => {
           </aside>
         )}
       </div>
+
+      <nav aria-label="تنقل مساحة التطوير على الهاتف" className="grid grid-cols-3 gap-1 border-t border-white/10 bg-[#171a21] p-2 lg:hidden" dir="rtl">
+        <button
+          type="button"
+          onClick={() => { setFilesPanelOpen(true); setMobilePane('files'); }}
+          aria-current={mobilePane === 'files' ? 'page' : undefined}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-[10px] font-bold transition ${mobilePane === 'files' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-400 hover:bg-white/5'}`}
+        >
+          <Files className="h-4 w-4" /> الملفات
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('workspace')}
+          aria-current={mobilePane === 'workspace' ? 'page' : undefined}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-[10px] font-bold transition ${mobilePane === 'workspace' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-400 hover:bg-white/5'}`}
+        >
+          <Eye className="h-4 w-4" /> مساحة العمل
+        </button>
+        <button
+          type="button"
+          onClick={() => { setAssistantPanelOpen(true); setMobilePane('assistant'); }}
+          aria-current={mobilePane === 'assistant' ? 'page' : undefined}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-[10px] font-bold transition ${mobilePane === 'assistant' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-400 hover:bg-white/5'}`}
+        >
+          <MessageSquare className="h-4 w-4" /> المساعد
+        </button>
+      </nav>
     </section>
   );
 };

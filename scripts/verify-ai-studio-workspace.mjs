@@ -20,7 +20,29 @@ assert.match(dashboard, /isAdmin && activeTab === 'admin_ai_studio' && <AdminAiS
 assert.doesNotMatch(dashboard, /\/api\/ai-studio-assist/);
 
 assert.match(workspace, /data-testid="ai-studio-workspace"/);
+assert.match(workspace, /type MobilePane = 'files' \| 'workspace' \| 'assistant'/);
+assert.match(workspace, /تنقل مساحة التطوير على الهاتف/);
+assert.match(workspace, /mobilePane === 'workspace' \? 'flex' : 'hidden'/);
+assert.match(workspace, /mobilePane === 'assistant' \? 'flex' : 'hidden'/);
+assert.match(workspace, /mobilePane === 'files' \? 'flex' : 'hidden'/);
+assert.match(workspace, /previewFullscreen/);
+assert.match(workspace, /إنهاء ملء الشاشة \(Esc\)/);
+assert.match(workspace, /event\.key === 'Escape'/);
+assert.match(workspace, /Maximize2/);
+assert.match(workspace, /Minimize2/);
+assert.match(workspace, /isPreviewableHtml\(selectedFile, draftContent\)/);
+
 assert.match(workspace, /مستكشف الملفات/);
+assert.match(workspace, /buildRepositoryTree/);
+assert.match(workspace, /RepositoryTreeNode/);
+assert.match(workspace, /aria-expanded=\{expanded\}/);
+assert.match(workspace, /role="tablist" aria-label="الملفات المفتوحة"/);
+assert.match(workspace, /closeRepositoryFile/);
+assert.match(workspace, /editorLineCount/);
+assert.match(workspace, /editorScrollTop/);
+assert.match(workspace, /onScroll=\{\(event\) => setEditorScrollTop/);
+assert.match(workspace, /Array\.from\(\{ length: editorLineCount \}/);
+assert.match(workspace, /setMobilePane\('workspace'\)/);
 assert.match(workspace, /معاينة HTML حقيقية داخل Sandbox معزول/);
 assert.match(workspace, /sandbox="allow-scripts"/);
 assert.doesNotMatch(workspace, /allow-same-origin/);
