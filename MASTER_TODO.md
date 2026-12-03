@@ -1,3 +1,16 @@
+## Latest verified production checkpoint — 2026-12-04
+
+- **P2 PUBLIC DIRECTORY — LIVE:** latest Pages run `47216241521` passed. Public directory preflight/GET returned HTTP 200 and exposed 10 businesses, 47 products/services and 12 prices. Public contact consent is 0/10, so direct contact details and branch coordinates remain hidden.
+- **P0 MANTIGO AUTHORIZATION — SOURCE ONLY:** PR #129 merged the registry-only guard and SECURITY DEFINER search_path proposals with exact-head source verification. No Production SQL was applied; runtime authorization remains blocked pending migration reconciliation and isolated staging tests.
+- **P0 PAYMOB MANTIGO — IN PROGRESS:** PR #128 remains Draft. Read-only Production schema inspection confirmed `payment_provider_events.payment_intent_id` references `payment_intents(id)`, not the MantiGO ledger. The branch now proposes an atomic, service-role-only callback RPC; Production `paymob-webhook` remains v11.
+- **SUPABASE PRODUCTION:** ACTIVE_HEALTHY, Postgres 17.6, 328 migration-ledger entries. The repository's four tracked SQL migration files are not a complete source history. No staging branch exists; a Supabase branch is estimated at $0.01344/hour and was not created pending approval.
+- **AUTH SECURITY:** leaked-password protection is disabled and the organization plan is Free; Supabase documents this feature as Pro+ only. It is not marked fixed.
+- **P1 FULL APP GAP:** Pages builds `src/public-pages.tsx` (public directory + owner catalog portal), not the full `src/App.tsx` application. The current AppContext contains 66 fetch call sites and 22/23 localStorage reads/writes; `server.ts` has 136 Express routes, while Production Edge API has 9 explicit route patterns. Vercel has no project linked to `MantiqatiX/mantiqatiX`.
+- **EMPLOYEE UI:** `VITE_EMPLOYEE_MANAGEMENT_ENABLED=false`; remain disabled pending owner/confirmed-employee E2E.
+- Detailed current evidence and release gates: [Production Readiness Audit 2026-12-04](docs/PRODUCTION_READINESS_AUDIT_20261204.md). Current-main legacy API inventory: [Frontend API Migration Matrix 2026-12-04](docs/FRONTEND_API_MIGRATION_MATRIX_20261204.md).
+
+---
+
 ## Latest verified P3 checkpoint — 2026-12-03 22:12 UTC
 
 - `MERGED + DEPLOYED — PR #127`: Supabase-authenticated identities can now open the existing account-profile modal even while `authSession.role` intentionally remains `guest`. Navbar login action is shown only when there is no Supabase identity. This is presentation-only; it does not infer or assign a customer, owner, employee, or admin role. Merge commit: `2a769cf5fb9ff3fdfc39386f8f705cf1fc06da5f`.
