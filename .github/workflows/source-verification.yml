@@ -36,7 +36,7 @@ permissions:
 jobs:
   source-verification:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -170,6 +170,18 @@ jobs:
 
       - name: Type-check integrated Production API Edge Function candidate
         run: deno check --no-lock supabase/functions/api/index.ts
+
+      - name: Verify live Production Edge Function source inventory
+        run: node --test scripts/verify-production-edge-function-manifest.test.mjs
+
+      - name: Type-check all tracked Production Edge Functions and immutable snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r entrypoint; do
+            echo "Type-checking ${entrypoint}"
+            deno check --node-modules-dir=auto --no-lock "${entrypoint}"
+          done < <(node scripts/list-production-edge-function-entrypoints.mjs)
 
       - name: TypeScript validation
         run: npm run lint
