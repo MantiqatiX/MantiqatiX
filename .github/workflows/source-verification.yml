@@ -12,7 +12,9 @@ on:
       - 'supabase/**'
       - 'src/public-pages.tsx'
       - 'src/components/public/**'
+      - 'src/components/admin/AdminAiStudioWorkspace.tsx'
       - 'src/lib/publicPagesDirectory*'
+      - 'src/lib/aiStudioWorkspaceEngine*'
   workflow_dispatch:
 
 permissions:
@@ -75,6 +77,9 @@ jobs:
 
       - name: Test AI Studio prompt validation and source context limits
         run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
+
+      - name: Test AI Studio isolated preview and local proposal approval
+        run: node --import tsx --test src/lib/aiStudioWorkspaceEngine.test.ts
 
       - name: Test strict AI Studio platform-root authorization
         run: node --test supabase/functions/ai-studio-assist/_shared/platform-root.test.mjs
