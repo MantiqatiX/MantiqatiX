@@ -105,6 +105,14 @@ export function renameLocalStudioProject(projects: LocalStudioProject[], project
   return next ? { ok: true, projects: next } : { ok: false, reason: "size_limit" };
 }
 
+function hasLocalStudioPathCollision(paths: string[]): boolean {
+  const sorted = [...paths].sort((a, b) => a.localeCompare(b));
+  return sorted.some((path, index) => {
+    const next = sorted[index + 1];
+    return !!next && next.startsWith(path + "/");
+  });
+}
+
 export function createLocalStudioFile(projects: LocalStudioProject[], projectId: string, path: string, value = ""): LocalProjectResult {
   const cleanPath = path.trim();
   if (!isSafeLocalStudioPath(cleanPath) || typeof value !== "string" || value.length > LOCAL_STUDIO_MAX_FILE_CHARS) {
@@ -113,6 +121,7 @@ export function createLocalStudioFile(projects: LocalStudioProject[], projectId:
   const project = projects.find((item) => item.id === projectId);
   if (!project) return { ok: false, reason: "not_found" };
   if (Object.prototype.hasOwnProperty.call(project.files, cleanPath)) return { ok: false, reason: "duplicate" };
+  if (hasLocalStudioPathCollision([...Object.keys(project.files), cleanPath])) return { ok: false, reason: "invalid_path" };
   if (Object.keys(project.files).length >= LOCAL_STUDIO_MAX_FILES) return { ok: false, reason: "file_limit" };
   const updated = { ...project, files: { ...project.files, [cleanPath]: value }, updatedAt: Date.now() };
   const next = bounded(projects.map((item) => item.id === projectId ? updated : item));
@@ -137,6 +146,9 @@ export function renameOrMoveLocalStudioFile(projects: LocalStudioProject[], proj
   if (!isSafeLocalStudioPath(cleanPath)) return { ok: false, reason: "invalid_path" };
   if (!Object.prototype.hasOwnProperty.call(project.files, oldPath)) return { ok: false, reason: "not_found" };
   if (oldPath !== cleanPath && Object.prototype.hasOwnProperty.call(project.files, cleanPath)) return { ok: false, reason: "duplicate" };
+  if (hasLocalStudioPathCollision([...Object.keys(project.files).filter((path) => path !== oldPath), cleanPath])) {
+    return { ok: false, reason: "invalid_path" };
+  }
   const files = { ...project.files };
   const value = files[oldPath];
   delete files[oldPath];
@@ -234,7 +246,7 @@ export function importLocalStudioProject(
     if (entries.length > LOCAL_STUDIO_MAX_FILES ||
         !entries.every(([path, value]) =>
           isSafeLocalStudioPath(path) && typeof value === "string" && value.length <= LOCAL_STUDIO_MAX_FILE_CHARS
-        )) return { ok: false, reason: "invalid_archive" };
+        ) || hasLocalStudioPathCollision(entries.map(([path]) => path))) return { ok: false, reason: "invalid_archive" };
 
     const project: LocalStudioProject = {
       id: createLocalStudioId(),
@@ -248,4 +260,59 @@ export function importLocalStudioProject(
   } catch {
     return { ok: false, reason: "invalid_archive" };
   }
+}
+
+
+export type LocalStudioTreeNode = {
+  name: string;
+  path: string;
+  filePath?: string;
+  children: LocalStudioTreeNode[];
+};
+
+/** Builds a deterministic nested tree. A trailing .keep file represents an empty folder and is hidden. */
+export function buildLocalStudioProjectTree(files: Record<string, string>): LocalStudioTreeNode[] {
+  const roots: LocalStudioTreeNode[] = [];
+  for (const filePath of Object.keys(files).sort((a, b) => a.localeCompare(b))) {
+    const segments = filePath.split("/");
+    const isFolderMarker = segments.length > 1 && segments[segments.length - 1] === ".keep";
+    if (isFolderMarker) segments.pop();
+    let siblings = roots;
+    let currentPath = "";
+    for (let index = 0; index < segments.length; index += 1) {
+      const name = segments[index];
+      currentPath = currentPath ? currentPath + "/" + name : name;
+      let node = siblings.find((item) => item.name === name);
+      if (!node) {
+        node = { name, path: currentPath, children: [] };
+        siblings.push(node);
+      }
+      if (index === segments.length - 1 && !isFolderMarker) node.filePath = filePath;
+      siblings = node.children;
+    }
+  }
+  const sortTree = (nodes: LocalStudioTreeNode[]) => {
+    nodes.sort((a, b) => {
+      const aFolder = !a.filePath || a.children.length > 0;
+      const bFolder = !b.filePath || b.children.length > 0;
+      if (aFolder !== bFolder) return aFolder ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    for (const node of nodes) sortTree(node.children);
+  };
+  sortTree(roots);
+  return roots;
+}
+
+export function filterLocalStudioProjectTree(nodes: LocalStudioTreeNode[], query: string): LocalStudioTreeNode[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return nodes;
+  return nodes.flatMap((node) => {
+    const matches = node.name.toLowerCase().includes(normalized) ||
+      (node.filePath?.toLowerCase().includes(normalized) ?? false);
+    const children = filterLocalStudioProjectTree(node.children, normalized);
+    return matches || children.length > 0
+      ? [{ ...node, children: matches ? node.children : children }]
+      : [];
+  });
 }

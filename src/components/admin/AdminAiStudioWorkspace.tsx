@@ -5,8 +5,11 @@ import { formatSourceCode, inferSourceLanguage } from '../../lib/aiStudioSyntax'
 import { readStudioAssistantConversations, releaseLegacyConversationMigration, writeStudioAssistantConversations } from '../../lib/aiStudioConversations';
 import {
   addLocalStudioProject,
+  buildLocalStudioProjectTree,
+  filterLocalStudioProjectTree,
   createLocalStudioFile,
   deleteLocalStudioFile,
+  isSafeLocalStudioPath,
   deleteLocalStudioProject,
   duplicateLocalStudioProject,
   exportLocalStudioProject,
@@ -227,7 +230,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const projectImportInputRef = useRef<HTMLInputElement | null>(null);
   const [localProjects, setLocalProjects] = useState(() => readLocalStudioProjects());
   const [activeLocalProjectId, setActiveLocalProjectId] = useState(() => readLocalStudioProjects()[0]?.id ?? '');
+  const [expandedLocalFolders, setExpandedLocalFolders] = useState<string[]>(['src']);
+  const [localProjectSearch, setLocalProjectSearch] = useState('');
   const activeLocalProject = localProjects.find((project) => project.id === activeLocalProjectId) ?? null;
+  const localProjectTree = buildLocalStudioProjectTree(activeLocalProject?.files ?? {});
+  const filteredLocalProjectTree = filterLocalStudioProjectTree(localProjectTree, localProjectSearch);
   const selectedLocalProjectFile = parseLocalProjectFileRef(selectedFile);
   const [fileContent, setFileContent] = useState('');
   const [draftContent, setDraftContent] = useState('');
@@ -828,7 +835,13 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     if (path === null) return;
     const result = createLocalStudioFile(localProjects, activeLocalProject.id, path, '');
     if (!result.ok) {
-      window.alert(result.reason === 'duplicate' ? 'هذا الملف موجود بالفعل.' : result.reason === 'file_limit' ? 'وصل المشروع إلى الحد الأقصى لعدد الملفات.' : 'المسار غير صالح أو تجاوز حدود التخزين.');
+      let message = 'المسار غير صالح أو تجاوز حدود التخزين.';
+      if (result.reason === 'duplicate') {
+        message = 'هذا الملف موجود بالفعل.';
+      } else if (result.reason === 'file_limit') {
+        message = 'وصل المشروع إلى الحد الأقصى لعدد الملفات.';
+      }
+      window.alert(message);
       return;
     }
     setLocalProjects(result.projects);
@@ -841,6 +854,26 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setFileReadStatus('loaded');
     setSurface('code');
     setMobilePane('workspace');
+  };
+
+  const createLocalProjectFolder = () => {
+    if (!activeLocalProject) return;
+    const input = window.prompt('مسار المجلد الجديد مثال: src/components', 'src/components');
+    if (input === null) return;
+    const folderPath = input.trim().replace(/\/+$/, '');
+    if (!isSafeLocalStudioPath(folderPath)) {
+      window.alert('مسار المجلد غير صالح.');
+      return;
+    }
+    const markerPath = folderPath + '/.keep';
+    const result = createLocalStudioFile(localProjects, activeLocalProject.id, markerPath, '');
+    if (!result.ok) {
+      window.alert(result.reason === 'duplicate' ? 'هذا المجلد موجود بالفعل.' : 'تعذر إنشاء المجلد بسبب حدود التخزين أو المسار.');
+      return;
+    }
+    setLocalProjects(result.projects);
+    const ancestorFolders = folderPath.split('/').map((_segment, index, segments) => segments.slice(0, index + 1).join('/'));
+    setExpandedLocalFolders((folders) => Array.from(new Set([...folders, ...ancestorFolders])));
   };
 
   const renameOrMoveProjectFile = (path: string) => {
@@ -867,6 +900,34 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setLocalProjects(result.projects);
     setOpenFiles((files) => files.map((item) => item === oldReference ? newReference : item));
     if (selectedFile === oldReference) setSelectedFile(newReference);
+  };
+
+  const deleteLocalProjectFolder = (folderPath: string) => {
+    if (!activeLocalProject) return;
+    const descendants = Object.keys(activeLocalProject.files).filter((path) => path.startsWith(folderPath + '/'));
+    if (!descendants.length || !window.confirm('حذف المجلد ' + folderPath + ' وجميع ملفاته؟')) return;
+    let nextProjects = localProjects;
+    for (const path of descendants) {
+      const result = deleteLocalStudioFile(nextProjects, activeLocalProject.id, path);
+      if (!result.ok) {
+        window.alert('تعذر حذف كل ملفات المجلد. لم يكتمل الحذف.');
+        return;
+      }
+      nextProjects = result.projects;
+      const reference = localProjectFileRef(activeLocalProject.id, path);
+      const originalContent = activeLocalProject.files[path] ?? '';
+      writeLocalDraft(reference, originalContent, originalContent);
+    }
+    setLocalProjects(nextProjects);
+    setOpenFiles((files) => files.filter((file) => !file.startsWith(localProjectFileRef(activeLocalProject.id, folderPath + '/'))));
+    if (selectedLocalProjectFile?.projectId === activeLocalProject.id && selectedLocalProjectFile.path.startsWith(folderPath + '/')) {
+      setSelectedFile('');
+      setFileContent('');
+      setDraftContent('');
+      setFileReadStatus('idle');
+      setSurface('preview');
+    }
+    setExpandedLocalFolders((folders) => folders.filter((folder) => folder !== folderPath && !folder.startsWith(folderPath + '/')));
   };
 
   const removeLocalProjectFile = (path: string) => {
@@ -1003,6 +1064,33 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     );
   };
 
+  const renderLocalProjectTreeNode = (node: import('../../lib/aiStudioLocalProjects').LocalStudioTreeNode, depth = 0): React.ReactNode => {
+    const isFile = Boolean(node.filePath) && node.children.length === 0;
+    if (isFile && node.filePath && activeLocalProject) {
+      return (
+        <div key={node.path} style={{ paddingLeft: depth * 10 }}>
+          {renderLocalProjectFile([node.filePath, activeLocalProject.files[node.filePath] ?? ''])}
+        </div>
+      );
+    }
+    const expanded = !!localProjectSearch.trim() || expandedLocalFolders.includes(node.path);
+    return (
+      <div key={node.path} style={{ paddingLeft: depth * 10 }}>
+        <div className="group flex items-center gap-1 rounded-lg px-1 hover:bg-white/5">
+          <button type="button" onClick={() => setExpandedLocalFolders((folders) =>
+            folders.includes(node.path) ? folders.filter((folder) => folder !== node.path) : [...folders, node.path]
+          )} aria-expanded={expanded} className="min-w-0 flex-1 truncate py-2 text-left text-[10px] text-amber-200" dir="ltr">
+            <span className="mr-1 text-slate-500">{expanded ? '▾' : '▸'}</span>
+            <Folder className="mr-2 inline h-3.5 w-3.5" />{node.name}
+          </button>
+          <button type="button" onClick={() => deleteLocalProjectFolder(node.path)} aria-label={'حذف المجلد ' + node.path}
+            className="rounded px-1.5 py-1 text-[9px] text-rose-300/70 hover:bg-rose-500/15 hover:text-rose-200">حذف المجلد</button>
+        </div>
+        {expanded && node.children.map((child) => renderLocalProjectTreeNode(child, depth + 1))}
+      </div>
+    );
+  };
+
   const renderRepositoryNode = (node: RepositoryTreeNode, depth = 0): React.ReactNode => {
     if (node.type === 'file' && node.file) {
       return (
@@ -1098,6 +1186,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 </div>
                 <select value={activeLocalProjectId} onChange={(event) => {
                   setActiveLocalProjectId(event.target.value);
+                  setLocalProjectSearch('');
+                  setExpandedLocalFolders(['src']);
                   setSelectedFile('');
                   setOpenFiles((files) => files.filter((item) => !item.startsWith(LOCAL_PROJECT_FILE_PREFIX)));
                   setFileContent('');
@@ -1112,6 +1202,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <button type="button" onClick={createLocalProject} className="rounded-lg bg-emerald-600/90 px-2.5 py-2 text-[9px] font-bold text-white hover:bg-emerald-500">+ مشروع جديد</button>
                   <button type="button" onClick={renameActiveLocalProject} disabled={!activeLocalProject} className="rounded-lg border border-white/10 px-2.5 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">إعادة تسمية</button>
                   <button type="button" onClick={createLocalProjectFile} disabled={!activeLocalProject} className="rounded-lg border border-emerald-300/20 px-2.5 py-2 text-[9px] font-bold text-emerald-200 hover:bg-emerald-300/10 disabled:opacity-40">+ ملف</button>
+                  <button type="button" onClick={createLocalProjectFolder} disabled={!activeLocalProject} className="rounded-lg border border-amber-300/20 px-2.5 py-2 text-[9px] font-bold text-amber-200 hover:bg-amber-300/10 disabled:opacity-40">+ مجلد</button>
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <button type="button" onClick={duplicateActiveLocalProject} disabled={!activeLocalProject} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1.5 text-[9px] font-bold text-slate-300 hover:bg-white/5 disabled:opacity-40">
@@ -1133,8 +1224,19 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <div className="flex items-center justify-between text-[9px] text-slate-500">
                       <span>ملفات المشروع</span><span>{Object.keys(activeLocalProject.files).length} ملف</span>
                     </div>
-                    <div className="max-h-44 space-y-1 overflow-y-auto">
-                      {Object.entries(activeLocalProject.files).sort(([a], [b]) => a.localeCompare(b)).map(renderLocalProjectFile)}
+                    <input
+                      type="search"
+                      value={localProjectSearch}
+                      onChange={(event) => setLocalProjectSearch(event.target.value)}
+                      placeholder="بحث داخل ملفات المشروع..."
+                      aria-label="بحث داخل ملفات المشروع المحلي"
+                      className="mt-2 w-full rounded-lg border border-white/10 bg-[#101217] px-2.5 py-2 text-[10px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-400/60"
+                      dir="auto"
+                    />
+                    <div className="max-h-64 space-y-1 overflow-y-auto">
+                      {filteredLocalProjectTree.length > 0
+                        ? filteredLocalProjectTree.map((node) => renderLocalProjectTreeNode(node))
+                        : <p className="px-2 py-3 text-center text-[9px] text-slate-500">لا توجد ملفات تطابق البحث.</p>}
                     </div>
                   </div>
                 )}
