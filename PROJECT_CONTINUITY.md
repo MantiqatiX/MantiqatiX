@@ -412,12 +412,15 @@ Last updated: 2026-12-03.
 - Re-read the primary project continuity instructions and the full current TODO. Checked the supporting `MantiqatiX/Manty` continuity, session-log and TODO registers; no AI code-editor or sandboxed preview module was imported into this source-only UI pass.
 - Source audit found an existing `admin_ai_studio` tab calling `POST /api/ai-studio-assist`, while the server's legacy-route lock deliberately returns HTTP 410 for that endpoint. The previous form also implied real Gemini execution and returned a fallback success-shaped response. That misleading client call and state were removed.
 - Added `src/components/admin/AdminAiStudioWorkspace.tsx`, mounted only when the authenticated admin opens `admin_ai_studio`. The shell provides collapsible project/assistant panels, preview/code/changes surfaces, and desktop/tablet/mobile viewport controls.
+- Added read-only public GitHub source browsing to the workspace: the UI reads the recursive tree of the public `main` branch and fetches bounded raw text files. Paths are restricted to source, selected docs/scripts and allowlisted root config files; `.env`, data, secret, build and dependency paths are excluded. No OAuth token, private-repository access, or write method is present.
+- The center code surface is now a real read-only source viewer, not a writable editor. Gemini prompt submission and runtime preview remain disabled until server-side authorization, isolated execution and persistence contracts are implemented.
+- Corrected the source-path allowlist regex and expanded `verify:ai-studio-workspace` to check pinned public endpoints, path/size bounds, and absence of auth/write methods.
 - The new UI explicitly labels file browsing, code editing, live preview, Gemini and project persistence as not connected. Prompt sending is disabled. It has no client-side Gemini key, no call to the locked legacy endpoint, and does not change project files.
 - Added `scripts/verify-ai-studio-workspace.mjs`, `npm run verify:ai-studio-workspace`, and a GitHub Pages build step to assert admin-only mounting and prevent reintroduction of the dead endpoint or fake client generation.
-- Exact-head CI and human browser acceptance are pending. Do not mark full Workspace, live preview, code editor, project persistence, GitHub write, or Gemini execution complete based on this shell.
+- The initial shell-only exact-head CI passed (source verification `47134999928`; Pages PR build `47134999591`). The later read-only repository-browser enhancement and stricter verifier were committed after that run and must be rerun at the latest PR head. Human browser acceptance is also pending. Do not mark live preview, writable editor, project persistence, GitHub writes, or Gemini execution complete.
 - No Production Supabase, Auth, RLS/grants, Storage, Edge, payment, wallet, settlement, or customer/business data was modified.
 - Release status: `WORKSPACE_SHELL=IMPLEMENTED / CI PENDING`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
-- Next exact action: open a PR for this branch; inspect the exact-head Pages build and TypeScript/workspace verifier results; then continue with read-only GitHub file browsing and a secure server-side Gemini/preview architecture proposal before enabling writes or execution.
+- Next exact action: rerun both PR CI workflows on the latest head; inspect their exact-head results; then build an authenticated change-set workflow and sandboxed preview architecture before enabling GitHub writes or code execution.
 
 Last updated: 2026-12-03.
 
