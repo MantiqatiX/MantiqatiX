@@ -264,6 +264,7 @@ const MainContent: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2.5 flex-wrap">
+              {hasVerifiedPlatformAdminConsole && <button type="button" onClick={() => setCurrentView('directory')} className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700">العودة للدليل</button>}
               {isAdmin && (
                 <>
                   {/* عداد الزوار المباشر للإدارة */}
