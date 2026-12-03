@@ -1,3 +1,13 @@
+## 2026-12-03 — Public directory live activation and user-facing increments
+
+- PASS — DEPLOYED: the main Pages workflow verified live canonical CORS/GET and activated the read-only public directory. Current observed response: 10 active published businesses, 47 public products/services, 12 explicitly public current prices, and zero profiles with fully verified public-contact consent.
+- PASS — PR #91: fixed formatted and Arabic-digit public contact phone validation; deployed.
+- PASS — PR #92: public search now matches published product/service names and descriptions; deployed.
+- PASS — PR #93: activities now have shareable direct links that expand the selected activity on arrival; deployed.
+- BOUNDARY: directory is read-only. No demo data, owner/customer private records, unconsented contact fields, production database writes, or payment/admin operations were enabled.
+- NEXT: finish authenticated owner-portal authorization proof, then release profile/catalog management in isolated slices; do not deploy PR #88 Edge Function changes until registered-admin and ordinary-owner positive/negative smoke tests pass.
+
+---
 ## 2026-12-03 — Google AI Studio Build-style workspace and verified Super Admin entry
 
 - `MERGED TO MAIN IN PR #84`: mounted the dedicated admin workspace with public read-only GitHub source browsing, browser-local drafts, a review surface, and an isolated standalone-HTML preview.
