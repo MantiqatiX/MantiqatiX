@@ -220,12 +220,20 @@ export const PublicDirectoryLanding: React.FC = () => {
   const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
   const [hasLoadedOwnerPortal, setHasLoadedOwnerPortal] = useState(false);
 
+  const sharedActivitySlug = useMemo(
+    () => new URLSearchParams(window.location.search).get('activity') || '',
+    [],
+  );
+  const sharedActivity = useMemo(
+    () => sharedActivitySlug
+      ? activities.find((activity) => activity.id === sharedActivitySlug || activity.slug === sharedActivitySlug) || null
+      : null,
+    [activities, sharedActivitySlug],
+  );
+
   useEffect(() => {
-    const sharedActivity = new URLSearchParams(window.location.search).get('activity');
-    if (!sharedActivity || !activities.length) return;
-    const match = activities.find((activity) => activity.id === sharedActivity || activity.slug === sharedActivity);
-    if (match) setExpandedId(match.id);
-  }, [activities]);
+    if (sharedActivity) setExpandedId(sharedActivity.id);
+  }, [sharedActivity]);
 
   useEffect(() => {
     let active = true;
@@ -322,6 +330,42 @@ export const PublicDirectoryLanding: React.FC = () => {
     setVisibleCount(20);
     document.getElementById('public-activities')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  if (sharedActivitySlug) {
+    if (loading) {
+      return (
+        <main lang="ar" dir="rtl" className="min-h-screen bg-slate-50 px-4 py-16 text-slate-800">
+          <div className="mx-auto max-w-4xl rounded-2xl bg-white p-8 text-center text-sm font-bold text-slate-600 shadow-sm">جارٍ تحميل صفحة النشاط...</div>
+        </main>
+      );
+    }
+    if (failed || !sharedActivity) {
+      return (
+        <main lang="ar" dir="rtl" className="min-h-screen bg-slate-50 px-4 py-16 text-slate-800">
+          <div className="mx-auto max-w-4xl rounded-2xl bg-white p-8 text-center shadow-sm">
+            <h1 className="text-xl font-black">النشاط غير متاح</h1>
+            <p className="mt-3 text-sm leading-7 text-slate-600">قد يكون النشاط غير منشور أو تم تغيير رابطه.</p>
+            <a href={window.location.pathname} className="mt-6 inline-flex rounded-xl bg-emerald-700 px-5 py-3 text-sm font-black text-white">العودة إلى دليل الأنشطة</a>
+          </div>
+        </main>
+      );
+    }
+    return (
+      <main lang="ar" dir="rtl" className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800">
+        <div className="mx-auto max-w-5xl">
+          <a href={window.location.pathname} className="inline-flex rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 shadow-sm hover:border-emerald-500 hover:text-emerald-700">العودة إلى دليل الأنشطة</a>
+          <header className="mt-5 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+            <p className="text-xs font-black text-emerald-700">دليل الأنشطة {sharedActivity.category ? ` · ${sharedActivity.category}` : ''}{sharedActivity.activitySpecialty ? ` · ${sharedActivity.activitySpecialty}` : ''}</p>
+            <h1 className="mt-3 text-2xl font-black text-slate-950 sm:text-3xl">{sharedActivity.name}</h1>
+            {sharedActivity.description ? <p className="mt-3 max-w-3xl text-sm leading-8 text-slate-600">{sharedActivity.description}</p> : null}
+          </header>
+          <section className="mt-6" aria-label={`تفاصيل نشاط ${sharedActivity.name}`}>
+            <ActivityCard activity={sharedActivity} expanded onToggle={() => setExpandedId(sharedActivity.id)} />
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div lang="ar" dir="rtl" className="min-h-screen bg-slate-50 text-slate-800">
