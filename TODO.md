@@ -517,3 +517,18 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `PASS — EXACT-HEAD PAGES BUILD`: [run 47144576406](https://github.com/MantiqatiX/mantiqatiX/actions/runs/47144576406) passed on the same commit. This is a PR build only; deployment was skipped.
 - `RELEASE`: PR #71 remains open as Draft. No main branch, Production Supabase project, hosted secrets, live Edge Function, or production data was changed.
 - `WORKSPACE_SOURCE=PASS`; `HTML_SANDBOX_PREVIEW=PASS / RESTRICTED`; `AI_CHANGE_REVIEW=PASS / LOCAL ONLY`; `PATCH_EXPORT=PASS / LOCAL ONLY`; `FULL_REACT_PREVIEW=NOT IMPLEMENTED`; `PERSISTENCE=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+
+
+## AI Studio implementation checkpoint — 2026-12-03 (latest)
+
+- `IMPLEMENTED — ISOLATED HTML LIVE PREVIEW`: selected `.html` files and their local drafts run in a fresh opaque-origin iframe with `sandbox="allow-scripts"`, restrictive CSP, no same-origin access, no external scripts, no network connections, no forms, and no nested frames. This is a real HTML preview, not a React/Vite package runtime.
+- `IMPLEMENTED — LOCAL DRAFT PERSISTENCE`: edits are saved per public source path in this browser's localStorage, bounded to 180,000 characters. They are not uploaded to Supabase or GitHub and do not sync between devices/browsers.
+- `IMPLEMENTED — REVIEWED AI PROPOSALS`: Gemini can return one complete-file proposal for the selected file. The user sees before/after content and must explicitly approve or reject it. Approval changes only the local draft. Stale proposals are rejected if the draft changed after proposal generation.
+- `IMPLEMENTED — UNIFIED PATCH / EXPORT`: the workspace can build a bounded unified diff for the selected file and download the patch or edited file. This is export-only; it does not commit or push to GitHub.
+- `DEPLOYED — PRODUCTION EDGE FUNCTION`: deployed new `ai-studio-assist` to Supabase Production project `MANTIQATIX FINAL` as version 1 with `verify_jwt=true`. Post-deploy read-back confirmed exact matches for `index.ts`, `_shared/platform-root.mjs`, and `_shared/request.mjs` against the feature branch.
+- `NOT ENABLED IN FRONTEND`: `VITE_AI_STUDIO_ENABLED` remains false by default. Production secret names/values were not inspected or changed, and no authenticated live Gemini request was performed. The existing project already has a separate `ai-gemini-proxy` function, but its secret configuration is not treated as proof that this new endpoint has passed a live smoke test.
+- `PASS — EXACT-HEAD CI`: source verification [47144888286](https://github.com/MantiqatiX/mantiqatiX/actions/runs/47144888286) and GitHub Pages PR build [47144888283](https://github.com/MantiqatiX/mantiqatiX/actions/runs/47144888283) passed on `526766bed3b47ddad0228005108a2154bc0d5797`.
+- `NOT IMPLEMENTED`: full React/Vite/npm-package preview, syntax-aware editor/language services, multi-file AI proposals, cloud project/chat persistence, authenticated GitHub commit/rollback, streamed Gemini responses, usage metering, and Vercel deployment integration.
+- `PRODUCTION BOUNDARY`: only the new Edge Function was deployed. No database schema/rows, Auth settings, RLS, Storage, payments, wallet, settlement, orders, or business/customer data were changed.
+- `PR STATUS`: PR #71 remains open as Draft and has not been merged into `main`.
+- `WORKSPACE=HTML_PREVIEW+LOCAL_DRAFTS+SINGLE_FILE_REVIEW+PATCH_EXPORT / CI PASS`; `GEMINI_EDGE=DEPLOYED / LIVE_SMOKE_PENDING / FRONTEND_DISABLED`; `FULL_REACT_PREVIEW=NOT IMPLEMENTED`; `CLOUD_PERSISTENCE=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
