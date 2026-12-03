@@ -328,6 +328,8 @@ interface CoverSlide {
   title: string;
   subtitle: string;
   governorates: string[];
+  businessId?: string;
+  isPlatformPromo?: boolean;
 }
 
 export const DirectoryView: React.FC = () => {
@@ -383,36 +385,65 @@ export const DirectoryView: React.FC = () => {
     }
   }, [selectedFunctionalGroupFilter, selectedSubCategory]);
 
-  const coverSlides: CoverSlide[] = [
+  const approvedCoverAds = adRequests.filter(
+    (request) =>
+      request.status === 'approved' &&
+      request.type === 'billboard_banner' &&
+      Boolean(request.imageUrl?.trim()),
+  );
+
+  const approvedCoverSlides: CoverSlide[] = approvedCoverAds.map((request) => {
+    const linkedBusiness = request.businessId
+      ? businesses.find((business) => business.id === request.businessId)
+      : undefined;
+
+    return {
+      image: request.imageUrl!,
+      badge: `إعلان معتمد • ${request.businessName}`,
+      title: request.title,
+      subtitle: request.description,
+      governorates: linkedBusiness?.governorate ? [linkedBusiness.governorate] : ['all'],
+      businessId: request.businessId,
+    };
+  });
+
+  // Neutral platform slides are shown only when there is no approved billboard creative.
+  // They avoid presenting sample businesses, prices, payment methods, or unsupported claims as live ads.
+  const platformPromoSlides: CoverSlide[] = [
     {
       image: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=1600&auto=format&fit=crop&q=80',
-      badge: 'إعلان عام #1 • صيدليات النور الكبرى',
-      title: 'صيدليات النور الكبرى فرع المنصورة الرئيسي - خدمة 24 ساعة',
-      subtitle: 'توفير كافة الأدوية والمستلزمات الطبية والفيتامينات مع خدمة التوصيل السريع للمنازل.',
-      governorates: ['الدقهلية'],
+      badge: 'دليل MantiqatiX',
+      title: 'اكتشف الأنشطة والخدمات في منطقتك',
+      subtitle: 'تصفح الدليل حسب النشاط والمحافظة والمركز، ثم تواصل مباشرة مع مقدم الخدمة.',
+      governorates: ['all'],
+      isPlatformPromo: true,
     },
     {
       image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1600&auto=format&fit=crop&q=80',
-      badge: 'إعلان عام #2 • سر نجاح مشروعك الرقمي',
-      title: 'كتالوج رقمي فوري يضم 150 منتج وخدمة',
-      subtitle: 'اعرض منتجاتك بأسعارك بالجنيه المصري واستقبل الطلبات مباشرة على الواتساب.',
+      badge: 'كتالوج رقمي لنشاطك',
+      title: 'اعرض منتجاتك وخدماتك في مكان واحد',
+      subtitle: 'أنشئ صفحة لنشاطك وأضف بيانات التواصل والمنتجات والخدمات التي تقدمها.',
       governorates: ['all'],
+      isPlatformPromo: true,
     },
     {
       image: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=1600&auto=format&fit=crop&q=80',
-      badge: 'إعلان عام #3 • حجز المساحات الإعلانية',
-      title: 'سداد إلكتروني آمن معتمد من البنك المركزي عبر Paymob',
-      subtitle: 'وفر لعميلك خيارات دفع متعددة (محافظ إلكترونية، بطاقات بنكية، ومنافذ الدفع).',
+      badge: 'مساحات إعلانية',
+      title: 'عرّف العملاء بنشاطك من خلال إعلانات المنصة',
+      subtitle: 'قدّم طلب إعلان أو احجز مساحة يافطة، وتابع حالة الطلب من حسابك.',
       governorates: ['all'],
+      isPlatformPromo: true,
     },
   ];
+
+  const coverSlides = approvedCoverSlides.length > 0 ? approvedCoverSlides : platformPromoSlides;
 
   const activeCoverSlides = React.useMemo(() => {
     if (selectedGovFilter === 'all') return coverSlides;
     const matched = coverSlides.filter(
       (slide) => slide.governorates.includes('all') || slide.governorates.includes(selectedGovFilter)
     );
-    return matched.length > 0 ? matched : coverSlides.filter((slide) => slide.governorates.includes('all'));
+    return matched.length > 0 ? matched : coverSlides;
   }, [selectedGovFilter]);
 
   useEffect(() => {
@@ -420,9 +451,10 @@ export const DirectoryView: React.FC = () => {
   }, [selectedGovFilter]);
 
   useEffect(() => {
+    if (activeCoverSlides.length < 2) return;
     const timer = setInterval(() => {
       setCurrentCoverIndex((prev) => (prev + 1) % activeCoverSlides.length);
-    }, 4000);
+    }, 5500);
     return () => clearInterval(timer);
   }, [activeCoverSlides.length]);
 
@@ -459,8 +491,6 @@ export const DirectoryView: React.FC = () => {
   const uniqueGovernorships = Array.from(new Set(businesses.map((b) => b.governorate).filter(Boolean)));
   const currentSlide = activeCoverSlides[currentCoverIndex] || activeCoverSlides[0];
   const paginatedBusinesses = filteredBusinesses.slice(0, visibleCount);
-  const approvedAds = adRequests.filter((r) => r.status === 'approved');
-
   // 1. Picked For You Products (100 نشاط متنوع عبر الـ 15 قطاعاً بدون شروحات)
   const pickedForYouProducts: MarqueeProductItem[] = React.useMemo(() => {
     return generateCurated100Products(businesses, functionalGroups, products, 'picked_for_you');
@@ -551,37 +581,72 @@ export const DirectoryView: React.FC = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
 
-          {isAdmin && (
+          {isAdmin && currentSlide.businessId && (
             <div className="absolute top-4 left-4 z-30">
               <button
+                type="button"
                 onClick={() => {
-                  const targetBiz = businesses.find((b) => b.id === 'biz_alnoor_pharmacy') || businesses[0];
-                  setQuickActionBiz(targetBiz);
-                  setQuickActionType('ad');
+                  const targetBiz = businesses.find((business) => business.id === currentSlide.businessId);
+                  if (targetBiz) {
+                    setQuickActionBiz(targetBiz);
+                    setQuickActionType('ad');
+                  }
                 }}
                 className="bg-slate-900/90 hover:bg-slate-900 text-white p-2.5 rounded-full shadow-lg backdrop-blur-xs flex items-center gap-1.5 text-xs font-black cursor-pointer"
-                title="قائمة الثلاث نقاط للغلاف - وضع إعلان مميز وتحديد المدة والمشتري"
+                title="إدارة النشاط المرتبط بالإعلان الحالي"
               >
                 <MoreVertical className="w-4 h-4 text-amber-400" />
-                <span className="hidden sm:inline">إعلان الغلاف (...)</span>
+                <span className="hidden sm:inline">إدارة الإعلان</span>
               </button>
             </div>
           )}
 
-          <div className="absolute bottom-5 right-5 left-5 z-20 flex flex-wrap items-center justify-between gap-3">
+          <div className="absolute top-4 right-4 z-20 rounded-full border border-white/20 bg-slate-950/45 px-3 py-1.5 text-[11px] font-black text-white backdrop-blur-sm" aria-live="polite">
+            {currentCoverIndex + 1} / {activeCoverSlides.length}
+          </div>
+
+          <div className="absolute top-1/2 left-3 z-20 -translate-y-1/2">
             <button
-              onClick={() => {
-                const alnoor = businesses.find((b) => b.id === 'biz_alnoor_pharmacy');
-                if (alnoor) {
-                  setSelectedBusinessId(alnoor.id);
-                  setCurrentView('public_storefront');
-                }
-              }}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2.5 px-5 rounded-xl shadow-lg flex items-center gap-2 cursor-pointer transition-transform hover:scale-105"
+              type="button"
+              onClick={() => setCurrentCoverIndex((index) => (index - 1 + activeCoverSlides.length) % activeCoverSlides.length)}
+              aria-label="الإعلان السابق"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-slate-950/45 text-white shadow-lg backdrop-blur-sm transition hover:bg-slate-950/75"
             >
-              <span>عرض نشاط صيدليات النور الكبرى</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ChevronLeft className="h-5 w-5" />
             </button>
+          </div>
+          <div className="absolute top-1/2 right-3 z-20 -translate-y-1/2">
+            <button
+              type="button"
+              onClick={() => setCurrentCoverIndex((index) => (index + 1) % activeCoverSlides.length)}
+              aria-label="الإعلان التالي"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-slate-950/45 text-white shadow-lg backdrop-blur-sm transition hover:bg-slate-950/75"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="absolute bottom-5 right-5 left-5 z-20 flex flex-wrap items-center justify-between gap-3">
+            {currentSlide.businessId && (
+              <button
+                type="button"
+                onClick={() => openBusinessStorefront(currentSlide.businessId!)}
+                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2.5 px-5 rounded-xl shadow-lg flex items-center gap-2 cursor-pointer transition-transform hover:scale-105"
+              >
+                <span>عرض النشاط المعلن</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {currentSlide.isPlatformPromo && (
+              <button
+                type="button"
+                onClick={() => setIsSubscribeModalOpen(true)}
+                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2.5 px-5 rounded-xl shadow-lg flex items-center gap-2 cursor-pointer transition-transform hover:scale-105"
+              >
+                <span>أضف نشاطك إلى الدليل</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             <div className="flex items-center gap-2">
               <button
