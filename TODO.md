@@ -252,3 +252,9 @@ Release gate: PR25_SYNC=SOURCE_MERGED; EXACT_HEAD_CI=PENDING; VERCEL_PREVIEW_EXA
 - Existing READY Vercel Preview dpl_6SHBYemtiKsega2jssJPDuamccSL was built from frontend commit `9e058ea57952248e4c43d8ed0bcebdbc758e65b9`, before the runtime-routing fix. It is not suitable for owner-edit acceptance. New deployment attempt for the updated head was blocked by Vercel daily API quota (HTTP 402; retry after 24 hours); no CLI fallback was available, and no billing/security setting was changed.
 - Next gate: create a fresh Preview from the current code head after the deployment quota resets, then perform authorized browser acceptance of OTP, business/branch scope, item metadata edits, branch-scoped price edits, public directory/catalog reads and WhatsApp handoff. Keep PR #25 Draft until those tests pass.
 - Full Production remains blocked/not certified; no Production database/schema/Auth/RLS/Edge/payment/wallet/financial mutation occurred.
+
+
+## 2026-12-03 — Vercel Preview environment isolation verified
+
+- Read Vercel project environment-variable metadata without decrypting any secret values. The project-level Preview target has `VITE_MANTIQATIX_RUNTIME=demo`, `VITE_SUPABASE_URL=https://lkijdgqanbqjudiducjt.supabase.co`, an encrypted `VITE_SUPABASE_ANON_KEY`, and `VITE_BASE_PATH=/`. These variables are Preview-only, not Production.
+- No service-role key was retrieved or added to the frontend. The Preview app is intended to authenticate against the isolated DEMO project. The catalog-admin client runtime-routing fix is required so admin calls use that same Demo URL/key.
