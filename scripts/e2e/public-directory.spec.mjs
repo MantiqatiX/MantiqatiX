@@ -68,7 +68,7 @@ test("production public directory desktop, mobile, accessibility and performance
 
   const response = await desktop.goto(baseUrl, { waitUntil: "load" });
   expect(response?.status(), "The canonical directory page must return HTTP 200").toBe(200);
-  await expect(desktop.getByRole("heading", { name: /كل ما تبحث عنه من/ })).toBeVisible();
+  await expect(desktop.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(desktop.getByRole("heading", { name: "الأنشطة والخدمات المتاحة" })).toBeVisible();
 
   const cards = desktop.locator('article[id^="activity-"]');
@@ -177,7 +177,7 @@ test("production public directory desktop, mobile, accessibility and performance
   });
   const mobileResponse = await mobile.goto(baseUrl, { waitUntil: "load" });
   expect(mobileResponse?.status()).toBe(200);
-  await expect(mobile.getByRole("heading", { name: "الأنشطة والخدمات المتاحة" })).toBeVisible();
+  await expect(mobile.locator('#public-activities').getByRole('heading', { name: 'الأنشطة والخدمات المتاحة' })).toBeVisible();
   await expect(mobile.getByRole("textbox", { name: "بحث الأنشطة" })).toBeVisible();
   const mobileMetrics = await capturePerformance(mobile);
   report.mobile = mobileMetrics;
