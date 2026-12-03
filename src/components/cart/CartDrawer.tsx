@@ -266,7 +266,7 @@ export const CartDrawer: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+    <div className="mx-cart-overlay fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="cart-title">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
@@ -275,8 +275,8 @@ export const CartDrawer: React.FC = () => {
         }}
       />
 
-      <div className="fixed inset-y-0 left-0 max-w-full flex pl-0 sm:pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between">
+      <div className="mx-cart-position fixed inset-y-0 left-0 max-w-full flex pl-0 sm:pl-10">
+        <div className="mx-cart-panel w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between">
           {/* Header */}
           <div className="p-5 border-b border-slate-200/80 bg-slate-50 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -809,8 +809,8 @@ export const CartDrawer: React.FC = () => {
 
       {/* Paymob Egyptian Gateway Secure Modal */}
       {isPaymobModalOpen && (
-        <div className="fixed inset-0 z-60 overflow-y-auto bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all animate-in fade-in zoom-in-95">
+        <div className="mx-modal-overlay fixed inset-0 z-60 overflow-y-auto bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="mx-modal-panel bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all animate-in fade-in zoom-in-95">
             {/* Paymob Top Branding Bar */}
             <div className="bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 p-5 text-white">
               <div className="flex items-center justify-between">

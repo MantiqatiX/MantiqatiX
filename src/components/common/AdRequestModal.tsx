@@ -130,12 +130,12 @@ export const AdRequestModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="mx-modal-overlay fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       dir="rtl"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl space-y-5 text-right relative max-h-[94vh] overflow-y-auto">
+      <div className="mx-modal-panel bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl space-y-5 text-right relative max-h-[94vh] overflow-y-auto">
         <button
           type="button"
           onClick={handleClose}
