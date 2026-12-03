@@ -22,6 +22,10 @@ on:
       - 'src/components/public/BusinessEmployeesPanel*'
       - 'src/lib/businessBranchAdminClient*'
       - 'src/lib/platformAdminAuth*'
+      - 'src/lib/platformAdminConsoleClient.ts'
+      - 'src/components/admin/PlatformAdminConsole.tsx'
+      - 'src/components/Navbar.tsx'
+      - 'src/App.tsx'
       - 'src/lib/catalogAdminClient.ts'
       - 'src/lib/aiStudioWorkspaceEngine*'
       - 'src/lib/aiStudioLocalProjects*'
@@ -166,6 +170,12 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
+
+      - name: Test platform admin console authorization and read-only contract
+        run: node --test supabase/functions/platform-admin-console/index.test.mjs
+
+      - name: Type-check platform admin console Edge Function
+        run: deno check --no-lock supabase/functions/platform-admin-console/index.ts
       - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 
