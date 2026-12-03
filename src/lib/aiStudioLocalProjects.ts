@@ -22,7 +22,7 @@ export function createLocalStudioId(): string {
 
 export function isSafeLocalStudioPath(path: string): boolean {
   const value = path.trim();
-  if (!value || value.length > 160 || value.startsWith("/") ||
+  if (!value || value !== path || value.length > 160 || value.startsWith("/") ||
       value.includes(String.fromCharCode(92)) || value.includes(String.fromCharCode(0))) return false;
   const parts = value.split("/");
   const blocked = parts.some((part) => {
