@@ -299,9 +299,9 @@
       "status": "ACTIVE",
       "verify_jwt": false,
       "source_path": "supabase/functions/mantigo-payment-intent",
-      "source_status": "exact-production-readback",
-      "production_snapshot_path": null,
-      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+      "source_status": "candidate-differs-from-production",
+      "production_snapshot_path": "supabase/production-snapshots/mantigo-payment-intent/v6",
+      "note": "Production v6 snapshot retained; current candidate adds single-flight reservation before Paymob, fails closed on ambiguous outcomes, and permits the current Pages origin. Candidate is not deployed."
     },
     {
       "slug": "business-deactivate",
