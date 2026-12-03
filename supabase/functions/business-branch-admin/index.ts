@@ -157,13 +157,15 @@ Deno.serve(async (req: Request) => {
         result: "SUCCESS",
       });
       if (auditError) {
-        const { error: rollbackError } = await db.from("branches")
+        const { data: rolledBackBranch, error: rollbackError } = await db.from("branches")
           .update({ latitude: previousBranch.latitude, longitude: previousBranch.longitude, updated_at: new Date().toISOString() })
           .eq("id", branchId)
           .eq("tenant_id", tenantId)
           .eq("business_id", businessId)
-          .eq("updated_at", updatedBranch.updated_at);
-        if (rollbackError) {
+          .eq("updated_at", updatedBranch.updated_at)
+          .select("id")
+          .maybeSingle();
+        if (rollbackError || !rolledBackBranch) {
           console.error("BRANCH_LOCATION_AUDIT_ROLLBACK_FAILED", { branchId, code: rollbackError.code || "UNKNOWN" });
           return out(origin, { error: "BRANCH_LOCATION_AUDIT_FAILED_REVIEW_REQUIRED" }, 500);
         }
