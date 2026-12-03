@@ -97,8 +97,9 @@ assert.ok(loginUi.includes('shouldCreateUser: true'),
 assert.ok(loginUi.includes('authSession.supabaseMembershipRoles'),
   'The login UI must display the membership snapshot returned for the authenticated user');
 assert.ok(loginUi.includes('تم التحقق من صلاحية مدير المنصة') &&
-  loginUi.includes("setCurrentView('super_admin')"),
-  'Only the private-registry verified platform administrator may open the admin dashboard');
+  loginUi.includes('لن نعرض بيانات DEMO') &&
+  !loginUi.includes("setCurrentView('super_admin')"),
+  'Registry verification must not open local/DEMO-backed admin operations before production data integration');
 
 assert.ok(appContext.includes("supabaseClient.auth.onAuthStateChange") &&
   appContext.includes("supabaseClient.rpc('mnty_active_membership'") &&
