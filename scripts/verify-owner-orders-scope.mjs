@@ -10,7 +10,7 @@ assert.ok(edge.includes('.eq("user_id", user.id)') &&
   edge.includes('.eq("status", "ACTIVE")'),
   'Owner order access must be based on the authenticated active membership');
 const readPermissionStart = edge.indexOf('function hasOrderReadPermission');
-const readPermissionEnd = edge.indexOf('\\nfunction safeItems', readPermissionStart);
+const readPermissionEnd = edge.indexOf('function safeItems', readPermissionStart);
 const readPermissionHelper = edge.slice(readPermissionStart, readPermissionEnd);
 assert.ok(readPermissionHelper.includes('permissions.orders_read === false') &&
   !readPermissionHelper.includes('orders_read_only === true'),
