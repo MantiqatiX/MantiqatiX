@@ -232,3 +232,13 @@
 - No Production Supabase schema/data/Auth/RLS/Storage/Edge Function, Vercel Production alias/deployment, payment, wallet, settlement or financial record was changed. The merge commit only updates the isolated integration branch.
 
 Release gate: PR25_SYNC=SOURCE_MERGED; EXACT_HEAD_CI=PENDING; VERCEL_PREVIEW_EXACT_HEAD=PENDING; AUTHORIZED_BROWSER_ACCEPTANCE=PENDING; FULL_PRODUCTION=BLOCKED / NOT CERTIFIED.
+
+
+## 2026-12-03 — DEMO catalog-admin activation and Vercel acceptance checkpoint
+
+- Code head `d0f9440fe4a93209c6abbbdcb1cab702a56dcc76` passed source verification run `47003911034` and Pages PR build `47003910924`. The only later commits in this checkpoint are documentation updates.
+- DEMO Supabase `catalog-admin` is now v3 with `verify_jwt=true`. Read-back exactly matches the branch's `index.ts`, `catalog-item-details.mjs`, `promotional-images.mjs`, and `mantiqatix-vercel-preview-origin.mjs`. Owner item-detail edits and branch-scoped EGP price writes are enabled in DEMO; the old temporary price-write block is removed.
+- The strict Vercel preview-origin allowlist accepts only HTTPS stable DEMO hosts and this account's `mnti-demo-…-islamnagy2022-6503.vercel.app` hosts; tests reject HTTP, ports, credentials, hostile suffixes and other project/account hosts.
+- DEMO `demo-order-create` v5 and `demo-public-catalog` v6 are byte-for-byte aligned with branch source. `orders` authenticated direct INSERT/UPDATE privileges are false; `create_order_backend` EXECUTE is service-role-only; server-side pricing is recalculated from current stored prices; idempotency has a unique index. No test order was created.
+- READY Vercel Preview `dpl_6SHBYemtiKsega2jssJPDuamccSL` / `https://mnti-demo-bimhz5b7y-islamnagy2022-6503.vercel.app` is built from frontend commit `9e058ea57952248e4c43d8ed0bcebdbc758e65b9`. Later changes are Edge Function code/tests only; DEMO catalog-admin v3 is now live. Fresh exact-head deployment was blocked by Vercel daily deployment API quota (HTTP 402, retry after 24h); no billing or protection settings were changed.
+- Vercel SSO remains enabled. Authorized human browser acceptance for customer/owner OTP, branch switching, item edits, price edits and manual WhatsApp handoff remains outstanding. PR #25 stays Draft and Full Production remains blocked/not certified.
