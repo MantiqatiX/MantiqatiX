@@ -72,10 +72,10 @@ assert.ok(orderRpcHardening.includes("PUBLIC_ITEM_OPTIONS_NOT_PUBLISHED") &&
   orderRpcHardening.includes("INVALID_SERVER_PRICE") &&
   orderRpcHardening.includes("INVALID_DELIVERY_FEE"),
   'Authenticated order RPC must reject unpublished options, negative item prices, and negative delivery fees');
+const orderCreateAuthContext = fs.readFileSync('supabase/functions/order-create/index.ts', 'utf8');
 assert.ok(orderCreateAuthContext.includes('PUBLIC_ITEM_OPTIONS_NOT_PUBLISHED'),
   'Production order Edge Function must reject options that the public catalog does not currently expose');
 
-const orderCreateAuthContext = fs.readFileSync('supabase/functions/order-create/index.ts', 'utf8');
 assert.ok(orderCreateAuthContext.includes('userClient.rpc("create_order_backend"') &&
   orderCreateAuthContext.includes('Authorization: `Bearer ${token}`') &&
   !orderCreateAuthContext.includes('admin.rpc("create_order_backend"'),
