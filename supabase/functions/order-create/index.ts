@@ -195,7 +195,13 @@ Deno.serve(async (req: Request) => {
   if (!Number.isFinite(subtotal) || !Number.isFinite(tax)) return json({ error: "INVALID_SERVER_TOTAL" }, 500);
   const totalAmount = subtotal + tax;
 
-  const { data, error } = await admin.rpc("create_order_backend", {
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  if (!anonKey) return json({ error: "SERVER_AUTH_CONFIGURATION_MISSING" }, 500);
+  const userClient = createClient(url, anonKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data, error } = await userClient.rpc("create_order_backend", {
     p_order_id: body.orderId,
     p_tenant_id: body.tenantId,
     p_business_id: body.businessId,
