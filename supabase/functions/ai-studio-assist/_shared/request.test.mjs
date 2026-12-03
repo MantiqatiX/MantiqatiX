@@ -62,7 +62,7 @@ test("accepts only a single proposed change to the exact supplied source path", 
     summary: "تحسين العنوان",
     changes: [{ path: "src/App.tsx", content: "export default function App(){ return <h1>Updated</h1> }" }],
   });
-  const fenced = "\\u0060\\u0060\\u0060json\\n" + json + "\\n" + "\\u0060\\u0060\\u0060";
+  const fenced = "\u0060\u0060\u0060json\n" + json + "\n" + "\u0060\u0060\u0060";
   const result = parseAiStudioChangeProposal(fenced, "src/App.tsx");
   assert.equal(result.ok, true);
   assert.equal(result.proposal.changes[0].path, "src/App.tsx");
