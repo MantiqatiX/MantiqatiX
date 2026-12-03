@@ -117,6 +117,22 @@ const createLocalConversationId = () => {
   try { return crypto.randomUUID(); } catch { return 'local-chat-' + Date.now().toString(36); }
 };
 
+const boundLocalAssistantConversations = (conversations: AssistantConversation[]): AssistantConversation[] => {
+  let remaining = 220_000;
+  const result: AssistantConversation[] = [];
+  for (const conversation of conversations.slice(0, 20)) {
+    const messages: AssistantMessage[] = [];
+    for (const message of conversation.messages.slice(-30).reverse()) {
+      if (remaining <= 0) break;
+      const text = message.text.slice(-Math.min(6000, remaining));
+      remaining -= text.length;
+      messages.unshift({ role: message.role, text });
+    }
+    result.push({ ...conversation, title: conversation.title.slice(0, 80), messages });
+    if (remaining <= 0) break;
+  }
+  return result;
+};
 const readLocalAssistantConversations = (): AssistantConversation[] => {
   if (typeof window === 'undefined') return [];
   try {
@@ -275,7 +291,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         id: activeConversationId,
         title,
         updatedAt: Date.now(),
-        messages: assistantMessages.slice(-80).map((message) => ({ role: message.role, text: message.text.slice(0, 8000) })),
+        messages: assistantMessages.slice(-30).map((message) => ({ role: message.role, text: message.text.slice(0, 6000) })),
       };
       return [updated, ...conversations.filter((conversation) => conversation.id !== activeConversationId)].slice(0, 20);
     });
@@ -283,7 +299,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(localAssistantConversationsKey, JSON.stringify(localConversations));
+      window.localStorage.setItem(localAssistantConversationsKey, JSON.stringify(boundLocalAssistantConversations(localConversations)));
     } catch {
       // Conversation history is a best-effort browser-local feature; a full quota never blocks editing.
     }
