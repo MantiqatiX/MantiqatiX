@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyPaymobTransaction } from "./transaction-disposition.mjs";
+import { classifyPaymobTransaction, extractPaymobHmac } from "./transaction-disposition.mjs";
 
 const callback = (overrides = {}) => ({
   pending: false,
@@ -67,7 +67,6 @@ test("rejects missing or malformed authoritative state flags", () => {
   assert.equal(classifyPaymobTransaction([]), "INVALID");
 });
 
-import { extractPaymobHmac } from "./transaction-disposition.mjs";
 
 test("reads Paymob HMAC from the callback URL query parameter", () => {
   assert.equal(
