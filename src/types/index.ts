@@ -480,6 +480,11 @@ export interface AuthSession {
   userPhone?: string;
   assignedRegion?: string;
   isTwoFactorVerified?: boolean;
+  /** Supabase Auth user ID; never a source of authorization by itself. */
+  supabaseUserId?: string;
+  /** Tenant and branch scope resolved from verified server membership. */
+  tenantId?: string;
+  branchId?: string;
 }
 
 // Enterprise Observability & Hyperscale Simulation Types
