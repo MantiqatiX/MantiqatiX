@@ -8,6 +8,7 @@ import {
 
 const CATALOG_ADMIN_URL = OFFICIAL_SUPABASE_URL + '/functions/v1/catalog-admin';
 const OWNER_ORDERS_URL = OFFICIAL_SUPABASE_URL + '/functions/v1/owner-orders';
+const ORDER_STATUS_URL = OFFICIAL_SUPABASE_URL + '/functions/v1/order-status-update';
 
 export interface OwnerMembership {
   id: string;
@@ -710,5 +711,50 @@ export async function loadOwnerOrders(
       updatedAt: textValue(value.updatedAt),
     };
   }).filter((order) => Boolean(order.id));
+}
+export type OwnerOrderNextStatus =
+  | 'CONFIRMED'
+  | 'PREPARING'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
+export async function updateOwnerOrderStatus(
+  session: Session,
+  workspace: OwnerCatalogWorkspace,
+  orderId: string,
+  nextStatus: OwnerOrderNextStatus,
+): Promise<void> {
+  if (!workspace.tenantId || !workspace.businessId || !workspace.branchId || !orderId) {
+    throw new Error('INVALID_ORDER_SCOPE');
+  }
+  const response = await fetch(ORDER_STATUS_URL, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + session.access_token,
+      apikey: OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
+    },
+    body: JSON.stringify({
+      orderId,
+      tenantId: workspace.tenantId,
+      newStatus: nextStatus,
+      reason: 'تم تحديث حالة الطلب من بوابة إدارة الأنشطة',
+    }),
+    cache: 'no-store',
+    credentials: 'omit',
+  });
+
+  let payload: Record<string, any>;
+  try {
+    payload = rowObject(await response.json());
+  } catch {
+    throw new Error('ORDER_STATUS_RESPONSE_INVALID');
+  }
+  if (!response.ok) {
+    const error = textValue(payload.error) || 'ORDER_STATUS_UPDATE_FAILED';
+    throw new Error(error);
+  }
 }
 
