@@ -594,3 +594,13 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `VALIDATION`: both PRs passed exact-head source verification and frontend build before merge. PR #100 main Pages build/deploy run `47193527207` / `47193528704` completed successfully for SHA `3801fd4`. PR #101 has just merged as `e95f6ae`; its main Pages build/deploy must be verified separately.
 - `NEXT FRONTEND SLICES`: conversation rename/delete/search; local project selector and recent-project UI with explicit local-only state; synchronized local project drafts; split editor/preview layout; syntax highlighting and basic formatting; diagnostics panel; improve tablet/RTL/LTR keyboard and accessibility review.
 - `BOUNDARY`: do not add project persistence, GitHub writes, AI activation, or database features in this frontend-first phase.
+
+
+
+## Studio local interaction polish — 2026-12-03
+
+- `MERGED — PR #102`: local conversation search, inline rename, two-step delete confirmation, browser-persisted panel widths, and a lower bounded conversation-storage payload.
+- `VALIDATION`: exact-head source verification and frontend build both passed before merge. PR #102 merge commit: `38dad421`.
+- `LOCAL-ONLY`: chat history and panel widths remain in browser localStorage. Deletion affects only local history; no server conversation records are created.
+- `NEXT UI PRIORITIES`: local project selector/create workflow with a real local file store; project-scoped file creation/rename/move/delete; split editor/preview mode; syntax highlighting and formatting; runtime/build diagnostics; responsive RTL/LTR acceptance.
+- `BACKEND EXCLUDED FROM THIS PHASE`: do not enable Gemini, server-side persistence, GitHub writes, Supabase project storage, or deployment automation until frontend-first acceptance is complete.
