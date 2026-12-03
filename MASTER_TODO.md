@@ -7,7 +7,7 @@
 - **AUTH SECURITY:** leaked-password protection is disabled and the organization plan is Free; Supabase documents this feature as Pro+ only. It is not marked fixed.
 - **P1 FULL APP GAP:** Pages builds `src/public-pages.tsx` (public directory + owner catalog portal), not the full `src/App.tsx` application. The current AppContext contains 66 fetch call sites and 22/23 localStorage reads/writes; `server.ts` has 136 Express routes, while Production Edge API has 9 explicit route patterns. Vercel has no project linked to `MantiqatiX/mantiqatiX`.
 - **EMPLOYEE UI:** `VITE_EMPLOYEE_MANAGEMENT_ENABLED=false`; remain disabled pending owner/confirmed-employee E2E.
-- Detailed current evidence and release gates: [Production Readiness Audit 2026-12-04](docs/PRODUCTION_READINESS_AUDIT_20261204.md).
+- Detailed current evidence and release gates: [Production Readiness Audit 2026-12-04](docs/PRODUCTION_READINESS_AUDIT_20261204.md). Current-main legacy API inventory: [Frontend API Migration Matrix 2026-12-04](docs/FRONTEND_API_MIGRATION_MATRIX_20261204.md).
 
 ---
 
