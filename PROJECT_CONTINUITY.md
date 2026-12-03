@@ -403,3 +403,21 @@ Last updated: 2026-12-03.
 - Full Production remains BLOCKED / NOT CERTIFIED for orders, admin operations, finance, wallet, payments, backups and disaster recovery.
 
 Last updated: 2026-12-03.
+
+---
+
+## 2026-12-03 — AI Studio Build-style workspace shell
+
+- Work branch: `feat/ai-studio-workspace-shell-20261203`, based on current `main`.
+- Re-read the primary project continuity instructions and the full current TODO. Checked the supporting `MantiqatiX/Manty` continuity, session-log and TODO registers; no AI code-editor or sandboxed preview module was imported into this source-only UI pass.
+- Source audit found an existing `admin_ai_studio` tab calling `POST /api/ai-studio-assist`, while the server's legacy-route lock deliberately returns HTTP 410 for that endpoint. The previous form also implied real Gemini execution and returned a fallback success-shaped response. That misleading client call and state were removed.
+- Added `src/components/admin/AdminAiStudioWorkspace.tsx`, mounted only when the authenticated admin opens `admin_ai_studio`. The shell provides collapsible project/assistant panels, preview/code/changes surfaces, and desktop/tablet/mobile viewport controls.
+- The new UI explicitly labels file browsing, code editing, live preview, Gemini and project persistence as not connected. Prompt sending is disabled. It has no client-side Gemini key, no call to the locked legacy endpoint, and does not change project files.
+- Added `scripts/verify-ai-studio-workspace.mjs`, `npm run verify:ai-studio-workspace`, and a GitHub Pages build step to assert admin-only mounting and prevent reintroduction of the dead endpoint or fake client generation.
+- Exact-head CI and human browser acceptance are pending. Do not mark full Workspace, live preview, code editor, project persistence, GitHub write, or Gemini execution complete based on this shell.
+- No Production Supabase, Auth, RLS/grants, Storage, Edge, payment, wallet, settlement, or customer/business data was modified.
+- Release status: `WORKSPACE_SHELL=IMPLEMENTED / CI PENDING`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+- Next exact action: open a PR for this branch; inspect the exact-head Pages build and TypeScript/workspace verifier results; then continue with read-only GitHub file browsing and a secure server-side Gemini/preview architecture proposal before enabling writes or execution.
+
+Last updated: 2026-12-03.
+
