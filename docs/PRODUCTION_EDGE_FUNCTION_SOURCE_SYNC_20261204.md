@@ -30,9 +30,9 @@ This PR does not deploy functions, change `verify_jwt`, rotate secrets, alter Au
 | `legal-cms` | v7 | `true` | exact-production-readback |
 | `mnty-provider-onboarding-submit` | v7 | `true` | exact-production-readback |
 | `paymob-webhook` | v11 | `false` | snapshot-only-production-v11 |
-| `facebook-page-import` | v3 | `true` | exact-production-readback |
+| `facebook-page-import` | v3 | `true` | candidate-differs-from-production |
 | `business-branch-admin` | v8 | `true` | exact-production-readback |
-| `mnty-provider-onboarding-review` | v4 | `true` | exact-production-readback |
+| `mnty-provider-onboarding-review` | v4 | `true` | candidate-differs-from-production |
 | `order-status-update` | v7 | `true` | exact-production-readback |
 | `business-register` | v10 | `true` | exact-production-readback |
 | `catalog-admin` | v34 | `false` | candidate-differs-from-production |
@@ -59,13 +59,15 @@ This PR does not deploy functions, change `verify_jwt`, rotate secrets, alter Au
 ## Source parity handling
 
 - `exact-production-readback`: the repository source was copied from the read-only deployed function source or was verified byte-for-byte against the live function.
-- `candidate-differs-from-production`: current main contains a newer candidate, so the deployed version is preserved under `supabase/production-snapshots/` instead of overwriting the candidate.
+- `candidate-differs-from-production`: current source contains a reviewed candidate or type-only correction, so the deployed version is preserved under `supabase/production-snapshots/` instead of overwriting the candidate.
 - `snapshot-only-production-v11`: the deployed Paymob v11 source is preserved as an immutable snapshot. PR #135 is a separate atomic v12 candidate and is not deployed.
 
 Immutable snapshots:
 - `supabase/production-snapshots/ai-studio-assist/v1/`
 - `supabase/production-snapshots/catalog-admin/v34/`
 - `supabase/production-snapshots/paymob-webhook/v11/`
+- `supabase/production-snapshots/facebook-page-import/v3/`
+- `supabase/production-snapshots/mnty-provider-onboarding-review/v4/`
 
 ## Authentication review
 
