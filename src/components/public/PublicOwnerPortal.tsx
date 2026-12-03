@@ -74,6 +74,7 @@ const friendlyError = (error: unknown): string => {
 };
 
 export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, onClose }) => {
+  const branchLocationEditingEnabled = import.meta.env.VITE_BRANCH_LOCATION_EDIT_ENABLED === 'true';
   const [session, setSession] = useState<Session | null>(null);
   const [booting, setBooting] = useState(true);
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(false);
@@ -224,6 +225,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     let active = true;
     const role = String(selectedWorkspace?.role || '').toUpperCase();
     const canManageBranchLocation = Boolean(
+      branchLocationEditingEnabled &&
       isOpen &&
       session &&
       selectedWorkspace &&
@@ -361,6 +363,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   };
 
   const handleCaptureBranchLocation = () => {
+    if (!branchLocationEditingEnabled) return;
     if (!navigator.geolocation) {
       setErrorMessage('المتصفح لا يدعم تحديد الموقع. أدخل الإحداثيات يدويًا.');
       return;
@@ -388,7 +391,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   };
 
   const handleSaveBranchLocation = async () => {
-    if (!session || !selectedWorkspace) return;
+    if (!branchLocationEditingEnabled || !session || !selectedWorkspace) return;
     setErrorMessage('');
     setSuccessMessage('');
     setIsSavingBranchLocation(true);
