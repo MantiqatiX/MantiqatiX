@@ -14,6 +14,9 @@ on:
       - 'src/components/public/**'
       - 'src/components/admin/AdminAiStudioWorkspace.tsx'
       - 'src/context/AppContext.tsx'
+      - 'src/components/auth/**'
+      - 'src/types/index.ts'
+      - 'src/lib/supabaseMemberships*'
       - 'src/lib/platformAdminAuth*'
       - 'src/lib/aiStudioWorkspaceEngine*'
       - 'src/lib/publicPagesDirectory*'
@@ -46,6 +49,9 @@ jobs:
 
       - name: Verify source safety contracts
         run: npm run verify:source
+
+      - name: Test Supabase membership normalization and workspace selection
+        run: npm run test:supabase-memberships
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth

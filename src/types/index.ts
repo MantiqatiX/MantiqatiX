@@ -465,6 +465,16 @@ export type AuthRole =
   | 'guest'
   | 'admin'; // Backward compatibility
 
+export interface SupabaseWorkspaceMembership {
+  membershipId: string;
+  tenantId: string;
+  organizationId?: string;
+  businessId?: string;
+  branchId?: string;
+  role: string;
+  permissions: Record<string, unknown>;
+}
+
 export interface AuthSession {
   role: AuthRole;
   subscriberId?: string;
@@ -477,6 +487,8 @@ export interface AuthSession {
   supabaseUserId?: string;
   supabasePlatformAdminVerified?: boolean;
   supabaseMembershipRoles?: string[];
+  supabaseMemberships?: SupabaseWorkspaceMembership[];
+  supabaseActiveMembershipId?: string;
   supabaseMembershipStatus?: 'loading' | 'loaded' | 'unavailable';
 }
 
