@@ -373,13 +373,13 @@ export const AIAutonomousOperationsModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+      className="mx-modal-overlay fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
       dir="rtl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-autonomous-modal-title"
     >
-      <div className="bg-white rounded-3xl max-w-6xl w-full max-h-[94vh] overflow-y-auto shadow-2xl border border-slate-200 flex flex-col">
+      <div className="mx-modal-panel bg-white rounded-3xl max-w-6xl w-full max-h-[94vh] overflow-y-auto shadow-2xl border border-slate-200 flex flex-col">
         {/* Top Sticky Header */}
         <div className="sticky top-0 z-30 bg-gradient-to-l from-slate-950 via-indigo-950 to-emerald-950 text-white p-4 sm:p-6 border-b border-emerald-500/30 flex flex-col gap-4">
           <div className="flex items-start justify-between gap-4">
