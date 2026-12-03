@@ -117,7 +117,7 @@ const isBrowsableRepositoryPath = (path: string, size: number) => {
   return (allowedRoot || allowedRootFile) && allowedExtension && !blockedPath && size <= 180_000;
 };
 
-type WorkspaceSurface = 'preview' | 'code' | 'changes';
+type WorkspaceSurface = 'preview' | 'code' | 'split' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
 type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
@@ -201,6 +201,7 @@ type PendingChangeProposal = { summary: string; path: string; before: string; co
 const surfaceLabels: Record<WorkspaceSurface, string> = {
   preview: 'المعاينة',
   code: 'الكود',
+  split: 'تقسيم',
   changes: 'التغييرات',
 };
 
@@ -254,6 +255,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [editorScrollTop, setEditorScrollTop] = useState(0);
   const [previewDocument, setPreviewDocument] = useState('');
   const [previewSourcePath, setPreviewSourcePath] = useState('');
+  const [previewContentSnapshot, setPreviewContentSnapshot] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
   const [patchExportError, setPatchExportError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
@@ -299,6 +301,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     if (!canRunHtmlPreviewNow) return;
     setPreviewDocument(buildSandboxPreviewDocument(draftContent));
     setPreviewSourcePath(selectedFile);
+    setPreviewContentSnapshot(draftContent);
     setPreviewRevision((revision) => revision + 1);
   };
 
@@ -1050,8 +1053,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
-              {(['preview', 'code', 'changes'] as WorkspaceSurface[]).map((item) => {
-                const Icon = item === 'preview' ? Eye : item === 'code' ? Code2 : History;
+              {(['preview', 'code', 'split', 'changes'] as WorkspaceSurface[]).map((item) => {
+                const Icon = item === 'preview' ? Eye : item === 'code' ? Code2 : item === 'split' ? Monitor : History;
                 return (
                   <button
                     key={item}
@@ -1250,6 +1253,85 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </button>
                   )}
                 </div>
+              </div>
+            )}
+
+            {surface === 'split' && (
+              <div className="grid h-full min-h-[560px] w-full grid-cols-1 gap-3 overflow-y-auto xl:grid-cols-2 xl:overflow-hidden">
+                <section className="flex min-h-[360px] min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171a21]" aria-label="محرر الكود">
+                  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5" dir="rtl">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-black text-slate-200">المحرر</p>
+                      <p className="max-w-[320px] truncate text-[9px] text-slate-500" dir="ltr">{selectedFile || 'لم يتم اختيار ملف'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {selectedLocalProjectFile && (
+                        <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
+                          className="rounded-lg bg-emerald-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:opacity-40">حفظ المشروع</button>
+                      )}
+                      <button type="button" onClick={() => setSurface('code')} className="rounded-lg border border-white/10 px-3 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5">فتح المحرر كاملاً</button>
+                    </div>
+                  </header>
+                  {fileReadStatus === 'loaded' ? (
+                    <div className="flex min-h-0 flex-1 overflow-hidden">
+                      <div aria-hidden="true" className="w-10 shrink-0 overflow-hidden border-r border-white/10 bg-black/15 pt-4 text-right font-mono text-[10px] leading-6 text-slate-600">
+                        <div style={{ transform: 'translateY(-' + editorScrollTop + 'px)' }}>
+                          {Array.from({ length: editorLineCount }, (_, index) => <div key={index + 1} className="px-2">{index + 1}</div>)}
+                        </div>
+                      </div>
+                      <SyntaxHighlightedEditor
+                        path={selectedLocalProjectFile?.path ?? selectedFile}
+                        value={draftContent}
+                        maxLength={180000}
+                        ariaLabel={`تحرير مسودة الملف ${selectedFile} في العرض المقسوم`}
+                        onChange={(value) => {
+                          setDraftContent(value);
+                          if (!parseLocalProjectFileRef(selectedFile)) writeLocalDraft(selectedFile, value, fileContent);
+                        }}
+                        onScrollPositionChange={setEditorScrollTop}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex flex-1 items-center justify-center p-6 text-center text-[10px] leading-5 text-slate-500">اختر ملفاً من مستكشف الملفات لبدء التحرير.</div>
+                  )}
+                </section>
+
+                <section className="flex min-h-[360px] min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white" aria-label="معاينة المشروع">
+                  <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5" dir="rtl">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-black text-slate-800">المعاينة المباشرة</p>
+                      <p className="max-w-[300px] truncate text-[9px] text-slate-500" dir="ltr">{previewSourcePath || selectedFile || 'sandbox://preview'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {previewDocument && previewSourcePath === selectedFile && previewContentSnapshot !== draftContent && (
+                        <span className="rounded-md bg-amber-100 px-2 py-1 text-[9px] font-bold text-amber-800">المعاينة قديمة</span>
+                      )}
+                      <button type="button" onClick={runHtmlPreview} disabled={!canRunHtmlPreviewNow}
+                        className="rounded-lg bg-indigo-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">
+                        تشغيل / تحديث
+                      </button>
+                    </div>
+                  </header>
+                  {previewDocument && previewSourcePath === selectedFile ? (
+                    <iframe
+                      key={previewRevision}
+                      title="معاينة HTML في وضع تقسيم المحرر"
+                      srcDoc={previewDocument}
+                      sandbox="allow-scripts"
+                      referrerPolicy="no-referrer"
+                      className="min-h-0 w-full flex-1 border-0 bg-white"
+                    />
+                  ) : (
+                    <div className="flex flex-1 items-center justify-center p-6 text-center" dir="rtl">
+                      <div className="max-w-sm">
+                        <Eye className="mx-auto h-9 w-9 text-indigo-500" />
+                        <p className="mt-3 text-xs font-bold text-slate-800">المعاينة معزولة</p>
+                        <p className="mt-2 text-[10px] leading-5 text-slate-500">اختر ملف HTML ثم اضغط تشغيل / تحديث. لن يتم تنفيذ ملفات TypeScript أو الحزم الخارجية.</p>
+                      </div>
+                    </div>
+                  )}
+                  <footer className="border-t border-slate-200 bg-white px-3 py-2 text-[9px] text-slate-500" dir="rtl">Sandbox معزول • لا وصول إلى جلسة المستخدم أو ملفات الصفحة</footer>
+                </section>
               </div>
             )}
 
