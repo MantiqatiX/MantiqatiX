@@ -31,6 +31,19 @@ test("sandbox preview wraps fragments in a complete document", () => {
   assert.match(preview, /<body><h1>Hello<\/h1><\/body>/);
 });
 
+test("sandbox preview reports runtime errors through a token-bound parent message", () => {
+  const token = "diagnostic-test-token";
+  const source = '<html><head><script>throw new Error("boom")</script></head><body></body></html>';
+  const preview = buildSandboxPreviewDocument(source, token);
+  assert.match(preview, /mantiqatix:preview-diagnostic/);
+  assert.match(preview, /diagnostic-test-token/);
+  assert.match(preview, /unhandledrejection/);
+  assert.match(preview, /parent\.postMessage/);
+  assert.ok(preview.indexOf("mantiqatix:preview-diagnostic") < preview.indexOf('throw new Error("boom")'));
+  assert.doesNotMatch(buildSandboxPreviewDocument(source), /mantiqatix:preview-diagnostic/);
+});
+
+
 test("change proposals apply only to the exact active file and bounded content", () => {
   const valid = approveLocalChangeProposal("src/App.tsx", {
     summary: "Update title",
