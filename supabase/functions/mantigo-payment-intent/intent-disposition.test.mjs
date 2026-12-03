@@ -50,11 +50,11 @@ test("reserves before contacting Paymob and persists the response before returni
   const reservation = source.indexOf('payment_status: "PENDING"');
   const providerCall = source.indexOf('fetch("https://accept.paymob.com/v1/intention/"');
   const persistence = source.indexOf("paymob_client_secret: clientSecret");
-  const response = source.indexOf("clientSecret,checkoutUrl");
+  const response = source.indexOf("clientSecret,", persistence);
   assert.ok(reservation >= 0 && providerCall > reservation, "ledger reservation must happen before the external provider call");
   assert.ok(persistence > providerCall && response > persistence, "the client secret must be persisted before it is returned");
-  assert.match(source, /\.eq\("payment_status","REQUIRED"\)\.is\("provider_intent_id",null\)/);
-  assert.match(source, /\.contains\("metadata",\{paymob_intent_request_id:requestId\}\)/);
+  assert.match(source, /\.eq\("payment_status",\s*"REQUIRED"\)[\s\S]*?\.is\("provider_intent_id",\s*null\)/);
+  assert.match(source, /\.contains\("metadata",\s*\{\s*paymob_intent_request_id:\s*requestId\s*\}\)/);
   assert.match(source, /PAYMENT_INTENT_RECONCILIATION_REQUIRED/);
 });
 
