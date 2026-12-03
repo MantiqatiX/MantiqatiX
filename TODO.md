@@ -709,4 +709,5 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `PRIVACY`: branch coordinates are returned only when both public-contact opt-in and verified consent-audit flags are true; the client independently enforces the same gate. Coordinates stay in page memory and are never sent to the Edge Function or persisted.
 - `DEFAULT`: Egypt-wide directory browsing remains the default. Nearby mode has no arbitrary radius and excludes only listings without consented valid coordinates. Permission denial and timeout preserve ordinary browsing.
 - `TESTS ADDED`: consent-gated coordinate mapping, invalid/missing coordinate behavior, Haversine distance and nearest-first ordering.
+- `LIVE DATA LIMIT`: read-only Production aggregate found 10 active branches, 0 with stored latitude/longitude, and 0 with both public-contact consent flags. Nearby mode therefore has no eligible live results until owners provide branch coordinates and verify public-location consent; Egypt-wide search remains unaffected.
 - `NOT DEPLOYED`: source-only candidate pending exact-head CI and review. No Production Edge Function, database, Auth, RLS, or live data was changed.
