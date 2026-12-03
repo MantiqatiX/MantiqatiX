@@ -195,6 +195,9 @@ BEGIN
     RAISE EXCEPTION 'CURRENCY_MISMATCH';
   END IF;
   v_delivery := coalesce(v_settings.delivery_fee, 0);
+  IF v_delivery < 0 THEN
+    RAISE EXCEPTION 'INVALID_DELIVERY_FEE';
+  END IF;
 
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_items_json)
   LOOP
@@ -211,6 +214,11 @@ BEGIN
     v_requested_opts := jsonb_array_length(coalesce(v_item -> 'selectedOptionIds', '[]'::jsonb));
     IF v_requested_opts > 20 THEN
       RAISE EXCEPTION 'TOO_MANY_ITEM_OPTIONS';
+    END IF;
+    -- The public catalog UI does not currently publish selectable item options.
+    -- Do not accept hidden or caller-invented options through direct RPC calls.
+    IF v_requested_opts > 0 THEN
+      RAISE EXCEPTION 'PUBLIC_ITEM_OPTIONS_NOT_PUBLISHED';
     END IF;
 
     SELECT *
@@ -271,6 +279,9 @@ BEGIN
       RAISE EXCEPTION 'INVALID_ITEM_OPTIONS';
     END IF;
 
+    IF v_price.unit_price < 0 OR (v_price.unit_price + v_opt_total) < 0 THEN
+      RAISE EXCEPTION 'INVALID_SERVER_PRICE';
+    END IF;
     v_line := round((v_price.unit_price + v_opt_total) * v_qty, 2);
     v_line_tax := CASE
       WHEN coalesce(v_settings.tax_inclusive, false) THEN 0
