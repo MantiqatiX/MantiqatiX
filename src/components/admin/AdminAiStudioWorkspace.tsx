@@ -401,6 +401,57 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
 
   useEffect(() => {
+    try { window.localStorage.setItem(localStudioProjectsStorageKey, JSON.stringify(localProjects)); } catch { /* local workspace storage is best-effort */ }
+  }, [localProjects]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(localStudioActiveProjectKey, activeProjectId); } catch { /* optional browser preference */ }
+  }, [activeProjectId]);
+
+  const switchStudioProject = (projectId: string) => {
+    const project = localProjects.find((item) => item.id === projectId);
+    const nextProjectId = project ? project.id : SOURCE_PROJECT_ID;
+    setActiveProjectId(nextProjectId);
+    setRepositorySearch('');
+    setExpandedFolders([]);
+    setOpenFiles([]);
+    setFileContent('');
+    setDraftContent('');
+    setFileReadStatus('idle');
+    setPatchExportError('');
+    setPreviewDocument('');
+    setPreviewSourcePath('');
+    setSelectedFile(project ? Object.keys(project.files).sort()[0] ?? '' : '');
+    setRepositoryStatus(project ? 'ready' : repositoryFiles.length ? 'ready' : 'loading');
+    setMobilePane('workspace');
+    setSurface(project ? 'code' : 'preview');
+  };
+
+  const createLocalProject = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = newProjectName.trim().slice(0, 60);
+    if (!name || localProjects.length >= 10) return;
+    const id = 'local-' + createLocalConversationId();
+    const now = Date.now();
+    const files = createStarterProjectFiles();
+    const project: LocalStudioProject = { id, name, createdAt: now, updatedAt: now, files };
+    setLocalProjects((projects) => [project, ...projects].slice(0, 10));
+    setActiveProjectId(id);
+    setNewProjectName('');
+    setProjectCreatorOpen(false);
+    setRepositoryStatus('ready');
+    setRepositorySearch('');
+    setExpandedFolders([]);
+    setSelectedFile('index.html');
+    setOpenFiles(['index.html']);
+    setFileContent(files['index.html']);
+    setDraftContent(files['index.html']);
+    setFileReadStatus('loaded');
+    setSurface('code');
+    setMobilePane('workspace');
+  };
+
+  useEffect(() => {
     try { window.localStorage.setItem(localFilesPanelWidthKey, String(filesPanelWidth)); } catch { /* optional browser preference */ }
   }, [filesPanelWidth]);
 
