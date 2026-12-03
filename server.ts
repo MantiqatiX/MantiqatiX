@@ -65,7 +65,6 @@ import {
   createDatabaseBackupRecord,
   evaluateAllProductionPhasesStatus,
   computeBackendCollectionsSummary,
-  encryptBackupPayloadAes256Gcm,
   decryptBackupPayloadAes256Gcm,
   isSafeBackupId,
   verifyBackupSnapshotChecksum,
@@ -103,8 +102,6 @@ import {
   validateAndParseBusinessCsvImport,
   createInitialCrmLeads,
   computeVerifiedMarketingFunnel,
-  verifyBackupRestoreIntegrity,
-  evaluateMasterProductionGate,
 } from './src/utils/masterProductionDirectiveEngine';
 import {
   DEFAULT_MAX_PRODUCTS_LIMIT,
