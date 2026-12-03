@@ -49,40 +49,47 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
 
   const cleanQuery = searchQuery.trim().toLowerCase();
 
+  // Create one lookup index so product filtering/rendering doesn't scan every business per product.
+  const businessesById = React.useMemo(
+    () => new Map(businesses.map((business) => [business.id, business] as const)),
+    [businesses],
+  );
+
+  const matchesSearchText = (value?: string | null) =>
+    !cleanQuery || (value ?? '').toLocaleLowerCase().includes(cleanQuery);
+
   // Governorates list for filtering
   const governorates = Array.from(new Set(businesses.map((b) => b.governorate).filter(Boolean)));
 
   // Filter Matching Businesses directly under the search bar
-  const matchedBusinesses = businesses.filter((b) => {
+  const matchedBusinesses = React.useMemo(() => businesses.filter((b) => {
     const matchesGov = selectedGovFilter === 'all' || b.governorate === selectedGovFilter;
     const matchesSector = selectedSectorFilter === 'all' || b.functionalGroupId === selectedSectorFilter;
 
     const matchesQuery =
-      !cleanQuery ||
-      b.name.toLowerCase().includes(cleanQuery) ||
-      b.category.toLowerCase().includes(cleanQuery) ||
-      b.bio.toLowerCase().includes(cleanQuery) ||
-      b.governorate.toLowerCase().includes(cleanQuery) ||
-      b.markaz.toLowerCase().includes(cleanQuery) ||
-      b.village.toLowerCase().includes(cleanQuery);
+      matchesSearchText(b.name) ||
+      matchesSearchText(b.category) ||
+      matchesSearchText(b.bio) ||
+      matchesSearchText(b.governorate) ||
+      matchesSearchText(b.markaz) ||
+      matchesSearchText(b.village);
 
     return matchesGov && matchesSector && matchesQuery;
-  });
+  }), [businesses, selectedGovFilter, selectedSectorFilter, cleanQuery]);
 
   // Filter Matching Products directly under the search bar
-  const matchedProducts = products.filter((p) => {
-    const ownerBiz = businesses.find((b) => b.id === p.businessId);
+  const matchedProducts = React.useMemo(() => products.filter((p) => {
+    const ownerBiz = businessesById.get(p.businessId);
     const matchesGov = selectedGovFilter === 'all' || ownerBiz?.governorate === selectedGovFilter;
     const matchesSector = selectedSectorFilter === 'all' || ownerBiz?.functionalGroupId === selectedSectorFilter;
 
     const matchesQuery =
-      !cleanQuery ||
-      p.name.toLowerCase().includes(cleanQuery) ||
-      p.category.toLowerCase().includes(cleanQuery) ||
-      p.description.toLowerCase().includes(cleanQuery);
+      matchesSearchText(p.name) ||
+      matchesSearchText(p.category) ||
+      matchesSearchText(p.description);
 
     return matchesGov && matchesSector && matchesQuery;
-  });
+  }), [products, businessesById, selectedGovFilter, selectedSectorFilter, cleanQuery]);
 
   const totalResultsCount = matchedBusinesses.length + matchedProducts.length;
   const hasActiveFilters = Boolean(cleanQuery) || selectedSectorFilter !== 'all' || selectedGovFilter !== 'all';
@@ -109,7 +116,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
             </span>
           </div>
 
-          <span className="text-xs font-mono font-bold text-slate-400">
+          <span aria-live="polite" className="text-xs font-mono font-bold text-slate-400">
             {totalResultsCount} نتيجة متوفرة حالياً
           </span>
         </div>
@@ -252,6 +259,8 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
                   >
                     <div className="flex items-start gap-3">
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={logo}
                         alt={biz.name}
                         className="w-14 h-14 rounded-2xl object-cover border-2 border-slate-100 shadow-xs shrink-0 bg-white"
@@ -346,7 +355,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {visibleProducts.map((prod) => {
-                const ownerBiz = businesses.find((b) => b.id === prod.businessId);
+                const ownerBiz = businessesById.get(prod.businessId);
                 return (
                   <div
                     key={prod.id}
@@ -355,6 +364,8 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
                     <div className="space-y-2">
                       <div className="relative rounded-2xl overflow-hidden bg-slate-100 h-36">
                         <img
+                          loading="lazy"
+                          decoding="async"
                           src={resolveProductImage(prod, ownerBiz?.functionalGroupId)}
                           alt={prod.name}
                           className="w-full h-full object-cover"
