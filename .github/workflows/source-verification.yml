@@ -178,5 +178,36 @@ jobs:
       - name: TypeScript validation
         run: npm run lint
 
-      - name: Production frontend build
+      - name: Production public Pages build for browser acceptance
         run: npm run build
+        env:
+          GITHUB_PAGES: 'true'
+          VITE_EMPLOYEE_MANAGEMENT_ENABLED: 'false'
+          VITE_BRANCH_LOCATION_EDIT_ENABLED: 'true'
+          VITE_PUBLIC_DIRECTORY_LAUNCH_ENABLED: 'true'
+          VITE_PUBLIC_DIRECTORY_CORS_VERIFIED: 'true'
+
+      - name: Verify public Pages artifact and SEO metadata
+        run: |
+          npm run verify:pages-public
+          npm run verify:pages-seo
+
+      - name: Install Chromium for candidate browser acceptance
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local Pages preview
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/mantiqatix-p6-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/mantiqatiX/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/mantiqatix-p6-preview.log
+          exit 1
+
+      - name: Test candidate Pages build in a real browser
+        env:
+          P6_BASE_URL: http://127.0.0.1:4173/mantiqatiX/
+        run: npm run test:e2e:public
