@@ -1,0 +1,42 @@
+# P4 Super Admin Console — Release Gate
+Date: 2026-12-04
+Repository: `MantiqatiX/mantiqatiX`
+Pull request: #154 — registry-gated read-only Super Admin console
+
+## Current verified state
+
+- Production Supabase project is `moyhiluyhjsujhwlyeuu`, status `ACTIVE_HEALTHY`, Postgres 17.6.
+- Production migration ledger reports 328 entries. This is a ledger count, not proof that all historical migration source files are present in Git.
+- The deployed `public.mnty_platform_admin_list_custom_roles()` RPC is SECURITY DEFINER with an empty search_path. It checks `private.platform_admins.user_id = auth.uid()`, rejects missing/anonymous actors, and returns a JSON array only to registered platform admins. Its current ACL includes `authenticated`; do not replace this check with a tenant role label.
+- Production schema inspection found the P4 data surfaces: `businesses`, `user_memberships`, `business_subscriptions`, `legal_documents`, `business_sectors`, `business_categories`, and `audit_logs`. The tables inspected have RLS enabled.
+- Live table row counts observed at inspection: 10 businesses, 34 memberships, 0 rows in `business_subscriptions`, 9 legal documents, 27 business sectors, 27 business categories, and 99 audit log rows. These are point-in-time observations, not guarantees.
+- `authSession.role` intentionally remains `guest` for Supabase identities. The app stores `supabasePlatformAdminVerified` only after the private-registry RPC succeeds. The old unified dashboard still uses legacy role state and must not be opened by merely changing that role.
+
+## PR #154 scope
+
+- Adds a separate `PlatformAdminConsole` route reachable only when the session flag `supabasePlatformAdminVerified === true`.
+- Adds `platform-admin-console` Edge Function source with a fresh private-registry RPC check on every request.
+- Provides read-only overview, business list, user/membership list, business subscription list, legal-document list, taxonomy list, and a 30-day audit event list.
+- Adds request-size and page bounds, no-store responses, origin allowlist, minimal data projections, and a Node source-contract test plus Deno type-check in CI.
+- Keeps legacy merchant/admin state and mutation handlers separate.
+- Adds no database migration and performs no writes to production data.
+
+## Release boundary
+
+- PR #154 is a draft and is not merged.
+- The new Edge Function is source-only and is not deployed to Production or DEMO.
+- The GitHub Pages pull-request workflow is build-only; its deployment job is guarded to run only on non-PR pushes to `main`.
+- At the latest check, Source Verification run `47222359384` for head `537d131d5ba3de7b27565a7c895d33a2f2d55ad4` was queued. No CI pass is claimed.
+- No Production SQL, migration, Auth setting, RLS policy, grant, secret, Edge Function, account, business, subscription, payment, wallet, or other record was changed.
+
+## Remaining P4 work
+
+1. Complete and pass exact-head CI, then review the Edge Function and UI against the live schema.
+2. Deploy the read-only function to an isolated test project only after checking schema/RPC parity and test identities.
+3. Verify registered-root positive access and non-root/anonymous negative access, including revocation during an active session.
+4. Add separately scoped and audited server contracts for business lifecycle, user/membership administration, subscription administration, content publishing, and taxonomy changes. No browser-direct privileged table writes.
+5. Build reporting beyond the initial counts and recent audit projection; verify totals against source queries.
+6. Complete browser E2E, accessibility, pagination, empty/error states, and mobile checks.
+7. Request explicit production release approval before any production function deployment or mutating operation.
+
+**P4 is not complete.** PR #154 is only the initial read-only foundation. Orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks remain separate P4/P5 integration work and must not be represented as delivered by this PR.
