@@ -54,6 +54,12 @@ const friendlyError = (error: unknown): string => {
   if (/CATALOG_READ_ONLY|CATALOG_ACCESS_RESTRICTED/i.test(raw)) return 'الحساب مسموح له بالاطلاع فقط على هذا النشاط.';
   if (/BUSINESS_MANAGEMENT_REQUIRED|CATALOG_BUSINESS_LIST_FORBIDDEN/i.test(raw)) return 'لا توجد صلاحية إدارة لهذا النشاط بالحساب الحالي.';
   if (/BRANCH_REQUIRED|BRANCH_SCOPE_FORBIDDEN/i.test(raw)) return 'لا يوجد فرع نشط متاح لهذا الحساب.';
+  if (/ORDER_SCOPE_FORBIDDEN/i.test(raw)) return 'لا تملك صلاحية الاطلاع على طلبات هذا النشاط أو الفرع.';
+  if (/ORDER_LIST_FAILED|ORDER_STATUS_UPDATE_FAILED|OWNER_ORDERS_REQUEST_FAILED/i.test(raw)) return 'تعذر تحميل الطلبات أو تحديث حالتها من الخادم. حاول مرة أخرى.';
+  if (/BRANCH_NOT_AVAILABLE|BUSINESS_NOT_AVAILABLE/i.test(raw)) return 'النشاط أو الفرع المحدد غير نشط أو لم يعد متاحًا.';
+  if (/INVALID_ORDER_TRANSITION/i.test(raw)) return 'لا يمكن تنفيذ انتقال الحالة المطلوب من الحالة الحالية.';
+  if (/ORDER_PAID_REQUIRES_REFUND_BEFORE_CANCELLATION/i.test(raw)) return 'الطلب مدفوع بالفعل؛ يجب معالجة رد المبلغ قبل إلغائه.';
+
   if (/SUBSCRIPTION_FROZEN|BUSINESS_INACTIVE/i.test(raw)) return 'التعديلات متوقفة بسبب حالة النشاط أو الاشتراك.';
   if (/CATALOG_PRICE_WRITES_TEMPORARILY_DISABLED/i.test(raw)) return 'تعديل الأسعار متوقف حاليًا حتى اكتمال التحقق المالي.';
   if (/CATALOG_ITEM_SCOPE_FORBIDDEN/i.test(raw)) return 'هذا الصنف خارج نطاق الفرع المسموح لهذا الحساب.';
