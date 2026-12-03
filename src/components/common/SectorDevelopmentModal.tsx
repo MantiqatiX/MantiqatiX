@@ -45,10 +45,15 @@ export const SectorDevelopmentModal: React.FC = () => {
   } = useApp();
 
   const isMerchant = authSession.role === 'subscriber';
+  const isAdmin = authSession.role === 'admin' || authSession.role === 'super_admin';
 
   const [selectedBizId, setSelectedBizId] = useState<string>('');
-  const [paymentMode, setPaymentMode] = useState<'admin_free' | 'wallet'>('admin_free');
+  const [paymentMode, setPaymentMode] = useState<'admin_free' | 'wallet'>('wallet');
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    setPaymentMode(isAdmin ? 'admin_free' : 'wallet');
+  }, [isAdmin]);
 
   // Interactive Tool Runner state
   const [activeTool, setActiveTool] = useState<SectorInteractiveTool | null>(null);
@@ -88,8 +93,6 @@ export const SectorDevelopmentModal: React.FC = () => {
   const currentBizLevel: SectorPackageLevel = activeBusiness
     ? resolveBusinessSectorLevel(activeBusiness)
     : 1;
-  const isAdmin = authSession.role === 'admin' || authSession.role === 'super_admin';
-
   const handleClose = () => {
     setSectorDevelopmentTargetGroup(null);
     setSectorDevelopmentTargetBiz(null);
@@ -279,17 +282,24 @@ export const SectorDevelopmentModal: React.FC = () => {
               </select>
 
               <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-black">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMode('admin_free')}
-                  className={`px-2.5 py-1.5 rounded-lg cursor-pointer transition-all ${
-                    paymentMode === 'admin_free'
-                      ? 'bg-emerald-600 text-white shadow-2xs'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  {isAdmin ? 'منحة الإدارة مجاناً (0 ج.م)' : 'تفعيل فوري مجاني (0 ج.م)'}
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMode('admin_free')}
+                    className={`px-2.5 py-1.5 rounded-lg cursor-pointer transition-all ${
+                      paymentMode === 'admin_free'
+                        ? 'bg-emerald-600 text-white shadow-2xs'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    منحة الإدارة مجاناً (0 ج.م)
+                  </button>
+                )}
+                {!isAdmin && (
+                  <span className="px-2.5 py-1.5 text-[10px] font-bold text-slate-500">
+                    المنح المجانية متاحة للإدارة العليا فقط
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setPaymentMode('wallet')}
