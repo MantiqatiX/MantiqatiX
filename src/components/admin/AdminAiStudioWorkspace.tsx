@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
+import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
 import {
   addLocalStudioProject,
   createLocalStudioFile,
@@ -1228,22 +1229,16 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                         ))}
                       </div>
                     </div>
-                    <textarea
-                      aria-label={`تحرير مسودة الملف ${selectedFile}`}
+                    <SyntaxHighlightedEditor
+                      path={selectedLocalProjectFile?.path ?? selectedFile}
                       value={draftContent}
                       maxLength={180000}
-                      onChange={(event) => {
-                        const next = event.target.value;
-                        setDraftContent(next);
-                        if (!parseLocalProjectFileRef(selectedFile)) writeLocalDraft(selectedFile, next, fileContent);
+                      ariaLabel={`تحرير مسودة الملف ${selectedFile}`}
+                      onChange={(value) => {
+                        setDraftContent(value);
+                        if (!parseLocalProjectFileRef(selectedFile)) writeLocalDraft(selectedFile, value, fileContent);
                       }}
-                      onScroll={(event) => setEditorScrollTop(event.currentTarget.scrollTop)}
-                      spellCheck={false}
-                      autoCapitalize="off"
-                      autoCorrect="off"
-                      wrap="off"
-                      className="min-h-0 min-w-0 flex-1 resize-none overflow-auto bg-transparent p-4 text-left font-mono text-[11px] leading-6 text-slate-200 outline-none selection:bg-indigo-500/30"
-                      dir="ltr"
+                      onScrollPositionChange={setEditorScrollTop}
                     />
                   </div>
                 )}
