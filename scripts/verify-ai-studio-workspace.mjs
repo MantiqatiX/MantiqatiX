@@ -44,9 +44,9 @@ assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
 assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
 
 assert.match(engine, /sandbox preview/);
-assert.match(engine, /connect-src \\'none\\'/);
-assert.match(engine, /frame-src \\'none\\'/);
-assert.match(engine, /form-action \\'none\\'/);
+assert.ok(engine.includes("connect-src \'none\'"));
+assert.ok(engine.includes("frame-src \'none\'"));
+assert.ok(engine.includes("form-action \'none\'"));
 assert.match(engine, /External scripts disabled in the isolated preview/);
 assert.match(engine, /approveLocalChangeProposal/);
 assert.match(engine, /proposal\.path !== currentFilePath/);
