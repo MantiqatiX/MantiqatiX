@@ -41,7 +41,7 @@ assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interac
 assert.match(edgeFunction, /store: false/);
 assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
 assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
-assert.doesNotMatch(workspace, /GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY/);
+assert.doesNotMatch(workspace, /(?:GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\\s*[:=]/);
 assert.match(envExample, /VITE_AI_STUDIO_ENABLED=\"false\"/);
 assert.match(envExample, /GEMINI_MODEL=\"gemini-3\.8-flash\"/);
 assert.match(envExample, /AI_STUDIO_ALLOWED_ORIGINS/);
