@@ -85,6 +85,18 @@ assert.match(workspace, /معاينة قديمة/);
 assert.match(workspace, /previewSourcePath === selectedFile/);
 assert.match(workspace, /title="معاينة HTML في وضع تقسيم المحرر"/);
 assert.match(workspace, /previewContentSnapshot !== draftContent/);
+assert.match(workspace, /previewFrameRef/);
+assert.match(workspace, /previewTokenRef\.current = token/);
+assert.match(workspace, /event\.source !== previewFrameRef\.current\?\.contentWindow/);
+assert.match(workspace, /mantiqatix:preview-diagnostic/);
+assert.match(workspace, /renderPreviewDiagnostics/);
+assert.match(workspace, /تشخيصات المعاينة/);
+assert.match(workspace, /previewDiagnostics\.slice\(-5\)/);
+assert.match(engine, /diagnosticsToken\?: string/);
+assert.match(engine, /window\.addEventListener\("error"/);
+assert.match(engine, /window\.addEventListener\("unhandledrejection"/);
+assert.match(engine, /parent\.postMessage/);
+
 
 assert.match(workspace, /تحرير محلي/);
 assert.match(workspace, /value=\{draftContent\}/);
@@ -179,6 +191,9 @@ assert.ok(engine.includes("frame-src \'none\'"));
 assert.ok(engine.includes("form-action \'none\'"));
 assert.doesNotMatch(engine, /https:/);
 assert.match(engine, /External scripts disabled in the isolated preview/);
+assert.match(engine, /mantiqatix:preview-diagnostic/);
+assert.match(engine, /diagnosticsToken/);
+
 assert.match(engine, /approveLocalChangeProposal/);
 assert.match(engine, /buildUnifiedPatch/);
 assert.match(engine, /diff_too_large/);

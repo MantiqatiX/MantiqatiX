@@ -18,8 +18,9 @@ export function canRunHtmlPreview(path: string, source: string): boolean {
  * Inline HTML/CSS/JS may run, but remote scripts, network connections, forms,
  * frames, plugins and access to the parent origin are blocked by CSP/sandbox.
  */
-export function buildSandboxPreviewDocument(source: string): string {
+export function buildSandboxPreviewDocument(source: string, diagnosticsToken?: string): string {
   const csp = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\">";
+  const diagnosticsScript = diagnosticsToken ? '<script>(() => { const token = ' + JSON.stringify(diagnosticsToken) + '; const report = (kind, message, line, column) => { try { parent.postMessage({ channel: "mantiqatix:preview-diagnostic", token, kind, message: String(message ?? "Unknown preview error").slice(0, 500), line: Number.isFinite(line) ? line : null, column: Number.isFinite(column) ? column : null }, "*"); } catch {} }; window.addEventListener("error", (event) => report("error", event.message, event.lineno, event.colno)); window.addEventListener("unhandledrejection", (event) => report("rejection", event.reason?.message ?? event.reason, null, null)); })();</script>' : "";
   const stripped = source
     .replace(
       /<script\b(?=[^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script\s*>/gi,
@@ -32,11 +33,11 @@ export function buildSandboxPreviewDocument(source: string): string {
 
   if (/<html[\s>]/i.test(stripped)) {
     if (/<head[\s>]/i.test(stripped)) {
-      return stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp);
+      return stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp + diagnosticsScript);
     }
-    return stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + '</head>');
+    return stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + diagnosticsScript + '</head>');
   }
-  return '<!doctype html><html><head><meta charset="utf-8">' + csp + '</head><body>' + stripped + '</body></html>';
+  return '<!doctype html><html><head><meta charset="utf-8">' + csp + diagnosticsScript + '</head><body>' + stripped + '</body></html>';
 }
 
 export function approveLocalChangeProposal(
