@@ -78,6 +78,12 @@ assert.ok(orderStatus.includes('userClient.rpc("update_order_status_backend"') &
   orderStatus.includes('Authorization:`Bearer ${token}`') &&
   !orderStatus.includes('admin.rpc("update_order_status_backend"'),
   'Order status RPC must execute with the already-verified user JWT so auth.uid() matches the actor');
+assert.ok(orderStatus.includes('REQUEST_TOO_LARGE') &&
+  orderStatus.includes('INVALID_ORDER_ID') &&
+  orderStatus.includes('INVALID_ORDER_STATUS') &&
+  orderStatus.includes('REASON_TOO_LONG') &&
+  orderStatus.includes('allowedStatuses'),
+  'Order status Edge Function must bound payload size, order identity, transition value, and reason text before the database call');
 
 const orderGrants = fs.readFileSync('supabase/migrations/20261203_grant_authenticated_order_backend_rpcs.sql', 'utf8');
 assert.ok(orderGrants.includes('TO authenticated') &&
