@@ -91,9 +91,11 @@ test('selects only a branch belonging to the requested activity', () => {
   const branches = [
     { id: 'branch-1', status: 'ACTIVE' },
     { id: 'branch-2', status: 'ACTIVE' },
+    { id: 'branch-inactive', status: 'INACTIVE' },
   ];
   assert.equal(selectPublicBranch(branches, '').id, 'branch-1');
   assert.equal(selectPublicBranch(branches, 'branch-2').id, 'branch-2');
+  assert.equal(selectPublicBranch(branches, 'branch-inactive'), null);
   assert.equal(selectPublicBranch(branches, 'branch-from-another-business'), null);
 });
 
