@@ -692,10 +692,13 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `VALIDATION`: source verification `47203508826` and Pages build `47203508893` passed, including project lifecycle tests, TypeScript, and production frontend build.
 - `MERGE`: `0fa7f9a9f398d5052b589a1437724fe7c47df312`.
 
-## Studio keyboard workflow — pending validation
+## Studio keyboard workflow — 2026-12-03
 
-- `Ctrl/⌘ + S`: save a local project file, or save a local-only draft for a GitHub reference file. It never pushes to GitHub.
-- `Ctrl/⌘ + Shift + F`: run the supported JSON/HTML formatter.
+- `MERGED — PR #114`: Ctrl/⌘ + S saves a local project file or a browser-local draft for a GitHub reference file. It never pushes to GitHub.
+- `Ctrl/⌘ + Shift + F`: runs the supported JSON/HTML formatter.
+- `UI`: save buttons are available in editor-only and split modes for both local project files and GitHub reference drafts.
 - `ACCESSIBILITY`: shortcut hints, `aria-keyshortcuts`, and live save-status feedback are included in editor-only and split views.
+- `VALIDATION`: source verification `47204269279` and Pages build `47204269129` passed; TypeScript and production frontend build passed.
+- `MERGE`: `ef4427d36cd102eb299e424d859b60ab523dba15`.
 - `NEXT`: final mobile/tablet RTL/LTR keyboard, accessibility, and real-device acceptance.
 - `BACKEND EXCLUDED`: no backend, Supabase, Gemini, cloud persistence, GitHub writes, or deployment automation changes.
