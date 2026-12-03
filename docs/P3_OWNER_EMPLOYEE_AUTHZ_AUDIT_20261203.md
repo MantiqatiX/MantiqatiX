@@ -1,0 +1,94 @@
+# P3 Owner, Employee and Authorization Reconciliation — 2026-12-03
+
+## Evidence scope
+
+This checkpoint compares the live Production and DEMO Supabase projects with the current GitHub source. Database queries were read-only. No employee, user, membership, role, Auth, RLS, grant, or business rows were created or changed.
+
+Projects:
+- Production: `moyhiluyhjsujhwlyeuu` — MANTIQATIX FINAL.
+- DEMO: `lkijdgqanbqjudiducjt` — MantiqatiX-DEMO.
+
+## P3.1 account profile delivery
+
+PR #122 is merged and deployed (commit `61d27a88834811f6fa078f0d1c740d927d64b30c`).
+
+The signed-in Supabase identity now has a dedicated profile panel. It:
+- reads display name and contact phone from the current Auth user's user-editable metadata;
+- checks the current user using `auth.getUser()` and requires the returned ID to match the panel's user ID before saving;
+- keeps the login email read-only in this slice;
+- explicitly labels the contact phone as unverified;
+- never interprets user metadata as a role, tenant, business, branch, membership or permission;
+- bypasses legacy DEMO customer/subscriber profile records for Supabase-authenticated users.
+
+The following GitHub Actions runs completed successfully:
+- PR source verification and Pages build.
+- Post-merge Pages build/deploy runs `47208849887` and `47208851620`.
+
+## Live database observations
+
+### Migration history
+
+Latest read-only migration-list observations:
+- Production: 328 migration entries.
+- DEMO: 17 migration entries.
+
+The previously recorded Production count of 326 is historical and is superseded by the current read-only result. Migration counts do not prove source completeness.
+
+### Employee tables and direct access
+
+Both Production and DEMO contain:
+- `public.business_employees`
+- `public.business_job_positions`
+
+Both tables have RLS enabled. Neither table has direct RLS policies or direct authenticated table grants in the observed grant inventory. The browser must not perform direct employee-table CRUD. The intended interaction surface is the authenticated, scope-checked RPC contract.
+
+The employee row count in DEMO was zero during this audit.
+
+### Employee RPCs
+
+Both databases expose the same inspected function signatures and matching definition fingerprints for:
+
+| Function | Purpose |
+|---|---|
+| `mnty_business_employee_list_scoped` | Read employees and positions by tenant/business/branch scope |
+| `mnty_business_employee_position_upsert` | Create/update a job position and its permission ceiling |
+| `mnty_business_employee_upsert` | Invite/link/update an employee and synchronize the EMPLOYEE membership |
+| `mnty_business_employee_permission_ceiling_allows` | Enforce the actor's delegation ceiling |
+| `mnty_business_employee_permissions_subset` | Ensure overrides remain a subset of a position template |
+
+The inspected user-facing RPCs deny `anon`. The list/upsert functions permit authenticated invocation but validate the actor, business/tenant relationship, branch relationship, and relevant HR permission in their function bodies. The employee-upsert contract requires a confirmed Auth user for ACTIVE status. Permission JSON accepts only a constrained `modules` document; platform-level scope flags are not accepted as employee permissions.
+
+### DEMO authorization checks executed without row changes
+
+- Positive: an existing active OWNER identity read the scoped list response for its own business/branch; the response contained JSON arrays for both employees and positions.
+- Negative: an authenticated identity with no matching membership was denied with `BUSINESS_HR_FORBIDDEN`.
+- Negative: existing MANAGER and STAFF test identities were denied employee-list management access with `BUSINESS_HR_FORBIDDEN`. These roles must not be silently treated as HR administrators.
+- Permission subset: allowed subset = true; permission escalation = false; platform-scope metadata payload = false. The same three outcomes were verified in Production and DEMO.
+
+The test calls were read-only. No employee row was inserted and no membership/permission was changed.
+
+## Source reconciliation blocker
+
+The current repository tree contains four SQL files under `supabase/migrations`. None of those current tracked files contains the live employee table and RPC definitions inspected above. Production has 328 migration-history entries, while the current tracked migration directory does not contain the complete historical chain.
+
+The exact original migration(s) that introduced the employee schema and RPCs have not yet been proven. It would be unsafe to:
+- invent a new migration that duplicates live Production objects;
+- replay the repository's small current migration folder against Production;
+- connect the owner portal directly to employee tables;
+- expose Manager/Staff HR operations based only on a client role label.
+
+## Current frontend integration state
+
+The owner portal authenticates with Supabase OTP, loads only the caller's active memberships, and uses the catalog administration Edge Function for business/catalog operations. Its catalog read roles include employee/staff roles, while catalog write roles exclude them. However, it does not currently provide a complete HR screen for job positions, invitations, employee status, or employee permission templates.
+
+P3 remains incomplete. The following gates remain:
+1. Trace each live employee table, trigger, constraint, grant, RPC and dependency to its originating Production migration/source.
+2. Add an exact source-tracked schema/function contract and CI tests after that reconciliation; do not create overlapping Production migrations.
+3. Implement an HR interface in the owner portal that calls only the validated RPC layer and presents branch scope clearly.
+4. Validate owner positive access, unassigned-user denial, manager/staff denial or explicit permission-grant cases, confirmed Auth-user invitation/activation, membership synchronization and revocation.
+5. Run end-to-end journeys with separate customer, owner, manager, staff and registered platform-admin accounts.
+6. Only then assess phone verification, durable application profile storage, and final P3 production acceptance.
+
+## Production boundary
+
+No Production or DEMO database mutation was performed in this audit. No schema or migration was applied, no Auth provider setting was changed, and no Edge Function was deployed. The only application change in this P3 checkpoint is the already-merged frontend account-profile work from PR #122.
