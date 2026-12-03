@@ -56,6 +56,27 @@ GRANT EXECUTE ON FUNCTION public.mnty_can_platform_admin() TO authenticated;
 
 The empty search path requires fully qualified schema references. The function reads only the private registry row for `auth.uid()`; it does not trust caller-supplied user IDs, business IDs, role names in request bodies, or editable user metadata.
 
+## Migration-history reconciliation blocker
+
+A read-only check on 2026-12-03 found **326 migration-history entries** in the linked Production project, while the repository currently tracks only **2** SQL files under `supabase/migrations/`. These are different counts (remote applied-history rows versus locally tracked files); they do not establish which migration SQL definitions are recoverable or whether the local chain matches Production.
+
+Do not create a guessed timestamped migration file, do not use `migration repair` to force history to match, and do not run `db push` until this mismatch has been reconciled.
+
+The current Supabase CLI documentation provides this workflow:
+
+1. Install and authenticate the Supabase CLI, then link the project with `supabase link --project-ref moyhiluyhjsujhwlyeuu`.
+2. Run `supabase migration fetch` to fetch migration files from the remote migration history table.
+3. Run `supabase migration list` to compare timestamped local migration files with remote applied history. Supabase compares timestamps; resolve every mismatch from evidence, not by mass-marking rows as applied.
+4. Inspect every recovered file for completeness, secrets, personal data, ordering, and whether the SQL actually represents the current remote schema. The official CLI reference also documents `supabase db pull`, which uses a local Docker/Postgres diff and can create a current-schema migration; do not use it as an automatic substitute for reconstructing the existing 326-file history.
+5. Only after the recovered history is understood, create a new migration with `supabase migration new <descriptive_name>`, test it on an isolated staging project, and inspect `supabase db push --dry-run` output.
+6. Apply to Production only after a separate reviewed release, with a backup/rollback plan and a positive plus negative authorization test.
+
+Official references:
+- [Fetch migration files from history table](https://supabase.com/docs/reference/cli/supabase-migration-fetch)
+- [List local and remote migrations](https://supabase.com/docs/reference/cli/supabase-migration-list)
+- [Push migrations and preview with --dry-run](https://supabase.com/docs/reference/cli/supabase-db-push)
+- [Local development workflow and db pull caveats](https://supabase.com/docs/guides/local-development/cli-workflows)
+
 ## Required verification before production deployment
 
 1. Generate the migration using the installed Supabase CLI workflow once the CLI is available in the working environment; do not invent a migration timestamp or apply an untracked SQL change.
