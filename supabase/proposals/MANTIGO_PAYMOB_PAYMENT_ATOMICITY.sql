@@ -1,7 +1,6 @@
 -- REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION.
 -- Derived from read-only Production schema inspection on 2026-12-04.
 -- Reconcile remote migration history and test on isolated staging before use.
---
 -- payment_provider_events.payment_intent_id references payment_intents(id).
 -- MantiGO ledger IDs are text and must not be written into that FK.
 -- Paymob order.id is HMAC-covered. merchant_order_id is not.
@@ -37,9 +36,9 @@ BEGIN
     RAISE EXCEPTION 'PAYMOB_SIGNATURE_NOT_VERIFIED';
   END IF;
   IF coalesce(trim(p_ledger_id), '') = ''
-     OR coalesce(trim(p_provider_order_id), '') = ''
-     OR coalesce(trim(p_provider_transaction_id), '') = ''
-     OR coalesce(trim(p_external_event_id), '') = '' THEN
+     OR p_provider_order_id !~ '^[0-9]{1,32}$'
+     OR p_provider_transaction_id !~ '^[0-9]{1,32}$'
+     OR p_external_event_id IS DISTINCT FROM ('paymob:' || p_provider_transaction_id) THEN
     RAISE EXCEPTION 'MANTIGO_PROVIDER_IDENTIFIERS_REQUIRED';
   END IF;
   IF p_amount IS NULL OR p_amount <= 0
@@ -75,8 +74,7 @@ BEGIN
 
   IF FOUND THEN
     -- Only the minimal, server-authored ledger_id projection is trusted.
-    -- Older full callback payloads may contain an unsigned merchant_order_id;
-    -- never use that field to establish event ownership.
+    -- Older callback payloads may contain an unsigned merchant_order_id.
     v_existing_ledger_id := v_existing.raw_payload ->> 'ledger_id';
     IF v_existing_ledger_id IS NULL THEN
       RAISE EXCEPTION 'MANTIGO_PROVIDER_EVENT_REPLAY_REQUIRES_RECONCILIATION';
@@ -107,9 +105,9 @@ BEGIN
     'signature_verified', true
   );
 
-  -- A distinct provider transaction must never overwrite a final ledger state.
-  -- Record it for manual reconciliation rather than treating it as a second
-  -- successful payment or silently downgrading the first one.
+  -- A distinct provider transaction against a final ledger is a reconciliation
+  -- case, even when it reports the same final status. Never acknowledge it as
+  -- an ordinary idempotent success or overwrite the settled payment.
   IF v_ledger.payment_status <> 'PENDING' THEN
     INSERT INTO public.payment_provider_events(
       id, tenant_id, provider, event_type, payment_intent_id,
@@ -198,8 +196,7 @@ BEGIN
   END IF;
 
   -- Provider event and financial state commit or roll back together.
-  -- provider_intent_id remains the original Paymob intention ID; it is not
-  -- overwritten with intention_order_id (the signed order.id).
+  -- provider_intent_id remains the original Paymob intention ID.
   INSERT INTO public.payment_provider_events(
     id, tenant_id, provider, event_type, payment_intent_id,
     external_event_id, status, signature_verified, raw_payload, processed_at
