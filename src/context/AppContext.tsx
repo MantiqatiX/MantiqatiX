@@ -383,7 +383,7 @@ interface AppContextType {
     orderId?: string;
     totalAmount?: number;
     currency?: string;
-    source?: 'demo' | 'legacy' | 'whatsapp_handoff';
+    source?: 'demo' | 'legacy' | 'whatsapp_handoff' | 'production';
   }>;
   liveOrders: LivePlatformOrder[];
   updateLiveOrderStatus: (orderId: string, nextStatus: OrderFulfillmentStatus) => { success: boolean; error?: string };
@@ -2645,6 +2645,84 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (!customer.customerName.trim() || !customer.customerPhone.trim()) {
       return { success: false, error: 'يرجى كتابة الاسم ورقم الجوال للطلب.' };
+    }
+
+    // Authenticated Production customers can save an order through the server-authoritative order-create Edge Function.
+    // Guests continue to the consent-gated manual WhatsApp handoff below.
+    if (currentBusiness.isPublicReadOnly && !isDemoSupabaseRuntime && authSession.role === 'customer') {
+      if (customer.paymentMethod === 'paymob' || Number(customer.paymobFee || 0) > 0 || customer.paymobTransactionRef) {
+        return { success: false, error: 'الدفع الإلكتروني غير متاح حاليًا. اختر الدفع عند الاستلام.' };
+      }
+      if (!supabase || !isSupabaseConfigured) {
+        return { success: false, error: 'خدمة الطلبات الإنتاجية غير مهيأة حاليًا.' };
+      }
+      const tenantId = String((currentBusiness as Business & { tenantId?: string }).tenantId || '');
+      const branchId = String(currentBusiness.branchId || '');
+      if (!tenantId || !branchId) {
+        return { success: false, error: 'لم يتم تحديد النشاط والفرع الإنتاجيين للطلب. لم يتم حفظ الطلب.' };
+      }
+      if (!customer.customerAddress.trim()) {
+        return { success: false, error: 'اكتب عنوان التوصيل قبل تسجيل الطلب.' };
+      }
+      if (effectiveItems.some((item) => !item.product.id || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+        return { success: false, error: 'توجد أصناف أو كميات غير صالحة في السلة.' };
+      }
+
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        const accessToken = sessionData.session?.access_token;
+        const sessionUserId = sessionData.session?.user?.id;
+        if (sessionError || !accessToken || !sessionUserId || sessionUserId !== authSession.supabaseUserId) {
+          return { success: false, error: 'انتهت جلسة العميل أو تغير الحساب. سجّل الدخول مرة أخرى.' };
+        }
+
+        const orderId = crypto.randomUUID();
+        const idempotencyKey = clientIdempotencyKey || crypto.randomUUID();
+        const { data, error } = await supabase.functions.invoke('order-create', {
+          body: {
+            orderId,
+            tenantId,
+            businessId: currentBusiness.id,
+            branchId,
+            clientIdempotencyKey: idempotencyKey,
+            currency: 'EGP',
+            customerName: customer.customerName.trim(),
+            customerPhone: customer.customerPhone.trim(),
+            deliveryAddress: customer.customerAddress.trim(),
+            notes: customer.deliveryNotes?.trim() || null,
+            items: effectiveItems.map((item) => ({
+              catalogItemId: item.product.id,
+              quantity: item.quantity,
+              selectedOptionIds: [],
+            })),
+            metadata: {
+              source: 'MANTIQATIX_PRODUCTION_PUBLIC_CATALOG',
+              checkout: 'CASH_ON_DELIVERY',
+            },
+          },
+        });
+
+        if (error || !data || data.error) {
+          return { success: false, error: 'لم يتم تأكيد حفظ الطلب من الخادم. لم نعرض الطلب على أنه مكتمل.' };
+        }
+        const savedOrderId = String(data.id || data.order?.id || '');
+        const serverTotal = Number(data.total_amount ?? data.order?.total_amount);
+        const serverCurrency = String(data.currency || data.order?.currency || 'EGP');
+        if (!savedOrderId || !Number.isFinite(serverTotal) || serverTotal < 0) {
+          return { success: false, error: 'استجابة خادم الطلبات غير مكتملة. لم يتم تأكيد الطلب.' };
+        }
+
+        return {
+          success: true,
+          orderId: savedOrderId,
+          orderNumber: `MX-${savedOrderId.slice(0, 8).toUpperCase()}`,
+          totalAmount: serverTotal,
+          currency: serverCurrency,
+          source: 'production',
+        };
+      } catch {
+        return { success: false, error: 'تعذر الاتصال بخادم الطلبات. لم يتم تأكيد حفظ الطلب.' };
+      }
     }
 
     // Published Production storefronts allow an explicit customer-to-business WhatsApp handoff.
