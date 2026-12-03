@@ -63,7 +63,7 @@ export const Navbar: React.FC = () => {
   }).length;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <header className="mx-navbar sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
       {/* Top Utility Announcement & Authentication Bar */}
       <div className="bg-slate-900 text-slate-300 text-xs py-1.5 px-4 sm:px-6">
         <div className="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-3">
