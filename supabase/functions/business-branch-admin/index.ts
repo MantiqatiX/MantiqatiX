@@ -94,10 +94,11 @@ Deno.serve(async (req: Request) => {
           .eq("status", "ACTIVE")
           .in("role", ["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"])
           .limit(100),
+        // Platform-root membership belongs to MNTY-PLATFORM and must be
+        // evaluated independently of the tenant of the target business.
         db.from("user_memberships")
           .select("id,tenant_id,business_id,branch_id,role,status,permissions")
           .eq("user_id", user.id)
-          .eq("tenant_id", tenantId)
           .is("business_id", null)
           .is("branch_id", null)
           .eq("role", "SUPER_ADMIN")
@@ -113,7 +114,7 @@ Deno.serve(async (req: Request) => {
       canCreateBusinessBranch(membership, { tenantId, businessId })
     );
     const hasPlatformRootAccess = (platformMemberships || []).some((membership: any) =>
-      isPlatformRootMembership(membership, { tenantId })
+      isPlatformRootMembership(membership)
     );
     if (!hasBusinessWideAccess && !hasPlatformRootAccess) {
       return out(origin, { error: "BUSINESS_BRANCH_MANAGEMENT_REQUIRED" }, 403);
