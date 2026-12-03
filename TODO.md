@@ -720,3 +720,9 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `TESTS ADDED`: verifies classification/specialty mapping and specialty search indexing.
 - `NOT DEPLOYED`: source-only candidate pending exact-head CI and review.
 - `CONSOLIDATION`: PR #121 is the main-targeted superset of PR #120, including its consent-gated nearby-search changes; close the standalone PR #120 after PR #121 exact-head CI passes.
+## 2026-12-03 — P2 shareable activity detail pages
+
+- `IMPLEMENTED IN REVIEW BRANCH`: direct `?activity=<slug-or-id>` links now render a dedicated activity detail view with the activity heading, description, full expanded catalog/contact section, and a return-to-directory link.
+- `NOT FOUND`: unpublished, removed, or unknown activity identifiers fail closed with a clear unavailable page.
+- `NO NEW DATA SOURCE`: uses the same read-only public directory response and existing share-link format; no database or backend change.
+- `REMAINING P2`: dedicated company/branch pages and branch-specific public catalog selection still require a separate read-model design and privacy review.
