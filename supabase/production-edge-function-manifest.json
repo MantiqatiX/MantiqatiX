@@ -221,7 +221,7 @@
       "source_path": "supabase/functions/business-branch-admin",
       "source_status": "exact-production-readback",
       "production_snapshot_path": null,
-      "note": "Source was copied from the read-only Production Edge Function readback on 2026-12-04."
+      "note": "Source was copied from the read-only Production v8 readback on 2026-12-04 and verified byte-for-byte against both deployed files."
     },
     {
       "slug": "mnty-provider-onboarding-review",
