@@ -129,7 +129,16 @@ test("production public directory desktop, mobile, accessibility and performance
         impact: violation.impact,
         help: violation.help,
         helpUrl: violation.helpUrl,
-        nodes: violation.nodes.length,
+        nodes: violation.nodes.map((node) => ({
+          target: node.target,
+          html: node.html,
+          failureSummary: node.failureSummary,
+          checks: [...node.any, ...node.all, ...node.none].map((check) => ({
+            id: check.id,
+            message: check.message,
+            data: check.data,
+          })),
+        })),
       })),
       passes: result.passes.length,
       incomplete: result.incomplete.length,
