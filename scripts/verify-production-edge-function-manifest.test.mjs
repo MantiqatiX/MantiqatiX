@@ -52,6 +52,8 @@ test("known source drift is explicit and cannot be mistaken for deployed parity"
   assert.equal(bySlug["facebook-page-import"].production_snapshot_path, "supabase/production-snapshots/facebook-page-import/v3");
   assert.equal(bySlug["mnty-provider-onboarding-review"].source_status, "candidate-differs-from-production");
   assert.equal(bySlug["mnty-provider-onboarding-review"].production_snapshot_path, "supabase/production-snapshots/mnty-provider-onboarding-review/v4");
+  assert.equal(bySlug["mnty-push-dispatch"].source_status, "candidate-differs-from-production");
+  assert.equal(bySlug["mnty-push-dispatch"].production_snapshot_path, "supabase/production-snapshots/mnty-push-dispatch/v5");
 });
 
 test("tracked entrypoints and snapshots do not contain common hardcoded credential formats", async () => {
