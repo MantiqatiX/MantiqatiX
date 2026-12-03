@@ -20,6 +20,7 @@ on:
       - 'src/lib/platformAdminAuth*'
       - 'src/lib/catalogAdminClient.ts'
       - 'src/lib/aiStudioWorkspaceEngine*'
+      - 'src/lib/aiStudioLocalProjects*'
       - 'src/lib/publicPagesDirectory*'
   workflow_dispatch:
 
@@ -95,6 +96,9 @@ jobs:
 
       - name: Test AI Studio sandbox preview and local proposal approval
         run: npm run test:ai-studio-engine
+
+      - name: Test browser-local AI Studio project and file lifecycle
+        run: npm run test:ai-studio-local-projects
 
       - name: Test strict catalog platform-root authorization
         run: node --test supabase/functions/catalog-admin/_shared/platform-root.test.mjs
