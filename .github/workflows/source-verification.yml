@@ -70,6 +70,15 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Type-check authenticated AI Studio Gemini Edge Function
+        run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
+
+      - name: Test AI Studio prompt validation and source context limits
+        run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
+
+      - name: Test strict AI Studio platform-root authorization
+        run: node --test supabase/functions/ai-studio-assist/_shared/platform-root.test.mjs
+
       - name: Test strict catalog platform-root authorization
         run: node --test supabase/functions/catalog-admin/_shared/platform-root.test.mjs
 
