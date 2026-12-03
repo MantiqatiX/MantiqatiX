@@ -34,10 +34,10 @@ assert.ok(paymentIntent.includes('PAYMOB_SECRET_KEY') &&
   paymentIntent.includes('pricing_version'),
   'Payment intent must preserve Paymob server configuration and pricing snapshot validation');
 
-const orderCreate = fs.readFileSync('supabase/functions/order-create/index.ts', 'utf8');
-assert.ok(orderCreate.includes('userClient.rpc("create_order_backend"') &&
-  orderCreate.includes('Authorization: `Bearer ${token}`') &&
-  !orderCreate.includes('admin.rpc("create_order_backend"'),
+const orderCreateAuthContext = fs.readFileSync('supabase/functions/order-create/index.ts', 'utf8');
+assert.ok(orderCreateAuthContext.includes('userClient.rpc("create_order_backend"') &&
+  orderCreateAuthContext.includes('Authorization: `Bearer ${token}`') &&
+  !orderCreateAuthContext.includes('admin.rpc("create_order_backend"'),
   'Order creation RPC must execute with the already-verified user JWT so auth.uid() matches the customer');
 
 const orderStatus = fs.readFileSync('supabase/functions/order-status-update/index.ts', 'utf8');
