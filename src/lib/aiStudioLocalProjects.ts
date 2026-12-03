@@ -249,3 +249,58 @@ export function importLocalStudioProject(
     return { ok: false, reason: "invalid_archive" };
   }
 }
+
+
+export type LocalStudioTreeNode = {
+  name: string;
+  path: string;
+  filePath?: string;
+  children: LocalStudioTreeNode[];
+};
+
+/** Builds a deterministic nested tree. A trailing .keep file represents an empty folder and is hidden. */
+export function buildLocalStudioProjectTree(files: Record<string, string>): LocalStudioTreeNode[] {
+  const roots: LocalStudioTreeNode[] = [];
+  for (const filePath of Object.keys(files).sort((a, b) => a.localeCompare(b))) {
+    const segments = filePath.split("/");
+    const isFolderMarker = segments.length > 1 && segments[segments.length - 1] === ".keep";
+    if (isFolderMarker) segments.pop();
+    let siblings = roots;
+    let currentPath = "";
+    for (let index = 0; index < segments.length; index += 1) {
+      const name = segments[index];
+      currentPath = currentPath ? currentPath + "/" + name : name;
+      let node = siblings.find((item) => item.name === name);
+      if (!node) {
+        node = { name, path: currentPath, children: [] };
+        siblings.push(node);
+      }
+      if (index === segments.length - 1 && !isFolderMarker) node.filePath = filePath;
+      siblings = node.children;
+    }
+  }
+  const sortTree = (nodes: LocalStudioTreeNode[]) => {
+    nodes.sort((a, b) => {
+      const aFolder = !a.filePath || a.children.length > 0;
+      const bFolder = !b.filePath || b.children.length > 0;
+      if (aFolder !== bFolder) return aFolder ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    for (const node of nodes) sortTree(node.children);
+  };
+  sortTree(roots);
+  return roots;
+}
+
+export function filterLocalStudioProjectTree(nodes: LocalStudioTreeNode[], query: string): LocalStudioTreeNode[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return nodes;
+  return nodes.flatMap((node) => {
+    const matches = node.name.toLowerCase().includes(normalized) ||
+      (node.filePath?.toLowerCase().includes(normalized) ?? false);
+    const children = filterLocalStudioProjectTree(node.children, normalized);
+    return matches || children.length > 0
+      ? [{ ...node, children: matches ? node.children : children }]
+      : [];
+  });
+}
