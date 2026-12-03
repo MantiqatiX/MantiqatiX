@@ -67,6 +67,10 @@ import {
   computeBackendCollectionsSummary,
   encryptBackupPayloadAes256Gcm,
   decryptBackupPayloadAes256Gcm,
+  isSafeBackupId,
+  verifyBackupSnapshotChecksum,
+  writeJsonFileAtomically,
+  writeEncryptedBackupAtomically,
 } from './src/utils/productionEnterpriseEngine';
 import {
   executeAutonomousDirectiveCycle,
@@ -541,13 +545,13 @@ function sanitizeSerializedDbJson(jsonStr: string): string {
 function writeProductionDb(payload: Record<string, any>): boolean {
   try {
     if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
     }
     const cleanJson = sanitizeSerializedDbJson(JSON.stringify(payload, null, 2));
-    fs.writeFileSync(PRODUCTION_DB_FILE, cleanJson, 'utf-8');
+    writeJsonFileAtomically(PRODUCTION_DB_FILE, cleanJson);
     return true;
   } catch (err) {
-    console.error('Error writing production DB:', err);
+    console.error('Error writing production DB atomically:', err);
     return false;
   }
 }
@@ -4250,164 +4254,280 @@ async function startServer() {
     success: false, error: 'LEGACY_BACKUP_LIST_DISABLED',
   }));
 
+  const loadVerifiedBackupSnapshot = (
+    db: Record<string, any>,
+    backupId: string
+  ): { record: any; snapshot: Record<string, any>; verification: ReturnType<typeof verifyBackupSnapshotChecksum> } => {
+    if (!isSafeBackupId(backupId)) throw new Error('INVALID_BACKUP_ID');
+    const record = (Array.isArray(db.backupRecords) ? db.backupRecords : [])
+      .find((candidate: any) => candidate && candidate.id === backupId);
+    if (!record) throw new Error('BACKUP_NOT_REGISTERED');
+
+    const backupFilePath = path.join(BACKUPS_DIR, `${backupId}.enc`);
+    if (!fs.existsSync(backupFilePath)) throw new Error('ENCRYPTED_BACKUP_ARTIFACT_NOT_FOUND');
+
+    const rawEnvelope = fs.readFileSync(backupFilePath, 'utf-8');
+    const snapshot = decryptBackupPayloadAes256Gcm(rawEnvelope, BACKUP_ENCRYPTION_SALT);
+    const requiredCollections = [
+      'businesses',
+      'products',
+      'subscribers',
+      'wallets',
+      'walletTransactions',
+      'paymentIntents',
+      'securityAuditLogs',
+    ];
+    if (requiredCollections.some((key) => !Array.isArray(snapshot[key]))) {
+      throw new Error('BACKUP_REQUIRED_COLLECTIONS_MISSING');
+    }
+    if (
+      typeof record.schemaVersion !== 'string' ||
+      snapshot.schemaVersion !== record.schemaVersion ||
+      record.schemaVersion !== CURRENT_SCHEMA_VERSION
+    ) {
+      throw new Error('BACKUP_SCHEMA_VERSION_MISMATCH');
+    }
+
+    const verification = verifyBackupSnapshotChecksum(snapshot, String(record.checksumSha256 || ''));
+    if (!verification.verified) throw new Error('BACKUP_CHECKSUM_MISMATCH');
+
+    const countKeys = ['businesses', 'products', 'subscribers', 'wallets', 'mantygoRequests', 'paymentIntents'];
+    for (const key of countKeys) {
+      if (record.counts && typeof record.counts[key] === 'number') {
+        const count = Array.isArray(snapshot[key]) ? snapshot[key].length : 0;
+        if (count !== record.counts[key]) throw new Error('BACKUP_MANIFEST_COUNT_MISMATCH');
+      }
+    }
+    return { record, snapshot, verification };
+  };
+
   app.post('/api/backups/create', (req, res) => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
-    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : '';
+    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\\s+/i, '') : '';
     const verification = verifySignedSessionToken(token, SESSION_JWT_SECRET);
     if (!token || !verification.valid) {
-      return res.status(401).json({ success: false, error: 'غير مصرح (401 Unauthorized): يلزم تسجيل الدخول بصلاحية Super Admin.' });
+      return res.status(401).json({ success: false, error: 'يلزم تسجيل الدخول بصلاحية Super Admin.' });
     }
     if (verification.payload?.role !== 'super_admin') {
-      return res.status(403).json({ success: false, error: 'ممنوع (403 Forbidden): هذه العملية مقتصرة على الإدارة العليا (Super Admin).' });
+      return res.status(403).json({ success: false, error: 'هذه العملية مقتصرة على الإدارة العليا (Super Admin).' });
     }
 
     const db = ensureProductionDb();
-    const label = req.body?.label || `نسخة احتياطية فورية (${new Date().toLocaleString('ar-EG')})`;
+    const label = typeof req.body?.label === 'string' && req.body.label.trim()
+      ? req.body.label.trim().slice(0, 160)
+      : `نسخة احتياطية فورية (${new Date().toISOString()})`;
     const record = createDatabaseBackupRecord(db, label);
+    const backupFilePath = path.join(BACKUPS_DIR, `${record.id}.enc`);
 
     try {
-      if (!fs.existsSync(BACKUPS_DIR)) {
-        fs.mkdirSync(BACKUPS_DIR, { recursive: true });
+      const artifact = writeEncryptedBackupAtomically(
+        backupFilePath,
+        db,
+        BACKUP_ENCRYPTION_SALT,
+        record.checksumSha256
+      );
+
+      const audit = createSecurityAuditEntry(
+        {
+          actorName: verification.payload?.userId || 'إدارة MantiqatiX',
+          actorRole: 'super_admin',
+          actionType: 'backup_snapshot',
+          severity: 'info',
+          details: `إنشاء نسخة احتياطية AES-256-GCM مع تحقق SHA-256 كامل (${record.id})`,
+        },
+        SESSION_JWT_SECRET
+      );
+      const updatedDb = {
+        ...db,
+        backupRecords: [record, ...(db.backupRecords || [])],
+        securityAuditLogs: [audit, ...(db.securityAuditLogs || [])].slice(0, 200),
+        committedAt: new Date().toISOString(),
+      };
+
+      if (!writeProductionDb(updatedDb)) {
+        try { fs.unlinkSync(backupFilePath); } catch { /* preserve DB; report failed manifest commit */ }
+        return res.status(500).json({
+          success: false,
+          error: 'BACKUP_MANIFEST_PERSIST_FAILED',
+          message: 'تم إلغاء العملية لأن سجل النسخة لم يُحفظ في قاعدة البيانات.',
+        });
       }
-      const backupFilePath = path.join(BACKUPS_DIR, `${record.id}.enc`);
-      const encryptedEnvelope = encryptBackupPayloadAes256Gcm(db, BACKUP_ENCRYPTION_SALT);
-      fs.writeFileSync(backupFilePath, encryptedEnvelope, 'utf-8');
+
+      broadcastRealtimeEvent('backup_created', { backup: record });
+      return res.json({
+        success: true,
+        encryption: 'AES-256-GCM',
+        verification: 'read-after-write + full SHA-256',
+        bytes: artifact.bytes,
+        backup: record,
+        backups: updatedDb.backupRecords,
+      });
     } catch (err) {
-      console.warn('Backup file write warning:', err);
+      console.error('Backup creation failed closed:', err);
+      return res.status(500).json({
+        success: false,
+        error: 'BACKUP_CREATE_FAILED',
+        message: 'تعذر إنشاء نسخة احتياطية موثقة. لم يتم إعلان النجاح.',
+      });
     }
-
-    db.backupRecords = [record, ...(db.backupRecords || [])].slice(0, 30);
-    const audit = createSecurityAuditEntry(
-      {
-        actorName: verification.payload?.userId || 'إدارة MantiqatiX',
-        actorRole: 'super_admin',
-        actionType: 'backup_snapshot',
-        severity: 'info',
-        details: `إنشاء نسخة احتياطية مشفرة بـ AES-256-GCM (${record.id}) ببصمة ${record.checksumSha256}`,
-      },
-      SESSION_JWT_SECRET
-    );
-    db.securityAuditLogs = [audit, ...(db.securityAuditLogs || [])].slice(0, 100);
-    db.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(db);
-
-    broadcastRealtimeEvent('backup_created', { backup: record });
-
-    return res.json({
-      success: true,
-      encryption: 'AES-256-GCM with IV and Auth Tag verified',
-      backup: record,
-      backups: db.backupRecords,
-    });
   });
 
   app.get('/api/backups/:id/download', (req, res) => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
-    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : '';
-    const verification = verifySignedSessionToken(token, SESSION_JWT_SECRET);
-    if (!token || !verification.valid) {
-      return res.status(401).json({ success: false, error: 'غير مصرح (401 Unauthorized): يلزم تسجيل الدخول بصلاحية Super Admin.' });
+    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\\s+/i, '') : '';
+    const auth = verifySignedSessionToken(token, SESSION_JWT_SECRET);
+    if (!token || !auth.valid) {
+      return res.status(401).json({ success: false, error: 'يلزم تسجيل الدخول بصلاحية Super Admin.' });
     }
-    if (verification.payload?.role !== 'super_admin') {
-      return res.status(403).json({ success: false, error: 'ممنوع (403 Forbidden): هذه العملية مقتصرة على الإدارة العليا.' });
+    if (auth.payload?.role !== 'super_admin') {
+      return res.status(403).json({ success: false, error: 'هذه العملية مقتصرة على الإدارة العليا.' });
     }
-
-    const db = ensureProductionDb();
-    const { id } = req.params;
-    const backupFilePath = path.join(BACKUPS_DIR, `${id}.enc`);
-    const legacyPath = path.join(BACKUPS_DIR, `${id}.json`);
-    let snapshotData: any = db;
 
     try {
-      if (fs.existsSync(backupFilePath)) {
-        const encryptedRaw = fs.readFileSync(backupFilePath, 'utf-8');
-        snapshotData = decryptBackupPayloadAes256Gcm(encryptedRaw, BACKUP_ENCRYPTION_SALT);
-      } else if (fs.existsSync(legacyPath)) {
-        snapshotData = JSON.parse(fs.readFileSync(legacyPath, 'utf-8'));
-      }
+      const db = ensureProductionDb();
+      const { record, snapshot, verification } = loadVerifiedBackupSnapshot(db, String(req.params.id || ''));
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="mantiqatix-backup-${record.id}.json"`);
+      res.setHeader('X-Backup-Checksum', verification.expectedChecksum);
+      res.setHeader('X-Backup-Verification', verification.strength);
+      return res.send(JSON.stringify(snapshot, null, 2));
     } catch (err) {
-      console.warn('Backup decryption download warning:', err);
-      snapshotData = db;
+      const code = err instanceof Error ? err.message : 'BACKUP_DOWNLOAD_FAILED';
+      const status = code === 'BACKUP_NOT_REGISTERED' || code === 'ENCRYPTED_BACKUP_ARTIFACT_NOT_FOUND'
+        ? 404
+        : 422;
+      return res.status(status).json({
+        success: false,
+        error: code,
+        message: 'تعذر تنزيل النسخة لأن سلامتها أو تسجيلها لم يتم التحقق منه. لم يتم إرجاع قاعدة البيانات الحية كبديل.',
+      });
     }
-
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="mantiqatix-backup-${id}.json"`);
-    return res.send(JSON.stringify(snapshotData, null, 2));
   });
 
-  app.post('/api/backups/restore', (req, res) => {
+  const handleVerifiedBackupRestore = (req: any, res: any, action: 'restore' | 'rollback') => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
-    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : '';
-    const verification = verifySignedSessionToken(token, SESSION_JWT_SECRET);
-    if (!token || !verification.valid) {
-      return res.status(401).json({ success: false, error: 'غير مصرح (401 Unauthorized): يلزم تسجيل الدخول بصلاحية Super Admin.' });
+    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\\s+/i, '') : '';
+    const auth = verifySignedSessionToken(token, SESSION_JWT_SECRET);
+    if (!token || !auth.valid) {
+      return res.status(401).json({ success: false, error: 'يلزم تسجيل الدخول بصلاحية Super Admin.' });
     }
-    if (verification.payload?.role !== 'super_admin') {
-      return res.status(403).json({ success: false, error: 'ممنوع (403 Forbidden): استعادة النسخ الاحتياطية مقتصرة على الإدارة العليا.' });
+    if (auth.payload?.role !== 'super_admin') {
+      return res.status(403).json({ success: false, error: 'استعادة النسخ والتراجع مقتصران على Super Admin.' });
     }
+
+    const backupId = String(req.body?.backupId || '');
+    if (!backupId) return res.status(400).json({ success: false, error: 'BACKUP_ID_REQUIRED' });
 
     const currentDb = ensureProductionDb();
-    const { backupId } = req.body;
-    const targetRecord = (currentDb.backupRecords || []).find((b: any) => b.id === backupId) ||
-      (currentDb.backupRecords || [])[0];
-
-    let restoredDb = currentDb;
-    if (backupId) {
-      const backupFilePath = path.join(BACKUPS_DIR, `${backupId}.enc`);
-      const legacyPath = path.join(BACKUPS_DIR, `${backupId}.json`);
-      try {
-        let rawEnc = '';
-        if (fs.existsSync(backupFilePath)) {
-          rawEnc = fs.readFileSync(backupFilePath, 'utf-8');
-        } else if (fs.existsSync(legacyPath)) {
-          rawEnc = fs.readFileSync(legacyPath, 'utf-8');
-        }
-        if (rawEnc) {
-          const parsed = decryptBackupPayloadAes256Gcm(rawEnc, BACKUP_ENCRYPTION_SALT);
-          if (parsed && Array.isArray(parsed.businesses)) {
-            restoredDb = {
-              ...currentDb,
-              ...parsed,
-              schemaVersion: CURRENT_SCHEMA_VERSION,
-              backupRecords: currentDb.backupRecords,
-            };
-          }
-        }
-      } catch (err) {
-        console.warn('Restore decryption fallback to live DB:', err);
-      }
+    let verified: ReturnType<typeof loadVerifiedBackupSnapshot>;
+    try {
+      verified = loadVerifiedBackupSnapshot(currentDb, backupId);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : 'BACKUP_RESTORE_VALIDATION_FAILED';
+      const status = code === 'BACKUP_NOT_REGISTERED' || code === 'ENCRYPTED_BACKUP_ARTIFACT_NOT_FOUND'
+        ? 404
+        : 422;
+      return res.status(status).json({
+        success: false,
+        error: code,
+        message: 'تم إيقاف الاستعادة قبل تعديل قاعدة البيانات لأن النسخة لم تجتز التحقق.',
+      });
     }
 
-    const audit = createSecurityAuditEntry(
+    // Preserve a verified snapshot of the currently running DB before any restore.
+    const safetyRecord = createDatabaseBackupRecord(currentDb, `Safety Snapshot قبل ${action} ${backupId}`);
+    const safetyFilePath = path.join(BACKUPS_DIR, `${safetyRecord.id}.enc`);
+    const safetyAudit = createSecurityAuditEntry(
       {
-        actorName: verification.payload?.userId || 'إدارة MantiqatiX',
+        actorName: auth.payload?.userId || 'إدارة MantiqatiX',
         actorRole: 'super_admin',
         actionType: 'backup_snapshot',
-        severity: 'info',
-        details: `استعادة واعتماد النسخة الاحتياطية المشفرة بـ AES-256-GCM (${targetRecord?.id || backupId || 'latest'}) بنجاح`,
+        severity: 'warning',
+        details: `Safety Snapshot قبل ${action} النسخة ${backupId}: ${safetyRecord.id}`,
       },
       SESSION_JWT_SECRET
     );
-    restoredDb.securityAuditLogs = [audit, ...(restoredDb.securityAuditLogs || [])].slice(0, 100);
-    restoredDb.committedAt = new Date().toLocaleString('ar-EG');
-    writeProductionDb(restoredDb);
 
-    broadcastRealtimeEvent('backup_restored', {
-      backupId: targetRecord?.id || backupId || 'latest',
+    let safetyDb: Record<string, any>;
+    try {
+      writeEncryptedBackupAtomically(
+        safetyFilePath,
+        currentDb,
+        BACKUP_ENCRYPTION_SALT,
+        safetyRecord.checksumSha256
+      );
+      safetyDb = {
+        ...currentDb,
+        backupRecords: [safetyRecord, ...(currentDb.backupRecords || [])],
+        securityAuditLogs: [safetyAudit, ...(currentDb.securityAuditLogs || [])].slice(0, 200),
+        committedAt: new Date().toISOString(),
+      };
+      if (!writeProductionDb(safetyDb)) {
+        try { fs.unlinkSync(safetyFilePath); } catch { /* leave artifact for manual recovery if cleanup fails */ }
+        return res.status(500).json({
+          success: false,
+          error: 'SAFETY_SNAPSHOT_MANIFEST_FAILED',
+          message: 'لم تبدأ الاستعادة لأن حفظ سجل Safety Snapshot فشل.',
+        });
+      }
+    } catch (err) {
+      console.error('Safety snapshot failed:', err);
+      return res.status(500).json({
+        success: false,
+        error: 'SAFETY_SNAPSHOT_FAILED',
+        message: 'لم تبدأ الاستعادة لأن إنشاء نسخة الأمان والتحقق منها فشل.',
+      });
+    }
+
+    const restoreAudit = createSecurityAuditEntry(
+      {
+        actorName: auth.payload?.userId || 'إدارة MantiqatiX',
+        actorRole: 'super_admin',
+        actionType: 'backup_snapshot',
+        severity: 'critical',
+        details: `تنفيذ ${action} موثق من النسخة ${backupId} بعد التحقق من SHA-256 وحفظ Safety Snapshot ${safetyRecord.id}`,
+      },
+      SESSION_JWT_SECRET
+    );
+    const restoredDb = {
+      ...verified.snapshot,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      backupRecords: safetyDb.backupRecords,
+      securityAuditLogs: [restoreAudit, ...(verified.snapshot.securityAuditLogs || [])].slice(0, 200),
+      committedAt: new Date().toISOString(),
+    };
+
+    if (!writeProductionDb(restoredDb)) {
+      return res.status(500).json({
+        success: false,
+        error: 'BACKUP_RESTORE_COMMIT_FAILED',
+        safetySnapshotId: safetyRecord.id,
+        message: 'فشل حفظ قاعدة البيانات المستعادة. تم الاحتفاظ بـ Safety Snapshot المسجل لاسترجاع الحالة السابقة.',
+      });
+    }
+
+    broadcastRealtimeEvent(action === 'rollback' ? 'backup_rollback' : 'backup_restored', {
+      backupId,
+      safetySnapshotId: safetyRecord.id,
       committedAt: restoredDb.committedAt,
     });
-
     return res.json({
       success: true,
-      restoredBackup: targetRecord,
+      action,
+      restoredBackup: verified.record,
+      checksumVerification: verified.verification.strength,
+      safetySnapshotId: safetyRecord.id,
       counts: {
-        businesses: (restoredDb.businesses || []).length,
-        products: (restoredDb.products || []).length,
-        subscribers: (restoredDb.subscribers || []).length,
+        businesses: restoredDb.businesses.length,
+        products: restoredDb.products.length,
+        subscribers: restoredDb.subscribers.length,
       },
-      audit,
+      audit: restoreAudit,
     });
-  });
+  };
+
+  app.post('/api/backups/restore', (req, res) => handleVerifiedBackupRestore(req, res, 'restore'));
+  app.post('/api/production/rollback', (req, res) => handleVerifiedBackupRestore(req, res, 'rollback'));
 
   app.post('/api/backups/import', (_req, res) => res.status(410).json({
     success: false, error: 'LEGACY_BACKUP_IMPORT_DISABLED',
