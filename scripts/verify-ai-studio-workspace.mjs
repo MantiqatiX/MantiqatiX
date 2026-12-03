@@ -78,6 +78,14 @@ assert.match(workspace, /معاينة HTML حقيقية داخل Sandbox معز�
 assert.match(workspace, /sandbox="allow-scripts"/);
 assert.doesNotMatch(workspace, /allow-same-origin/);
 assert.match(workspace, /data-testid="ai-studio-sandbox-preview"/);
+assert.match(workspace, /type WorkspaceSurface = 'preview' \\| 'code' \\| 'split' \\| 'changes'/);
+assert.match(workspace, /surface === 'split'/);
+assert.match(workspace, /معاينة المشروع/);
+assert.match(workspace, /معاينة قديمة/);
+assert.match(workspace, /previewSourcePath === selectedFile/);
+assert.match(workspace, /title="معاينة HTML في وضع تقسيم المحرر"/);
+assert.match(workspace, /previewContentSnapshot !== draftContent/);
+
 assert.match(workspace, /تحرير محلي/);
 assert.match(workspace, /value=\{draftContent\}/);
 assert.match(workspace, /مراجعة المسودة المحلية/);
