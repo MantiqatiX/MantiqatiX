@@ -254,6 +254,10 @@ export const PublicDirectoryLanding: React.FC = () => {
         setIsPlatformAdminConsoleOpen(false);
         return;
       }
+      if (currentUserId && currentUserId !== session.user.id) {
+        setIsPlatformAdminVerified(false);
+        setIsPlatformAdminConsoleOpen(false);
+      }
       currentUserId = session.user.id;
       window.setTimeout(() => { void verifyPlatformRoot(session); }, 0);
     });
