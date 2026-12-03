@@ -103,6 +103,31 @@ assert.doesNotMatch(workspace, /Authorization\s*:/i);
 assert.doesNotMatch(workspace, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
 assert.doesNotMatch(workspace, /(?:GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\s*[:=]/);
 assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
+
+const localProjectsPath = 'src/lib/aiStudioLocalProjects.ts';
+const localProjectsTestsPath = 'src/lib/aiStudioLocalProjects.test.ts';
+const [localProjects, localProjectsTests] = await Promise.all([
+  readFile(localProjectsPath, 'utf8'),
+  readFile(localProjectsTestsPath, 'utf8'),
+]);
+assert.match(workspace, /مشاريعي المحلية/);
+assert.match(workspace, /createLocalProject/);
+assert.match(workspace, /renameActiveLocalProject/);
+assert.match(workspace, /createLocalProjectFile/);
+assert.match(workspace, /renameOrMoveProjectFile/);
+assert.match(workspace, /removeLocalProjectFile/);
+assert.match(workspace, /saveSelectedLocalProjectFile/);
+assert.match(workspace, /LOCAL_PROJECT_FILE_PREFIX/);
+assert.match(workspace, /حفظ المشروع/);
+assert.match(localProjects, /LOCAL_STUDIO_MAX_PROJECTS = 12/);
+assert.match(localProjects, /LOCAL_STUDIO_MAX_FILES = 100/);
+assert.match(localProjects, /LOCAL_STUDIO_MAX_FILE_CHARS = 180_000/);
+assert.match(localProjects, /isSafeLocalStudioPath/);
+assert.match(localProjects, /renameOrMoveLocalStudioFile/);
+assert.match(localProjects, /deleteLocalStudioFile/);
+assert.match(localProjectsTests, /creates, saves, renames, moves and deletes project files/);
+assert.match(localProjectsTests, /rejects traversal, absolute, secret and unsafe paths/);
+
 assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
 
 assert.match(engine, /opaque-origin iframe sandbox/);
