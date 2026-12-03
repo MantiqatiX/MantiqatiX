@@ -27,6 +27,7 @@ test("subject-consent helper is private, SECURITY DEFINER and pins an empty sear
   assert.match(body, /public\.legal_requirements/);
   assert.match(body, /public\.legal_effective_version/);
   assert.match(body, /public\.user_consents/);
+  assert.ok(body.includes("action_key = 'EMPLOYEE_ACTIVATION'"));
   assert.doesNotMatch(body, /auth\.uid\(\)/);
 });
 
