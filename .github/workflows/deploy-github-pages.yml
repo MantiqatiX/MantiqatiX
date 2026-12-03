@@ -154,3 +154,8 @@ jobs:
           echo "PASS: canonical GitHub Pages URL serves the app shell (HTTP ${canonical_status})"
           echo "PASS: unknown project path returns HTTP ${fallback_status}; custom 404 handler was verified in the build artifact."
           echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."
+
+      - name: Verify deployed Vite JavaScript and CSS assets
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node scripts/verify-pages-deployed-assets.mjs
