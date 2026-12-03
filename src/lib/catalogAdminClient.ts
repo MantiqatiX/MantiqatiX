@@ -7,6 +7,7 @@ import {
 } from './supabaseClient';
 
 const CATALOG_ADMIN_URL = OFFICIAL_SUPABASE_URL + '/functions/v1/catalog-admin';
+const OWNER_ORDERS_URL = OFFICIAL_SUPABASE_URL + '/functions/v1/owner-orders';
 
 export interface OwnerMembership {
   id: string;
@@ -31,6 +32,35 @@ export interface OwnerCatalogItem {
   branch_id?: string | null;
   price?: number | null;
   currency?: string;
+}
+
+export interface OwnerOrderItem {
+  catalogItemId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  optionTotal: number;
+  lineSubtotal: number;
+  lineTax: number;
+}
+
+export interface OwnerOrder {
+  id: string;
+  status: string;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  deliveryFee: number;
+  totalAmount: number;
+  currency: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  items: OwnerOrderItem[];
+  notes: string;
+  branchId: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface OwnerCatalogWorkspace {
@@ -601,3 +631,84 @@ export async function setOwnerCatalogItemStatus(
     status,
   });
 }
+
+export async function loadOwnerOrders(
+  session: Session,
+  workspace: OwnerCatalogWorkspace,
+): Promise<OwnerOrder[]> {
+  if (!workspace.tenantId || !workspace.businessId || !workspace.branchId) {
+    throw new Error('BRANCH_REQUIRED');
+  }
+  const response = await fetch(OWNER_ORDERS_URL, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + session.access_token,
+      apikey: OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
+    },
+    body: JSON.stringify({
+      tenantId: workspace.tenantId,
+      businessId: workspace.businessId,
+      branchId: workspace.branchId,
+      limit: 50,
+    }),
+    cache: 'no-store',
+    credentials: 'omit',
+  });
+
+  let payload: Record<string, any>;
+  try {
+    payload = rowObject(await response.json());
+  } catch {
+    throw new Error('OWNER_ORDERS_RESPONSE_INVALID');
+  }
+  if (!response.ok) {
+    const error = textValue(payload.error) || 'OWNER_ORDERS_REQUEST_FAILED';
+    throw new Error(error);
+  }
+
+  return (Array.isArray(payload.orders) ? payload.orders : []).map((raw: unknown) => {
+    const value = rowObject(raw);
+    const items: OwnerOrderItem[] = Array.isArray(value.items) ? value.items.map((entry: unknown) => {
+      const item = rowObject(entry);
+      const numeric = (key: string) => {
+        const amount = Number(item[key] ?? 0);
+        return Number.isFinite(amount) ? amount : 0;
+      };
+      return {
+        catalogItemId: textValue(item.catalogItemId),
+        name: textValue(item.name) || 'صنف',
+        quantity: numeric('quantity'),
+        unitPrice: numeric('unitPrice'),
+        optionTotal: numeric('optionTotal'),
+        lineSubtotal: numeric('lineSubtotal'),
+        lineTax: numeric('lineTax'),
+      };
+    }) : [];
+
+    const numeric = (key: string) => {
+      const amount = Number(value[key] ?? 0);
+      return Number.isFinite(amount) ? amount : 0;
+    };
+    return {
+      id: textValue(value.id),
+      status: textValue(value.status).toUpperCase() || 'PENDING',
+      subtotal: numeric('subtotal'),
+      discount: numeric('discount'),
+      tax: numeric('tax'),
+      deliveryFee: numeric('deliveryFee'),
+      totalAmount: numeric('totalAmount'),
+      currency: textValue(value.currency) || 'EGP',
+      customerName: textValue(value.customerName),
+      customerPhone: textValue(value.customerPhone),
+      deliveryAddress: textValue(value.deliveryAddress),
+      items,
+      notes: textValue(value.notes),
+      branchId: textValue(value.branchId),
+      createdAt: textValue(value.createdAt),
+      updatedAt: textValue(value.updatedAt),
+    };
+  }).filter((order) => Boolean(order.id));
+}
+
