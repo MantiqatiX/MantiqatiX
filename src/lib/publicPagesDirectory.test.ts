@@ -7,6 +7,8 @@ const baseBusiness = {
   id: 'business-1',
   status: 'ACTIVE',
   name: 'نشاط تجريبي موافق على النشر',
+  activityClassificationType: 'activity',
+  activitySpecialty: 'تجارة البن والمشروبات',
   publicEnabled: true,
   catalogPublished: true,
   selectedBranchId: 'branch-1',
@@ -48,6 +50,8 @@ test('accepts explicitly published active businesses and current public prices',
   const result = mapPublicDirectoryPayload(payload([baseBusiness]), new Date('2026-12-02T00:00:00.000Z'));
   assert.equal(result.length, 1);
   assert.equal(result[0].name, 'نشاط تجريبي موافق على النشر');
+  assert.equal(result[0].activityClassificationType, 'activity');
+  assert.equal(result[0].activitySpecialty, 'تجارة البن والمشروبات');
   assert.equal(result[0].items[0].price, 25);
   assert.equal(result[0].publicPhone, '01000000000');
   assert.equal(result[0].whatsappUrl, 'https://wa.me/201000000000');
@@ -159,6 +163,7 @@ test('search text includes published product and service names and descriptions'
     prices: [],
   }]));
   const searchable = buildPublicDirectorySearchText(business);
+  assert.match(searchable, /تجارة البن والمشروبات/);
   assert.match(searchable, /قهوة تركي/);
   assert.match(searchable, /بن محوج مطحون/);
   assert.match(searchable, /توصيل للمنازل/);
