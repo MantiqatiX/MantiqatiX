@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { approveLocalChangeProposal, buildSandboxPreviewDocument, canRunHtmlPreview as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
+import { approveLocalChangeProposal, buildSandboxPreviewDocument, canRunHtmlPreviewNow as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
 import {
   ArrowUp,
   CircleDot,
@@ -535,7 +535,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                         <p className="mt-3 text-[10px] font-bold text-amber-700">الملف المحدد ليس HTML. اختر ملف .html للمعاينة.</p>
                       )}
                       {fileReadStatus === 'loaded' && /\\.html?$/i.test(selectedFile) && (
-                        <button type="button" onClick={runHtmlPreview} disabled={!canRunHtmlPreview} className="mt-4 rounded-xl bg-indigo-600 px-5 py-3 text-[11px] font-bold text-white hover:bg-indigo-500 disabled:opacity-40">
+                        <button type="button" onClick={runHtmlPreview} disabled={!canRunHtmlPreviewNow} className="mt-4 rounded-xl bg-indigo-600 px-5 py-3 text-[11px] font-bold text-white hover:bg-indigo-500 disabled:opacity-40">
                           تشغيل الملف المحدد
                         </button>
                       )}
