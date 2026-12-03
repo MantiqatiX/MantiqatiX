@@ -474,6 +474,9 @@ export interface AuthSession {
   userPhone?: string;
   assignedRegion?: string;
   isTwoFactorVerified?: boolean;
+  supabaseUserId?: string;
+  supabaseMembershipRoles?: string[];
+  supabaseMembershipStatus?: 'loading' | 'loaded' | 'unavailable';
 }
 
 // Enterprise Observability & Hyperscale Simulation Types

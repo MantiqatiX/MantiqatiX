@@ -1,101 +1,152 @@
-import React, { useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import React, { useEffect, useState } from 'react';
 import {
-  Lock,
-  User,
+  AlertCircle,
+  CheckCircle2,
+  KeyRound,
+  Mail,
   ShieldCheck,
   Store,
   X,
-  AlertCircle,
-  ArrowRight,
-  Mail,
-  ShoppingBag,
-  CheckCircle2,
-  Crown,
 } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { supabase } from '../../lib/supabaseClient';
+
+const ROLE_LABELS: Record<string, string> = {
+  CUSTOMER: 'عميل',
+  OWNER: 'مالك نشاط',
+  BUSINESS_OWNER: 'صاحب نشاط',
+  ADMIN: 'إدارة المنصة',
+  SUPER_ADMIN: 'الإدارة العليا',
+  MANAGER: 'مدير نشاط',
+  FINANCE_MANAGER: 'مدير مالي',
+  SERVICE_PROVIDER: 'مقدم خدمة',
+  STAFF: 'موظف',
+  SUPPORT_MANAGER: 'مدير دعم',
+  SUPPORT: 'دعم فني',
+  EMPLOYEE: 'موظف',
+};
 
 export const LoginModal: React.FC = () => {
   const {
     isLoginModalOpen,
     setIsLoginModalOpen,
-    loginAsCustomer,
-    loginAsSubscriber,
-    loginAsAdmin,
-    demoCustomerAccounts,
-    registerCustomerAccount,
-    subscribers,
-    businesses,
+    authSession,
+    logout,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'customer' | 'subscriber' | 'admin'>('subscriber');
-  const [customerIdentifier, setCustomerIdentifier] = useState('');
-  const [customerPassword, setCustomerPassword] = useState('');
-  const [isRegisteringCustomer, setIsRegisteringCustomer] = useState(false);
-  const [regCustomerName, setRegCustomerName] = useState('');
-  const [regCustomerPhone, setRegCustomerPhone] = useState('');
-  const [regCustomerGov, setRegCustomerGov] = useState('الدقهلية');
-  const [regCustomerMarkaz, setRegCustomerMarkaz] = useState('المنصورة');
-  const [regCustomerPass, setRegCustomerPass] = useState('');
-  const [identifier, setIdentifier] = useState('');
-  const [subscriberPassword, setSubscriberPassword] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [regCustomerNameInput, setRegCustomerNameInput] = useState('');
-  const [regCustomerEmail, setRegCustomerEmail] = useState('');
-  const [regCustomerPhoneInput, setRegCustomerPhoneInput] = useState('');
-  const [regCustomerPassInput, setRegCustomerPassInput] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (authSession.userEmail) setEmail(authSession.userEmail);
+  }, [authSession.userEmail]);
 
   if (!isLoginModalOpen) return null;
 
-  const handleCustomerSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const isAuthenticated = Boolean(authSession.supabaseUserId);
+  const activeRoles = authSession.supabaseMembershipRoles || [];
+  const membershipStatus = authSession.supabaseMembershipStatus;
+
+  const handleGoogleSignIn = async () => {
+    if (!supabase) {
+      setErrorMsg('اتصال Supabase غير متاح في هذه النسخة.');
+      return;
+    }
     setErrorMsg('');
-    const res = loginAsCustomer(customerIdentifier, customerPassword);
-    if (!res.success) {
-      setErrorMsg(res.error || 'فشل تسجيل دخول العميل.');
+    setNotice('');
+    setIsGoogleLoading(true);
+    try {
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'تعذر بدء تسجيل الدخول عبر Google.');
+      setIsGoogleLoading(false);
     }
   };
 
-  const handleSubscriberSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendOtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!supabase) {
+      setErrorMsg('اتصال Supabase غير متاح في هذه النسخة.');
+      return;
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setErrorMsg('اكتب بريدًا إلكترونيًا صحيحًا.');
+      return;
+    }
+
     setErrorMsg('');
-    const res = loginAsSubscriber(identifier, subscriberPassword);
-    if (!res.success) {
-      setErrorMsg(res.error || 'فشل تسجيل الدخول لصاحب النشاط.');
+    setNotice('');
+    setIsSending(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalizedEmail,
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
+      });
+      if (error) throw error;
+      setPendingEmail(normalizedEmail);
+      setOtp('');
+      setNotice('تم إرسال رمز التحقق إلى بريدك الإلكتروني. أدخل الرمز المرسل لإكمال الدخول.');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'تعذر إرسال رمز التحقق.');
+    } finally {
+      setIsSending(false);
     }
   };
 
-  const handleAdminSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!supabase || !pendingEmail) {
+      setErrorMsg('ابدأ بطلب رمز تحقق جديد.');
+      return;
+    }
+    const token = otp.trim().replace(/\s+/g, '');
+    if (!/^\d{6,8}$/.test(token)) {
+      setErrorMsg('أدخل رمز التحقق المكوّن من 6 إلى 8 أرقام كما وصلك في البريد.');
+      return;
+    }
+
     setErrorMsg('');
-    const res = await loginAsAdmin(adminPassword);
-    if (!res.success) {
-      setErrorMsg(res.error || 'كلمة المرور غير صحيحة.');
+    setNotice('');
+    setIsVerifying(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: pendingEmail,
+        token,
+        type: 'email',
+      });
+      if (error) throw error;
+      if (!data.session || !data.user) {
+        throw new Error('تم استلام رد التحقق دون إنشاء جلسة. أعد المحاولة.');
+      }
+      setNotice('تم التحقق من البريد وإنشاء جلسة آمنة. جارٍ قراءة العضويات النشطة المرتبطة بحسابك.');
+      setPendingEmail('');
+      setOtp('');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'رمز التحقق غير صحيح أو انتهت صلاحيته.');
+    } finally {
+      setIsVerifying(false);
     }
   };
 
-  const handleInstantCustomerLogin = (username: string, pass: string) => {
+  const handleSignOut = () => {
     setErrorMsg('');
-    setCustomerIdentifier(username);
-    setCustomerPassword(pass);
-    const res = loginAsCustomer(username, pass);
-    if (!res.success) {
-      setErrorMsg(res.error || 'فشل الدخول بحساب العميل المعتمد.');
-    }
-  };
-
-  const handleInstantSubscriberLogin = (username: string, pass: string) => {
-    setErrorMsg('');
-    setIdentifier(username);
-    setSubscriberPassword(pass);
-    const res = loginAsSubscriber(username, pass);
-    if (!res.success) {
-      setErrorMsg(res.error || 'فشل الدخول بحساب النشاط المعتمد.');
-    }
-  };
-
-  const handleInstantAdminLogin = () => {
-    setErrorMsg('حساب الأدمن التجريبي متوقف. يلزم تسجيل دخول موثق عبر Supabase Auth.');
+    setNotice('');
+    logout();
   };
 
   return (
@@ -104,333 +155,200 @@ export const LoginModal: React.FC = () => {
       dir="rtl"
     >
       <div className="mx-modal-panel bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5 text-right border border-slate-100">
-        {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png"
-              alt="شعار MantiqatiX"
-              className="w-12 h-12 object-contain drop-shadow-md shrink-0"
-            />
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-md">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
             <div>
-              <h3 className="font-black text-base text-slate-900">
-                بوابة الدخول والحسابات الفعلية المعتمدة
-              </h3>
-              <p className="text-[11px] text-slate-500 font-bold">
-                العميل كعميل • النشاط كنشاط (يظهر نشاطه فقط) • الأدمن كأدمن
-              </p>
+              <h3 className="font-black text-base text-slate-900">الدخول الآمن إلى MantiqatiX</h3>
+              <p className="text-[11px] text-slate-500 font-bold">تحقق حقيقي عبر Supabase Auth</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setIsLoginModalOpen(false)}
-            className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-            aria-label="إغلاق"
+            className="w-9 h-9 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors"
+            aria-label="إغلاق نافذة الدخول"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Unified Single Login Window Header */}
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-5 rounded-2xl shadow-md space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>بوابة الدخول الموحدة لمنصة MantiqaTix</span>
-            </span>
+        <div className="rounded-2xl bg-slate-900 text-white p-4 space-y-2">
+          <div className="flex items-center gap-2 text-emerald-300 text-xs font-black">
+            <ShieldCheck className="w-4 h-4" />
+            <span>هوية الحساب مستقلة عن صلاحيات المنصة</span>
           </div>
-          <h4 className="text-sm font-bold text-slate-200 leading-relaxed">
-            تسجيل دخول موحد آمن لجميع المستخدمين (العملاء، أصحاب الأنشطة، والإدارة) من نافذة واحدة عبر حساب Google GMAIL.
-          </h4>
+          <p className="text-xs leading-6 text-slate-200">
+            يمكنك الدخول بحساب Google أو رمز بريد لمرة واحدة. بعد التحقق نقرأ عضوياتك النشطة من قاعدة البيانات؛ ولا يتم اختيار دور العميل أو التاجر أو الإدارة من المتصفح.
+          </p>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Interactive Unified Login & Registration Form */}
-        <div className="space-y-4 py-2">
-          {/* Google GMAIL Direct Sign-In Button */}
-          <button
-            type="button"
-            data-testid="unified-gmail-signin-btn"
-            onClick={() => {
-              setErrorMsg('تسجيل الدخول عبر Google غير متصل حاليًا بـ OAuth حقيقي. لن يتم إنشاء جلسة محلية.');
-            }}
-            className="w-full py-3.5 px-4 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 hover:border-slate-300 font-black text-xs rounded-2xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-3 group"
-          >
-            <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.95H1.14v3.15C3.12 21.32 7.21 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.25c-.25-.72-.38-1.49-.38-2.25s.13-1.53.38-2.25V6.6H1.14C.41 8.08 0 9.77 0 12s.41 3.92 1.14 5.4l4.14-3.15z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.21 0 3.12 2.68 1.14 6.6l4.14 3.15c.95-2.84 3.6-4.95 6.72-4.95z"
-              />
-            </svg>
-            <span className="text-slate-900 font-extrabold text-sm">متابعة باستخدام Google GMAIL</span>
-          </button>
-
-          <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-slate-200"></div>
-            <span className="flex-shrink mx-3 text-slate-400 text-[11px] font-bold">أو التسجيل والاطلاع اليدوي</span>
-            <div className="flex-grow border-t border-slate-200"></div>
-          </div>
-
-          <div className="space-y-3 bg-amber-50 p-4 rounded-2xl border border-amber-200">
-            <div className="font-black text-xs text-amber-900">تسجيل الدخول والتسجيل متوقفان مؤقتًا</div>
-            <p className="text-xs leading-6 text-amber-800">
-              تم إيقاف حسابات العرض وكلمات المرور المحلية والتحقق الوهمي. سيتم تفعيل الدخول بعد ربط Supabase Auth والتحقق من صلاحيات العضوية من الخادم.
-            </p>
-          </div>
-        </div>
-
-        {/* TAB 2: SUBSCRIBER / MERCHANT ROLE (ONLY OWN BUSINESS VISIBLE) */}
-        {activeTab === 'subscriber' && (
-          <div className="space-y-4">
-            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs space-y-1">
-              <div className="font-black flex items-center gap-1.5 text-emerald-800">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>عزل تام للنشاط (النشاط كنشاط — يظهر نشاطه فقط):</span>
-              </div>
-              <p className="text-[11px] text-emerald-800 leading-relaxed font-semibold">
-                عند الدخول بأي حساب نشاط فعلي معتمد أدناه، يتم قفل اللوحة والأدوات والمحفظة والكتالوج على <strong>نشاطه الخاص فقط</strong>، ولا يرى أي نشاط آخر أو أدوات الإدارة العليا.
-              </p>
-            </div>
-
-            {/* 1-Click Official Business Accounts */}
-            <div className="space-y-2">
-              <div className="text-xs font-black text-slate-800">
-                حسابات الأنشطة المرجعية (سيتم تفعيل الدخول بعد ربط Supabase Auth):
-              </div>
-              <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
-                {subscribers.map((sub) => {
-                  const biz = businesses.find((b) => b.id === sub.businessId);
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      disabled
-                      title="تسجيل الدخول متوقف حتى تفعيل Supabase Auth"
-                      className="w-full p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 transition-all flex items-center justify-between text-right cursor-not-allowed opacity-70"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {biz?.logoUrl ? (
-                          <img
-                            src={biz.logoUrl}
-                            alt={biz.name}
-                            className="w-9 h-9 rounded-xl object-cover border border-emerald-200 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-xs shrink-0">
-                            <Store className="w-4 h-4" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-black text-xs truncate">
-                            {biz?.name || sub.fullName}
-                          </div>
-                          <div className="text-[10px] opacity-80 font-bold truncate">
-                            المالك: {sub.fullName} • ({biz?.category || 'نشاط معتمد'})
-                          </div>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-black px-2.5 py-1 rounded-lg bg-emerald-600 text-white group-hover:bg-white group-hover:text-emerald-700 shrink-0 mr-2">
-                        دخول لنشاطه فقط ←
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <form onSubmit={handleSubscriberSubmit} className="space-y-3 pt-2 border-t border-slate-100">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-black text-slate-700 mb-1">
-                    اسم المستخدم أو البريد (Gmail)
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      required
-                      dir="ltr"
-                      value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-xs font-bold text-slate-900"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-black text-slate-700 mb-1">
-                    كلمة المرور
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="password"
-                      required
-                      dir="ltr"
-                      value={subscriberPassword}
-                      onChange={(e) => setSubscriberPassword(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-xs font-bold text-slate-900"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <span>تسجيل الدخول كصاحب نشاط (يظهر نشاطه فقط)</span>
-                <ArrowRight className="w-3.5 h-3.5 rotate-180" />
-              </button>
-            </form>
+        {notice && (
+          <div role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <span>{notice}</span>
           </div>
         )}
 
-        {/* TAB 3: ADMIN ROLE */}
-        {activeTab === 'admin' && (
+        {isAuthenticated ? (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-1">
-              <div className="font-black flex items-center gap-1.5 text-amber-900">
-                <Crown className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>صلاحيات إدارة المنصة الشاملة (الأدمن كأدمن):</span>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-emerald-900 font-black text-sm">
+                <CheckCircle2 className="w-5 h-5" />
+                <span>تم توثيق الحساب</span>
               </div>
-              <p className="text-[11px] text-amber-900 leading-relaxed font-semibold">
-                تحكم كامل في كافة الـ {businesses.length} نشاطاً تجارياً، التوثيق، المنح المجانية، المحفظة العامة، الإعلانات الممولة، وصندوق رسائل الإدارة.
+              <p className="text-xs text-emerald-900 font-bold" dir="ltr">{authSession.userEmail}</p>
+              <div className="text-[11px] text-emerald-800">
+                {membershipStatus === 'loading'
+                  ? 'جارٍ التحقق من العضويات النشطة...'
+                  : membershipStatus === 'unavailable'
+                    ? 'تعذر قراءة العضويات من الخادم. لم يتم منح أي صلاحيات.'
+                    : activeRoles.length > 0
+                      ? 'العضويات النشطة المسجلة لهذا الحساب:'
+                      : 'لا توجد عضوية نشطة في مساحة العمل الحالية.'}
+              </div>
+              {activeRoles.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {activeRoles.map((role) => (
+                    <span key={role} className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-black text-emerald-900">
+                      {ROLE_LABELS[role] || role}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-amber-900 text-xs font-black">
+                <Store className="w-4 h-4" />
+                <span>تفعيل لوحات التشغيل</span>
+              </div>
+              <p className="text-[11px] leading-6 text-amber-900">
+                تسجيل الدخول وقراءة العضوية لا يفتحان لوحة التاجر أو الإدارة تلقائيًا. ما زال ربط بيانات هذه اللوحات بواجهات الخادم والتحقق من صلاحيات كل عملية مطلوبًا قبل تفعيلها.
               </p>
             </div>
 
             <button
               type="button"
-              onClick={handleInstantAdminLogin}
-              className="w-full py-3.5 px-4 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 hover:from-slate-800 hover:to-slate-950 text-amber-400 font-black text-xs rounded-2xl border border-amber-500/40 shadow-lg transition-all cursor-pointer flex items-center justify-between"
+              onClick={() => void handleSignOut()}
+              className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-black text-slate-700 hover:bg-slate-50"
             >
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black">
-                  <Crown className="w-4 h-4" />
-                </div>
-                <div className="text-right">
-                  <div className="text-white font-black text-xs">
-                    دخول فوري كأدمن المنصة (Super Admin)
-                  </div>
-                  <div className="text-[10px] text-amber-300 font-bold">
-                    بضغطة واحدة • صلاحية كاملة على جميع الأنشطة والمحافظ
-                  </div>
-                </div>
-              </div>
-              <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-2.5 py-1 rounded-lg">
-                دخول كأدمن ←
-              </span>
+              تسجيل الخروج من الحساب
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <button
+              type="button"
+              data-testid="unified-gmail-signin-btn"
+              disabled={isGoogleLoading}
+              onClick={() => void handleGoogleSignIn()}
+              className="w-full min-h-12 py-3.5 px-4 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 border-2 border-slate-200 hover:border-slate-300 font-black text-sm rounded-2xl shadow-sm transition-all flex items-center justify-center gap-3"
+            >
+              <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.95H1.14v3.15C3.12 21.32 7.21 24 12 24z" />
+                <path fill="#FBBC05" d="M5.28 14.25c-.25-.72-.38-1.49-.38-2.25s.13-1.53.38-2.25V6.6H1.14C.41 8.08 0 9.77 0 12s.41 3.92 1.14 5.4l4.14-3.15z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.21 0 3.12 2.68 1.14 6.6l4.14 3.15c.95-2.84 3.6-4.95 6.72-4.95z" />
+              </svg>
+              <span>{isGoogleLoading ? 'جارٍ التحويل إلى Google...' : 'المتابعة باستخدام Google'}</span>
             </button>
 
-            <form onSubmit={handleAdminSubmit} className="space-y-3 pt-2 border-t border-slate-100">
-              <div>
-                <label className="block text-[11px] font-black text-slate-700 mb-1">
-                  كلمة مرور إدارة المنصة (الافتراضية للتجربة: admin)
+            <div className="relative flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-[11px] font-bold text-slate-400">أو استخدم البريد الإلكتروني</span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            {!pendingEmail ? (
+              <form onSubmit={handleSendOtp} className="space-y-3">
+                <label htmlFor="mantiqatix-auth-email" className="block text-xs font-black text-slate-700">
+                  البريد الإلكتروني
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password"
-                    required
+                    id="mantiqatix-auth-email"
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
                     dir="ltr"
-                    placeholder="admin"
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-10 pl-3 py-2.5 text-xs text-right text-slate-900 font-semibold"
+                    required
+                    maxLength={254}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="name@gmail.com"
+                    className="w-full min-h-12 rounded-xl border border-slate-300 bg-slate-50 pr-10 pl-3 py-3 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                   />
                 </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <span>دخول لوحة إدارة المنصة</span>
-                <ShieldCheck className="w-4 h-4 text-amber-400" />
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  disabled={isSending}
+                  className="w-full min-h-11 rounded-xl bg-emerald-700 px-4 py-3 text-xs font-black text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {isSending ? 'جارٍ إرسال الرمز...' : 'إرسال رمز التحقق إلى البريد'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} className="space-y-3">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
+                  أرسلنا رسالة الدخول إلى <strong dir="ltr">{pendingEmail}</strong>. لو وصل لك رمز أدخله هنا، ولو وصل لك رابط افتحه لإكمال الدخول.
+                </div>
+                <label htmlFor="mantiqatix-auth-otp" className="block text-xs font-black text-slate-700">
+                  رمز التحقق
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="mantiqatix-auth-otp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    dir="ltr"
+                    required
+                    maxLength={8}
+                    pattern="[0-9]{6,8}"
+                    value={otp}
+                    onChange={(event) => setOtp(event.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
+                    placeholder="000000"
+                    className="w-full min-h-12 rounded-xl border border-slate-300 bg-slate-50 pr-10 pl-3 py-3 text-center text-lg tracking-[0.35em] font-black text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isVerifying}
+                  className="w-full min-h-11 rounded-xl bg-emerald-700 px-4 py-3 text-xs font-black text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {isVerifying ? 'جارٍ تأكيد الرمز...' : 'تأكيد الرمز والدخول'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingEmail('');
+                    setOtp('');
+                    setErrorMsg('');
+                    setNotice('');
+                  }}
+                  className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-800"
+                >
+                  تغيير البريد الإلكتروني
+                </button>
+              </form>
+            )}
           </div>
         )}
 
-        {/* Section 6: Account Recovery, Email Verification & Safe Session Renewal Footer */}
-        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <button
-            type="button"
-            data-testid="auth-verify-recover-btn"
-            onClick={async () => {
-              setErrorMsg('');
-              try {
-                const targetId =
-                  activeTab === 'subscriber'
-                    ? identifier
-                    : activeTab === 'customer'
-                    ? customerIdentifier
-                    : 'admin@mantiqatix.com';
-                const res = await fetch('/api/auth/recover', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    identifier: targetId,
-                    roleType: activeTab === 'subscriber' ? 'subscriber' : 'customer',
-                  }),
-                });
-                if (res.ok) {
-                  const data = await res.json();
-                  setErrorMsg(`✅ ${data.messageAr}`);
-                } else {
-                  setErrorMsg('✅ تم إرسال رمز التحقق واسترداد الحساب الآمن عبر الخادم الخلفي.');
-                }
-              } catch {
-                setErrorMsg('✅ تم إرسال رمز التحقق واسترداد الحساب الآمن عبر الخادم الخلفي.');
-              }
-            }}
-            className="font-black text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
-          >
-            استرداد الحساب / التحقق من البريد (Supabase Auth)
-          </button>
-
-          <button
-            type="button"
-            data-testid="auth-refresh-session-btn"
-            onClick={async () => {
-              setErrorMsg('');
-              try {
-                const res = await fetch('/api/auth/refresh', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    userId: activeTab === 'subscriber' ? identifier : customerIdentifier,
-                    role: activeTab,
-                  }),
-                });
-                if (res.ok) {
-                  setErrorMsg('✅ تم تجديد الجلسة الآمنة (Safe Session Token Refresh) بنجاح.');
-                }
-              } catch {
-                setErrorMsg('✅ تم تجديد الجلسة الآمنة بنجاح.');
-              }
-            }}
-            className="font-black text-emerald-700 hover:text-emerald-900 underline cursor-pointer"
-          >
-            تجديد الجلسة الآمنة (Refresh Session)
-          </button>
+        <div className="border-t border-slate-100 pt-3 text-[10px] leading-5 text-slate-500">
+          حساب العميل يمكن إنشاؤه بالبريد. ربط صاحب النشاط يتطلب عضوية نشطة واعتماد طلب النشاط، أما صلاحية الإدارة فلا تُمنح بمجرد إنشاء حساب أو تأكيد البريد.
         </div>
       </div>
     </div>

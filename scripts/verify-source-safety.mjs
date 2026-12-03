@@ -88,8 +88,26 @@ for (const value of ['karim_customer', 'customer123', 'ahmed_horizon', 'horizon1
 }
 assert.ok(!loginUi.includes('أدخل بريد Google GMAIL الخاص بك للتسجيل الفوري'),
   'Google sign-in must not be simulated from an email prompt');
-assert.ok(loginUi.includes('تسجيل الدخول والتسجيل متوقفان مؤقتًا'),
-  'Local registration must stay closed until Supabase Auth is integrated');
+assert.ok(loginUi.includes("supabase.auth.signInWithOAuth") && loginUi.includes("provider: 'google'"),
+  'Google sign-in must use the real Supabase OAuth flow');
+assert.ok(loginUi.includes('supabase.auth.signInWithOtp') && loginUi.includes('supabase.auth.verifyOtp'),
+  'Email sign-in must use Supabase one-time-password verification');
+assert.ok(loginUi.includes('shouldCreateUser: true'),
+  'Email registration must create Auth users through Supabase, not local accounts');
+assert.ok(loginUi.includes('authSession.supabaseMembershipRoles'),
+  'The login UI must display the membership snapshot returned for the authenticated user');
+assert.ok(loginUi.includes('لا يفتحان لوحة التاجر أو الإدارة تلقائيًا'),
+  'Authentication or membership discovery alone must not unlock merchant/admin workspaces');
+
+assert.ok(appContext.includes("supabaseClient.auth.onAuthStateChange") &&
+  appContext.includes("supabaseClient.rpc('mnty_active_membership'") &&
+  appContext.includes("supabaseMembershipRoles: roles"),
+  'AppContext must observe the verified Supabase session and read the current user membership snapshot');
+assert.ok(appContext.includes("role: 'guest'") &&
+  appContext.includes('never inherit an old browser role'),
+  'Supabase identity must reset browser workspace roles to guest until server authorization is implemented');
+assert.ok(read('src/App.tsx').includes('if (isDashboardView && !canViewMerchantTools)'),
+  'Unprivileged users must not retain merchant or admin dashboard routes');
 
 const contextLogin = appContext.slice(
   appContext.indexOf('const loginAsAdmin = async'),
