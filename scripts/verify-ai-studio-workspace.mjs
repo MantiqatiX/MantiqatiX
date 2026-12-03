@@ -20,7 +20,7 @@ assert.doesNotMatch(dashboard, /\/api\/ai-studio-assist/);
 assert.match(workspace, /data-testid="ai-studio-workspace"/);
 assert.match(workspace, /مستكشف الملفات/);
 assert.match(workspace, /المعاينة المباشرة لم تُربط بعد/);
-assert.match(workspace, /محرر الأكواد في مرحلة الربط/);
+assert.match(workspace, /عرض قراءة فقط/);
 assert.match(workspace, /Gemini متوقف حتى اكتمال إعدادات النشر/);
 assert.match(workspace, /<textarea[\s\S]*?disabled/);
 assert.ok(workspace.includes('https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1'));
