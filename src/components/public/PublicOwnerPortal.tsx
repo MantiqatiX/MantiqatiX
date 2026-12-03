@@ -507,7 +507,14 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
       : {};
     const orderModuleAllowsWrite = Array.isArray(orderModule)
       ? orderModule.some((action) => ['update', 'write', 'manage'].includes(String(action).toLowerCase()))
-      : orderModule !== false && orderSettings.update !== false && orderSettings.write !== false;
+      : orderModule && typeof orderModule === 'object'
+        ? (
+          ('update' in orderSettings || 'write' in orderSettings || 'manage' in orderSettings) &&
+          orderSettings.update !== false &&
+          orderSettings.write !== false &&
+          orderSettings.manage !== false
+        )
+        : orderModule !== false;
     return updateRoles.has(role) &&
       permissions.account_restricted !== true &&
       permissions.orders_update !== false &&
