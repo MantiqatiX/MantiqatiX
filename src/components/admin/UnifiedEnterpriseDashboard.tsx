@@ -666,7 +666,7 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
       {/* =========================================================================
           SIDEBAR NAVIGATION
          ========================================================================= */}
-      <aside className="w-76 bg-slate-900 text-slate-300 flex flex-col border-l border-slate-800 shadow-2xl flex-shrink-0">
+      <aside aria-label="التنقل داخل لوحة الإدارة" className="w-76 bg-slate-900 text-slate-300 flex flex-col border-l border-slate-800 shadow-2xl flex-shrink-0">
         <div className="p-5 border-b border-slate-800 flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-indigo-600 text-white flex items-center justify-center font-black text-base shadow-lg shadow-emerald-500/20">
             MX
@@ -731,7 +731,8 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               <button
                 type="button"
                 data-testid="merchant-sidebar-analytics-btn"
-                onClick={() => setActiveTab('merchant_analytics')}
+                  aria-current={activeTab === 'merchant_analytics' ? 'page' : undefined}
+onClick={() => setActiveTab('merchant_analytics')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'merchant_analytics'
                     ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/30 ring-2 ring-emerald-400'
@@ -746,7 +747,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('merchant_products')}
+  type="button"
+                  aria-current={activeTab === 'merchant_products' ? 'page' : undefined}
+onClick={() => setActiveTab('merchant_products')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'merchant_products'
                     ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
@@ -761,7 +764,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('merchant_finance')}
+  type="button"
+                  aria-current={activeTab === 'merchant_finance' ? 'page' : undefined}
+onClick={() => setActiveTab('merchant_finance')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'merchant_finance'
                     ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
@@ -773,7 +778,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('merchant_branding')}
+  type="button"
+                  aria-current={activeTab === 'merchant_branding' ? 'page' : undefined}
+onClick={() => setActiveTab('merchant_branding')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'merchant_branding'
                     ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
@@ -785,7 +792,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('merchant_employees')}
+  type="button"
+                  aria-current={activeTab === 'merchant_employees' ? 'page' : undefined}
+onClick={() => setActiveTab('merchant_employees')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'merchant_employees'
                     ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
@@ -800,7 +809,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('merchant_qr')}
+  type="button"
+                  aria-current={activeTab === 'merchant_qr' ? 'page' : undefined}
+onClick={() => setActiveTab('merchant_qr')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'merchant_qr'
                     ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
@@ -814,7 +825,8 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               <button
                 type="button"
                 data-testid="sidebar-production-phases-btn"
-                onClick={() => setActiveTab('production_phases_center')}
+                  aria-current={activeTab === 'production_phases_center' ? 'page' : undefined}
+onClick={() => setActiveTab('production_phases_center')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'production_phases_center'
                     ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
@@ -859,7 +871,8 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </div>
 
               <button
-                onClick={() => setActiveTab('admin_businesses')}
+                  aria-current={activeTab === 'admin_businesses' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_businesses')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_businesses'
                     ? 'bg-amber-500 text-slate-950 shadow-md font-black'
@@ -874,7 +887,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('admin_subscription_requests')}
+  type="button"
+                  aria-current={activeTab === 'admin_subscription_requests' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_subscription_requests')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_subscription_requests'
                     ? 'bg-amber-500 text-slate-950 shadow-md font-black'
@@ -889,7 +904,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('admin_inbox')}
+  type="button"
+                  aria-current={activeTab === 'admin_inbox' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_inbox')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_inbox'
                     ? 'bg-amber-500 text-slate-950 shadow-md font-black'
@@ -908,7 +925,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('admin_ads')}
+  type="button"
+                  aria-current={activeTab === 'admin_ads' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_ads')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_ads'
                     ? 'bg-amber-500 text-slate-950 shadow-md font-black'
@@ -923,7 +942,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('admin_personal_sites')}
+  type="button"
+                  aria-current={activeTab === 'admin_personal_sites' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_personal_sites')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_personal_sites'
                     ? 'bg-amber-500 text-slate-950 shadow-md font-black'
@@ -935,8 +956,10 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
+  type="button"
                 data-testid="admin-sidebar-commission-rules-btn"
-                onClick={() => setActiveTab('admin_commission_rules')}
+                  aria-current={activeTab === 'admin_commission_rules' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_commission_rules')}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_commission_rules'
                     ? 'bg-amber-400 text-slate-950 shadow-md font-black border-2 border-amber-500'
@@ -953,7 +976,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('admin_billing')}
+  type="button"
+                  aria-current={activeTab === 'admin_billing' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_billing')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_billing'
                     ? 'bg-amber-500 text-slate-950 shadow-md font-black'
@@ -965,8 +990,10 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
+  type="button"
                 data-testid="admin-sidebar-supabase-btn"
-                onClick={() => setActiveTab('admin_supabase')}
+                  aria-current={activeTab === 'admin_supabase' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_supabase')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_supabase'
                     ? 'bg-emerald-600 text-white shadow-md font-black'
@@ -978,7 +1005,9 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab('admin_ai_studio')}
+  type="button"
+                  aria-current={activeTab === 'admin_ai_studio' ? 'page' : undefined}
+onClick={() => setActiveTab('admin_ai_studio')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'admin_ai_studio'
                     ? 'bg-purple-600 text-white shadow-lg font-black'
@@ -992,7 +1021,8 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
               <button
                 type="button"
                 data-testid="admin-sidebar-production-phases-btn"
-                onClick={() => setActiveTab('production_phases_center')}
+                  aria-current={activeTab === 'production_phases_center' ? 'page' : undefined}
+onClick={() => setActiveTab('production_phases_center')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
                   activeTab === 'production_phases_center'
                     ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
