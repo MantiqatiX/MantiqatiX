@@ -1,6 +1,6 @@
 import type { Business, FunctionalGroupId, Product } from '../types';
 import { DEFAULT_BUSINESS_COVER_URL, DEFAULT_BUSINESS_LOGO_URL } from '../utils/rules';
-import { isDemoSupabaseRuntime, isSupabaseConfigured, supabase, supabaseAnonKey, supabasePublicApiUrl } from './supabaseClient';
+import { isSupabaseConfigured, supabase, supabaseAnonKey, supabasePublicApiUrl } from './supabaseClient';
 
 export type PublicDirectorySnapshot = {
   businesses: Business[];
@@ -253,7 +253,7 @@ export function buildPublicDirectoryPageUrl(projectUrl: string, cursor?: string 
  * browser credential sent and the function remains GET-only.
  */
 export async function fetchPublicCatalogDirectory(cursor?: string | null): Promise<PublicDirectorySnapshot> {
-  if (!isDemoSupabaseRuntime || !isSupabaseConfigured || !supabase) {
+  if (!isSupabaseConfigured || !supabase) {
     return {
       businesses: [],
       products: [],
