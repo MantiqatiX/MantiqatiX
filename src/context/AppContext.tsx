@@ -1065,6 +1065,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const userId = session.user.id;
       setAuthSession((previous) => ({
         ...previous,
+        role: previous.role,
         userEmail: session.user.email || previous.userEmail,
         supabaseUserId: userId,
         supabaseMembershipRoles: [],
