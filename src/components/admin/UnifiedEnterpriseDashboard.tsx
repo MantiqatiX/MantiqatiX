@@ -719,7 +719,7 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
           )
         )}
 
-        <div className="mx-admin-sidebar-menu flex-1 overflow-y-auto p-3.5 space-y-6 no-scrollbar" aria-label="أقسام لوحة الإدارة" tabIndex={0}>
+        <div className="mx-admin-sidebar-menu flex-1 overflow-y-auto p-3.5 space-y-6 no-scrollbar" role="group" aria-label="أقسام لوحة الإدارة" tabIndex={0}>
           {/* Merchant Navigation (Shown to Merchant AND also accessible to Admin for selected business) */}
           {currentBusiness && (
             <div className="space-y-1">
