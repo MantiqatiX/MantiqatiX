@@ -12,7 +12,7 @@ Pull request: #154 — registry-gated read-only Super Admin console
 - Live table row counts observed at inspection: 10 businesses, 34 memberships, 0 rows in `business_subscriptions`, 9 legal documents, 27 business sectors, 27 business categories, and 99 audit log rows. These are point-in-time observations, not guarantees.
 - `authSession.role` intentionally remains `guest` for Supabase identities. The app stores `supabasePlatformAdminVerified` only after the private-registry RPC succeeds. The old unified dashboard still uses legacy role state and must not be opened by merely changing that role.
 
-## PR #154 scope
+## PR #157 scope
 
 - Adds a separate `PlatformAdminConsole` route reachable only when the session flag `supabasePlatformAdminVerified === true`.
 - Adds `platform-admin-console` Edge Function source with a fresh private-registry RPC check on every request.
@@ -23,7 +23,7 @@ Pull request: #154 — registry-gated read-only Super Admin console
 
 ## Release boundary
 
-- PR #154 is a draft and is not merged.
+- PR #157 is a draft and is not merged.
 - The new Edge Function is source-only and is not deployed to Production or DEMO.
 - The GitHub Pages pull-request workflow is build-only; its deployment job is guarded to run only on non-PR pushes to `main`.
 - At the latest check, Source Verification run `47222359384` for head `537d131d5ba3de7b27565a7c895d33a2f2d55ad4` was queued. No CI pass is claimed.
@@ -39,4 +39,4 @@ Pull request: #154 — registry-gated read-only Super Admin console
 6. Complete browser E2E, accessibility, pagination, empty/error states, and mobile checks.
 7. Request explicit production release approval before any production function deployment or mutating operation.
 
-**P4 is not complete.** PR #154 is only the initial read-only foundation. Orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks remain separate P4/P5 integration work and must not be represented as delivered by this PR.
+**P4 is not complete.** PR #157 is only the initial read-only foundation. Orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks remain separate P4/P5 integration work and must not be represented as delivered by this PR.
