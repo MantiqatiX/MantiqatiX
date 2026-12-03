@@ -40,3 +40,5 @@ Required runtime staging tests:
 ## Release blocker
 
 Production has 328 migration-history entries; the repository contains four local migration SQL files. Do not apply this proposal until remote history is reconciled, a CLI-generated migration is created, and the positive/negative tests pass on an isolated staging branch.
+
+The static regression test also requires every `CREATE OR REPLACE FUNCTION` statement to end with a SQL semicolon before its ACL statements; this catches malformed copy/paste proposals before staging.
