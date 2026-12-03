@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyPaymobTransaction, extractPaymobHmac } from "./transaction-disposition.mjs";
+import { classifyPaymobTransaction, extractPaymobHmac, validatePaymobTransaction } from "./transaction-disposition.mjs";
 
 const callback = (overrides = {}) => ({
   pending: false,
@@ -67,6 +67,43 @@ test("rejects missing or malformed authoritative state flags", () => {
   assert.equal(classifyPaymobTransaction([]), "INVALID");
 });
 
+
+
+test("does not settle a successful transaction without standalone or capture evidence", () => {
+  assert.equal(
+    classifyPaymobTransaction(callback({ is_standalone_payment: false, is_auth: false, is_capture: false })),
+    "UNCONFIRMED",
+  );
+});
+
+test("blocks explicit refund and void action flags", () => {
+  assert.equal(classifyPaymobTransaction(callback({ is_refund: true })), "REVERSAL_REQUIRES_RECONCILIATION");
+  assert.equal(classifyPaymobTransaction(callback({ is_void: true })), "REVERSAL_REQUIRES_RECONCILIATION");
+});
+
+test("blocks partial refunds even when the parent refund flag is false", () => {
+  assert.equal(
+    classifyPaymobTransaction(callback({ refunded_amount_cents: 1 })),
+    "REVERSAL_REQUIRES_RECONCILIATION",
+  );
+});
+
+test("rejects malformed refund amounts", () => {
+  assert.equal(classifyPaymobTransaction(callback({ refunded_amount_cents: "not-a-number" })), "INVALID");
+  assert.equal(classifyPaymobTransaction(callback({ refunded_amount_cents: -1 })), "INVALID");
+});
+
+test("validates transaction identity, order correlation, integer cents, and currency", () => {
+  const tx = callback({ id: 12345, amount_cents: 5000, currency: "EGP" });
+  const order = { id: 98765 };
+  assert.equal(validatePaymobTransaction(tx, order), true);
+  assert.equal(validatePaymobTransaction({ ...tx, id: "" }, order), false);
+  assert.equal(validatePaymobTransaction(tx, {}), false);
+  assert.equal(validatePaymobTransaction({ ...tx, amount_cents: "NaN" }, order), false);
+  assert.equal(validatePaymobTransaction({ ...tx, amount_cents: 0 }, order), false);
+  assert.equal(validatePaymobTransaction({ ...tx, amount_cents: 5.5 }, order), false);
+  assert.equal(validatePaymobTransaction({ ...tx, currency: "EG" }, order), false);
+});
 
 test("reads Paymob HMAC from the callback URL query parameter", () => {
   assert.equal(
