@@ -92,15 +92,20 @@ export const MobileAppBottomNav: React.FC = () => {
             type="button"
             data-testid="mobile-nav-sponsored-feed-btn"
             aria-haspopup="dialog"
+            aria-label={`مركز الإعلانات الممولة - ${sponsoredAdsList.length} إعلان معتمد`}
             aria-expanded={isSponsoredFeedDrawerOpen}
             onClick={() => setIsSponsoredFeedDrawerOpen(true)}
             className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-400 hover:text-amber-300 transition-all cursor-pointer relative"
           >
             <div className="relative">
-              <Megaphone className="w-5 h-5 mb-0.5 text-amber-400 animate-bounce" />
-              <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              <Megaphone className="w-5 h-5 mb-0.5 text-amber-400" />
+              {sponsoredAdsList.length > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-4 h-4 rounded-full bg-rose-500 px-1 text-[9px] font-black text-white flex items-center justify-center border border-slate-950">
+                  {sponsoredAdsList.length}
+                </span>
+              )}
             </div>
-            <span className="text-[10px] font-black text-amber-300">عروض ممولة</span>
+            <span className="text-[10px] font-black text-amber-300">إعلانات ممولة</span>
           </button>
 
           {/* Tab 3: MantyGo Bidding */}
@@ -191,8 +196,8 @@ export const MobileAppBottomNav: React.FC = () => {
                   <Flame className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">مركز العروض الممولة الحية (Sponsored Feed)</h3>
-                  <p className="text-[10px] text-amber-300 font-bold">أحدث التخفيضات والإعلانات الممولة بالمنطقة</p>
+                  <h3 className="font-black text-sm text-white">مركز الإعلانات الممولة المعتمدة</h3>
+                  <p className="text-[10px] text-amber-300 font-bold">{sponsoredAdsList.length} حملة إعلانية معتمدة حالياً</p>
                 </div>
               </div>
               <button
