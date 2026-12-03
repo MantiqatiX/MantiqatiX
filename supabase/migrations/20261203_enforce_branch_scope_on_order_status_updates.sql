@@ -20,6 +20,10 @@ BEGIN
     RAISE EXCEPTION 'AUTH_MISMATCH';
   END IF;
 
+  IF p_reason IS NOT NULL AND length(p_reason) > 500 THEN
+    RAISE EXCEPTION 'REASON_TOO_LONG';
+  END IF;
+
   SELECT * INTO v_order
   FROM public.orders
   WHERE id = p_order_id AND tenant_id = p_tenant_id
@@ -100,9 +104,32 @@ BEGIN
 
   UPDATE public.orders
   SET status = upper(p_new_status),
-      notes = coalesce(p_reason, notes),
       updated_at = now()
   WHERE id = p_order_id;
+
+  INSERT INTO public.order_status_history (
+    id,
+    tenant_id,
+    business_id,
+    branch_id,
+    order_id,
+    old_status,
+    new_status,
+    changed_by,
+    reason,
+    created_at
+  ) VALUES (
+    gen_random_uuid()::text,
+    v_order.tenant_id,
+    v_order.business_id,
+    v_order.branch_id,
+    v_order.id,
+    v_order.status,
+    upper(p_new_status),
+    p_user_id,
+    nullif(trim(coalesce(p_reason, '')), ''),
+    now()
+  );
 
   RETURN jsonb_build_object('id', p_order_id, 'status', upper(p_new_status));
 END;
