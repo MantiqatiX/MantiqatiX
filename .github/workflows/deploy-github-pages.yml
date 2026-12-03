@@ -154,6 +154,9 @@ jobs:
           echo "PASS: unknown project path returns HTTP ${fallback_status}; custom 404 handler was verified in the build artifact."
           echo "NOTE: case changes in the leading project slug cannot be normalized from a GitHub Pages project repository."
 
+      - name: Checkout source for browser acceptance
+        uses: actions/checkout@v4
+
       - name: Setup Node.js for browser acceptance
         uses: actions/setup-node@v4
         with:
@@ -175,6 +178,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mantiqatix-p6-browser-acceptance
-          path: artifacts/p6-browser-acceptance.json
+          path: |
+            artifacts/p6-browser-acceptance.json
+            test-results/
           if-no-files-found: ignore
           retention-days: 14
