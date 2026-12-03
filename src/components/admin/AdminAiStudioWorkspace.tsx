@@ -113,13 +113,27 @@ type AssistantMessage = { role: 'user' | 'model'; text: string };
 type AssistantConversation = { id: string; title: string; updatedAt: number; messages: AssistantMessage[] };
 
 const localAssistantConversationsKey = 'mantiqatix:ai-studio:conversations:v1';
+const localFilesPanelWidthKey = 'mantiqatix:ai-studio:files-width:v1';
+const localAssistantPanelWidthKey = 'mantiqatix:ai-studio:assistant-width:v1';
+
+const readLocalPanelWidth = (key: string, fallback: number, minimum: number, maximum: number): number => {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const value = Number(window.localStorage.getItem(key));
+    return Number.isFinite(value) && value > 0
+      ? Math.round(Math.min(maximum, Math.max(minimum, value)))
+      : fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 const createLocalConversationId = () => {
   try { return crypto.randomUUID(); } catch { return 'local-chat-' + Date.now().toString(36); }
 };
 
 const boundLocalAssistantConversations = (conversations: AssistantConversation[]): AssistantConversation[] => {
-  let remaining = 220_000;
+  let remaining = 100_000;
   const result: AssistantConversation[] = [];
   for (const conversation of conversations.slice(0, 20)) {
     const messages: AssistantMessage[] = [];
@@ -138,7 +152,7 @@ const readLocalAssistantConversations = (): AssistantConversation[] => {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(localAssistantConversationsKey);
-    if (!raw || raw.length > 280_000) return [];
+    if (!raw || raw.length > 220_000) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((item): item is AssistantConversation => {
@@ -195,8 +209,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [surface, setSurface] = useState<WorkspaceSurface>('preview');
   const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
   const [mobilePane, setMobilePane] = useState<MobilePane>('workspace');
-  const [filesPanelWidth, setFilesPanelWidth] = useState(244);
-  const [assistantPanelWidth, setAssistantPanelWidth] = useState(340);
+  const [filesPanelWidth, setFilesPanelWidth] = useState(() => readLocalPanelWidth(localFilesPanelWidthKey, 244, 196, 420));
+  const [assistantPanelWidth, setAssistantPanelWidth] = useState(() => readLocalPanelWidth(localAssistantPanelWidthKey, 340, 276, 480));
   const [resizingPanel, setResizingPanel] = useState<'files' | 'assistant' | null>(null);
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
   const [filesPanelOpen, setFilesPanelOpen] = useState(true);
@@ -316,7 +330,23 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [assistantDraft, setAssistantDraft] = useState('');
   const [assistantSending, setAssistantSending] = useState(false);
   const [assistantError, setAssistantError] = useState('');
+  const [conversationSearch, setConversationSearch] = useState('');
+  const [editingConversationId, setEditingConversationId] = useState<string | null>(null);
+  const [editingConversationTitle, setEditingConversationTitle] = useState('');
+  const [pendingDeleteConversationId, setPendingDeleteConversationId] = useState<string | null>(null);
   const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(localFilesPanelWidthKey, String(filesPanelWidth)); } catch { /* optional browser preference */ }
+  }, [filesPanelWidth]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(localAssistantPanelWidthKey, String(assistantPanelWidth)); } catch { /* optional browser preference */ }
+  }, [assistantPanelWidth]);
+
+  const visibleConversations = localConversations.filter((conversation) =>
+    conversation.title.toLocaleLowerCase().includes(conversationSearch.trim().toLocaleLowerCase())
+  );
 
   useEffect(() => {
     setLocalConversations((conversations) => {
@@ -359,6 +389,33 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     setAssistantError('');
     setPendingProposal(null);
     setAssistantMode('chat');
+  };
+
+  const beginConversationRename = (conversation: AssistantConversation) => {
+    setEditingConversationId(conversation.id);
+    setEditingConversationTitle(conversation.title);
+    setPendingDeleteConversationId(null);
+  };
+
+  const saveConversationRename = (conversationId: string) => {
+    const title = editingConversationTitle.trim().slice(0, 80);
+    if (!title) return;
+    setLocalConversations((conversations) => conversations.map((conversation) =>
+      conversation.id === conversationId ? { ...conversation, title } : conversation
+    ));
+    setEditingConversationId(null);
+    setEditingConversationTitle('');
+  };
+
+  const deleteConversation = (conversationId: string) => {
+    const remaining = localConversations.filter((conversation) => conversation.id !== conversationId);
+    setLocalConversations(remaining);
+    setPendingDeleteConversationId(null);
+    setEditingConversationId(null);
+    if (activeConversationId === conversationId) {
+      if (remaining[0]) selectConversation(remaining[0]);
+      else startNewConversation();
+    }
   };
 
 
@@ -686,17 +743,45 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <Plus className="h-3 w-3" /> محادثة جديدة
                   </button>
                 </div>
-                <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
-                  {localConversations.length === 0 ? (
-                    <p className="px-1 py-3 text-[9px] leading-5 text-slate-500">ابدأ محادثة جديدة. سيتم حفظ سجلها محلياً في هذا المتصفح.</p>
-                  ) : localConversations.slice(0, 8).map((conversation) => (
-                    <button key={conversation.id} type="button" onClick={() => selectConversation(conversation)}
-                      aria-current={activeConversationId === conversation.id ? 'page' : undefined}
-                      className={'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-right transition ' + (activeConversationId === conversation.id ? 'bg-indigo-400/10 text-indigo-100' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200')}>
-                      <MessageSquare className="h-3 w-3 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate text-[9px]">{conversation.title}</span>
-                      <span className="shrink-0 text-[8px] text-slate-600">{conversation.messages.length}</span>
-                    </button>
+                <input type="search" value={conversationSearch} onChange={(event) => setConversationSearch(event.target.value)}
+                  aria-label="البحث في المحادثات" placeholder="بحث في المحادثات..."
+                  className="mt-2 w-full rounded-lg border border-white/10 bg-[#101217] px-3 py-2 text-[9px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400/60" />
+                <div className="mt-2 max-h-52 space-y-1 overflow-y-auto">
+                  {visibleConversations.length === 0 ? (
+                    <p className="px-1 py-3 text-[9px] leading-5 text-slate-500">{localConversations.length === 0 ? 'ابدأ محادثة جديدة. سيتم حفظ سجلها محلياً في هذا المتصفح.' : 'لا توجد محادثات مطابقة.'}</p>
+                  ) : visibleConversations.slice(0, 12).map((conversation) => (
+                    <div key={conversation.id} className="space-y-1">
+                      {editingConversationId === conversation.id ? (
+                        <form onSubmit={(event) => { event.preventDefault(); saveConversationRename(conversation.id); }} className="flex items-center gap-1 rounded-lg border border-indigo-300/20 bg-indigo-400/5 p-1">
+                          <input autoFocus value={editingConversationTitle} onChange={(event) => setEditingConversationTitle(event.target.value)} maxLength={80}
+                            aria-label="اسم المحادثة" className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-[9px] text-slate-100 outline-none" />
+                          <button type="submit" disabled={!editingConversationTitle.trim()} className="rounded-md px-2 py-1.5 text-[9px] font-bold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40">حفظ</button>
+                          <button type="button" onClick={() => setEditingConversationId(null)} className="rounded-md px-2 py-1.5 text-[9px] text-slate-400 hover:bg-white/5">إلغاء</button>
+                        </form>
+                      ) : (
+                        <div className="flex items-center gap-1 rounded-lg px-1 py-1 hover:bg-white/5">
+                          <button type="button" onClick={() => selectConversation(conversation)} aria-current={activeConversationId === conversation.id ? 'page' : undefined}
+                            className={'flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1.5 text-right transition ' + (activeConversationId === conversation.id ? 'text-indigo-100' : 'text-slate-400 hover:text-slate-200')}>
+                            <MessageSquare className="h-3 w-3 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate text-[9px]">{conversation.title}</span>
+                            <span className="shrink-0 text-[8px] text-slate-600">{conversation.messages.length}</span>
+                          </button>
+                          <button type="button" onClick={() => beginConversationRename(conversation)} aria-label={'إعادة تسمية ' + conversation.title}
+                            className="rounded-md p-1.5 text-slate-600 hover:bg-indigo-400/10 hover:text-indigo-200">تسمية</button>
+                          <button type="button" onClick={() => { setPendingDeleteConversationId(conversation.id); setEditingConversationId(null); }} aria-label={'حذف ' + conversation.title}
+                            className="rounded-md p-1.5 text-slate-600 hover:bg-rose-400/10 hover:text-rose-200">حذف</button>
+                        </div>
+                      )}
+                      {pendingDeleteConversationId === conversation.id && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-300/15 bg-rose-400/5 px-2 py-1.5">
+                          <span className="text-[8px] text-rose-200">تأكيد حذف المحادثة محلياً؟</span>
+                          <div className="flex items-center gap-1">
+                            <button type="button" onClick={() => deleteConversation(conversation.id)} className="rounded-md bg-rose-500/15 px-2 py-1 text-[8px] font-bold text-rose-200">تأكيد</button>
+                            <button type="button" onClick={() => setPendingDeleteConversationId(null)} className="rounded-md px-2 py-1 text-[8px] text-slate-400 hover:bg-white/5">إلغاء</button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
                 <p className="mt-2 text-[8px] leading-4 text-slate-600">حفظ محلي على هذا المتصفح فقط، وليس على خادم أو حساب سحابي.</p>
