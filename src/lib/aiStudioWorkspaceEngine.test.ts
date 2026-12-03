@@ -17,9 +17,9 @@ test("sandbox preview injects a restrictive CSP and removes external scripts", (
   const html = '<!doctype html><html><head><title>Test</title></head><body><h1>Live</h1><script src="https://evil.example/a.js">run()</script><script>window.ready=true</script></body></html>';
   const preview = buildSandboxPreviewDocument(html);
   assert.match(preview, /Content-Security-Policy/);
-  assert.match(preview, /connect-src \\'none\\'/);
-  assert.match(preview, /script-src \\'unsafe-inline\\'/);
-  assert.doesNotMatch(preview, /https:\/\/evil\.example\/a\.js/);
+  assert.match(preview, /connect-src 'none'/);
+  assert.match(preview, /script-src 'unsafe-inline'/);
+  assert.doesNotMatch(preview, /https:/);
   assert.match(preview, /window\.ready=true/);
   assert.match(preview, /External scripts disabled in the isolated preview/);
 });
