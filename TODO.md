@@ -719,3 +719,4 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `DATA BOUNDARY`: uses only fields already whitelisted by the read-only public directory Edge Function. No database, Auth, RLS, Edge Function, or business data changes.
 - `TESTS ADDED`: verifies classification/specialty mapping and specialty search indexing.
 - `NOT DEPLOYED`: source-only candidate pending exact-head CI and review.
+- `CONSOLIDATION`: PR #121 is the main-targeted superset of PR #120, including its consent-gated nearby-search changes; close the standalone PR #120 after PR #121 exact-head CI passes.
