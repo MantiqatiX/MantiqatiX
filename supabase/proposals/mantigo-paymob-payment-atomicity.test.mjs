@@ -31,6 +31,9 @@ test("MantiGO payment row is locked and amount/currency are revalidated server-s
   assert.match(body, /<> p_provider_order_id/);
   assert.doesNotMatch(body, /v_ledger\.provider_intent_id <> p_provider_order_id/);
   assert.match(body, /MANTIGO_PROVIDER_ORDER_MISMATCH/);
+  // The callback order ID is a different identifier; preserve the Paymob Intent ID (pi_*).
+  assert.doesNotMatch(body, /provider_intent_id\\s*=\\s*p_provider_order_id/);
+  assert.match(body, /metadata ->> 'paymob_intention_order_id'/);
 });
 test("provider event is atomic and never misuses payment_intent_id for a MantiGO ledger id", () => {
   assert.match(body, /MANTIGO_RIDE_PAYMENT/);
