@@ -164,6 +164,8 @@ jobs:
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+      - name: Test Production migration source version alignment
+        run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
       - name: Type-check immutable Production API v19 baseline
         run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
