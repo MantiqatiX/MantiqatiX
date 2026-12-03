@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { realtimeClient } from '../utils/realtimeClient';
 import { supabase } from '../lib/supabaseClient';
 import { isRegisteredPlatformAdminResult } from '../lib/platformAdminAuth';
+import { getSupabaseMembershipRoles, normalizeSupabaseMemberships } from '../lib/supabaseMemberships';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -181,6 +182,7 @@ interface AppContextType {
 
   // Authentication & Session
   authSession: AuthSession;
+  selectSupabaseMembership: (membershipId: string) => { success: boolean; error?: string };
   loginAsCustomer: (identifier: string, passwordInput?: string) => { success: boolean; error?: string };
   loginAsSubscriber: (identifier: string, password: string) => { success: boolean; error?: string };
   loginAsAdmin: (password: string) => Promise<{ success: boolean; error?: string }>;
@@ -1030,8 +1032,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const loadMembershipSnapshot = async (userId: string) => {
       const [membershipResult, platformAdminResult] = await Promise.all([
+        // NULL filters return every ACTIVE membership belonging to auth.uid().
+        // This SECURITY DEFINER RPC never accepts a caller-supplied user id.
         supabaseClient.rpc('mnty_active_membership', {
-          p_tenant_id: 'MNTY-PLATFORM',
+          p_tenant_id: null,
           p_business_id: null,
           p_branch_id: null,
         }),
@@ -1048,6 +1052,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 ...previous,
                 role: 'guest',
                 supabaseMembershipRoles: [],
+                supabaseMemberships: [],
+                supabaseActiveMembershipId: undefined,
                 supabaseMembershipStatus: 'unavailable',
               }
             : previous
@@ -1055,30 +1061,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const roles = Array.from(
-        new Set(
-          (Array.isArray(membershipResult.data) ? membershipResult.data : [])
-            .map((membership: { role?: unknown }) => String(membership?.role || '').trim().toUpperCase())
-            .filter(Boolean)
-        )
-      );
+      const memberships = normalizeSupabaseMemberships(membershipResult.data);
+      const roles = getSupabaseMembershipRoles(memberships);
       const isPlatformAdmin = isRegisteredPlatformAdminResult(
         platformAdminResult.data,
         platformAdminResult.error
       );
 
-      setAuthSession((previous) =>
-        previous.supabaseUserId === userId
-          ? {
-              ...previous,
-              role: isPlatformAdmin ? 'super_admin' : 'guest',
-              supabaseMembershipRoles: roles,
-              // A denied admin-registry lookup is normal for non-root users;
-              // membership discovery remains valid and never grants tenant access.
-              supabaseMembershipStatus: 'loaded',
-            }
-          : previous
-      );
+      setAuthSession((previous) => {
+        if (previous.supabaseUserId !== userId) return previous;
+        const priorSelection = previous.supabaseActiveMembershipId;
+        const selectionStillExists = memberships.some(
+          (membership) => membership.membershipId === priorSelection
+        );
+        return {
+          ...previous,
+          role: isPlatformAdmin ? 'super_admin' : 'guest',
+          supabaseMemberships: memberships,
+          supabaseMembershipRoles: roles,
+          supabaseActiveMembershipId: selectionStillExists ? priorSelection : undefined,
+          // A denied admin-registry lookup is normal for non-root users;
+          // membership discovery remains valid and never grants tenant access.
+          supabaseMembershipStatus: 'loaded',
+        };
+      });
     };
 
     const syncSession = (
@@ -1096,6 +1102,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userEmail: session.user.email || undefined,
         supabaseUserId: userId,
         supabaseMembershipRoles: [],
+        supabaseMemberships: [],
+        supabaseActiveMembershipId: undefined,
         supabaseMembershipStatus: 'loading',
       });
       if (showIdentityPanel) setIsLoginModalOpen(true);
@@ -1309,6 +1317,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         defaultCategories: remaining.map((c) => c.name),
       };
     });
+  };
+
+  // Membership selection records a workspace context only. It never grants role permissions.
+  const selectSupabaseMembership = (membershipId: string): { success: boolean; error?: string } => {
+    const userId = authSession.supabaseUserId;
+    if (!userId || authSession.supabaseMembershipStatus !== 'loaded') {
+      return { success: false, error: 'لم تكتمل قراءة عضويات الحساب بعد.' };
+    }
+    if (!authSession.supabaseMemberships?.some((membership) => membership.membershipId === membershipId)) {
+      return { success: false, error: 'مساحة العمل المطلوبة ليست ضمن العضويات النشطة لهذا الحساب.' };
+    }
+    setAuthSession((previous) =>
+      previous.supabaseUserId === userId &&
+      previous.supabaseMemberships?.some((membership) => membership.membershipId === membershipId)
+        ? { ...previous, supabaseActiveMembershipId: membershipId }
+        : previous
+    );
+    return { success: true };
   };
 
   // Authentication Handlers (Backed by Live Backend Server Auth & Session JWT)
@@ -4281,6 +4307,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedCategoryFilter,
         setSelectedCategoryFilter,
         authSession,
+        selectSupabaseMembership,
         loginAsCustomer,
         loginAsSubscriber,
         loginAsAdmin,

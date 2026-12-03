@@ -47,6 +47,9 @@ jobs:
       - name: Verify source safety contracts
         run: npm run verify:source
 
+      - name: Test Supabase membership normalization and workspace selection
+        run: npm run test:supabase-memberships
+
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
 
