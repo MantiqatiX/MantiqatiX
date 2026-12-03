@@ -22,6 +22,7 @@ on:
       - 'src/lib/aiStudioWorkspaceEngine*'
       - 'src/lib/aiStudioLocalProjects*'
       - 'src/lib/aiStudioSyntax*'
+      - 'src/lib/aiStudioDiagnostics*'
       - 'src/components/admin/SyntaxHighlightedEditor.tsx'
       - 'src/lib/publicPagesDirectory*'
   workflow_dispatch:
@@ -104,6 +105,9 @@ jobs:
 
       - name: Test AI Studio syntax highlighting and source escaping
         run: npm run test:ai-studio-syntax
+
+      - name: Test AI Studio local diagnostics and JSON formatting
+        run: npm run test:ai-studio-diagnostics
 
       - name: Test strict catalog platform-root authorization
         run: node --test supabase/functions/catalog-admin/_shared/platform-root.test.mjs
