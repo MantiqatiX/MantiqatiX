@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
-import { classifyPaymobTransaction, extractPaymobHmac } from "./_shared/transaction-disposition.mjs"
+import { classifyPaymobTransaction, extractPaymobHmac, validatePaymobTransaction } from "./_shared/transaction-disposition.mjs"
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??""
 const SERVICE_ROLE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??""
 const HMAC_SECRET=Deno.env.get("PAYMOB_HMAC_SECRET")??""
@@ -14,11 +14,13 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  const raw=await req.json().catch(()=>null) as Record<string,unknown>|null;if(!raw)return json({error:"INVALID_JSON",requestId},400,requestId)
  const obj=(raw.obj&&typeof raw.obj==="object"?raw.obj:raw) as Record<string,unknown>;const order=(obj.order&&typeof obj.order==="object"?obj.order:{}) as Record<string,unknown>;const source=(obj.source_data&&typeof obj.source_data==="object"?obj.source_data:{}) as Record<string,unknown>
  if(!(await verify(obj,order,source,extractPaymobHmac(req.url,raw,obj))))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
+ if(!validatePaymobTransaction(obj,order))return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)
  const disposition=classifyPaymobTransaction(obj)
  const eventId=`paymob:${value(obj.id)}`
  if(disposition==="INVALID")return json({error:"INVALID_PROVIDER_TRANSACTION_STATE",requestId},400,requestId)
  if(disposition==="PENDING")return json({ok:true,settled:false,status:"PENDING",requestId},202,requestId)
  if(disposition==="AUTHORIZED")return json({ok:true,settled:false,status:"AUTHORIZED",requestId},202,requestId)
+ if(disposition==="UNCONFIRMED")return json({ok:true,settled:false,status:"UNCONFIRMED",requestId},202,requestId)
  if(disposition==="REVERSAL_REQUIRES_RECONCILIATION"){
    console.error("PAYMOB_REVERSAL_REQUIRES_RECONCILIATION",requestId,eventId)
    return json({error:"PAYMENT_REVERSAL_REQUIRES_RECONCILIATION",requestId},503,requestId)
