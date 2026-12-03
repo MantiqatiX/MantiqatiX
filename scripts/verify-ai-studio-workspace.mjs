@@ -91,7 +91,7 @@ assert.match(workspace, /value\.length <= 180_000/);
 assert.match(workspace, /if \(content\.length > 180_000\) return false/);
 assert.match(workspace, /maxLength=\{180000\}/);
 assert.match(workspace, /localStorage\.setItem\(key, content\)/);
-assert.match(workspace, /المسودة تُحفظ محلياً على هذا المتصفح فقط/);
+assert.match(workspace, /ملف مشروع محلي • احفظ التغييرات داخل المشروع|المصدر من main العامة • المسودة محفوظة محلياً على هذا المتصفح/);
 assert.match(workspace, /pendingProposal\.before !== draftContent/);
 assert.match(workspace, /Gemini متوقف حتى اكتمال إعدادات النشر/);
 assert.ok(workspace.includes('https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1'));
