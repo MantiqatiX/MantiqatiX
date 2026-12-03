@@ -36,7 +36,7 @@ if (manifest.start_url !== './' || manifest.scope !== './' || manifest.id !== '.
   throw new Error('PUBLIC_PAGES_MANIFEST_SCOPE_INVALID: manifest paths must remain relative to the project site.');
 }
 const serviceWorker = fs.readFileSync(path.join(distDir, 'sw.js'), 'utf8');
-if (!serviceWorker.includes('self.registration.scope') || !serviceWorker.includes('mantiqatix-pwa-v14')) {
+if (!serviceWorker.includes('self.registration.scope') || !serviceWorker.includes('mantiqatix-pwa-v15')) {
   throw new Error('PUBLIC_PAGES_SERVICE_WORKER_SCOPE_INVALID: expected scope-relative PWA cache logic is missing.');
 }
 
