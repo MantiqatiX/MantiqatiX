@@ -44,7 +44,8 @@ assert.ok(portal.includes('loadOwnerOrders(session, selectedWorkspace)') &&
 const statusMigration = fs.readFileSync('supabase/migrations/20261203_enforce_branch_scope_on_order_status_updates.sql', 'utf8');
 assert.ok(statusMigration.includes('m.branch_id IS NULL OR m.branch_id = v_order.branch_id') &&
   statusMigration.includes('m.business_id = v_order.business_id') &&
-  statusMigration.includes('p_user_id IS DISTINCT FROM auth.uid()'),
+  statusMigration.includes('p_user_id IS DISTINCT FROM auth.uid()') &&
+  statusMigration.includes("v_order.status IN ('PENDING', 'CREATED')"),
   'Order status RPC must enforce matching business and branch membership for the authenticated actor');
 
 const permissionMigration = fs.readFileSync('supabase/migrations/20261203_honor_order_update_membership_permissions.sql', 'utf8');
