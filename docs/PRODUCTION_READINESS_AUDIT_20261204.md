@@ -77,11 +77,11 @@ Read-only schema inspection confirmed:
 - `mantigo_financial_ledger.id` is a separate text identifier;
 - `payment_provider_events` is unique on `(provider, external_event_id)`.
 
-The current MantiGO callback candidate had been inserting a MantiGO ledger ID into the payment-intent foreign key and writing the event before the ledger transition. PR #128 now contains a proposal-only atomic RPC path that sets `payment_intent_id=NULL`, locks the ledger row, validates amount/currency/provider binding, and commits the event and ledger transition in one transaction. PR #128 remains Draft pending exact-head CI and staging verification. No Production webhook or SQL was changed.
+The candidate now lives in current-main PR #146 (Draft). It provides a proposal-only atomic RPC path that sets `payment_intent_id=NULL`, locks the ledger row, validates amount/currency/provider binding, and commits the event and ledger transition in one transaction. The callback JSON is size-bounded and redacted before event persistence; cross-intent replay is rejected and final payment states are not downgraded. Only successful standalone payments are settled from this callback. Auth/Capture (including partial captures) returns `PAYMENT_CAPTURE_REQUIRES_RECONCILIATION` because the callback does not independently prove the full captured amount. Exact-head Source Verification run `47221075650` passed; Pages build run `47221075477` passed and the deploy job was skipped for the PR. Production `paymob-webhook` v11 and Production SQL remain unchanged. A disposable PostgreSQL concurrency/failure-injection run, live Paymob Test Mode E2E, and independent capture-amount inquiry are outstanding.
 
 ### SMM first-admin bootstrap lifecycle
 
-The existing P0 audit documents the conditional last-admin deletion/first-signup auto-promotion risk and a private one-time bootstrap latch candidate. Do not test this by deleting a real Production Auth user. Verify the latch in an isolated environment.
+The read-only audit documents the conditional last-admin deletion/first-signup auto-promotion risk. Current-main PR #148 (Draft) adds a private permanent latch proposal, fail-closed trigger function and static regression tests. Exact-head Source Verification run `47221201466` passed; Pages build run `47221201582` passed and the deploy job was skipped for the PR. The original bootstrap/table migration source remains missing, and disposable PostgreSQL last-admin deletion/concurrent-signup tests are still outstanding. No Production/DEMO Auth user, SMM row, SQL, trigger, grant, RLS policy or secret was changed.
 
 ### Auth leaked-password protection
 
@@ -116,10 +116,10 @@ The current-main route-by-route inventory is recorded in [Frontend API Migration
 
 ## 5. Required next order
 
-1. Finish exact-head CI for PR #128 and review its SQL proposal. Keep it Draft until a staging branch exists and the RPC passes failure/concurrency/idempotency tests.
+1. Review PR #146 and run its atomic Paymob/MantiGO proposal on isolated PostgreSQL/Supabase staging. Keep it Draft until failure/concurrency/idempotency tests and live Paymob Test Mode checks pass.
 2. Reconcile the 328-entry Production migration ledger with source-controlled history before generating any migration.
 3. Complete P0 MantiGO authorization staging tests and apply only after explicit Production release approval.
-4. Resolve the SMM bootstrap latch in an isolated environment.
+4. Review PR #148, recover the original SMM bootstrap/table source, and verify last-admin deletion, subsequent-signup denial and concurrent Auth INSERT behavior on isolated staging.
 5. Review Auth password settings with the project owner; Free-plan leaked-password protection remains unavailable.
 6. Build the current-main P1 API migration matrix and migrate critical customer/merchant operations one flow at a time.
 7. Establish the correct production hosting target for the full app; do not reuse the unrelated `mnti-demo` Vercel project.
