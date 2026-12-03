@@ -35,6 +35,28 @@ type FileReadStatus = 'idle' | 'loading' | 'loaded' | 'error';
 const repositoryTreeUrl = 'https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1';
 const rawRepositoryBaseUrl = 'https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/';
 
+const localDraftStorageKey = (path: string) => \`mantiqatix:ai-studio:draft:v1:\${path}\`;
+
+const readLocalDraft = (path: string): string | null => {
+  try {
+    const value = window.localStorage.getItem(localDraftStorageKey(path));
+    return value !== null && value.length <= 180_000 ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeLocalDraft = (path: string, content: string, original: string): boolean => {
+  try {
+    const key = localDraftStorageKey(path);
+    if (content === original) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, content);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const isBrowsableRepositoryPath = (path: string, size: number) => {
   const allowedRoots = ['src/', 'supabase/functions/', 'scripts/', 'docs/'];
   const allowedRoot = allowedRoots.some((root) => path.startsWith(root));
@@ -249,7 +271,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         if (content.length > 220_000) throw new Error('GITHUB_FILE_TOO_LARGE');
         if (!controller.signal.aborted) {
           setFileContent(content);
-          setDraftContent(content);
+          setDraftContent(readLocalDraft(selectedFile) ?? content);
           setFileReadStatus('loaded');
         }
       } catch {
@@ -570,7 +592,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <textarea
                     aria-label={`تحرير مسودة الملف ${selectedFile}`}
                     value={draftContent}
-                    onChange={(event) => setDraftContent(event.target.value)}
+                    onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
                     spellCheck={false}
                     autoCapitalize="off"
                     autoCorrect="off"
@@ -580,9 +602,9 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   />
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
-                  <span>المصدر من main العامة. المسودة محفوظة في ذاكرة الصفحة فقط.</span>
+                  <span>المصدر من main العامة. المسودة تُحفظ محلياً على هذا المتصفح فقط.</span>
                   {fileReadStatus === 'loaded' && draftContent !== fileContent && (
-                    <button type="button" onClick={() => setDraftContent(fileContent)} className="font-bold text-amber-200 hover:text-amber-100">
+                    <button type="button" onClick={() => { setDraftContent(fileContent); writeLocalDraft(selectedFile, fileContent, fileContent); }} className="font-bold text-amber-200 hover:text-amber-100">
                       تجاهل التعديلات المحلية
                     </button>
                   )}
@@ -622,18 +644,24 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <p className="max-w-md text-[9px] leading-5 text-amber-200">
                         الموافقة تستبدل المسودة المحلية المفتوحة فقط. لا يتم حفظ أي شيء على GitHub أو تشغيل الكود.
                       </p>
+                      {pendingProposal.before !== draftContent && (
+                        <p role="alert" className="mt-2 text-[9px] leading-5 text-rose-200">
+                          تغيرت المسودة بعد إنشاء المقترح. تم تعطيل القبول حتى لا تُستبدل تعديلات أحدث؛ ارفض المقترح واطلب واحداً جديداً.
+                        </p>
+                      )}
                       <div className="flex items-center gap-2">
                         <button type="button" onClick={() => setPendingProposal(null)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300 hover:bg-white/5">
                           رفض المقترح
                         </button>
                         <button
                           type="button"
-                          disabled={pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded'}
+                          disabled={pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded' || pendingProposal.before !== draftContent}
                           onClick={() => {
-                            if (pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded') return;
-                            const approval = approveLocalChangeProposal(selectedFile, pendingProposal);
+                            if (pendingProposal.path !== selectedFile || fileReadStatus !== 'loaded' || pendingProposal.before !== draftContent) return;
+                            const approval = approveLocalChangeProposal(selectedFile, pendingProposal, draftContent);
                             if (!approval.ok) return;
                             setDraftContent(approval.content);
+                            writeLocalDraft(selectedFile, approval.content, fileContent);
                             setPendingProposal(null);
                             setSurface('code');
                           }}
@@ -693,7 +721,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               <span className="text-slate-700">•</span>
               <span>المحرر: {fileReadStatus === 'loaded' ? (draftContent !== fileContent ? 'مسودة محلية' : 'جاهز') : 'غير محدد'}</span>
             </div>
-            <span>المصدر من GitHub للقراءة فقط • لا يتم حفظ المسودة أو دفعها من هذه الشاشة</span>
+            <span>المصدر من GitHub للقراءة فقط • المسودات محفوظة محلياً في هذا المتصفح</span>
           </footer>
         </main>
 
