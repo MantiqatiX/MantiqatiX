@@ -1,15 +1,15 @@
 ## 2026-12-03 — Google AI Studio Build-style workspace and verified Super Admin entry
 
-- `IMPLEMENTED IN THIS BRANCH`: mounted the dedicated admin workspace with public read-only GitHub source browsing, browser-local drafts, a review surface, and an isolated standalone-HTML preview.
+- `MERGED TO MAIN IN PR #84`: mounted the dedicated admin workspace with public read-only GitHub source browsing, browser-local drafts, a review surface, and an isolated standalone-HTML preview.
 - `AUTHORIZATION`: Supabase Auth still establishes identity only. AppContext now checks the deployed `mnty_platform_admin_list_custom_roles()` RPC with the authenticated user's session; only a successful JSON-array response from the private `platform_admins` registry sets a separate platform-root verification flag. The application role remains `guest` until production dashboard data and operations are ready; errors, non-array values, tenant role labels, and browser data never grant access.
 - `ADMIN ENTRY`: LoginModal displays verified platform-root status only after that registry check succeeds, but deliberately keeps the full admin dashboard closed until its data and operations are Supabase-authoritative and route-level guards are verified.
-- `EDGE FUNCTION CANDIDATE`: AI Studio calls the same deployed registry-list RPC with the user's bearer token. The service-role key remains server-only; the browser never receives it.
+- `EDGE FUNCTION CANDIDATE`: AI Studio calls the same deployed registry-list RPC with the user's bearer token. The service-role key remains server-only; the browser never receives it. This source candidate is not deployed; Production remains v1.
 - `TESTS ADDED`: strict registry-result tests, AI Studio request/proposal tests, sandbox preview tests, and source-safety assertions.
 - `DEFAULT`: `VITE_AI_STUDIO_ENABLED=false`; the Gemini workspace remains disabled until the authenticated runtime smoke test and release approval.
 - `PREVIEW BOUNDARY`: preview supports self-contained HTML/CSS/inline JavaScript in an opaque-origin sandbox with restrictive CSP. It does not run the full React/Vite app, install npm dependencies, or compile TSX.
 - `DRAFT BOUNDARY`: drafts and accepted proposals remain browser-local. There are no GitHub writes, commits, rollbacks, code execution, or deployment actions.
 - `NOT COMPLETE`: explicit customer/merchant/business/branch workspace selection, durable project storage, full Vite sandbox, syntax-aware editing, multi-file proposals, Git commits/rollback, and verified production Gemini integration.
-- `PRODUCTION BOUNDARY`: no live Edge Function was deployed or replaced. Production `ai-studio-assist` remains v1 with `verify_jwt=true`; the hardened candidate is source only.
+- `PRODUCTION BOUNDARY`: no live Edge Function was deployed or replaced. The hardened `ai-studio-assist` source is now in `main`, but Production remains v1 with `verify_jwt=true`.
 - `MIGRATION BOUNDARY`: this workspace/auth path uses the already-deployed private-registry list RPC and does not depend on the unapplied boolean RPC migration. The separate Production API candidate still requires the new migration before deployment.
 
 
