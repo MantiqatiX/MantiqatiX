@@ -11,7 +11,7 @@ const functionEnd = sql.indexOf("$function$;", functionStart);
 assert.notEqual(functionEnd, -1);
 const body = sql.slice(functionStart, functionEnd + "$function$;".length);
 
-const mantigoStart = webhook.indexOf('const {data:mantigo}=');
+const mantigoStart = webhook.indexOf('const {data:mantigoByRef}=');
 const mantigoEnd = webhook.indexOf('const {data:intentByRef}', mantigoStart);
 assert.ok(mantigoStart >= 0 && mantigoEnd > mantigoStart, "MantiGO webhook branch must remain identifiable");
 const mantigoBranch = webhook.slice(mantigoStart, mantigoEnd);
@@ -78,4 +78,33 @@ test("webhook delegates MantiGO persistence to the atomic RPC", () => {
 
 test("webhook never persists the raw card callback payload through the MantiGO RPC", () => {
   assert.doesNotMatch(mantigoBranch, /p_raw_payload:\s*raw/);
+});
+
+test("webhook bounds request JSON, rejects wrong callback types and uses redacted audit payloads", () => {
+  assert.match(webhook, /readBoundedPaymobJson\(req\)/);
+  assert.match(webhook, /PAYMOB_BODY_TOO_LARGE/);
+  assert.match(webhook, /UNSUPPORTED_CALLBACK_TYPE/);
+  assert.match(webhook, /buildPaymobAuditPayload\(raw,obj,order\)/);
+  assert.match(webhook, /p_raw_payload:auditPayload/);
+  assert.match(webhook, /raw_payload:auditPayload/);
+  assert.doesNotMatch(webhook, /p_raw_payload:\s*raw/);
+  assert.doesNotMatch(webhook, /raw_payload:\s*raw/);
+});
+
+test("MantiGO ledger resolution uses its distinct Paymob order metadata, not provider intention ID", () => {
+  assert.match(mantigoBranch, /metadata->>paymob_intention_order_id/);
+  assert.match(body, /metadata ->> 'paymob_intention_order_id'/);
+  assert.doesNotMatch(body, /provider_intent_id\s*<>\s*p_provider_order_id/);
+});
+
+test("Auth/Capture and partial captures cannot settle without independently verified captured amount", () => {
+  assert.match(webhook, /CAPTURE_REQUIRES_RECONCILIATION/);
+  assert.match(webhook, /PAYMOB_CAPTURE_REQUIRES_RECONCILIATION/);
+});
+
+test("normal payment failure callbacks cannot replay an event against a different payment intent", () => {
+  assert.match(webhook, /existing\.payment_intent_id!==intent\.id/);
+  assert.match(webhook, /PAYMENT_PROVIDER_EVENT_REPLAY_MISMATCH/);
+  assert.match(webhook, /\.eq\("status","PENDING"\)/);
+  assert.match(webhook, /PAYMENT_STATE_CONFLICT_REQUIRES_RECONCILIATION/);
 });
