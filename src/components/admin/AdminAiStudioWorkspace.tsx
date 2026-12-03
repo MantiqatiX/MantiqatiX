@@ -820,25 +820,33 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
                   <Folder className="h-4 w-4 text-amber-300" />
-                  MantiqatiX
+                  المشروع الحالي
                 </div>
-                <p className="mt-1 break-all text-[10px] text-slate-500" dir="ltr">MantiqatiX/mantiqatiX</p>
-                <a
-                  href="https://github.com/MantiqatiX/mantiqatiX"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 hover:text-indigo-200"
-                >
-                  فتح المستودع على GitHub
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+                <select value={activeLocalProject?.id ?? SOURCE_PROJECT_ID} onChange={(event) => switchStudioProject(event.target.value)}
+                  aria-label="اختيار مشروع Studio"
+                  className="mt-2 w-full rounded-lg border border-white/10 bg-[#101217] px-3 py-2 text-[10px] font-bold text-slate-200 outline-none focus:border-indigo-400/60">
+                  <option value={SOURCE_PROJECT_ID}>MantiqatiX • مصدر GitHub</option>
+                  {localProjects.map((project) => <option key={project.id} value={project.id}>{project.name} • محلي</option>)}
+                </select>
+                {activeLocalProject ? (
+                  <p className="mt-2 text-[9px] leading-4 text-emerald-200">مشروع محلي • {Object.keys(activeLocalProject.files).length} ملف • محفوظ في هذا المتصفح فقط</p>
+                ) : (
+                  <>
+                    <p className="mt-2 break-all text-[9px] text-slate-500" dir="ltr">MantiqatiX/mantiqatiX · main</p>
+                    <a href="https://github.com/MantiqatiX/mantiqatiX" target="_blank" rel="noopener noreferrer"
+                      className="mt-2 inline-flex items-center gap-1.5 text-[9px] font-bold text-indigo-300 hover:text-indigo-200">
+                      فتح المستودع على GitHub <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <p className="mt-1 text-[8px] text-slate-600">مصدر عام للقراءة فقط</p>
+                  </>
+                )}
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-black text-slate-400">مستكشف الملفات</span>
                   <span className={`rounded-md px-2 py-1 text-[9px] font-bold ${repositoryStatus === 'ready' || repositoryStatus === 'partial' ? 'bg-emerald-300/10 text-emerald-200' : 'bg-amber-300/10 text-amber-200'}`}>
-                    {repositoryStatus === 'ready' ? `${repositoryFiles.length} ملف` : repositoryStatus === 'partial' ? 'نتائج جزئية' : repositoryStatus === 'loading' ? 'تحميل...' : 'غير متاح'}
+                    {repositoryStatus === 'ready' ? `${projectFiles.length} ملف` : repositoryStatus === 'partial' ? 'نتائج جزئية' : repositoryStatus === 'loading' ? 'تحميل...' : 'غير متاح'}
                   </span>
                 </div>
                 <input
@@ -926,15 +934,27 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             </div>
 
             <div className="mt-auto border-t border-white/10 p-3">
-              <button
-                type="button"
-                disabled
-                className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[11px] font-bold text-slate-500 opacity-70"
-                title="يتطلب ربط خدمة إدارة المشروعات"
-              >
-                <Plus className="h-4 w-4" />
-                مشروع جديد
-              </button>
+              {projectCreatorOpen ? (
+                <form onSubmit={createLocalProject} className="space-y-2 rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-3">
+                  <label htmlFor="studio-local-project-name" className="block text-[10px] font-bold text-slate-200">اسم المشروع المحلي</label>
+                  <input id="studio-local-project-name" autoFocus value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)}
+                    maxLength={60} placeholder="مثال: متجر إلكتروني"
+                    className="w-full rounded-lg border border-white/10 bg-[#101217] px-3 py-2 text-[10px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-indigo-400/60" />
+                  <div className="flex items-center gap-2">
+                    <button type="submit" disabled={!newProjectName.trim() || localProjects.length >= 10}
+                      className="flex-1 rounded-lg bg-indigo-500 px-2 py-2 text-[10px] font-bold text-white hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40">إنشاء مشروع</button>
+                    <button type="button" onClick={() => { setProjectCreatorOpen(false); setNewProjectName(''); }}
+                      className="rounded-lg border border-white/10 px-2 py-2 text-[10px] text-slate-400 hover:bg-white/5">إلغاء</button>
+                  </div>
+                  <p className="text-[8px] leading-4 text-slate-500">يبدأ بملف index.html وREADME.md، ويُحفظ محلياً في هذا المتصفح دون رفع إلى GitHub.</p>
+                </form>
+              ) : (
+                <button type="button" onClick={() => setProjectCreatorOpen(true)} disabled={localProjects.length >= 10}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-300/20 bg-indigo-400/10 px-3 py-2.5 text-[11px] font-bold text-indigo-100 transition hover:bg-indigo-400/15 disabled:cursor-not-allowed disabled:opacity-40"
+                  title="إنشاء مساحة محلية جديدة في هذا المتصفح">
+                  <Plus className="h-4 w-4" /> مشروع محلي جديد
+                </button>
+              )}
             </div>
           </aside>
         )}
@@ -972,7 +992,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <Files className="h-4 w-4" />
                 </button>
               )}
-              <div className="text-[11px] font-bold text-slate-300" dir="rtl">مساحة العمل <span className="px-1.5 text-slate-600">/</span> مشروع MantiqatiX</div>
+              <div className="text-[11px] font-bold text-slate-300" dir="rtl">مساحة العمل <span className="px-1.5 text-slate-600">/</span> مشروع {activeProjectName}</div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
