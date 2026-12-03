@@ -110,7 +110,11 @@ Therefore:
 - Public directory contact fields remain hidden because no business has recorded public-contact consent.
 - The owner catalog portal is available through the public directory shell; this is not equivalent to the complete merchant dashboard.
 
-## 4. Required next order
+## 4. P1 API migration inventory
+
+The current-main route-by-route inventory is recorded in [Frontend API Migration Matrix 2026-12-04](FRONTEND_API_MIGRATION_MATRIX_20261204.md). It confirms that the closed PR #21 containment candidate is not merged; current main still has 66 AppContext fetch calls, 47 route templates and the seven legacy full-state/order/wallet/status paths. Do not describe the candidate's 54/40 fail-closed state as current production code.
+
+## 5. Required next order
 
 1. Finish exact-head CI for PR #128 and review its SQL proposal. Keep it Draft until a staging branch exists and the RPC passes failure/concurrency/idempotency tests.
 2. Reconcile the 328-entry Production migration ledger with source-controlled history before generating any migration.
@@ -123,7 +127,7 @@ Therefore:
 9. Complete P4/P5 operational and financial tests, including Paymob sandbox, reconciliation and rollback.
 10. Complete Android build/signing, accessibility, performance, backup/restore and final P6 release acceptance.
 
-## 5. Explicit non-claims
+## 6. Explicit non-claims
 
 - Public Pages deployment passing does not certify the full application.
 - A Security Advisor count does not equal confirmed vulnerabilities.
