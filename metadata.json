@@ -1,6 +1,16 @@
 {
-  "name": "MantiqatiX - منصة الأنشطة التجارية والكتالوجات الذكية",
+  "name": "MantiqatiX - الدليل العام للأنشطة والخدمات",
   "description": "منصة MantiqatiX المتكاملة لإدارة المشتركين والأنشطة التجارية بالتصنيف الوظيفي بالجنيه المصري (ج.م)، تتيح لكل نشاط صفحة تعريفية بغلاف وشعار، كتالوج حتى 150 منتج/خدمة، سلة طلبات متصلة بواتساب التاجر، وزر طلب الكتالوج المتصل بواتساب الإدارة مع دعوات عبر Gmail ونظام عمولات سري.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "seo": {
+    "title": "MantiqatiX - الدليل العام للأنشطة والخدمات",
+    "description": "MantiqatiX دليل للأنشطة والخدمات والكتالوجات العامة في مصر. تظهر البيانات بعد التحقق من مصدرها والتأكد من السماح بنشرها.",
+    "canonicalUrl": "https://mantiqatix.github.io/mantiqatiX/",
+    "language": "ar",
+    "locale": "ar_EG",
+    "direction": "rtl"
+  }
 }
