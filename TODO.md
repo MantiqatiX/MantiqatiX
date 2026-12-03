@@ -1,5 +1,16 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Central platform-admin SQL authority follow-up — 2026-12-03
+
+- `PASS — READ-ONLY PRODUCTION AUDIT`: `public.mnty_can_platform_admin()` currently delegates to `public.mnty_can('admin',NULL,NULL,NULL)`; the generic helper grants `admin` through OWNER/ADMIN role fallbacks without enforcing global platform scope for those branches.
+- `AFFECTED SQL CALLERS`: `admin_create_global_ad`, `fulfill_digital_page_publish`, `review_mantigo_captain_application`, and `set_mantigo_financial_config_backend`. All four are `SECURITY DEFINER`; read-only privilege inspection found `anon` execution false and `authenticated` execution true.
+- `MITIGATION — REPOSITORY ONLY`: PR #67 hardens `catalog-admin` specifically with a strict active global `SUPER_ADMIN` membership check. It does not fix the four SQL callers that still use the central generic helper.
+- `FOLLOW-UP SPECIFICATION`: `docs/PRODUCTION_PLATFORM_ROOT_AUTHORIZATION_FOLLOWUP_20261203.md` proposes changing the central helper to read only `private.platform_admins` for `auth.uid()`, retaining a narrow authenticated execute grant, and testing registered/nonregistered/anonymous callers.
+- `NOT APPLIED`: no Production SQL, function grant, schema, RLS policy, auth setting, registry row, or Edge Function was changed. Supabase CLI is not installed in the current runtime and package installation was unavailable, so no migration file was generated and no untracked SQL was applied.
+- `PR #67 STATUS`: merged as `5212b2f2aca85ef7f92cbb9480664cf4e6d3b7b1`; exact-head build and source verification succeeded. GitHub Pages push run `47132732509` and dynamic deployment run `47132728170` completed successfully. This deployment does not update Supabase Edge Functions or database functions.
+
+---
+
 ## Catalog platform-root authorization hardening — 2026-12-03
 
 - `PASS — READ-ONLY PRODUCTION INSPECTION`: active Production `catalog-admin` Edge Function is version 34. Its platform-root bypass calls `public.mnty_can_platform_admin()`.
