@@ -59,12 +59,21 @@ function assertWorkspacePermission(workspace: OwnerCatalogWorkspace): string {
   return branchId;
 }
 
-async function assertCurrentSession(session: Session): Promise<void> {
+async function getCurrentAccessToken(session: Session): Promise<string> {
   if (!supabase) throw new Error('SUPABASE_CLIENT_NOT_CONFIGURED');
-  if (!session?.user?.id || !session.access_token) throw new Error('AUTH_REQUIRED');
-  const { data, error } = await supabase.auth.getUser();
+  if (!session?.user?.id) throw new Error('AUTH_REQUIRED');
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const currentSession = sessionData.session;
+  if (!currentSession?.access_token || currentSession.user.id !== session.user.id) {
+    throw new Error('AUTH_SESSION_CHANGED');
+  }
+  const { data, error } = await supabase.auth.getUser(currentSession.access_token);
   if (error) throw error;
-  if (!data.user || data.user.id !== session.user.id) throw new Error('AUTH_SESSION_CHANGED');
+  if (!data.user || data.user.id !== session.user.id || data.user.is_anonymous) {
+    throw new Error('AUTH_SESSION_CHANGED');
+  }
+  return currentSession.access_token;
 }
 
 async function invokeBranchLocation(
@@ -74,11 +83,11 @@ async function invokeBranchLocation(
   coordinates?: BranchCoordinates,
 ): Promise<SavedBranchLocation> {
   const branchId = assertWorkspacePermission(workspace);
-  await assertCurrentSession(session);
+  const accessToken = await getCurrentAccessToken(session);
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
-    Authorization: 'Bearer ' + session.access_token,
+    Authorization: 'Bearer ' + accessToken,
     'Content-Type': 'application/json',
   };
   if (OFFICIAL_SUPABASE_PUBLISHABLE_KEY) headers.apikey = OFFICIAL_SUPABASE_PUBLISHABLE_KEY;
