@@ -177,16 +177,21 @@ jobs:
       - name: Production frontend build
         run: npm run build
 
+      # The canonical live-site browser gate runs after a successful main deployment
+      # in deploy-github-pages.yml. PR verification must not fail because the currently
+      # deployed production site is stale or unavailable; manual dispatch can still run it.
       - name: Install Chromium for deployed browser acceptance
+        if: github.event_name != 'pull_request'
         run: npx playwright install --with-deps chromium
 
       - name: Test deployed public directory in a real browser
+        if: github.event_name != 'pull_request'
         env:
           P6_BASE_URL: https://mantiqatix.github.io/mantiqatiX/
         run: npm run test:e2e:public
 
       - name: Upload deployed browser acceptance report
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: mantiqatix-p6-browser-acceptance-source-verification
