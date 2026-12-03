@@ -26,11 +26,10 @@ test("MantiGO payment row is locked and amount/currency are revalidated server-s
   assert.match(body, /FROM public\.mantigo_financial_ledger[\s\S]*?FOR UPDATE/);
   assert.match(body, /MANTIGO_AMOUNT_CURRENCY_MISMATCH/);
   assert.match(body, /MANTIGO_PAYMENT_PROVIDER_MISMATCH/);
-  assert.match(body, /v_ledger\\.provider_intent_id IS NULL/);
-  assert.match(body, /v_ledger\\.provider_intent_id <> p_provider_order_id/);
+  assert.match(body, /v_ledger\.provider_intent_id IS NULL/);
+  assert.match(body, /v_ledger\.provider_intent_id <> p_provider_order_id/);
   assert.match(body, /MANTIGO_PROVIDER_ORDER_MISMATCH/);
 });
-
 test("provider event is atomic and never misuses payment_intent_id for a MantiGO ledger id", () => {
   assert.match(body, /MANTIGO_RIDE_PAYMENT/);
   assert.match(body, /payment_intent_id,[\s\S]*?VALUES \([\s\S]*?NULL, p_external_event_id/);
