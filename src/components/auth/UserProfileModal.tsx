@@ -80,6 +80,8 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
   const [ordersRefreshToken, setOrdersRefreshToken] = useState(0);
+  const [cancellingOrderId, setCancellingOrderId] = useState('');
+  const [ordersActionError, setOrdersActionError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -150,6 +152,29 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
     };
   }, [isOpen, isCustomer, authSession.supabaseUserId, ordersRefreshToken]);
 
+  const cancelCustomerOrder = async (orderId: string) => {
+    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured || !authSession.supabaseUserId) return;
+    if (!window.confirm('هل تريد إلغاء هذا الطلب؟')) return;
+    setCancellingOrderId(orderId);
+    setOrdersActionError('');
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user || userData.user.id !== authSession.supabaseUserId || userData.user.is_anonymous) {
+        throw new Error('CUSTOMER_SESSION_NOT_VERIFIED');
+      }
+      const { data, error } = await supabase.functions.invoke('demo-order-status-update', {
+        body: { orderId, tenantId: 'MNTY-PLATFORM', newStatus: 'CANCELLED' },
+      });
+      if (error || data?.ok !== true || data?.order?.status !== 'CANCELLED') {
+        throw new Error('DEMO_ORDER_CANCELLATION_FAILED');
+      }
+      setOrdersRefreshToken((value) => value + 1);
+    } catch {
+      setOrdersActionError('تعذر إلغاء الطلب. قد تكون حالته تغيرت أو لم يعد الإلغاء متاحًا.');
+    } finally {
+      setCancellingOrderId('');
+    }
+  };
 
   useEffect(() => {
     if (isCustomer && currentCustomer) {
@@ -399,6 +424,9 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
               {!ordersLoading && ordersError && (
                 <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{ordersError}</div>
               )}
+              {ordersActionError && (
+                <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{ordersActionError}</div>
+              )}
               {!ordersLoading && !ordersError && customerOrders.length === 0 && (
                 <p className="text-xs text-slate-500 bg-slate-50 rounded-xl p-3 text-center">لا توجد طلبات مسجلة على هذا الحساب حتى الآن.</p>
               )}
@@ -444,6 +472,18 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
                                 <span dir="ltr">{new Date(event.createdAt).toLocaleString('ar-EG')}</span>
                               </div>
                             ))}
+                          </div>
+                        )}
+                        {['PENDING', 'CREATED'].includes(statusKey) && (
+                          <div className="border-t border-slate-100 pt-2 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => void cancelCustomerOrder(order.id)}
+                              disabled={Boolean(cancellingOrderId)}
+                              className="rounded-lg border border-rose-200 px-3 py-1.5 text-[10px] font-black text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                            >
+                              {cancellingOrderId === order.id ? 'جارٍ الإلغاء...' : 'إلغاء الطلب'}
+                            </button>
                           </div>
                         )}
                       </article>
