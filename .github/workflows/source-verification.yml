@@ -81,6 +81,12 @@ jobs:
       - name: Type-check isolated DEMO order Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-create/index.ts
 
+      - name: Type-check isolated DEMO order status update Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-status-update/index.ts
+
+      - name: Verify DEMO order status update security contract
+        run: node scripts/verify-demo-order-status-update.mjs
+
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
 
