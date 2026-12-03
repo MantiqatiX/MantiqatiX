@@ -19,9 +19,9 @@ Supabase remains the source of truth for production identity, permissions, and d
 5. Backup creation fails closed if the artifact or manifest cannot be committed. No success response is returned for partial writes.
 6. Download validates the backup ID, manifest registration, schema, required collections, manifest counts, decryption authentication, and snapshot digest. It never falls back to downloading the current live database.
 7. Restore requires an explicit registered backup ID and a verified encrypted artifact. It refuses path traversal, missing artifacts, schema mismatch, tampering, and incomplete snapshots.
-8. Restore and rollback preserve a separately encrypted Safety Snapshot and persist its manifest before attempting to replace the current local snapshot. Failed writes return an error and keep the Safety Snapshot.
-9. Added a Super Admin-only `POST /api/production/rollback` route sharing the verified restore path.
-10. The Section 13 JSON round-trip helper now reports `SIMULATED`, never `VERIFIED`. Production gates 17 (Backup & Restore) and 23 (Rollback) remain `BLOCKED` until a real isolated recovery drill is evidenced.
+8. Local snapshot restore preserves a separately encrypted Safety Snapshot and persists its manifest before attempting to replace the current local snapshot. This is not production rollback. Failed writes return an error and keep the Safety Snapshot.
+9. The local JSON restore route remains Super Admin-only. The production rollback endpoint intentionally remains HTTP 410 (`LEGACY_LOCAL_JSON_ROLLBACK_DISABLED`) until a Supabase-authoritative rollback contract is implemented and independently verified.
+10. The Section 13 JSON round-trip helper now reports `SIMULATED`, never `VERIFIED`. Production gates 17 (Backup & Restore) and 23 (Rollback) remain `BLOCKED` until a real isolated Supabase recovery and rollback drill is evidenced.
 
 ## Tests added to CI
 
