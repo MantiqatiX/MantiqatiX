@@ -50,21 +50,24 @@ type FileReadStatus = 'idle' | 'loading' | 'loaded' | 'error';
 const repositoryTreeUrl = 'https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1';
 const rawRepositoryBaseUrl = 'https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/';
 
-const localDraftStorageKey = (path: string) => `mantiqatix:ai-studio:draft:v1:${path}`;
+const localDraftStorageKey = (path: string, projectId = SOURCE_PROJECT_ID) =>
+  projectId === SOURCE_PROJECT_ID
+    ? `mantiqatix:ai-studio:draft:v1:${path}`
+    : `mantiqatix:ai-studio:draft:v1:${projectId}:${path}`;
 
-const readLocalDraft = (path: string): string | null => {
+const readLocalDraft = (path: string, projectId = SOURCE_PROJECT_ID): string | null => {
   try {
-    const value = window.localStorage.getItem(localDraftStorageKey(path));
+    const value = window.localStorage.getItem(localDraftStorageKey(path, projectId));
     return value !== null && value.length <= 180_000 ? value : null;
   } catch {
     return null;
   }
 };
 
-const writeLocalDraft = (path: string, content: string, original: string): boolean => {
+const writeLocalDraft = (path: string, content: string, original: string, projectId = SOURCE_PROJECT_ID): boolean => {
   if (content.length > 180_000) return false;
   try {
-    const key = localDraftStorageKey(path);
+    const key = localDraftStorageKey(path, projectId);
     if (content === original) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, content);
     return true;
@@ -111,6 +114,56 @@ type PreviewSize = 'desktop' | 'tablet' | 'mobile';
 type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
 type AssistantConversation = { id: string; title: string; updatedAt: number; messages: AssistantMessage[] };
+type LocalStudioProject = { id: string; name: string; createdAt: number; updatedAt: number; files: Record<string, string> };
+
+const SOURCE_PROJECT_ID = 'mantiqatix-source';
+const localStudioProjectsStorageKey = 'mantiqatix:ai-studio:projects:v1';
+const localStudioActiveProjectKey = 'mantiqatix:ai-studio:active-project:v1';
+
+const readLocalStudioProjects = (): LocalStudioProject[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(localStudioProjectsStorageKey);
+    if (!raw || raw.length > 1_200_000) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is LocalStudioProject => {
+      if (!item || typeof item !== 'object') return false;
+      const project = item as Partial<LocalStudioProject>;
+      if (typeof project.id !== 'string' || typeof project.name !== 'string' ||
+        typeof project.createdAt !== 'number' || typeof project.updatedAt !== 'number' ||
+        !project.files || typeof project.files !== 'object' || Array.isArray(project.files)) return false;
+      const files = Object.entries(project.files);
+      return files.length <= 100 && files.every(([path, content]) =>
+        typeof path === 'string' && path.length > 0 && !path.startsWith('/') && !path.split('/').includes('..') &&
+        typeof content === 'string' && content.length <= 180_000
+      );
+    }).slice(0, 10).map((project) => ({
+      id: project.id,
+      name: project.name.slice(0, 60),
+      createdAt: project.createdAt,
+      updatedAt: project.updatedAt,
+      files: Object.fromEntries(Object.entries(project.files).slice(0, 100)),
+    }));
+  } catch {
+    return [];
+  }
+};
+
+const readActiveStudioProjectId = (): string => {
+  if (typeof window === 'undefined') return SOURCE_PROJECT_ID;
+  try {
+    const value = window.localStorage.getItem(localStudioActiveProjectKey);
+    return value && value.length <= 100 ? value : SOURCE_PROJECT_ID;
+  } catch {
+    return SOURCE_PROJECT_ID;
+  }
+};
+
+const createStarterProjectFiles = (): Record<string, string> => ({
+  'index.html': '<!doctype html>\\n<html lang="ar" dir="rtl">\\n<head>\\n  <meta charset="utf-8">\\n  <meta name="viewport" content="width=device-width, initial-scale=1">\\n  <title>مشروعي الجديد</title>\\n  <style>body{font-family:system-ui,sans-serif;margin:0;padding:2rem;background:#f6f8fc;color:#172033}main{max-width:760px;margin:8vh auto;background:white;border-radius:24px;padding:2rem;box-shadow:0 16px 40px #17203314}h1{color:#4f46e5}</style>\\n</head>\\n<body>\\n  <main>\\n    <h1>مشروعي الجديد</h1>\\n    <p>ابدأ تعديل هذا الملف من محرر Studio ثم شغّل المعاينة.</p>\\n  </main>\\n</body>\\n</html>\\n',
+  'README.md': '# مشروعي الجديد\\n\\nمشروع محلي داخل مساحة MantiqatiX Studio.\\n\\n- الملفات والمسودات محفوظة في هذا المتصفح فقط.\\n- لا يوجد رفع تلقائي إلى GitHub أو خادم.\\n- معاينة HTML تعمل داخل sandbox معزول.\\n',
+});
 
 const localAssistantConversationsKey = 'mantiqatix:ai-studio:conversations:v1';
 const localFilesPanelWidthKey = 'mantiqatix:ai-studio:files-width:v1';
