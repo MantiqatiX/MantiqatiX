@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { publicAssetUrl } from '../../utils/publicAssetUrl';
 import {
   ArrowLeft,
   ArrowUpLeft,
@@ -39,7 +40,7 @@ const LazyPublicOwnerPortal = React.lazy(() =>
   import('./PublicOwnerPortal').then(({ PublicOwnerPortal }) => ({ default: PublicOwnerPortal })),
 );
 
-const BRAND_LOGO = '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png';
+const BRAND_LOGO = publicAssetUrl('/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png');
 
 type Sector = {
   id: string;
