@@ -53,6 +53,15 @@ const CATALOG_READ_ROLES = new Set([
   "SERVICE_PROVIDER", "PROVIDER_OWNER", "PROVIDER_ADMIN", "BRANCH_MANAGER",
 ]);
 
+/**
+ * @param {{
+ *   userId: string,
+ *   business: Record<string, any>,
+ *   branchId?: string | null,
+ *   memberships?: Array<Record<string, any>>,
+ *   isPlatformAdmin?: boolean
+ * }} args
+ */
 export function canReadScopedCatalog({ userId, business, branchId = null, memberships = [], isPlatformAdmin = false }) {
   if (!business || !text(business.id) || !text(business.tenant_id)) return false;
   if (isPlatformAdmin === true) return true;
