@@ -61,7 +61,7 @@ export const LoginModal: React.FC = () => {
 
       if (!result.success) {
         setErrorMsg(result.error || 'تعذر إكمال العملية.');
-      } else if (result.needsConfirmation || result.message) {
+      } else if (result.message) {
         setSuccessMsg(result.message || 'تم تنفيذ الطلب بنجاح.');
       }
     } catch {
