@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
+import { analyzeWorkspaceSource, canFormatJson, formatJsonSource, StudioDiagnostic } from '../../lib/aiStudioDiagnostics';
 import {
   addLocalStudioProject,
   createLocalStudioFile,
@@ -117,7 +118,7 @@ const isBrowsableRepositoryPath = (path: string, size: number) => {
   return (allowedRoot || allowedRootFile) && allowedExtension && !blockedPath && size <= 180_000;
 };
 
-type WorkspaceSurface = 'preview' | 'code' | 'changes';
+type WorkspaceSurface = 'preview' | 'code' | 'changes' | 'split';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
 type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
@@ -202,6 +203,7 @@ const surfaceLabels: Record<WorkspaceSurface, string> = {
   preview: 'المعاينة',
   code: 'الكود',
   changes: 'التغييرات',
+  split: 'عرض منقسم',
 };
 
 const countChangedLines = (original: string, draft: string) => {
@@ -255,8 +257,18 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewDocument, setPreviewDocument] = useState('');
   const [previewSourcePath, setPreviewSourcePath] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const [runtimeDiagnostics, setRuntimeDiagnostics] = useState<StudioDiagnostic[]>([]);
+  const [editorNotice, setEditorNotice] = useState('');
   const [patchExportError, setPatchExportError] = useState('');
-  const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
+  const diagnosticFilePath = selectedLocalProjectFile?.path ?? selectedFile;
+  const sourceDiagnostics = useMemo(
+    () => fileReadStatus === 'loaded' ? analyzeWorkspaceSource(diagnosticFilePath, draftContent) : [],
+    [diagnosticFilePath, draftContent, fileReadStatus],
+  );
+  const diagnostics = [...sourceDiagnostics, ...runtimeDiagnostics].slice(-30);
+  const canShowStaticDiagnostics = /\.(?:json|html?)$/i.test(diagnosticFilePath);
+  const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(diagnosticFilePath, draftContent);
 
   const startPanelResize = (panel: 'files' | 'assistant', event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
