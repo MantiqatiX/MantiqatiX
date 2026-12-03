@@ -121,7 +121,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       text: message.text,
     }));
     const context = fileReadStatus === 'loaded' && selectedFile
-      ? { path: selectedFile, content: draftContent.slice(0, 16000) }
+      ? { path: selectedFile, content: assistantMode === 'propose_changes' ? draftContent : draftContent.slice(0, 16000) }
       : undefined;
 
     setAssistantMessages((messages) => [...messages, { role: 'user', text: prompt }]);
@@ -765,13 +765,18 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setAssistantMode('propose_changes')}
-                  disabled={fileReadStatus !== 'loaded' || !selectedFile}
+                  disabled={fileReadStatus !== 'loaded' || !selectedFile || draftContent.length > 16000}
                   aria-pressed={assistantMode === 'propose_changes'}
                   className={`flex-1 rounded-lg px-2 py-2 text-[9px] font-bold transition ${assistantMode === 'propose_changes' ? 'bg-indigo-500/20 text-indigo-100' : 'text-slate-500 hover:text-white'} disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   اقتراح تعديل للملف
                 </button>
               </div>
+              {assistantMode === 'propose_changes' && draftContent.length > 16000 && (
+                <p role="alert" className="rounded-lg border border-amber-300/15 bg-amber-300/5 px-3 py-2 text-[9px] leading-5 text-amber-200">
+                  لا يمكن اقتراح تعديل لهذا الملف لأن حجمه يتجاوز حد السياق الكامل 16 ألف حرف. استخدم المحادثة للشرح دون إنشاء مقترح.
+                </p>
+              )}
               {selectedFile && fileReadStatus === 'loaded' && (
                 <div className="flex items-center gap-2 rounded-lg border border-indigo-300/15 bg-indigo-400/5 px-2.5 py-2 text-[9px] text-indigo-200">
                   <FileCode2 className="h-3 w-3 shrink-0" />
@@ -796,7 +801,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 </span>
                 <button
                   type="submit"
-                  disabled={!assistantEnabled || assistantSending || !assistantDraft.trim() || (assistantMode === 'propose_changes' && fileReadStatus !== 'loaded')}
+                  disabled={!assistantEnabled || assistantSending || !assistantDraft.trim() || (assistantMode === 'propose_changes' && (fileReadStatus !== 'loaded' || draftContent.length > 16000))}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="إرسال الطلب إلى Gemini"
                 >
