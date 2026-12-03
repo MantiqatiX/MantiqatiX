@@ -616,6 +616,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   };
 
   useEffect(() => {
+    if (activeProjectId !== SOURCE_PROJECT_ID) {
+      setRepositoryStatus('ready');
+      setRepositoryWasTruncated(false);
+      return;
+    }
     const controller = new AbortController();
 
     const loadRepositoryTree = async () => {
@@ -650,13 +655,27 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
     void loadRepositoryTree();
     return () => controller.abort();
-  }, [treeReload]);
+  }, [treeReload, activeProjectId]);
 
   useEffect(() => {
     if (!selectedFile) {
       setFileContent('');
       setDraftContent('');
       setFileReadStatus('idle');
+      return;
+    }
+
+    if (activeProjectId !== SOURCE_PROJECT_ID) {
+      const localContent = activeLocalProject?.files[selectedFile];
+      if (typeof localContent !== 'string' || localContent.length > 180_000) {
+        setFileContent('');
+        setDraftContent('');
+        setFileReadStatus('error');
+        return;
+      }
+      setFileContent(localContent);
+      setDraftContent(readLocalDraft(selectedFile, activeProjectId) ?? localContent);
+      setFileReadStatus('loaded');
       return;
     }
 
@@ -672,7 +691,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
         if (content.length > 220_000) throw new Error('GITHUB_FILE_TOO_LARGE');
         if (!controller.signal.aborted) {
           setFileContent(content);
-          setDraftContent(readLocalDraft(selectedFile) ?? content);
+          setDraftContent(readLocalDraft(selectedFile, SOURCE_PROJECT_ID) ?? content);
           setFileReadStatus('loaded');
         }
       } catch {
@@ -682,9 +701,12 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
     void loadFile();
     return () => controller.abort();
-  }, [selectedFile]);
+  }, [selectedFile, activeProjectId, activeLocalProject]);
 
-  const visibleRepositoryFiles = repositoryFiles
+  const projectFiles = activeLocalProject
+    ? Object.entries(activeLocalProject.files).map(([path, content]) => ({ path, size: content.length }))
+    : repositoryFiles;
+  const visibleRepositoryFiles = projectFiles
     .filter((file) => file.path.toLocaleLowerCase().includes(repositorySearch.trim().toLocaleLowerCase()))
     .slice(0, 100);
   const repositoryTree = buildRepositoryTree(visibleRepositoryFiles);
