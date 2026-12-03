@@ -83,13 +83,13 @@ jobs:
         run: node scripts/verify-production-edge-origins.mjs
 
       - name: Type-check authenticated production order Edge Function
-        run: deno check --no-lock supabase/functions/order-create/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/order-create/index.ts
 
       - name: Type-check authenticated production order status Edge Function
-        run: deno check --no-lock supabase/functions/order-status-update/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/order-status-update/index.ts
 
       - name: Type-check authenticated Paymob payment intent Edge Function
-        run: deno check --no-lock supabase/functions/payment-intent/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/payment-intent/index.ts
 
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
