@@ -46,12 +46,13 @@ Production `process_verified_provider_payment` atomically confirms a successful 
 - `reconciliation_status = RECONCILED`
 - `ledger_status = NOT_POSTED`
 
-This is operational reconciliation, not a completed general-ledger posting. Account mapping and a tested journal-posting step remain required before accounting can be marked complete.
+This is operational reconciliation, not a completed general-ledger posting. Production `chart_of_accounts` currently contains **zero rows**, so the settlement RPC's required accounts (1020 and beneficiary-specific accounts) are absent. Account mapping and a tested journal-posting step remain required before accounting can be marked complete.
 
 ### 3. Settlement execution and authorization
 
 - `create_settlement_backend` is executable only by `service_role`, while deployed `settlement-create` v6 calls it through a user-scoped client. This path is inconsistent with the live function ACL and must be verified/fixed before use.
 - `settlement-financial-atomic` v5 calls `create_settlement_and_post_journal` through service role. The RPC checks for an active finance-capable tenant membership but the inspected predicate does not bind that membership to the target business/branch.
+- The settlement RPC requires chart-of-accounts entries 1020 and either 2010 or 2050/5030 depending on beneficiary type. Production currently has zero `chart_of_accounts` rows, so settlement journal posting cannot complete until the chart is provisioned and verified.
 - The settlement RPC creates and posts journal entries and marks the settlement `SETTLED`; this alone is not evidence that an external bank/wallet payout actually occurred. A provider-confirmed payout reference and reconciliation lifecycle are still needed.
 
 ### 4. Paymob callback
