@@ -1064,14 +1064,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ) => {
       if (!session?.user) return;
       const userId = session.user.id;
-      setAuthSession((previous) => ({
-        ...previous,
-        role: previous.role,
-        userEmail: session.user.email || previous.userEmail,
+      // Supabase Auth confirms identity only. Until a server-backed workspace
+      // authorization flow is implemented, never inherit an old browser role.
+      authTokenRef.current = null;
+      pendingAuthPromiseRef.current = null;
+      setAuthSession({
+        role: 'guest',
+        userEmail: session.user.email || undefined,
         supabaseUserId: userId,
         supabaseMembershipRoles: [],
         supabaseMembershipStatus: 'loading',
-      }));
+      });
       if (showIdentityPanel) setIsLoginModalOpen(true);
 
       // Defer the RPC until after Supabase's auth-state callback releases its lock.
