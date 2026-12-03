@@ -584,3 +584,13 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `VALIDATION`: latest-head source verification and frontend build succeeded before merge. Main Pages publication is tracked by its GitHub Actions run; do not claim production UI deployment until that run succeeds.
 - `STILL OPEN — FRONTEND FIRST`: project selector/new local project workflow, per-project chat history, project-level file create/rename/move/delete (local workspace only until persistence exists), syntax highlighting/basic formatting, resizable desktop panels, split editor/preview, and runtime/build diagnostics. Keep all these UI-only until the frontend phase is approved as complete.
 - `NOT STARTED IN THIS PHASE`: new backend integration, database persistence, GitHub write access, AI service activation, or deployment mutations.
+
+
+
+## Additional Studio frontend increments — 2026-12-03
+
+- `MERGED — PR #100`: added browser-local Studio conversation history, new conversation creation, restoring recent conversations, and titles derived from the first user prompt. History is capped to 20 conversations and bounded localStorage payload sizes. No server-side sync or cross-device persistence is claimed.
+- `MERGED — PR #101`: added desktop resizable file and assistant panels with bounded widths, pointer dragging, keyboard arrow resizing, and accessible vertical separators. Mobile pane switching is unchanged.
+- `VALIDATION`: both PRs passed exact-head source verification and frontend build before merge. PR #100 main Pages build/deploy run `47193527207` / `47193528704` completed successfully for SHA `3801fd4`. PR #101 has just merged as `e95f6ae`; its main Pages build/deploy must be verified separately.
+- `NEXT FRONTEND SLICES`: conversation rename/delete/search; local project selector and recent-project UI with explicit local-only state; synchronized local project drafts; split editor/preview layout; syntax highlighting and basic formatting; diagnostics panel; improve tablet/RTL/LTR keyboard and accessibility review.
+- `BOUNDARY`: do not add project persistence, GitHub writes, AI activation, or database features in this frontend-first phase.
