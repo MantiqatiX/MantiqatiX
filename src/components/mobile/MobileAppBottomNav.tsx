@@ -18,7 +18,14 @@ import {
   Coins,
   TrendingUp,
 } from 'lucide-react';
-import { resolveBusinessLogo, resolveBusinessCover } from '../../utils/rules';
+import { resolveBusinessLogo } from '../../utils/rules';
+
+const normalizeEgyptianWhatsAppNumber = (phone: string): string => {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('20')) return digits;
+  if (digits.startsWith('0')) return `20${digits.slice(1)}`;
+  return digits;
+};
 
 export const MobileAppBottomNav: React.FC = () => {
   const {
@@ -43,7 +50,15 @@ export const MobileAppBottomNav: React.FC = () => {
   const [isSponsoredFeedDrawerOpen, setIsSponsoredFeedDrawerOpen] = useState(false);
   const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
-  const sponsoredAdsList = businesses.filter((b) => b.isVerified || b.subscriptionTier === 'advanced').slice(0, 8);
+  // Only approved sponsored-ad requests belong in the sponsored feed.
+  // Verification or subscription tier alone does not mean a business has paid for an ad.
+  const sponsoredAdsList = adRequests
+    .filter((request) => request.type === 'sponsored_ad' && request.status === 'approved')
+    .slice(0, 8)
+    .map((request) => ({
+      request,
+      business: businesses.find((business) => business.id === request.businessId) ?? null,
+    }));
 
   return (
     <>
@@ -77,15 +92,20 @@ export const MobileAppBottomNav: React.FC = () => {
             type="button"
             data-testid="mobile-nav-sponsored-feed-btn"
             aria-haspopup="dialog"
+            aria-label={`مركز الإعلانات الممولة - ${sponsoredAdsList.length} إعلان معتمد`}
             aria-expanded={isSponsoredFeedDrawerOpen}
             onClick={() => setIsSponsoredFeedDrawerOpen(true)}
             className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-400 hover:text-amber-300 transition-all cursor-pointer relative"
           >
             <div className="relative">
-              <Megaphone className="w-5 h-5 mb-0.5 text-amber-400 animate-bounce" />
-              <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              <Megaphone className="w-5 h-5 mb-0.5 text-amber-400" />
+              {sponsoredAdsList.length > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-4 h-4 rounded-full bg-rose-500 px-1 text-[9px] font-black text-white flex items-center justify-center border border-slate-950">
+                  {sponsoredAdsList.length}
+                </span>
+              )}
             </div>
-            <span className="text-[10px] font-black text-amber-300">عروض ممولة</span>
+            <span className="text-[10px] font-black text-amber-300">إعلانات ممولة</span>
           </button>
 
           {/* Tab 3: MantyGo Bidding */}
@@ -176,8 +196,8 @@ export const MobileAppBottomNav: React.FC = () => {
                   <Flame className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-white">مركز العروض الممولة الحية (Sponsored Feed)</h3>
-                  <p className="text-[10px] text-amber-300 font-bold">أحدث التخفيضات والإعلانات الممولة بالمنطقة</p>
+                  <h3 className="font-black text-sm text-white">مركز الإعلانات الممولة المعتمدة</h3>
+                  <p className="text-[10px] text-amber-300 font-bold">{sponsoredAdsList.length} حملة إعلانية معتمدة حالياً</p>
                 </div>
               </div>
               <button
@@ -229,75 +249,107 @@ export const MobileAppBottomNav: React.FC = () => {
               </button>
             </div>
 
-            {/* Sponsored Feed List Cards */}
+            {/* Sponsored Feed: approved campaigns only */}
             <div className="space-y-3">
-              {sponsoredAdsList.map((adBiz) => (
-                <div
-                  key={adBiz.id}
-                  className="p-3.5 rounded-2xl bg-slate-800/90 border border-slate-700 space-y-3 shadow-md"
-                >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={resolveBusinessLogo(adBiz)}
-                      alt={adBiz.name}
-                      className="w-12 h-12 rounded-2xl object-cover border-2 border-amber-400 bg-white shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <h4 className="font-black text-xs text-white truncate">{adBiz.name}</h4>
-                        <span className="bg-amber-400 text-slate-950 font-black text-[9px] px-2 py-0.5 rounded-full shrink-0">
-                          ممول ⭐
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-slate-300 font-bold truncate mt-0.5">
-                        {adBiz.category} • {adBiz.governorate}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="text-[11px] text-slate-200 font-bold line-clamp-2 leading-relaxed">
-                    {adBiz.bio || 'خصم وحلول مميزة مقدمة من النشاط المعتمد عبر منصة MantiqatiX.'}
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-700/80">
-                    {adBiz.ownerWhatsApp ? (
-                      <a
-                        href={`https://wa.me/20${adBiz.ownerWhatsApp.replace(/^0+/, '')}?text=${encodeURIComponent(`مرحباً ${adBiz.name}، تواصلت معكم من خلال الإعلان الممول بالتطبيق`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[10px] py-1.5 px-2 rounded-xl flex items-center justify-center gap-1"
-                      >
-                        <MessageCircle className="w-3 h-3" />
-                        <span>واتساب</span>
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          openMemberMessagingForTarget('business', adBiz.id);
-                          setIsSponsoredFeedDrawerOpen(false);
-                        }}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[10px] py-1.5 px-2 rounded-xl flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <MessageCircle className="w-3 h-3" />
-                        <span>مراسلة بالمنصة</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedBusinessId(adBiz.id);
-                        setCurrentView('public_storefront');
-                        setIsSponsoredFeedDrawerOpen(false);
-                      }}
-                      className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[10px] py-1.5 px-2 rounded-xl flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>المتجر</span>
-                    </button>
-                  </div>
+              {sponsoredAdsList.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-800/60 px-4 py-8 text-center">
+                  <Megaphone className="mx-auto mb-2 h-7 w-7 text-slate-500" aria-hidden="true" />
+                  <p className="text-xs font-black text-slate-200">لا توجد إعلانات ممولة معتمدة حالياً</p>
+                  <p className="mt-1 text-[10px] leading-5 text-slate-400">ستظهر هنا الحملات التي اعتمدتها إدارة المنصة فقط.</p>
                 </div>
-              ))}
+              ) : (
+                sponsoredAdsList.map(({ request, business }) => {
+                  const advertiserName = business?.name || request.businessName;
+                  const advertiserPhone = request.contactWhatsApp || business?.ownerWhatsApp || '';
+                  const advertiserDescription = request.description?.trim();
+                  const advertiserImage = request.imageUrl || (business ? resolveBusinessLogo(business) : undefined);
+
+                  return (
+                    <article
+                      key={request.id}
+                      className="space-y-3 rounded-2xl border border-slate-700 bg-slate-800/90 p-3.5 shadow-md"
+                    >
+                      <div className="flex items-center gap-3">
+                        {advertiserImage ? (
+                          <img
+                            loading="lazy"
+                            decoding="async"
+                            src={advertiserImage}
+                            alt={request.title || advertiserName}
+                            className="h-12 w-12 shrink-0 rounded-2xl border-2 border-amber-400 bg-white object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-slate-900 text-amber-300">
+                            <Megaphone className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <h4 className="truncate text-xs font-black text-white">{advertiserName}</h4>
+                            <span className="shrink-0 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black text-slate-950">إعلان معتمد</span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[10px] font-bold text-slate-300">
+                            {business ? `${business.category} • ${business.governorate}` : 'حملة إعلانية معتمدة'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h4 className="text-[11px] font-black text-amber-200">{request.title}</h4>
+                        {advertiserDescription && (
+                          <p className="mt-1 line-clamp-3 text-[11px] font-bold leading-relaxed text-slate-200">
+                            {advertiserDescription}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 border-t border-slate-700/80 pt-1">
+                        {advertiserPhone ? (
+                          <a
+                            href={`https://wa.me/${normalizeEgyptianWhatsAppNumber(advertiserPhone)}?text=${encodeURIComponent(`مرحباً ${advertiserName}، تواصلت معكم من خلال إعلانكم على MantiqatiX`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-2 py-1.5 text-[10px] font-black text-white hover:bg-emerald-500"
+                          >
+                            <MessageCircle className="h-3 w-3" />
+                            <span>واتساب المعلن</span>
+                          </a>
+                        ) : business ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              openMemberMessagingForTarget('business', business.id);
+                              setIsSponsoredFeedDrawerOpen(false);
+                            }}
+                            className="flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-2 py-1.5 text-[10px] font-black text-white hover:bg-indigo-500"
+                          >
+                            <MessageCircle className="h-3 w-3" />
+                            <span>مراسلة النشاط</span>
+                          </button>
+                        ) : (
+                          <span className="flex items-center justify-center rounded-xl border border-slate-700 px-2 py-1.5 text-center text-[9px] font-bold text-slate-400">لا يوجد تواصل متاح</span>
+                        )}
+                        {business ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedBusinessId(business.id);
+                              setCurrentView('public_storefront');
+                              setIsSponsoredFeedDrawerOpen(false);
+                            }}
+                            className="flex items-center justify-center gap-1 rounded-xl bg-amber-400 px-2 py-1.5 text-[10px] font-black text-slate-950 hover:bg-amber-300"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>فتح النشاط</span>
+                          </button>
+                        ) : (
+                          <span className="flex items-center justify-center rounded-xl border border-slate-700 px-2 py-1.5 text-center text-[9px] font-bold text-slate-400">إعلان مستقل</span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
