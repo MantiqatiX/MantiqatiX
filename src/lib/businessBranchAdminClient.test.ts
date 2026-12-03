@@ -14,6 +14,8 @@ test('rejects missing or partially supplied branch coordinates', () => {
   assert.throws(() => normalizeBranchCoordinates('', ''), /BRANCH_COORDINATES_REQUIRED/);
   assert.throws(() => normalizeBranchCoordinates('30.0', ''), /BRANCH_COORDINATES_REQUIRED/);
   assert.throws(() => normalizeBranchCoordinates(null, 31), /BRANCH_COORDINATES_REQUIRED/);
+  assert.throws(() => normalizeBranchCoordinates(false, 31), /BRANCH_COORDINATES_REQUIRED/);
+  assert.throws(() => normalizeBranchCoordinates({ value: 30 }, 31), /BRANCH_COORDINATES_REQUIRED/);
 });
 
 test('rejects non-finite and out-of-range branch coordinates', () => {
