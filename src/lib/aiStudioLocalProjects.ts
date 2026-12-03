@@ -27,7 +27,7 @@ export function isSafeLocalStudioPath(path: string): boolean {
   const parts = value.split("/");
   const blocked = parts.some((part) => {
     const lower = part.toLowerCase();
-    return lower.startsWith(".env") || ["node_modules", "dist", "secret", "secrets"].includes(lower);
+    return lower.startsWith(".env") || ["node_modules", "dist", "secret", "secrets", "__proto__", "prototype", "constructor"].includes(lower);
   });
   return !blocked && parts.every((part) => part && part !== "." && part !== ".." && /^[a-zA-Z0-9._ -]+$/.test(part));
 }
