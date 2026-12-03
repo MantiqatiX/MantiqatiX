@@ -185,6 +185,7 @@ Deno.serve(async (req: Request) => {
       // A public catalogue needs a real branch even while operations are paused;
       // the approved profile may remain visible without exposing sellable items.
       if (!branches?.length && catalogPublished) return null;
+      // The requested branch is resolved only from this tenant/business-scoped ACTIVE branch query.
       const branch: any = selectPublicBranch(branches || [], requestedBranchId);
       if (requestedBranchId && !branch) return null;
       const branchId = String(branch?.id || "");
