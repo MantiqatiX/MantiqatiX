@@ -101,7 +101,7 @@ $function$;
 -- Preserve the known Production boundary: no direct invocation by PUBLIC,
 -- anon or authenticated. Do not widen service_role or client permissions.
 REVOKE ALL ON FUNCTION public.smm_bootstrap_first_admin()
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 COMMENT ON TABLE smm_private.smm_admin_bootstrap_latch IS
   'Permanent one-time SMM administrator bootstrap latch. Independent of Auth users and never cascades on Auth deletion.';
