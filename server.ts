@@ -4384,6 +4384,8 @@ async function startServer() {
       const db = ensureProductionDb();
       const { record, snapshot, verification } = loadVerifiedBackupSnapshot(db, String(req.params.id || ''));
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store, private, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
       res.setHeader('Content-Disposition', `attachment; filename="mantiqatix-backup-${record.id}.json"`);
       res.setHeader('X-Backup-Checksum', verification.expectedChecksum);
       res.setHeader('X-Backup-Verification', verification.strength);
@@ -4490,7 +4492,7 @@ async function startServer() {
       ...verified.snapshot,
       schemaVersion: CURRENT_SCHEMA_VERSION,
       backupRecords: safetyDb.backupRecords,
-      securityAuditLogs: [restoreAudit, ...(verified.snapshot.securityAuditLogs || [])].slice(0, 200),
+      securityAuditLogs: [restoreAudit, safetyAudit, ...(verified.snapshot.securityAuditLogs || [])].slice(0, 200),
       committedAt: new Date().toISOString(),
     };
 
