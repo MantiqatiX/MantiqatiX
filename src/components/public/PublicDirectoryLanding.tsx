@@ -209,6 +209,7 @@ export const PublicDirectoryLanding: React.FC = () => {
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
+  const [specialty, setSpecialty] = useState('all');
   const [governorate, setGovernorate] = useState('all');
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -251,11 +252,19 @@ export const PublicDirectoryLanding: React.FC = () => {
     () => Array.from(new Set(activities.map((activity) => activity.governorate).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
     [activities],
   );
+  const specialties = useMemo(
+    () => Array.from(new Set(activities
+      .filter((activity) => category === 'all' || activity.category === category)
+      .map((activity) => activity.activitySpecialty)
+      .filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
+    [activities, category],
+  );
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('ar');
     const sector = SECTORS.find((entry) => entry.id === activeSector);
     const matches = activities.filter((activity) => {
       if (category !== 'all' && activity.category !== category) return false;
+      if (specialty !== 'all' && activity.activitySpecialty !== specialty) return false;
       if (governorate !== 'all' && activity.governorate !== governorate) return false;
       const haystack = buildPublicDirectorySearchText(activity);
       if (query && !haystack.includes(query)) return false;
@@ -263,11 +272,12 @@ export const PublicDirectoryLanding: React.FC = () => {
       return true;
     });
     return userLocation ? sortPublicDirectoryByDistance(matches, userLocation) : matches;
-  }, [activities, category, governorate, search, activeSector, userLocation]);
+  }, [activities, category, specialty, governorate, search, activeSector, userLocation]);
 
   const resetFilters = () => {
     setSearch('');
     setCategory('all');
+    setSpecialty('all');
     setGovernorate('all');
     setActiveSector(null);
     setUserLocation(null);
@@ -471,11 +481,20 @@ export const PublicDirectoryLanding: React.FC = () => {
               </label>
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
                 <Filter className="h-4 w-4 text-slate-400" />
-                <select value={category} onChange={(event) => { setCategory(event.target.value); setVisibleCount(20); }} aria-label="تصفية التخصص" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
-                  <option value="all">كل التخصصات</option>
+                <select value={category} onChange={(event) => { setCategory(event.target.value); setSpecialty('all'); setVisibleCount(20); }} aria-label="اختيار النشاط" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
+                  <option value="all">كل الأنشطة</option>
                   {categories.map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
               </label>
+              {category !== 'all' && specialties.length > 0 ? (
+                <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
+                  <Filter className="h-4 w-4 text-slate-400" />
+                  <select value={specialty} onChange={(event) => { setSpecialty(event.target.value); setVisibleCount(20); }} aria-label="اختيار التخصص" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
+                    <option value="all">كل تخصصات النشاط</option>
+                    {specialties.map((value) => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+              ) : null}
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
                 <MapPin className="h-4 w-4 text-slate-400" />
                 <select value={governorate} onChange={(event) => { setGovernorate(event.target.value); setVisibleCount(20); }} aria-label="تصفية المحافظة" className="h-11 min-w-40 bg-transparent text-xs font-bold text-slate-700 outline-none">
@@ -487,7 +506,7 @@ export const PublicDirectoryLanding: React.FC = () => {
                 <LocateFixed className="h-4 w-4" />
                 {isLocating ? 'جارٍ تحديد موقعك...' : userLocation ? 'إلغاء القرب مني' : 'قريب مني'}
               </button>
-              {(search || category !== 'all' || governorate !== 'all' || activeSector || userLocation) ? <button type="button" onClick={resetFilters} className="h-11 rounded-xl px-4 text-xs font-black text-rose-700 transition hover:bg-rose-50">مسح الفلاتر</button> : null}
+              {(search || category !== 'all' || specialty !== 'all' || governorate !== 'all' || activeSector || userLocation) ? <button type="button" onClick={resetFilters} className="h-11 rounded-xl px-4 text-xs font-black text-rose-700 transition hover:bg-rose-50">مسح الفلاتر</button> : null}
             </div>
             {locationError ? <p role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold leading-6 text-amber-900">{locationError}</p> : null}
             {userLocation ? <p role="status" className="mb-5 text-xs font-bold text-emerald-800">يتم ترتيب الأنشطة التي نشرت مواقع فروعها المصرح بها من الأقرب إلى الأبعد دون تحديد نطاق مسافة ثابت.</p> : null}
