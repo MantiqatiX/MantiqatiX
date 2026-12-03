@@ -1,0 +1,358 @@
+import React, { useState } from 'react';
+import {
+  ArrowUp,
+  ChevronDown,
+  CircleDot,
+  Code2,
+  ExternalLink,
+  Eye,
+  FileCode2,
+  Files,
+  GitBranch,
+  History,
+  LockKeyhole,
+  MessageSquare,
+  Monitor,
+  PanelLeftClose,
+  PanelRightClose,
+  Plus,
+  RefreshCw,
+  Smartphone,
+  Sparkles,
+  Tablet,
+} from 'lucide-react';
+
+type WorkspaceSurface = 'preview' | 'code' | 'changes';
+type PreviewSize = 'desktop' | 'tablet' | 'mobile';
+
+const surfaceLabels: Record<WorkspaceSurface, string> = {
+  preview: 'المعاينة',
+  code: 'الكود',
+  changes: 'التغييرات',
+};
+
+const previewWidths: Record<PreviewSize, string> = {
+  desktop: 'max-w-full',
+  tablet: 'max-w-[760px]',
+  mobile: 'max-w-[390px]',
+};
+
+/**
+ * The workspace shell is intentionally UI-only until secure project storage,
+ * repository access, a sandboxed preview service, and an authenticated Gemini
+ * endpoint are available. It must never pretend that edits or AI requests ran.
+ */
+export const AdminAiStudioWorkspace: React.FC = () => {
+  const [surface, setSurface] = useState<WorkspaceSurface>('preview');
+  const [previewSize, setPreviewSize] = useState<PreviewSize>('desktop');
+  const [filesPanelOpen, setFilesPanelOpen] = useState(true);
+  const [assistantPanelOpen, setAssistantPanelOpen] = useState(true);
+
+  return (
+    <section
+      aria-label="مساحة تطوير MantiqatiX"
+      dir="ltr"
+      className="-mx-5 -my-5 flex min-h-[calc(100vh-5rem)] flex-col overflow-hidden bg-[#111318] text-slate-100 lg:-mx-8"
+      data-testid="ai-studio-workspace"
+    >
+      <header className="flex min-h-[62px] flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171a21] px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-violet-600 text-white shadow-lg shadow-indigo-950/40">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="min-w-0" dir="rtl">
+            <div className="flex items-center gap-2">
+              <h2 className="truncate text-sm font-black text-white">MantiqatiX Studio</h2>
+              <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[9px] font-bold text-amber-200">
+                واجهة أولية
+              </span>
+            </div>
+            <p className="truncate text-[10px] text-slate-400">بيئة تطوير شبيهة بتجربة AI Studio Build</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://github.com/MantiqatiX/mantiqatiX"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-[11px] font-bold text-slate-300 transition hover:bg-white/5 hover:text-white"
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            <span>المستودع</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[10px] text-slate-400" dir="rtl">
+            <CircleDot className="h-3 w-3 text-amber-300" />
+            ربط المشروع قيد الإعداد
+          </div>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {filesPanelOpen && (
+          <aside className="flex w-full shrink-0 flex-col border-b border-white/10 bg-[#171a21] lg:w-[244px] lg:border-b-0 lg:border-r" dir="rtl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2 text-xs font-black text-slate-200">
+                <Files className="h-4 w-4 text-indigo-300" />
+                ملفات المشروع
+              </div>
+              <button
+                type="button"
+                onClick={() => setFilesPanelOpen(false)}
+                className="rounded-md p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white"
+                aria-label="إخفاء لوحة الملفات"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-3">
+              <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                  <Folder className="h-4 w-4 text-amber-300" />
+                  MantiqatiX
+                </div>
+                <p className="mt-1 break-all text-[10px] text-slate-500" dir="ltr">MantiqatiX/mantiqatiX</p>
+                <a
+                  href="https://github.com/MantiqatiX/mantiqatiX"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-bold text-indigo-300 hover:text-indigo-200"
+                >
+                  فتح المستودع على GitHub
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black text-slate-400">مستكشف الملفات</span>
+                <span className="rounded-md bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">غير متصل</span>
+              </div>
+              <div className="rounded-xl border border-dashed border-white/15 bg-black/10 px-3 py-5 text-center">
+                <FileCode2 className="mx-auto h-6 w-6 text-slate-600" />
+                <p className="mt-2 text-[11px] font-bold text-slate-300">لم يتم تحميل ملفات المشروع</p>
+                <p className="mt-1 text-[10px] leading-5 text-slate-500">
+                  سيظهر مستكشف الملفات بعد إضافة اتصال آمن بالمستودع. لا يتم عرض ملفات تجريبية على أنها ملفات حقيقية.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
+                <div className="flex items-center gap-2 text-[10px] font-black text-slate-400">
+                  <History className="h-3.5 w-3.5" />
+                  سجل المحادثات
+                </div>
+                <p className="mt-2 text-[10px] leading-5 text-slate-500">حفظ المحادثات واستعادتها غير مفعّل حتى ربط تخزين المشاريع.</p>
+              </div>
+            </div>
+
+            <div className="mt-auto border-t border-white/10 p-3">
+              <button
+                type="button"
+                disabled
+                className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[11px] font-bold text-slate-500 opacity-70"
+                title="يتطلب ربط خدمة إدارة المشروعات"
+              >
+                <Plus className="h-4 w-4" />
+                مشروع جديد
+              </button>
+            </div>
+          </aside>
+        )}
+
+        <main className="flex min-h-[520px] min-w-0 flex-1 flex-col bg-[#111318]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#171a21] px-3 py-2.5">
+            <div className="flex items-center gap-2">
+              {!filesPanelOpen && (
+                <button
+                  type="button"
+                  onClick={() => setFilesPanelOpen(true)}
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  aria-label="إظهار لوحة الملفات"
+                >
+                  <Files className="h-4 w-4" />
+                </button>
+              )}
+              <div className="text-[11px] font-bold text-slate-300" dir="rtl">مساحة العمل <span className="px-1.5 text-slate-600">/</span> مشروع MantiqatiX</div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+              {(['preview', 'code', 'changes'] as WorkspaceSurface[]).map((item) => {
+                const Icon = item === 'preview' ? Eye : item === 'code' ? Code2 : History;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setSurface(item)}
+                    aria-pressed={surface === item}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-bold transition ${surface === item ? 'bg-indigo-500/20 text-indigo-200 shadow-inner' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {surfaceLabels[item]}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1">
+              <div className="mr-1 hidden items-center gap-1 rounded-lg border border-white/10 p-1 sm:flex">
+                {([
+                  ['desktop', Monitor],
+                  ['tablet', Tablet],
+                  ['mobile', Smartphone],
+                ] as const).map(([size, Icon]) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setPreviewSize(size)}
+                    aria-label={size === 'desktop' ? 'عرض الكمبيوتر' : size === 'tablet' ? 'عرض التابلت' : 'عرض الهاتف'}
+                    aria-pressed={previewSize === size}
+                    className={`rounded-md p-1.5 transition ${previewSize === size ? 'bg-white/10 text-white' : 'text-slate-500 hover:text-slate-200'}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </button>
+                ))}
+              </div>
+              {!assistantPanelOpen && (
+                <button
+                  type="button"
+                  onClick={() => setAssistantPanelOpen(true)}
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                  aria-label="إظهار لوحة المساعد"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-4 sm:p-7">
+            {surface === 'preview' && (
+              <div className={`flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all ${previewWidths[previewSize]}`}>
+                <div className="flex h-11 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-rose-400" />
+                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  </div>
+                  <div className="mx-auto flex min-w-0 max-w-[360px] items-center gap-2 rounded-lg bg-slate-100 px-3 py-1 text-[10px] text-slate-500" dir="ltr">
+                    <LockKeyhole className="h-3 w-3" />
+                    <span className="truncate">preview.mantiqatix.local</span>
+                  </div>
+                  <button type="button" disabled className="rounded-md p-1 text-slate-300" aria-label="إعادة تحميل المعاينة غير متاحة">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="flex flex-1 items-center justify-center p-6 text-center" dir="rtl">
+                  <div className="max-w-md">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                      <Eye className="h-8 w-8" />
+                    </div>
+                    <h3 className="mt-5 text-base font-black text-slate-900">المعاينة المباشرة لم تُربط بعد</h3>
+                    <p className="mt-2 text-xs leading-6 text-slate-500">
+                      ستظهر هنا نتيجة التطبيق بعد توصيل بيئة تشغيل معزولة بالمشروع. هذه الشاشة لا تعرض نموذجًا وهميًا ولا تغيّر الموقع الحالي.
+                    </p>
+                    <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">
+                      <CircleDot className="h-3 w-3" />
+                      بيئة المعاينة غير متصلة
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {surface === 'code' && (
+              <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-[#1b1e26] p-7 text-center" dir="rtl">
+                <Code2 className="mx-auto h-9 w-9 text-indigo-300" />
+                <h3 className="mt-4 text-sm font-black text-white">محرر الأكواد في مرحلة الربط</h3>
+                <p className="mt-2 text-xs leading-6 text-slate-400">
+                  لم يتم تحميل ملفات المصدر من GitHub بعد. لن نعرض محتوى ثابتًا على أنه كود حقيقي ولن نسمح بحفظ تعديلات قبل تفعيل صلاحيات المستودع.
+                </p>
+              </div>
+            )}
+
+            {surface === 'changes' && (
+              <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-[#1b1e26] p-7 text-center" dir="rtl">
+                <History className="mx-auto h-9 w-9 text-indigo-300" />
+                <h3 className="mt-4 text-sm font-black text-white">لا توجد تغييرات معلّقة</h3>
+                <p className="mt-2 text-xs leading-6 text-slate-400">
+                  ستظهر هنا مراجعة الفروقات وقائمة الملفات المتأثرة قبل قبول أي تعديل من المساعد.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#171a21] px-4 py-2.5 text-[10px] text-slate-500">
+            <div className="flex items-center gap-2">
+              <CircleDot className="h-3 w-3 text-amber-300" />
+              <span>المعاينة: غير متصلة</span>
+              <span className="text-slate-700">•</span>
+              <span>المحرر: غير متصل</span>
+            </div>
+            <span>لم يتم تنفيذ أي تعديل على ملفات المشروع من هذه الشاشة</span>
+          </footer>
+        </main>
+
+        {assistantPanelOpen && (
+          <aside className="flex w-full shrink-0 flex-col border-t border-white/10 bg-[#171a21] lg:w-[340px] lg:border-l lg:border-t-0" dir="rtl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-black text-white">مساعد Gemini</h3>
+                  <p className="text-[9px] text-slate-500">محادثة وتعديل المشروع</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssistantPanelOpen(false)}
+                className="rounded-md p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white"
+                aria-label="إخفاء لوحة المساعد"
+              >
+                <PanelRightClose className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-1 flex-col items-center justify-center px-5 py-8 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-300/15 bg-indigo-400/10 text-indigo-200">
+                <MessageSquare className="h-6 w-6" />
+              </div>
+              <h4 className="mt-4 text-xs font-black text-slate-200">ابدأ بوصف التعديل المطلوب</h4>
+              <p className="mt-2 text-[10px] leading-6 text-slate-500">
+                سيتم ربط المحادثة بسياق المشروع والملفات بعد تجهيز بوابة Gemini الآمنة.
+              </p>
+              <div className="mt-4 flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/10 px-3 py-1.5 text-[9px] font-bold text-amber-200">
+                <CircleDot className="h-3 w-3" />
+                Gemini غير متصل
+              </div>
+            </div>
+
+            <div className="space-y-3 border-t border-white/10 p-3">
+              <label htmlFor="ai-studio-prompt" className="sr-only">اكتب طلب تطوير</label>
+              <textarea
+                id="ai-studio-prompt"
+                rows={3}
+                disabled
+                placeholder="اكتب التعديل الذي تريد تنفيذه..."
+                className="w-full resize-none rounded-xl border border-white/10 bg-[#101217] p-3 text-xs text-slate-300 outline-none placeholder:text-slate-600 disabled:cursor-not-allowed"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9px] leading-4 text-slate-500">الإرسال متوقف حتى ربط المصادقة ومفتاح Gemini من الخادم.</span>
+                <button
+                  type="button"
+                  disabled
+                  className="flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-indigo-500/30 text-indigo-200 opacity-60"
+                  aria-label="إرسال الطلب غير متاح"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
+    </section>
+  );
+};
