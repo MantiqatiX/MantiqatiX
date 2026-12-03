@@ -1155,7 +1155,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       aria-label={`تحرير مسودة الملف ${selectedFile}`}
                       value={draftContent}
                       maxLength={180000}
-                      onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
+                      onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent, activeProjectId); }}
                       onScroll={(event) => setEditorScrollTop(event.currentTarget.scrollTop)}
                       spellCheck={false}
                       autoCapitalize="off"
@@ -1169,7 +1169,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
                   <span>المصدر من main العامة. المسودة تُحفظ محلياً على هذا المتصفح فقط.</span>
                   {fileReadStatus === 'loaded' && draftContent !== fileContent && (
-                    <button type="button" onClick={() => { setDraftContent(fileContent); writeLocalDraft(selectedFile, fileContent, fileContent); }} className="font-bold text-amber-200 hover:text-amber-100">
+                    <button type="button" onClick={() => { setDraftContent(fileContent); writeLocalDraft(selectedFile, fileContent, fileContent, activeProjectId); }} className="font-bold text-amber-200 hover:text-amber-100">
                       تجاهل التعديلات المحلية
                     </button>
                   )}
@@ -1226,7 +1226,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                             const approval = approveLocalChangeProposal(selectedFile, pendingProposal, draftContent);
                             if (!approval.ok) return;
                             setDraftContent(approval.content);
-                            writeLocalDraft(selectedFile, approval.content, fileContent);
+                            writeLocalDraft(selectedFile, approval.content, fileContent, activeProjectId);
                             setPendingProposal(null);
                             setSurface('code');
                           }}
