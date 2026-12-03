@@ -293,6 +293,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   });
   const [projectCreatorOpen, setProjectCreatorOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
+  const [localFileDialogMode, setLocalFileDialogMode] = useState<'create' | 'rename' | 'move' | null>(null);
+  const [localFileDialogValue, setLocalFileDialogValue] = useState('');
+  const [localFileOperationError, setLocalFileOperationError] = useState('');
+  const [pendingLocalFileDelete, setPendingLocalFileDelete] = useState(false);
   const activeLocalProject = localProjects.find((project) => project.id === activeProjectId);
   const activeProjectName = activeLocalProject?.name ?? 'MantiqatiX';
   const [repositoryFiles, setRepositoryFiles] = useState<RepositoryFile[]>([]);
@@ -415,6 +419,82 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [editingConversationTitle, setEditingConversationTitle] = useState('');
   const [pendingDeleteConversationId, setPendingDeleteConversationId] = useState<string | null>(null);
   const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
+
+  const openLocalFileDialog = (mode: 'create' | 'rename' | 'move') => {
+    if (!activeLocalProject) return;
+    setLocalFileDialogMode(mode);
+    setLocalFileDialogValue(mode === 'create' ? '' : selectedFile);
+    setLocalFileOperationError('');
+    setPendingLocalFileDelete(false);
+  };
+
+  const commitLocalFileDialog = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeLocalProject || !localFileDialogMode) return;
+    const nextPath = localFileDialogValue.trim().replace(/\\\\/g, '/').replace(/\\/+/g, '/');
+    const segments = nextPath.split('/');
+    if (!nextPath || nextPath.length > 120 || nextPath.startsWith('/') || segments.some((segment) => !segment || segment === '.' || segment === '..' || /[<>:\"|?*\\u0000-\\u001f]/.test(segment))) {
+      setLocalFileOperationError('اكتب مساراً نسبياً صالحاً بدون رموز غير مسموحة أو أجزاء ..');
+      return;
+    }
+    const currentFiles = activeLocalProject.files;
+    if (localFileDialogMode === 'create') {
+      if (Object.prototype.hasOwnProperty.call(currentFiles, nextPath)) {
+        setLocalFileOperationError('يوجد ملف بهذا المسار بالفعل.');
+        return;
+      }
+      const extension = nextPath.toLowerCase().split('.').pop();
+      const initialContent = extension === 'html'
+        ? '<!doctype html>\\n<html lang=\"ar\" dir=\"rtl\">\\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>صفحة جديدة</title></head>\\n<body><main><h1>صفحة جديدة</h1><p>ابدأ كتابة الصفحة هنا.</p></main></body>\\n</html>\\n'
+        : extension === 'md' ? '# ملف جديد\\n\\nاكتب ملاحظاتك هنا.\\n' : '';
+      setLocalProjects((projects) => projects.map((project) => project.id === activeProjectId
+        ? { ...project, updatedAt: Date.now(), files: { ...project.files, [nextPath]: initialContent } }
+        : project));
+      setSelectedFile(nextPath);
+      setOpenFiles((files) => files.includes(nextPath) ? files : [...files, nextPath]);
+    } else {
+      if (!selectedFile || !Object.prototype.hasOwnProperty.call(currentFiles, selectedFile)) return;
+      if (nextPath !== selectedFile && Object.prototype.hasOwnProperty.call(currentFiles, nextPath)) {
+        setLocalFileOperationError('يوجد ملف آخر بهذا المسار بالفعل.');
+        return;
+      }
+      if (nextPath !== selectedFile) {
+        const content = currentFiles[selectedFile];
+        const nextFiles = { ...currentFiles };
+        delete nextFiles[selectedFile];
+        nextFiles[nextPath] = content;
+        setLocalProjects((projects) => projects.map((project) => project.id === activeProjectId
+          ? { ...project, updatedAt: Date.now(), files: nextFiles }
+          : project));
+        const localDraft = readLocalDraft(selectedFile, activeProjectId);
+        if (localDraft !== null) {
+          writeLocalDraft(nextPath, localDraft, content, activeProjectId);
+          try { window.localStorage.removeItem(localDraftStorageKey(selectedFile, activeProjectId)); } catch { /* optional draft migration */ }
+        }
+        setOpenFiles((files) => files.map((file) => file === selectedFile ? nextPath : file));
+        setSelectedFile(nextPath);
+      }
+    }
+    setLocalFileDialogMode(null);
+    setLocalFileDialogValue('');
+    setLocalFileOperationError('');
+  };
+
+  const confirmDeleteLocalFile = () => {
+    if (!activeLocalProject || !selectedFile || !Object.prototype.hasOwnProperty.call(activeLocalProject.files, selectedFile)) return;
+    setLocalProjects((projects) => projects.map((project) => {
+      if (project.id !== activeProjectId) return project;
+      const files = { ...project.files };
+      delete files[selectedFile];
+      return { ...project, updatedAt: Date.now(), files };
+    }));
+    try { window.localStorage.removeItem(localDraftStorageKey(selectedFile, activeProjectId)); } catch { /* optional draft cleanup */ }
+    const nextPath = Object.keys(activeLocalProject.files).filter((file) => file !== selectedFile).sort()[0] ?? '';
+    setOpenFiles((files) => files.filter((file) => file !== selectedFile));
+    setSelectedFile(nextPath);
+    setPendingLocalFileDelete(false);
+    if (!nextPath) setSurface('preview');
+  };
 
   useEffect(() => {
     try { window.localStorage.setItem(localStudioProjectsStorageKey, JSON.stringify(boundLocalStudioProjects(localProjects))); } catch { /* local workspace storage is best-effort */ }
