@@ -12,6 +12,7 @@ import {
   MapPin,
   Megaphone,
   Search,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -31,6 +32,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
+  buildPublicActivityShareUrl,
   buildPublicDirectorySearchText,
   fetchPublicDirectory,
   isPublicDirectoryLaunchEnabled,
@@ -101,8 +103,27 @@ const ActivityCard: React.FC<{
   onToggle: () => void;
 }> = ({ activity, expanded, onToggle }) => {
   const place = [activity.governorate, activity.markaz, activity.village].filter(Boolean).join(' · ');
+  const [shareStatus, setShareStatus] = useState('');
+  const handleShare = async () => {
+    const url = buildPublicActivityShareUrl(window.location.href, activity);
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: activity.name, text: activity.description || activity.name, url });
+        setShareStatus('تم فتح خيارات مشاركة النشاط');
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareStatus('تم نسخ رابط النشاط');
+      } else {
+        setShareStatus('تعذر النسخ تلقائيًا على هذا المتصفح');
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setShareStatus('تعذرت مشاركة الرابط. حاول مرة أخرى.');
+    }
+  };
+
   return (
-    <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+    <article id={`activity-${activity.id}`} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
       <button type="button" onClick={onToggle} aria-expanded={expanded} className="block w-full text-right">
         <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-800 via-emerald-950 to-slate-900">
           {activity.coverUrl ? <img src={activity.coverUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" onError={(event) => { event.currentTarget.style.display = 'none'; }} /> : null}
@@ -165,6 +186,12 @@ const ActivityCard: React.FC<{
             {activity.whatsappUrl ? <a href={activity.whatsappUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">واتساب</a> : null}
             {activity.mapsUrl ? <a href={activity.mapsUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">الموقع على الخريطة</a> : null}
           </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+            <button type="button" onClick={() => void handleShare()} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-black text-emerald-800 hover:bg-emerald-50">
+              <Share2 className="h-4 w-4" /> مشاركة رابط النشاط
+            </button>
+            <span role="status" aria-live="polite" className="text-[11px] font-bold text-emerald-700">{shareStatus}</span>
+          </div>
         </div>
       ) : null}
     </article>
@@ -183,6 +210,13 @@ export const PublicDirectoryLanding: React.FC = () => {
   const [activeSector, setActiveSector] = useState<string | null>(null);
   const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
   const [hasLoadedOwnerPortal, setHasLoadedOwnerPortal] = useState(false);
+
+  useEffect(() => {
+    const sharedActivity = new URLSearchParams(window.location.search).get('activity');
+    if (!sharedActivity || !activities.length) return;
+    const match = activities.find((activity) => activity.id === sharedActivity || activity.slug === sharedActivity);
+    if (match) setExpandedId(match.id);
+  }, [activities]);
 
   useEffect(() => {
     let active = true;
