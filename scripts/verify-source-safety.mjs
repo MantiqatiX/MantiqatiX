@@ -112,6 +112,13 @@ for (const [handlerName, boundaryName, expectedMessage] of [
     handlerName + ' must fail closed without local mutation or false success messaging');
 }
 
+const storefrontHeader = read('src/components/storefront/BusinessProfileHeader.tsx');
+assert.ok(storefrontHeader.includes('إطلاق إعلانات الغلاف وخصم تكلفتها متوقفان') &&
+  !storefrontHeader.includes('performWalletTransaction(') &&
+  !storefrontHeader.includes('addAdRequest(') &&
+  !storefrontHeader.includes('setAdSuccessMsg(`تم بنجاح تسجيل وتفعيل إعلان الغلاف'),
+  'Public storefront cover-ad controls must not debit local wallet state or claim a campaign was activated');
+
 const walletUi = read('src/components/common/WalletModal.tsx');
 const walletHandlerStart = walletUi.indexOf('const handleExecuteOperation');
 const walletHandlerEnd = walletUi.indexOf('\n  };', walletHandlerStart) + 5;
