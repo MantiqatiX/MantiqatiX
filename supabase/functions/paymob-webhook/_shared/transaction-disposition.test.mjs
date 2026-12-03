@@ -66,3 +66,42 @@ test("rejects missing or malformed authoritative state flags", () => {
   assert.equal(classifyPaymobTransaction(null), "INVALID");
   assert.equal(classifyPaymobTransaction([]), "INVALID");
 });
+
+import { extractPaymobHmac } from "./transaction-disposition.mjs";
+
+test("reads Paymob HMAC from the callback URL query parameter", () => {
+  assert.equal(
+    extractPaymobHmac("https://example.test/paymob?hmac=provider-signature", {}, {}),
+    "provider-signature",
+  );
+});
+
+test("prefers the URL HMAC over JSON body values", () => {
+  assert.equal(
+    extractPaymobHmac(
+      "https://example.test/paymob?hmac=url-signature",
+      { hmac: "body-signature" },
+      { hmac: "obj-signature" },
+    ),
+    "url-signature",
+  );
+});
+
+test("does not fall back to body HMAC when an empty query parameter is supplied", () => {
+  assert.equal(
+    extractPaymobHmac("https://example.test/paymob?hmac=", { hmac: "body-signature" }, {}),
+    "",
+  );
+});
+
+test("supports legacy body HMAC fallback only when the URL has no HMAC parameter", () => {
+  assert.equal(
+    extractPaymobHmac("https://example.test/paymob", { hmac: "legacy-body-signature" }, {}),
+    "legacy-body-signature",
+  );
+  assert.equal(
+    extractPaymobHmac("https://example.test/paymob", {}, { hmac: "legacy-object-signature" }),
+    "legacy-object-signature",
+  );
+  assert.equal(extractPaymobHmac("https://example.test/paymob", {}, {}), "");
+});
