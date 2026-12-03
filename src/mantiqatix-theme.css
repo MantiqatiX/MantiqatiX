@@ -1,0 +1,53 @@
+:root {
+  --mx-blue:#2563eb; --mx-mint:#00c896; --mx-violet:#7c3aed;
+  --mx-amber:#ffb800; --mx-ink:#101828; --mx-canvas:#f5f7fa; --mx-line:#e4eaf2;
+  --mx-shadow:0 18px 48px -30px rgba(16,24,40,.32);
+}
+html { scroll-behavior:smooth; scroll-padding-top:96px; }
+body { background:var(--mx-canvas); color:var(--mx-ink); font-family:'Tajawal','Cairo',sans-serif; text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased; }
+button,a,select { -webkit-tap-highlight-color:transparent; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:3px solid rgba(37,99,235,.28); outline-offset:2px; }
+::selection { background:rgba(0,200,150,.22); color:#101828; }
+#root { min-height:100vh; }
+.mx-app-shell { background:var(--mx-canvas); isolation:isolate; }
+.mx-navbar { background:rgba(255,255,255,.94); border-color:rgba(226,232,240,.9); box-shadow:0 8px 30px -26px rgba(16,24,40,.45); }
+.mx-navbar > div:first-child { background:linear-gradient(105deg,#101828 0%,#172554 52%,#312e81 100%); }
+.mx-navbar > div:nth-child(2) { padding-top:14px; padding-bottom:14px; }
+.mx-navbar nav { border:1px solid #e4eaf2; background:#f4f7fb; border-radius:16px; }
+.mx-navbar nav button { min-height:40px; font-weight:800; }
+.mx-directory-view { background:radial-gradient(ellipse at 12% 0%,rgba(37,99,235,.055),transparent 34%),radial-gradient(ellipse at 92% 18%,rgba(0,200,150,.055),transparent 30%),var(--mx-canvas); }
+.mx-directory-hero { background:linear-gradient(112deg,#101828 0%,#173b75 44%,#087f83 76%,#312e81 100%) !important; border-color:rgba(37,99,235,.25) !important; box-shadow:0 22px 50px -34px rgba(16,24,40,.65); }
+.mx-directory-hero h1 { letter-spacing:-.035em; line-height:1.35; }
+.mx-directory-view .rounded-3xl,.mx-directory-view .rounded-2xl { box-shadow:var(--mx-shadow); }
+.mx-directory-view article { border-color:var(--mx-line); box-shadow:0 12px 28px -24px rgba(16,24,40,.5); }
+.mx-directory-view article:hover { box-shadow:0 22px 40px -26px rgba(37,99,235,.3); }
+.mx-directory-view input,.mx-directory-view select,.mx-admin-workspace input,.mx-admin-workspace select,.mx-admin-workspace textarea { transition:border-color .18s ease,box-shadow .18s ease,background .18s ease; }
+.mx-directory-view input:focus,.mx-directory-view select:focus,.mx-admin-workspace input:focus,.mx-admin-workspace select:focus,.mx-admin-workspace textarea:focus { border-color:var(--mx-blue); box-shadow:0 0 0 4px rgba(37,99,235,.09); }
+.mx-admin-workspace { background:#f3f6fb !important; min-height:calc(100vh - 80px); }
+.mx-admin-workspace > aside { background:linear-gradient(180deg,#101828 0%,#172554 60%,#1e1b4b 100%); border-color:rgba(255,255,255,.08); }
+.mx-admin-workspace > aside > div:first-child { border-color:rgba(255,255,255,.1); }
+.mx-admin-workspace > main { background:radial-gradient(ellipse at 95% 0%,rgba(37,99,235,.045),transparent 32%),#f6f8fc; }
+.mx-admin-workspace button { transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease; }
+.mx-admin-workspace button:active { transform:translateY(1px); }
+@media(max-width:900px) {
+ .mx-directory-hero { padding:22px 18px !important; }
+ .mx-directory-hero > div { flex-direction:column !important; align-items:stretch !important; }
+ .mx-directory-hero h1 { font-size:clamp(1.25rem,4vw,1.8rem); }
+ .mx-directory-columns { flex-direction:column !important; }
+ .mx-directory-columns > aside,.mx-directory-columns > div:last-child { width:100% !important; max-width:none !important; }
+ .mx-admin-workspace { flex-direction:column !important; }
+ .mx-admin-workspace > aside { width:100% !important; max-width:none; max-height:42vh; }
+ .mx-admin-workspace > aside > div:first-child { padding:14px 18px; }
+ .mx-admin-workspace > main { min-width:0; padding:16px !important; overflow:visible; }
+}
+@media(max-width:640px) {
+ .mx-navbar > div:nth-child(2) { padding:10px 14px; }
+ .mx-directory-view { padding-bottom:88px; }
+ .mx-directory-view .rounded-3xl { border-radius:20px; }
+ .mx-directory-view .rounded-2xl { border-radius:16px; }
+ .mx-admin-workspace > aside { max-height:36vh; }
+ .mx-admin-workspace > main { padding:12px !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+ *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
