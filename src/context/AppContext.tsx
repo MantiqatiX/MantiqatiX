@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
 import { supabase } from '../lib/supabaseClient';
+import { isRegisteredPlatformAdminResult } from '../lib/platformAdminAuth';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -1028,17 +1029,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let active = true;
 
     const loadMembershipSnapshot = async (userId: string) => {
-      const { data, error } = await supabaseClient.rpc('mnty_active_membership', {
-        p_tenant_id: 'MNTY-PLATFORM',
-        p_business_id: null,
-        p_branch_id: null,
-      });
+      const [membershipResult, platformAdminResult] = await Promise.all([
+        supabaseClient.rpc('mnty_active_membership', {
+          p_tenant_id: 'MNTY-PLATFORM',
+          p_business_id: null,
+          p_branch_id: null,
+        }),
+        // This deployed RPC checks private.platform_admins using auth.uid().
+        // Only its successful array response proves platform-root registration.
+        supabaseClient.rpc('mnty_platform_admin_list_custom_roles'),
+      ]);
 
       if (!active) return;
-      if (error) {
+      if (membershipResult.error) {
         setAuthSession((previous) =>
           previous.supabaseUserId === userId
-            ? { ...previous, supabaseMembershipRoles: [], supabaseMembershipStatus: 'unavailable' }
+            ? {
+                ...previous,
+                role: 'guest',
+                supabasePlatformAdminVerified: false,
+                supabaseMembershipRoles: [],
+                supabaseMembershipStatus: 'unavailable',
+              }
             : previous
         );
         return;
@@ -1046,14 +1058,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const roles = Array.from(
         new Set(
-          (Array.isArray(data) ? data : [])
+          (Array.isArray(membershipResult.data) ? membershipResult.data : [])
             .map((membership: { role?: unknown }) => String(membership?.role || '').trim().toUpperCase())
             .filter(Boolean)
         )
       );
+      const isPlatformAdmin = isRegisteredPlatformAdminResult(
+        platformAdminResult.data,
+        platformAdminResult.error
+      );
+
       setAuthSession((previous) =>
         previous.supabaseUserId === userId
-          ? { ...previous, supabaseMembershipRoles: roles, supabaseMembershipStatus: 'loaded' }
+          ? {
+              ...previous,
+              // Verification is recorded separately; do not unlock the local/legacy admin dashboard yet.
+              role: 'guest',
+              supabasePlatformAdminVerified: isPlatformAdmin,
+              supabaseMembershipRoles: roles,
+              // A denied admin-registry lookup is normal for non-root users;
+              // membership discovery remains valid and never grants tenant access.
+              supabaseMembershipStatus: 'loaded',
+            }
           : previous
       );
     };
@@ -1070,6 +1096,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pendingAuthPromiseRef.current = null;
       setAuthSession({
         role: 'guest',
+        supabasePlatformAdminVerified: false,
         userEmail: session.user.email || undefined,
         supabaseUserId: userId,
         supabaseMembershipRoles: [],

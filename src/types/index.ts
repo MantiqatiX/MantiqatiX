@@ -475,6 +475,7 @@ export interface AuthSession {
   assignedRegion?: string;
   isTwoFactorVerified?: boolean;
   supabaseUserId?: string;
+  supabasePlatformAdminVerified?: boolean;
   supabaseMembershipRoles?: string[];
   supabaseMembershipStatus?: 'loading' | 'loaded' | 'unavailable';
 }

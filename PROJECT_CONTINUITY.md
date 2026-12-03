@@ -1,3 +1,14 @@
+## 2026-12-03 — AI Studio workspace source and production drift
+
+- The AI Studio workspace candidate is tracked in PR #79 on `feat/ai-studio-workspace-current-main-20261203`, rebased on the current main head.
+- It provides public read-only source browsing, browser-local drafts, a sandboxed standalone-HTML preview, and a Gemini Edge Function source candidate.
+- Browser assistant remains disabled by default through `VITE_AI_STUDIO_ENABLED=false`; drafts do not write to GitHub.
+- Read-only Supabase inspection found an already-active `ai-studio-assist` Edge Function v1 with `verify_jwt=true`. Its deployed source checks active `SUPER_ADMIN` membership fields and is not byte-for-byte equivalent to PR #79.
+- PR #79 hardens the source candidate by calling deployed `mnty_platform_admin_list_custom_roles()` with the authenticated user's bearer token; that RPC checks `private.platform_admins`. This candidate has not replaced the live v1.
+- Do not deploy or enable Gemini until exact-head CI passes, server secrets/origins are verified, and authenticated positive/negative smoke tests pass.
+- Full React/Vite runtime preview, persistent project storage, reviewed GitHub writes, and production AI release remain NOT VERIFIED / TODO.
+- The merged SQL migration `20261203153000_platform_admin_registry_boolean_guard` is not present in the production migration ledger; PR #79 does not depend on it.
+
 # MantiqatiX Project Continuity & Source-of-Truth
 
 **Owner directive:** The repository `MantiqatiX/mantiqatiX` is the primary MantiqatiX workspace and the intended Google AI Studio sync destination. The public product brand is **MantiqatiX**.

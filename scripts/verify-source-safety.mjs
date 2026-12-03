@@ -96,16 +96,22 @@ assert.ok(loginUi.includes('shouldCreateUser: true'),
   'Email registration must create Auth users through Supabase, not local accounts');
 assert.ok(loginUi.includes('authSession.supabaseMembershipRoles'),
   'The login UI must display the membership snapshot returned for the authenticated user');
-assert.ok(loginUi.includes('لا يفتحان لوحة التاجر أو الإدارة تلقائيًا'),
-  'Authentication or membership discovery alone must not unlock merchant/admin workspaces');
+assert.ok(loginUi.includes('تم التحقق من صلاحية مدير المنصة') &&
+  loginUi.includes('لن نعرض بيانات DEMO') &&
+  !loginUi.includes("setCurrentView('super_admin')"),
+  'Registry verification must not open local/DEMO-backed admin operations before production data integration');
 
 assert.ok(appContext.includes("supabaseClient.auth.onAuthStateChange") &&
   appContext.includes("supabaseClient.rpc('mnty_active_membership'") &&
+  appContext.includes("supabaseClient.rpc('mnty_platform_admin_list_custom_roles'") &&
+  appContext.includes("isRegisteredPlatformAdminResult") &&
+  appContext.includes("supabasePlatformAdminVerified: isPlatformAdmin") &&
+  appContext.includes("role: 'guest'") &&
   appContext.includes("supabaseMembershipRoles: roles"),
-  'AppContext must observe the verified Supabase session and read the current user membership snapshot');
+  'AppContext must record private-registry verification without unlocking local admin routes');
 assert.ok(appContext.includes("role: 'guest'") &&
   appContext.includes('never inherit an old browser role'),
-  'Supabase identity must reset browser workspace roles to guest until server authorization is implemented');
+  'Supabase identity must reset browser workspace roles to guest before server-side registry verification');
 assert.ok(read('src/App.tsx').includes('if (isDashboardView && !canViewMerchantTools)'),
   'Unprivileged users must not retain merchant or admin dashboard routes');
 
