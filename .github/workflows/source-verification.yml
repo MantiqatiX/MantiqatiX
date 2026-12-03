@@ -82,6 +82,12 @@ jobs:
       - name: Verify production order payment and admin Edge Function origins
         run: node scripts/verify-production-edge-origins.mjs
 
+      - name: Verify owner orders business and branch isolation
+        run: node scripts/verify-owner-orders-scope.mjs
+
+      - name: Type-check authenticated owner orders Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/owner-orders/index.ts
+
       - name: Type-check authenticated production order Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/order-create/index.ts
 
