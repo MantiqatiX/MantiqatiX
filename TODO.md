@@ -1,12 +1,14 @@
 ## 2026-12-03 — Google AI Studio Build-style workspace candidate
 
-- `IMPLEMENTED IN SOURCE BRANCH`: mounted a dedicated admin-only workspace with public read-only GitHub source browsing, local draft editing, a review surface, and an isolated standalone-HTML preview.
+- `IMPLEMENTED IN PR #79`: mounted a dedicated admin-only workspace with public read-only GitHub source browsing, local draft editing, a review surface, and an isolated standalone-HTML preview.
 - `PREVIEW BOUNDARY`: preview supports self-contained HTML/CSS/inline JavaScript inside an opaque-origin sandbox and restrictive CSP. It does not yet run the full React/Vite application, install npm dependencies, or compile TSX.
-- `GEMINI BOUNDARY`: the Edge Function verifies Supabase Auth and checks the deployed private-platform-admin registry RPC `mnty_platform_admin_list_custom_roles()`; it keeps `GEMINI_API_KEY` server-side. It is source-only and not deployed.
+- `PRODUCTION EDGE DRIFT — READ-ONLY CHECK`: Supabase currently reports active `ai-studio-assist` version 1 (`verify_jwt=true`). The deployed source checks active `SUPER_ADMIN` membership fields (`scope=PLATFORM`, `full_control=true`) instead of directly checking the private registry. This is not the same as the hardened PR #79 candidate.
+- `HARDENED SOURCE CANDIDATE`: PR #79 calls the deployed `mnty_platform_admin_list_custom_roles()` RPC with the authenticated user's bearer token; the RPC checks `private.platform_admins`. This source has not yet been deployed to replace the live version 1.
 - `DRAFT BOUNDARY`: drafts and accepted proposals remain in browser local storage; there are no GitHub writes, code execution, or deployment actions.
-- `DEFAULT`: `VITE_AI_STUDIO_ENABLED=false`. Enable only after setting server secrets/origins, deploying the Edge Function, and completing authenticated smoke tests.
-- `NOT COMPLETE`: persistent project storage, full Vite sandbox, syntax-aware editing, multi-file proposals, reviewed Git commits/rollback, and production Gemini integration.
-- `PRODUCTION`: no Supabase Auth, RLS, database, secrets, live Edge Function, or deployment was changed by this source-only workspace candidate.
+- `DEFAULT`: `VITE_AI_STUDIO_ENABLED=false`. The browser assistant remains disabled by default. Verify the configured server secrets/origins and run authenticated negative/positive smoke tests before enabling it.
+- `NOT COMPLETE`: persistent project storage, full Vite sandbox, syntax-aware editing, multi-file proposals, reviewed Git commits/rollback, and verified production Gemini integration.
+- `PRODUCTION BOUNDARY`: this source change did not deploy or modify the existing live Edge Function. The deployed version 1 was already present when read; do not claim it was created or updated by PR #79.
+- `MIGRATION BOUNDARY`: Supabase migration `20261203153000_platform_admin_registry_boolean_guard` is present in GitHub main but is not recorded in the current production migration ledger. PR #79 deliberately uses the already-deployed registry-list RPC rather than depending on that unapplied migration.
 
 ---
 
