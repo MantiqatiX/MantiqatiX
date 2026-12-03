@@ -54,8 +54,8 @@ const surfaceLabels: Record<WorkspaceSurface, string> = {
 };
 
 const countChangedLines = (original: string, draft: string) => {
-  const originalLines = original.split('\\n');
-  const draftLines = draft.split('\\n');
+  const originalLines = original.split('\n');
+  const draftLines = draft.split('\n');
   const lineCount = Math.max(originalLines.length, draftLines.length);
   let changed = 0;
   for (let index = 0; index < lineCount; index += 1) {
