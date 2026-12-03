@@ -150,6 +150,9 @@ test("production public directory desktop, mobile, accessibility and performance
   expect(desktopMetrics.documentWidth).toBeLessThanOrEqual(desktopMetrics.viewportWidth + 1);
   expect(desktopMetrics.domContentLoadedMs).toBeLessThan(12_000);
   expect(desktopMetrics.loadEventMs).toBeLessThan(15_000);
+  expect(desktopMetrics.largestContentfulPaintMs, "Desktop LCP must be measured").not.toBeNull();
+  expect(desktopMetrics.largestContentfulPaintMs).toBeLessThan(5_000);
+  expect(desktopMetrics.cumulativeLayoutShift).toBeLessThan(0.1);
   expect(pageErrors, "The desktop page must not emit uncaught JavaScript errors").toEqual([]);
 
   await desktop.addScriptTag({ path: path.resolve("node_modules/axe-core/axe.min.js") });
@@ -191,6 +194,7 @@ test("production public directory desktop, mobile, accessibility and performance
     violations: axeResult.violations,
   });
   expect(critical, "No critical WCAG accessibility violations are allowed").toEqual([]);
+  expect(serious, "No serious WCAG accessibility violations are allowed").toEqual([]);
 
   const mobileContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -220,6 +224,9 @@ test("production public directory desktop, mobile, accessibility and performance
   report.mobile = mobileMetrics;
   expect(mobileMetrics.documentWidth).toBeLessThanOrEqual(mobileMetrics.viewportWidth + 1);
   expect(mobileMetrics.domContentLoadedMs).toBeLessThan(15_000);
+  expect(mobileMetrics.largestContentfulPaintMs, "Mobile LCP must be measured").not.toBeNull();
+  expect(mobileMetrics.largestContentfulPaintMs).toBeLessThan(6_000);
+  expect(mobileMetrics.cumulativeLayoutShift).toBeLessThan(0.1);
   record("mobile_layout", mobileMetrics);
 
   // Confirm the primary form controls are keyboard reachable on mobile/desktop.
