@@ -4303,7 +4303,7 @@ async function startServer() {
 
   app.post('/api/backups/create', (req, res) => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
-    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\\s+/i, '') : '';
+    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : '';
     const verification = verifySignedSessionToken(token, SESSION_JWT_SECRET);
     if (!token || !verification.valid) {
       return res.status(401).json({ success: false, error: 'يلزم تسجيل الدخول بصلاحية Super Admin.' });
@@ -4374,7 +4374,7 @@ async function startServer() {
 
   app.get('/api/backups/:id/download', (req, res) => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
-    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\\s+/i, '') : '';
+    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : '';
     const auth = verifySignedSessionToken(token, SESSION_JWT_SECRET);
     if (!token || !auth.valid) {
       return res.status(401).json({ success: false, error: 'يلزم تسجيل الدخول بصلاحية Super Admin.' });
@@ -4406,7 +4406,7 @@ async function startServer() {
 
   const handleVerifiedBackupRestore = (req: any, res: any, action: 'restore' | 'rollback') => {
     const authHeader = req.headers['authorization'] || req.headers['x-session-token'];
-    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\\s+/i, '') : '';
+    const token = typeof authHeader === 'string' ? authHeader.replace(/^Bearer\s+/i, '') : '';
     const auth = verifySignedSessionToken(token, SESSION_JWT_SECRET);
     if (!token || !auth.valid) {
       return res.status(401).json({ success: false, error: 'يلزم تسجيل الدخول بصلاحية Super Admin.' });
