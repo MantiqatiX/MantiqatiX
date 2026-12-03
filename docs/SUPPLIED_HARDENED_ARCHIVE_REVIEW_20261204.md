@@ -59,3 +59,11 @@ Thus the 94-file syntax-transpilation and 21 static assertions reported by that 
 ## Current release posture
 
 The archive's own release note says **NOT APPROVED FOR PRODUCTION**. This review confirms that decision for the bundled migration. No Production SQL, RLS policy, grant, Auth setting, Edge Function, financial record, or application data was modified.
+
+## Historical R7 release reports in the BizCatalog archive
+
+The sibling `bizcatalog-manager (11).zip` contains `MANTIQATIX_MASTER_FINAL_REPORT.md`, `RELEASE_REPORT.md`, `TEST_REPORT.md`, `MASTER_TODO.md` and `PROJECT_CONTINUATION.md`. They describe a November 10, 2026 local R7 release, including 99/99 tests, 23/23 production gates, a local Express server, a 24-table JSON database and a legacy 11-table Supabase migration. These statements are historical claims about that archived snapshot, not evidence for the December 2026 GitHub Pages + 138-table Supabase Production environment.
+
+The archive's own `MIGRATION_PLAN.md` explicitly assumes `.data/production-live-db.json` is authoritative and recommends a two-way JSON/Supabase synchronization route. The current production runbook forbids that architecture as a production source of truth. Treat the November reports as historical design/UX references only; their PASS labels, release bundle path and test counts must not be carried forward as current release acceptance.
+
+The archive's `.aistudio/artifacts/brain/e1f944a4-772e-480a-b554-0777f7e9bc47/` directory preserves R7 visual snapshots and media, including files labelled R6/R7. They are valuable original design evidence and have been preserved in the upload; the current GitHub AI Studio workspace is the active code authority. Do not replace the active workspace with the older standalone AI Studio app or delete these visual originals.
