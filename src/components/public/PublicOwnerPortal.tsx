@@ -778,7 +778,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                         <input type="checkbox" checked={profileContactEnabled} onChange={(event) => setProfileContactEnabled(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-700" />
                         <span>
                           <b className="block">أوافق على عرض بيانات التواصل العامة لهذا النشاط</b>
-                          يشمل رقم الهاتف ووسيلة التواصل والعنوان. يتم تسجيل الموافقة أو إلغاؤها في سجل التدقيق، ولا تظهر للزوار قبل نجاح تسجيلها.
+                          يشمل رقم الهاتف ووسيلة التواصل والعنوان وإحداثيات موقع الفرع وحساب المسافة التقريبية للزوار. يتم تسجيل الموافقة أو إلغاؤها في سجل التدقيق، ولا تظهر هذه البيانات قبل نجاح تسجيلها.
                           <span className="mt-1 block font-bold">{selectedWorkspace.profile.public_contact_consent_audit_verified ? 'الموافقة الحالية مسجلة ومراجعة.' : 'لا توجد موافقة عامة موثقة حاليًا.'}</span>
                         </span>
                       </label>
