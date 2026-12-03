@@ -106,7 +106,7 @@ function boundedConversations(conversations: StudioAssistantConversation[]): Stu
 }
 
 export function writeStudioAssistantConversations(
-  storage: Pick<Storage, "setItem" | "removeItem">,
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
   projectId: string,
   conversations: StudioAssistantConversation[],
 ): boolean {
