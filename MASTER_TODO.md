@@ -1,3 +1,15 @@
+## Production API authorization checkpoint — 2026-12-03
+
+- `PASS — PR #73 MERGED`: documented the read-only review of deployed Production API v19 and its tenant/business/branch authorization gaps.
+- `PASS — PR #74 MERGED`: preserved the exact v19 baseline and added scoped authorization helpers/tests for catalog, order reads, payment-intent access, and cash confirmation. This did not deploy the candidate.
+- `IN PROGRESS — PR #76 OPEN`: closes the remaining `POST /api/v1/orders` route gap by requiring either an active CUSTOMER membership for public checkout or an active operational membership scoped to the requested business and branch; independently checks that the selected branch is active and belongs to that business/tenant.
+- `RPC REVIEW — READ ONLY`: `create_order_backend` is executable by authenticated users but binds `p_customer_id` to `auth.uid()`, requires a published/operational business and active matching branch/provider, and recalculates item availability and current prices server-side. `confirm_cash_payment` is not executable by anon/authenticated and is service_role-only; its edge route still requires the scoped authorization guard.
+- `PLATFORM ADMIN`: `mnty_can_platform_admin()` is broader than the private registry. The candidate uses `mnty_platform_admin_list_custom_roles()`, whose body checks `private.platform_admins`; do not infer platform-root access from tenant roles.
+- `PRODUCTION BOUNDARY`: active Supabase `api` remains version 19 (`verify_jwt=false`, with Bearer validation in source). No production SQL, grants, RLS, Auth settings, Edge Function, order, payment, wallet, or business data has been changed by PR #76.
+- `NEXT GATES`: wait for PR #76 Source Verification and Build checks; inspect results; then continue direct-RPC and route-level authorization coverage. Do not deploy the Edge Function until CI, source/RPC review, and explicit production release approval are complete.
+
+---
+
 # MANTIQATIX ENTERPRISE PLATFORM — MASTER PRODUCTION TODO LEDGER
 
 ## Production audit override — 2026-12-03
