@@ -5,6 +5,9 @@ const BUSINESS_BRANCH_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN", "MANA
 
 const BUSINESS_BRANCH_LOCATION_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN"]);
 
+/**
+ * @returns {{ valid: false, error: string } | { valid: true, latitude: number, longitude: number }}
+ */
 export function validateBranchLocationCoordinates(latitudeValue, longitudeValue) {
   const isNumberOrString = (value) => typeof value === "number" || typeof value === "string";
   if (!isNumberOrString(latitudeValue) || !isNumberOrString(longitudeValue) ||
