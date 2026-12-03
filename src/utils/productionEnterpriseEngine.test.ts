@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   normalizeEgyptianWhatsAppPhone,
   validateAndNormalizeMediaUpload,
@@ -11,6 +14,13 @@ import {
   createDatabaseBackupRecord,
   evaluateAllProductionPhasesStatus,
   computeBackendCollectionsSummary,
+  computeBackupSnapshotChecksum,
+  verifyBackupSnapshotChecksum,
+  encryptBackupPayloadAes256Gcm,
+  decryptBackupPayloadAes256Gcm,
+  isSafeBackupId,
+  writeJsonFileAtomically,
+  writeEncryptedBackupAtomically,
 } from './productionEnterpriseEngine';
 import { INITIAL_BUSINESSES, INITIAL_PRODUCTS, INITIAL_SUBSCRIBERS } from '../data/seedData';
 import { authenticateCustomerAccount, OFFICIAL_CUSTOMER_ACCOUNTS } from './rules';
@@ -157,3 +167,96 @@ test('Full Backend Auth: authenticateCustomerAccount supports dynamic persisted 
   assert.equal(matched?.walletBalance, 4200);
 });
 
+
+
+
+test('P13: AES-256-GCM uses a 96-bit nonce, round-trips payloads, and rejects tampered or plaintext artifacts', () => {
+  const secret = 'P13-test-backup-secret-with-more-than-32-bytes';
+  const payload = {
+    schemaVersion: 'production-v19-flexible-commission',
+    businesses: [{ id: 'biz_1', name: 'Original' }],
+    products: [{ id: 'prod_1', price: 125 }],
+  };
+  const envelope = JSON.parse(encryptBackupPayloadAes256Gcm(payload, secret));
+  assert.equal(envelope.alg, 'aes-256-gcm');
+  assert.equal(Buffer.from(envelope.iv, 'hex').length, 12);
+  assert.equal(Buffer.from(envelope.salt, 'hex').length, 16);
+  assert.equal(Buffer.from(envelope.authTag, 'hex').length, 16);
+  assert.deepEqual(decryptBackupPayloadAes256Gcm(JSON.stringify(envelope), secret), payload);
+
+  const tampered = { ...envelope, authTag: `${envelope.authTag.slice(0, -2)}00` };
+  assert.throws(() => decryptBackupPayloadAes256Gcm(JSON.stringify(tampered), secret));
+  assert.throws(() => decryptBackupPayloadAes256Gcm(JSON.stringify(payload), secret));
+  assert.throws(() => encryptBackupPayloadAes256Gcm(payload, 'too-short'));
+});
+
+test('P13: full SHA-256 detects changed values even when collection counts are unchanged', () => {
+  const snapshot = {
+    schemaVersion: 'production-v19-flexible-commission',
+    committedAt: '2026-12-04T10:00:00.000Z',
+    businesses: [{ id: 'biz_1', displayName: 'Original' }],
+    products: [{ id: 'prod_1', price: 100 }],
+    subscribers: [],
+    wallets: [],
+    mantygoRequests: [],
+    paymentIntents: [],
+  };
+  const checksum = computeBackupSnapshotChecksum(snapshot);
+  assert.match(checksum, /^sha256_[a-f0-9]{64}$/);
+  assert.equal(verifyBackupSnapshotChecksum(snapshot, checksum).strength, 'full');
+  assert.equal(verifyBackupSnapshotChecksum(snapshot, checksum).verified, true);
+
+  const altered = {
+    ...snapshot,
+    businesses: [{ ...snapshot.businesses[0], displayName: 'Tampered' }],
+  };
+  const verification = verifyBackupSnapshotChecksum(altered, checksum);
+  assert.equal(verification.verified, false);
+  assert.equal(verification.strength, 'invalid');
+
+  const firstRecord = createDatabaseBackupRecord(snapshot);
+  const secondRecord = createDatabaseBackupRecord(snapshot);
+  assert.match(firstRecord.checksumSha256, /^sha256_[a-f0-9]{64}$/);
+  assert.notEqual(firstRecord.id, secondRecord.id);
+  assert.equal(isSafeBackupId(firstRecord.id), true);
+  assert.equal(isSafeBackupId('../production-live-db'), false);
+  assert.equal(isSafeBackupId('bk_/../../secrets'), false);
+});
+
+test('P13: atomic JSON and encrypted backup writes verify read-back, use private permissions, and refuse overwrite', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mantiqatix-p13-'));
+  const secret = 'P13-test-backup-secret-with-more-than-32-bytes';
+  const payload = {
+    schemaVersion: 'production-v19-flexible-commission',
+    businesses: [{ id: 'biz_1', value: 'before' }],
+    products: [{ id: 'prod_1', value: 10 }],
+    subscribers: [],
+    wallets: [],
+    walletTransactions: [],
+    paymentIntents: [],
+    securityAuditLogs: [],
+  };
+  try {
+    const jsonPath = path.join(root, 'state.json');
+    writeJsonFileAtomically(jsonPath, JSON.stringify(payload));
+    assert.deepEqual(JSON.parse(fs.readFileSync(jsonPath, 'utf8')), payload);
+    assert.equal(fs.statSync(jsonPath).mode & 0o777, 0o600);
+
+    const backupPath = path.join(root, 'backups', 'bk_test_123.enc');
+    const checksum = computeBackupSnapshotChecksum(payload);
+    const written = writeEncryptedBackupAtomically(backupPath, payload, secret, checksum);
+    assert.ok(written.bytes > 0);
+    assert.equal(written.checksumSha256, checksum);
+    assert.equal(fs.statSync(backupPath).mode & 0o777, 0o600);
+    const readBack = decryptBackupPayloadAes256Gcm(fs.readFileSync(backupPath, 'utf8'), secret);
+    assert.deepEqual(readBack, payload);
+    assert.throws(() => writeEncryptedBackupAtomically(backupPath, payload, secret, checksum));
+
+    const failedPath = path.join(root, 'backups', 'bk_bad_checksum.enc');
+    const wrongChecksum = `sha256_${'0'.repeat(64)}`;
+    assert.throws(() => writeEncryptedBackupAtomically(failedPath, payload, secret, wrongChecksum));
+    assert.equal(fs.existsSync(failedPath), false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
