@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import testRunner from "node:test";
+
+const source = await readFile(new URL("./index.ts", import.meta.url), "utf8");
+
+testRunner("platform admin console requires the private platform-admin registry", () => {
+  assert.match(source, /actorClient\.rpc\("mnty_platform_admin_list_custom_roles"\)/);
+  assert.match(source, /registryError\|\|!Array\.isArray\(registryResult\)/);
+  assert.match(source, /service\.auth\.getUser\(token\)/);
+  assert.match(source, /actor\.is_anonymous/);
+});
+
+testRunner("platform admin console exposes only explicit read actions", () => {
+  for (const action of ["OVERVIEW", "LIST_BUSINESSES", "LIST_USERS", "LIST_SUBSCRIPTIONS", "LIST_CONTENT", "LIST_CATEGORIES", "REPORTS"]) {
+    assert.ok(source.includes('action === "' + action + '"'), "missing action " + action);
+  }
+  assert.doesNotMatch(source, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
+});
+
+testRunner("platform admin console prevents cross-origin use and caching", () => {
+  assert.match(source, /ORIGIN_NOT_ALLOWED/);
+  assert.match(source, /Cache-Control":"no-store"/);
+  assert.match(source, /PRODUCTION_TENANT_REQUIRED/);
+});
+
+testRunner("platform admin console bounds request and pagination inputs", () => {
+  assert.match(source, /REQUEST_TOO_LARGE/);
+  assert.match(source, /Math\.min\(n,1000\)/);
+  assert.match(source, /pageSize=25/);
+});
