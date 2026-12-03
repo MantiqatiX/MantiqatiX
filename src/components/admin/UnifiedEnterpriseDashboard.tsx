@@ -662,7 +662,7 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-row text-slate-800" dir="rtl">
+    <div className="mx-admin-workspace min-h-screen bg-slate-100 flex flex-row text-slate-800" dir="rtl">
       {/* =========================================================================
           SIDEBAR NAVIGATION
          ========================================================================= */}
@@ -1030,7 +1030,7 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
       {/* =========================================================================
           MAIN WORKSPACE CONTENT
          ========================================================================= */}
-      <main className="flex-1 flex flex-col overflow-y-auto p-5 lg:p-8 space-y-6 bg-slate-50">
+      <main className="mx-admin-main flex-1 flex flex-col overflow-y-auto p-5 lg:p-8 space-y-6 bg-slate-50">
         {/* =========================================================================
             ADMIN TOP VISITORS COUNTER & LIVE METRICS BAR (عداد زوار الموقع)
            ========================================================================= */}
