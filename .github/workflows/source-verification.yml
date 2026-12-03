@@ -164,6 +164,12 @@ jobs:
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+      - name: Test Paymob callback disposition guards
+        run: node --test supabase/functions/paymob-webhook/_shared/transaction-disposition.test.mjs
+
+      - name: Test atomic MantiGO Paymob payment persistence contract
+        run: node --test supabase/proposals/mantigo-paymob-payment-atomicity.test.mjs
+
 
       - name: Type-check immutable Production API v19 baseline
         run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
