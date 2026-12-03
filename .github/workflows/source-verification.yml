@@ -220,4 +220,5 @@ jobs:
         env:
           P6_BASE_URL: https://mantiqatix.github.io/mantiqatiX/
           P6_LOCAL_PREVIEW: 'true'
+          P6_PREVIEW_PORT: '5173'
         run: npm run test:e2e:public
