@@ -714,7 +714,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                         <label className="text-xs font-bold text-slate-700 sm:col-span-2">العنوان
                           <input maxLength={500} value={profileAddress} onChange={(event) => setProfileAddress(event.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold outline-none focus:border-emerald-600" />
                         </label>
-                        {canEditBusinessProfile ? (
+                        {canEditBusinessProfile && branchLocationEditingEnabled ? (
                           <div className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                               <div>
