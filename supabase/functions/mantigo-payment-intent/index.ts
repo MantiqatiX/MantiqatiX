@@ -45,11 +45,15 @@ async function markReconciliationRequired(
   requestId: string,
   reservationMetadata: LedgerMetadata,
   reason: string,
+  observedProviderIntentId = "",
+  observedOrderId: unknown = null,
 ) {
   const nextMetadata = {
     ...reservationMetadata,
     paymob_intent_state: "RECONCILIATION_REQUIRED",
     paymob_intent_error_code: reason,
+    ...(observedProviderIntentId ? { paymob_intent_observed_provider_id: observedProviderIntentId } : {}),
+    ...(observedOrderId ? { paymob_intent_observed_order_id: observedOrderId } : {}),
     paymob_intent_last_updated_at: new Date().toISOString(),
   };
   try {
@@ -89,6 +93,8 @@ Deno.serve(async (req) => {
   let reservedLedgerId = "";
   let reservedCustomerId = "";
   let reservationMetadata: LedgerMetadata = {};
+  let observedProviderIntentId = "";
+  let observedOrderId: unknown = null;
 
   try {
     if (req.method === "OPTIONS") {
@@ -262,6 +268,8 @@ Deno.serve(async (req) => {
     const providerPayload = await providerResponse.json().catch(() => ({})) as Record<string, unknown>;
     const clientSecret = String(providerPayload.client_secret ?? "");
     const providerIntentId = String(providerPayload.id ?? "");
+    observedProviderIntentId = providerIntentId;
+    observedOrderId = providerPayload.intention_order_id ?? null;
     if (!providerResponse.ok || !clientSecret || !providerIntentId) {
       await markReconciliationRequired(
         admin,
@@ -270,6 +278,8 @@ Deno.serve(async (req) => {
         requestId,
         reservationMetadata,
         `PROVIDER_RESPONSE_${providerResponse.status}`,
+        observedProviderIntentId,
+        observedOrderId,
       );
       console.error(JSON.stringify({ requestId, stage: "paymob_intention", httpStatus: providerResponse.status }));
       return json({ error: "PAYMENT_INTENT_RECONCILIATION_REQUIRED", requestId }, 502, requestId, origin);
@@ -304,6 +314,8 @@ Deno.serve(async (req) => {
         requestId,
         reservationMetadata,
         "PROVIDER_CREATED_BUT_LEDGER_PERSISTENCE_FAILED",
+        observedProviderIntentId,
+        observedOrderId,
       );
       console.error(JSON.stringify({
         requestId,
@@ -335,6 +347,8 @@ Deno.serve(async (req) => {
         requestId,
         reservationMetadata,
         "UNEXPECTED_ERROR_AFTER_RESERVATION",
+        observedProviderIntentId,
+        observedOrderId,
       );
       console.error(JSON.stringify({ requestId, stage: "after_reservation", error: String(error) }));
       return json({ error: "PAYMENT_INTENT_RECONCILIATION_REQUIRED", requestId }, 502, requestId, origin);
