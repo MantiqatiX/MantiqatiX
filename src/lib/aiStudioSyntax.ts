@@ -71,7 +71,7 @@ export function formatSourceCode(source: string, path: string): FormatSourceResu
     const parsed: unknown = JSON.parse(source);
     const formatted = JSON.stringify(parsed, null, 2);
     if (typeof formatted !== "string") return { ok: false, reason: "invalid_json" };
-    return { ok: true, content: formatted + (source.endsWith("\\n") ? "\\n" : "") };
+    return { ok: true, content: formatted + (source.charCodeAt(source.length - 1) === 10 ? String.fromCharCode(10) : "") };
   } catch {
     return { ok: false, reason: "invalid_json" };
   }
