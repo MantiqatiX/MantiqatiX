@@ -71,6 +71,15 @@ test("branch creation is denied for a view-only branch module", () => {
   }, scope), false);
 });
 
+test("branch creation is denied for string read-only branch module modes", () => {
+  for (const mode of ["view", "read", "read_only", "readonly", "none", "disabled"]) {
+    assert.equal(canCreateBusinessBranch({
+      ...businessOwner,
+      permissions: { modules: { BRANCHES: mode } },
+    }, scope), false, mode);
+  }
+});
+
 test("registered platform root requires exact SUPER_ADMIN and explicit global scope", () => {
   const root = {
     tenant_id: scope.tenantId,
@@ -80,7 +89,7 @@ test("registered platform root requires exact SUPER_ADMIN and explicit global sc
     status: "ACTIVE",
     permissions: { scope: "PLATFORM", full_control: true },
   };
-  assert.equal(isPlatformRootMembership(root, scope), true);
+  assert.equal(isPlatformRootMembership(root), true);
 });
 
 test("platform root is denied for business-scoped membership", () => {
@@ -91,7 +100,7 @@ test("platform root is denied for business-scoped membership", () => {
     role: "SUPER_ADMIN",
     status: "ACTIVE",
     permissions: { scope: "PLATFORM", full_control: true },
-  }, scope), false);
+  }), false);
 });
 
 test("platform root is not inferred from OWNER, ADMIN, or a user-controlled flag", () => {
@@ -103,19 +112,32 @@ test("platform root is not inferred from OWNER, ADMIN, or a user-controlled flag
       role,
       status: "ACTIVE",
       permissions: { scope: "PLATFORM", full_control: true, admin: true },
-    }, scope), false);
+    }), false);
   }
 });
 
-test("platform root must be active and belong to the requested tenant", () => {
+test("platform root from MNTY-PLATFORM remains global for businesses in other tenants", () => {
   const root = {
-    tenant_id: scope.tenantId,
+    tenant_id: "MNTY-PLATFORM",
     business_id: null,
     branch_id: null,
     role: "SUPER_ADMIN",
     status: "ACTIVE",
     permissions: { scope: "PLATFORM", full_control: true },
   };
-  assert.equal(isPlatformRootMembership({ ...root, status: "SUSPENDED" }, scope), false);
-  assert.equal(isPlatformRootMembership({ ...root, tenant_id: "tenant-other" }, scope), false);
+  assert.equal(isPlatformRootMembership(root), true);
+  assert.notEqual(root.tenant_id, scope.tenantId);
+});
+
+test("platform root still requires an active membership and a tenant assignment", () => {
+  const root = {
+    tenant_id: "MNTY-PLATFORM",
+    business_id: null,
+    branch_id: null,
+    role: "SUPER_ADMIN",
+    status: "ACTIVE",
+    permissions: { scope: "PLATFORM", full_control: true },
+  };
+  assert.equal(isPlatformRootMembership({ ...root, status: "SUSPENDED" }), false);
+  assert.equal(isPlatformRootMembership({ ...root, tenant_id: null }), false);
 });

@@ -1,5 +1,15 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Platform-wide branch administration scope correction — 2026-12-03
+
+- `READ-ONLY PRODUCTION EVIDENCE`: the registered global root membership is in tenant `MNTY-PLATFORM`, with role `SUPER_ADMIN`, active status, no business/branch assignment, and explicit `PLATFORM/full_control`.
+- `FOLLOW-UP FINDING IN PR #66 SOURCE`: the initial branch-admin patch filtered the platform-root membership query by the target business tenant. That would incorrectly deny a registered platform root when creating a branch for a business in a different tenant.
+- `IMPLEMENTED IN THIS BRANCH`: platform-root membership lookup is now independent of the target business tenant; exact business-wide manager/owner authorization remains tenant-and-business scoped. The strict root membership still requires active `SUPER_ADMIN`, a tenant assignment, no business/branch scope, and explicit platform full control.
+- `ADDED REGRESSION COVERAGE`: verifies that a root membership in `MNTY-PLATFORM` remains global for another tenant, while business-scoped SUPER_ADMIN and non-root role flags remain denied. Also denies string-form read-only branch permission modes.
+- `NOT DEPLOYED`: this follow-up is repository source only; the live Production `business-branch-admin` remains v6 pending successful CI and separately reviewed Edge deployment.
+
+---
+
 ## Supabase migration-history reconciliation — 2026-12-03
 
 - `PASS — READ-ONLY INVENTORY`: linked Production migration history contains 326 entries; this repository currently tracks only 2 SQL migration files under `supabase/migrations/`.
