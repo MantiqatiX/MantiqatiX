@@ -103,8 +103,11 @@ assert.ok(appContext.includes("supabaseClient.auth.onAuthStateChange") &&
   appContext.includes("supabaseClient.rpc('mnty_active_membership'") &&
   appContext.includes("supabaseMembershipRoles: roles"),
   'AppContext must observe the verified Supabase session and read the current user membership snapshot');
-assert.ok(appContext.includes("role: previous.role"),
-  'Supabase identity synchronization must preserve the existing app role instead of promoting the user from client-side data');
+assert.ok(appContext.includes("role: 'guest'") &&
+  appContext.includes('never inherit an old browser role'),
+  'Supabase identity must reset browser workspace roles to guest until server authorization is implemented');
+assert.ok(read('src/App.tsx').includes('if (isDashboardView && !canViewMerchantTools)'),
+  'Unprivileged users must not retain merchant or admin dashboard routes');
 
 const contextLogin = appContext.slice(
   appContext.indexOf('const loginAsAdmin = async'),
