@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { isPlatformAdminRole } from '../utils/admin-action-authorization.mjs';
 import { realtimeClient } from '../utils/realtimeClient';
 import { supabase } from '../lib/supabaseClient';
 import {
@@ -3159,7 +3160,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!targetBiz) return null;
 
     const bizProds = products.filter((p) => p.businessId === targetBiz.id);
-    const isAdminUser = authSession.role === 'admin' || authSession.role === 'super_admin' || true; // Free for Admin marketing engine
+    const isAdminUser = isPlatformAdminRole(authSession.role);
 
     const campaign = generateBusinessMarketingCampaign(targetBiz, {
       ...options,
@@ -3181,6 +3182,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     adType: AdRequestType = 'sponsored_ad',
     durationDays: number = 14
   ): { success: boolean; adRequest?: AdRequest; error?: string } => {
+    if (!isPlatformAdminRole(authSession.role)) {
+      return { success: false, error: 'النشر المجاني المعتمد متاح للإدارة العليا فقط.' };
+    }
+
     const campaign = generatedCampaigns.find((c) => c.id === campaignId);
     if (!campaign) {
       return { success: false, error: 'الحملة التسويقية غير موجودة.' };
@@ -3273,25 +3278,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const upgradeBusinessSectorPackage = (
     businessId: string,
     targetLevel: SectorPackageLevel,
-    paymentMode: 'wallet' | 'admin_free' = 'admin_free'
+    paymentMode: 'wallet' | 'admin_free' = 'wallet'
   ): { success: boolean; message: string; updatedBusiness?: Business } => {
     const targetBiz = businesses.find((b) => b.id === businessId);
     if (!targetBiz) {
       return { success: false, message: 'لم يتم العثور على النشاط المحدد.' };
     }
 
+    const isAdminFreeGrant = paymentMode === 'admin_free';
+    if (isAdminFreeGrant && !isPlatformAdminRole(authSession.role)) {
+      return { success: false, message: 'المنح المجاني متاح للإدارة العليا فقط.' };
+    }
+
     const blueprint = getSectorDevelopmentBlueprint(targetBiz.functionalGroupId);
     const tierSpec = blueprint.tiers.find((t) => t.level === targetLevel) || blueprint.tiers[0];
+    const tierFeeEgp = Number(tierSpec.monthlyFeeEgp);
+    if (!Number.isFinite(tierFeeEgp) || tierFeeEgp < 0) {
+      return { success: false, message: 'قيمة الباقة غير صالحة. لم يتم تنفيذ الترقية.' };
+    }
 
-    const isFreeGrant = paymentMode === 'admin_free' || tierSpec.monthlyFeeEgp === 0;
-    const bizWallet =
-      wallets.find((w) => w.ownerType === 'business' && w.ownerId === targetBiz.id) || currentWallet;
+    const isZeroCostTier = tierFeeEgp === 0;
+    const bizWallet = wallets.find((w) => w.ownerType === 'business' && w.ownerId === targetBiz.id);
 
-    if (!isFreeGrant && bizWallet) {
+    if (!isAdminFreeGrant && !isZeroCostTier) {
+      if (!bizWallet) {
+        return { success: false, message: 'محفظة النشاط غير متاحة. لم يتم خصم أي مبلغ أو تفعيل الباقة.' };
+      }
+
       const txRes = performWalletTransaction({
         walletId: bizWallet.id,
         type: 'withdrawal',
-        amount: tierSpec.monthlyFeeEgp,
+        amount: tierFeeEgp,
         description: `ترقية نشاط (${targetBiz.name}) إلى ${tierSpec.name} — قطاع ${blueprint.shortName}`,
         paymentMethod: 'internal_ledger',
       });
@@ -3301,8 +3318,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           message: txRes.error || 'رصيد المحفظة غير كافٍ لإتمام الترقية.',
         };
       }
-    } else if (isFreeGrant && bizWallet) {
-      performWalletTransaction({
+    }
+
+    if (isAdminFreeGrant) {
+      const grantRes = performWalletTransaction({
         walletId: ADMIN_MAIN_WALLET_ID,
         type: 'admin_free_ad_grant',
         amount: 0,
@@ -3310,6 +3329,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         paymentMethod: 'admin_grant',
         isFreeAdminGrant: true,
       });
+      if (!grantRes.success) {
+        return {
+          success: false,
+          message: grantRes.error || 'تعذر تسجيل المنحة الإدارية. لم يتم تفعيل الباقة.',
+        };
+      }
     }
 
     const upgraded = applySectorPackageUpgradeToBusiness(targetBiz, targetLevel);
@@ -4105,7 +4130,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const activateBusinessDevelopmentStage = (
     businessId: string,
     stageNumber: 1 | 2 | 3 | 4 | 5,
-    paymentMode: 'admin_free' | 'wallet' = 'admin_free'
+    paymentMode: 'admin_free' | 'wallet' = 'wallet'
   ): { success: boolean; message: string } => {
     const biz = businesses.find((b) => b.id === businessId);
     if (!biz) {
