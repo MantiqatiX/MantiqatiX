@@ -132,7 +132,7 @@ const MainContent: React.FC = () => {
       data-laptop-lock-active={laptopLock.isScaledMobileOrTablet ? 'true' : 'false'}
       data-laptop-reference-width={laptopLock.referenceWidthPx}
       style={laptopLock.containerStyle}
-      className="min-h-screen flex flex-col bg-slate-50/70 text-slate-800"
+      className="mx-app-shell min-h-screen flex flex-col bg-slate-50/70 text-slate-800"
     >
       {/* Google Maps Platform Demo Quota Notice (Persistent across child unmounts) */}
       {gmpQuotaExceeded && (
