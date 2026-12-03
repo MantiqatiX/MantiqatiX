@@ -120,6 +120,21 @@ const SOURCE_PROJECT_ID = 'mantiqatix-source';
 const localStudioProjectsStorageKey = 'mantiqatix:ai-studio:projects:v1';
 const localStudioActiveProjectKey = 'mantiqatix:ai-studio:active-project:v1';
 
+const boundLocalStudioProjects = (projects: LocalStudioProject[]): LocalStudioProject[] => {
+  let remaining = 400_000;
+  const bounded: LocalStudioProject[] = [];
+  for (const project of projects.slice(0, 10)) {
+    const files: Record<string, string> = {};
+    for (const [path, content] of Object.entries(project.files).slice(0, 100)) {
+      if (remaining <= 0 || typeof content !== 'string' || content.length > remaining) break;
+      files[path] = content;
+      remaining -= content.length;
+    }
+    bounded.push({ ...project, name: project.name.slice(0, 60), files });
+    if (remaining <= 0) break;
+  }
+  return bounded;
+};
 const readLocalStudioProjects = (): LocalStudioProject[] => {
   if (typeof window === 'undefined') return [];
   try {
@@ -402,7 +417,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
 
   useEffect(() => {
-    try { window.localStorage.setItem(localStudioProjectsStorageKey, JSON.stringify(localProjects)); } catch { /* local workspace storage is best-effort */ }
+    try { window.localStorage.setItem(localStudioProjectsStorageKey, JSON.stringify(boundLocalStudioProjects(localProjects))); } catch { /* local workspace storage is best-effort */ }
   }, [localProjects]);
 
   useEffect(() => {
