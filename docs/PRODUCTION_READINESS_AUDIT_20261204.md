@@ -15,7 +15,7 @@ Do not mark P0–P6 complete or enable all dashboards, payments, HR, and financi
 
 ### Public site and directory
 
-Latest main Pages run inspected: `47216241521`.
+Latest main Pages run inspected: `47220190250`.
 
 - GitHub Pages canonical shell: HTTP 200.
 - Public directory Edge Function preflight: HTTP 200.
@@ -24,6 +24,8 @@ Latest main Pages run inspected: `47216241521`.
 - Public products/services: 47.
 - Public prices: 12.
 - Public contact consent: 0 of 10 businesses.
+- Branch detail smoke: PASS; foreign-branch access: REJECTED.
+- Owner branch GPS editor is enabled behind `VITE_BRANCH_LOCATION_EDIT_ENABLED=true`; employee management remains disabled.
 
 **Privacy decision:** keep phone, WhatsApp, address, branch coordinates and other direct contact details hidden until the corresponding consent is recorded. The current zero-consent state is not a publication failure.
 
@@ -32,7 +34,7 @@ Production Edge Function versions observed:
 - `api`: v20, ACTIVE, `verify_jwt=false` (Bearer validation is handled in source).
 - `catalog-admin`: v34, ACTIVE.
 - `paymob-webhook`: v11, ACTIVE, `verify_jwt=false` (HMAC validation is handled in source).
-- `business-branch-admin`: v7, ACTIVE.
+- `business-branch-admin`: v8, ACTIVE, `verify_jwt=true`.
 - `order-create`: v12, ACTIVE.
 - `payment-intent`: v10, ACTIVE.
 
@@ -57,11 +59,7 @@ The Supabase organization plan is **Free**. Official Supabase documentation says
 
 Official reference: https://supabase.com/docs/guides/auth/password-security
 
-## 2. Production Edge Function source inventory
-
-Read-only Production inventory found 45 active Edge Functions. The source-sync branch records every function in `supabase/production-edge-function-manifest.json`, copies missing live source into `supabase/functions/`, and retains immutable snapshots for three functions whose main source differs from the deployed version. The source-verification workflow now tests the manifest and type-checks the tracked entrypoints. This does not deploy any function or approve a Production release. See [Production Edge Function Source Sync](PRODUCTION_EDGE_FUNCTION_SOURCE_SYNC_20261204.md).
-
-## 3. P0 security work
+## 2. P0 security work
 
 ### MantiGO platform-global authorization
 
@@ -81,7 +79,7 @@ Read-only schema inspection confirmed:
 - `mantigo_financial_ledger.id` is a separate text identifier;
 - `payment_provider_events` is unique on `(provider, external_event_id)`.
 
-The current MantiGO callback candidate had been inserting a MantiGO ledger ID into the payment-intent foreign key and writing the event before the ledger transition. PR #128 now contains a proposal-only atomic RPC path that sets `payment_intent_id=NULL`, locks the ledger row, validates amount/currency/provider binding, and commits the event and ledger transition in one transaction. PR #128 remains Draft pending exact-head CI and staging verification. No Production webhook or SQL was changed.
+The current MantiGO callback candidate had been inserting a MantiGO ledger ID into the payment-intent foreign key and writing the event before the ledger transition. PR #128 now contains a proposal-only atomic RPC path that sets `payment_intent_id=NULL`, locks the ledger row, validates amount/currency/provider binding, and commits the event and ledger transition in one transaction. PR #128 was closed as superseded by current-main PR #135, which remains Draft pending exact-head CI and staging verification. No Production webhook or SQL was changed.
 
 ### SMM first-admin bootstrap lifecycle
 
@@ -91,7 +89,7 @@ The existing P0 audit documents the conditional last-admin deletion/first-signup
 
 The finding is confirmed, but the feature is plan-gated on Free. Do not claim this is fixed. The project owner must either upgrade to Pro and enable it in Authentication → Sign In / Providers → Email, or explicitly accept the Free-plan limitation and set stronger minimum length/character requirements.
 
-## 4. P1 application integration gap
+## 3. P1 application integration gap
 
 Current source measurements from `main`:
 - `src/context/AppContext.tsx`: 66 `fetch()` call sites, 22 `localStorage.getItem()` calls and 23 `localStorage.setItem()` calls.
@@ -114,11 +112,11 @@ Therefore:
 - Public directory contact fields remain hidden because no business has recorded public-contact consent.
 - The owner catalog portal is available through the public directory shell; this is not equivalent to the complete merchant dashboard.
 
-## 5. P1 API migration inventory
+## 4. P1 API migration inventory
 
 The current-main route-by-route inventory is recorded in [Frontend API Migration Matrix 2026-12-04](FRONTEND_API_MIGRATION_MATRIX_20261204.md). It confirms that the closed PR #21 containment candidate is not merged; current main still has 66 AppContext fetch calls, 47 route templates and the seven legacy full-state/order/wallet/status paths. Do not describe the candidate's 54/40 fail-closed state as current production code.
 
-## 6. Required next order
+## 5. Required next order
 
 1. Finish exact-head CI for PR #128 and review its SQL proposal. Keep it Draft until a staging branch exists and the RPC passes failure/concurrency/idempotency tests.
 2. Reconcile the 328-entry Production migration ledger with source-controlled history before generating any migration.
@@ -131,7 +129,7 @@ The current-main route-by-route inventory is recorded in [Frontend API Migration
 9. Complete P4/P5 operational and financial tests, including Paymob sandbox, reconciliation and rollback.
 10. Complete Android build/signing, accessibility, performance, backup/restore and final P6 release acceptance.
 
-## 7. Explicit non-claims
+## 6. Explicit non-claims
 
 - Public Pages deployment passing does not certify the full application.
 - A Security Advisor count does not equal confirmed vulnerabilities.
