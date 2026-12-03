@@ -176,3 +176,20 @@ jobs:
 
       - name: Production frontend build
         run: npm run build
+
+      - name: Install Chromium for deployed browser acceptance
+        run: npx playwright install --with-deps chromium
+
+      - name: Test deployed public directory in a real browser
+        env:
+          P6_BASE_URL: https://mantiqatix.github.io/mantiqatiX/
+        run: npm run test:e2e:public
+
+      - name: Upload deployed browser acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantiqatix-p6-browser-acceptance-source-verification
+          path: artifacts/p6-browser-acceptance.json
+          if-no-files-found: ignore
+          retention-days: 14
