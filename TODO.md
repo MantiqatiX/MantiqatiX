@@ -637,7 +637,7 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `STALE PREVIEW GUARD`: when the draft changes after the last preview run, the split view visibly marks the preview as stale until the user runs it again.
 - `RESPONSIVE PREVIEW`: the existing desktop/tablet/mobile width preset is applied to the split preview pane; on narrow screens the editor and preview stack vertically.
 - `VALIDATION`: PR #105 source-verification run `47199980920` and Pages build run `47199981008` both passed, including TypeScript and production frontend build. Merge commit: `1a72b96f00ea3ffea424e5845083a2dd8b1691e9`.
-- `NEXT`: conservative HTML formatting, richer visual build feedback, and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
+- `NEXT`: richer visual build feedback and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
 - `BACKEND EXCLUDED`: no changes to Supabase, Edge Functions, Gemini activation, cloud persistence, GitHub writes, or deployment automation.
 
 
@@ -663,3 +663,22 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `MERGE`: `a8096983a4e3a0314c9a9114c18d0c8f6c59efb3`.
 - `NEXT`: conservative HTML formatting, richer visual build feedback, and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
 - `BACKEND EXCLUDED`: no Supabase, Gemini activation, server persistence, GitHub writes, or deployment automation changes.
+
+
+## Studio local draft recovery — 2026-12-03
+
+- `MERGED — PR #109`: unsaved local-project file drafts are restored when reopening files and survive switching files, changing projects, and browser reload.
+- `FILE LIFECYCLE`: draft keys transfer during rename/move and are cleared after explicit project save or confirmed deletion.
+- `STORAGE BOUNDS`: each draft is limited to 180,000 characters and all browser-local drafts together are limited to 400,000 characters.
+- `VALIDATION`: source-verification run `47202104853` and Pages build run `47202104849` passed, including TypeScript and production frontend build.
+- `MERGE`: `f43f82045a3b5aeaf83dd3a65246948637849bc3`.
+
+## Studio conservative HTML formatting — 2026-12-03
+
+- `MERGED — PR #110`: formatter supports JSON and structurally simple HTML/HTM.
+- `HTML SAFETY`: only tag-only lines are reindented; text-bearing lines remain byte-for-byte unchanged. CRLF/LF convention is retained.
+- `REJECTED INPUT`: malformed tag nesting, oversized files, and documents containing script/style/pre/textarea are rejected without modifying the draft.
+- `TESTS`: covers HTML indentation, text preservation, CRLF, void elements, malformed nesting, sensitive elements, and file-size limits.
+- `VALIDATION`: source-verification run `47202142307` and Pages build run `47202142329` passed; TypeScript and production frontend build passed.
+- `MERGE`: `984a479fe38d7c37ee65f937a1a6a6dcccae3cc9`.
+- `UI LABEL`: current follow-up updates the action label to distinguish JSON from HTML formatting.
