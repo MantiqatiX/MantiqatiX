@@ -83,6 +83,14 @@ const ORDER_CREATE_ROLES = new Set([
 ]);
 
 /** Public customers may order from a published catalog; operational members must match its business and branch. */
+/**
+ * @param {{
+ *   userId: string,
+ *   business: Record<string, any>,
+ *   branchId: string,
+ *   memberships?: Array<Record<string, any>>
+ * }} args
+ */
 export function canCreateCustomerOrder({ userId, business, branchId, memberships = [] }) {
   if (!text(userId) || !business || !text(business.id) || !text(business.tenant_id) || !text(branchId)) return false;
   return memberships.some((membership) => {
