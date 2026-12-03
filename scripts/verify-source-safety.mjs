@@ -115,6 +115,14 @@ assert.ok(adSaveHandler.includes('يلزم عقد خادمي موثوق') &&
   !adSaveHandler.includes('updateBusiness('),
   'Ad publishing and wallet deduction must not run as client-side mutations');
 
+const resetStart = appContext.indexOf('const requestPasswordReset = async');
+const resetEnd = appContext.indexOf('const completePasswordRecovery', resetStart);
+const passwordResetFlow = appContext.slice(resetStart, resetEnd);
+assert.ok(passwordResetFlow.includes('window.location.origin') &&
+  passwordResetFlow.includes('window.location.pathname') &&
+  !passwordResetFlow.includes('redirectTo: window.location.origin'),
+  'Password recovery must redirect back to the GitHub Pages repository path, not the hosting-domain root');
+
 const publicDirectoryClient = read('src/lib/publicCatalogClient.ts');
 const directoryUi = read('src/components/DirectoryView.tsx');
 const currentBusinessStart = appContext.indexOf('const currentBusiness =');
