@@ -66,7 +66,7 @@ assert.match(engine, /currentDraft !== proposal\.before/);
 assert.match(engine, /stale_draft/);
 
 assert.match(edgeFunction, /service\.auth\.getUser\(token\)/);
-assert.match(edgeFunction, /some\(isPlatformRootMembership\)/);
+assert.match(edgeFunction, /authenticated\.rpc\(\s*"mnty_platform_admin_list_custom_roles"/);\nassert.match(edgeFunction, /isTrustedPlatformAdminRegistryResult\(registryResult, null\)/);\nassert.doesNotMatch(edgeFunction, /some\(isPlatformRootMembership\)/);
 assert.match(edgeFunction, /GEMINI_API_KEY/);
 assert.match(edgeFunction, /gemini-3\.8-flash/);
 assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
@@ -92,5 +92,5 @@ console.log('PASS: AI proposals are restricted to the supplied file and require 
 console.log('PASS: GitHub browsing is public read-only and bounded by an allowlist and size limits.');
 console.log('PASS: browser code contains no Gemini or Supabase service-role secret values.');
 console.log('PASS: Gemini remains disabled unless explicitly enabled by build config.');
-console.log('PASS: Edge Function requires confirmed authenticated global platform-root membership and keeps provider credentials server-side.');
+console.log('PASS: Edge Function requires confirmed authenticated private-registry platform-root authorization and keeps provider credentials server-side.');
 console.log('PASS: Gemini calls are stateless and proposal output is validated before being returned.');
