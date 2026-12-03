@@ -394,13 +394,13 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
              - Right Side (flex-1): Business Profile Identity + Organized Clean Action Buttons + Sector Tools + Catalog
              - Left Side (w-80/w-[340px]): Vertical Column of Non-Competing Sponsored Ads (عمود بطول الصفحة بالشمال من تحت مساحة الـ Cover)
          ========================================================================= */}
-      <div className="max-w-[1720px] mx-auto px-8 pt-6">
-        <div className="flex flex-row gap-6 items-stretch">
+      <div className="mx-storefront-layout-container max-w-[1720px] mx-auto px-8 pt-6">
+        <div className="mx-storefront-columns flex flex-row gap-6 items-stretch">
           {/* RIGHT COLUMN: Business Identity, Clean Action Grid, Sector Tools, and Catalog */}
-          <div className="flex-1 min-w-0 space-y-8">
+          <div className="mx-storefront-main-column flex-1 min-w-0 space-y-8">
             <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-6 space-y-6">
               {/* Top Identity Row: Logo & Core Info */}
-              <div className="flex flex-row items-start gap-5 text-right">
+              <div className="mx-storefront-identity-row flex flex-row items-start gap-5 text-right">
                 {/* Business Logo */}
                 <div className="relative -mt-16 w-32 h-32 rounded-3xl bg-white p-1.5 shadow-xl ring-4 ring-white flex-shrink-0 overflow-hidden z-20 border border-slate-100">
                   <img
@@ -842,11 +842,13 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
           </div>
 
           {/* LEFT COLUMN: Full-Height Vertical Column of Non-Competing Sponsored Ads (بالشمال من تحت مساحة الـ Cover) */}
+          <div className="mx-storefront-sponsored-column">
           <NonCompetingSponsoredAdsStrip
             hostBusiness={currentBusiness}
             pageLabel={`صفحة نشاط ${currentBusiness.name}`}
             limit={5}
           />
+          </div>
         </div>
       </div>
 
