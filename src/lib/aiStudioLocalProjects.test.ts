@@ -173,7 +173,7 @@ test("filters the project tree while retaining matching parent folders", () => {
 
 
 test("rejects file and folder path collisions that would make the tree ambiguous", () => {
-  const created = createLocalStudioProject([], "Tree");
+  const created = addLocalStudioProject([], "Tree");
   assert.equal(created.ok, true);
   if (!created.ok || !created.project) return;
   const withChild = createLocalStudioFile(created.projects, created.project.id, "src/app.ts", "x");
