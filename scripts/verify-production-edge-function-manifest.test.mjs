@@ -39,6 +39,8 @@ test("known source drift is explicitly represented and cannot be mistaken for de
   assert.equal(bySlug["ai-studio-assist"].source_status, "candidate-differs-from-production");
   assert.equal(bySlug["catalog-admin"].source_status, "candidate-differs-from-production");
   assert.equal(bySlug["paymob-webhook"].source_status, "snapshot-only-production-v11");
+  assert.equal(bySlug["mantigo-payment-intent"].source_status, "candidate-differs-from-production");
+  assert.equal(bySlug["mantigo-payment-intent"].production_snapshot_path, "supabase/production-snapshots/mantigo-payment-intent/v6");
   assert.equal(bySlug["paymob-webhook"].source_path, null);
 });
 
