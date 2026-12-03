@@ -39,6 +39,8 @@ assert.match(edgeFunction, /GEMINI_API_KEY/);
 assert.match(edgeFunction, /gemini-3\.8-flash/);
 assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
 assert.match(edgeFunction, /store: false/);
+assert.match(edgeFunction, /system_instruction: SYSTEM_INSTRUCTION/);
+assert.match(edgeFunction, /generation_config: \{ max_output_tokens: 4096 \}/);
 assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
 assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.doesNotMatch(workspace, /(?:GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\\s*[:=]/);
@@ -51,5 +53,5 @@ console.log('PASS: UI clearly discloses disconnected repository, preview, editor
 console.log('PASS: GitHub browsing is pinned to the public MantiqatiX main repository and bounded by an allowlist and size limits.');
 console.log('PASS: GitHub browsing remains public read-only and the Gemini chat gate is disabled unless explicitly enabled by build config.');
 console.log('PASS: the Edge Function requires a confirmed authenticated platform-root membership and keeps Gemini credentials server-side.');
-console.log('PASS: Gemini calls use stateless Interactions API requests with provider-side storage disabled.');
+console.log('PASS: Gemini calls use the documented Interactions API system_instruction and typed stateless steps with provider-side storage disabled.');
 console.log('PASS: the disabled legacy AI endpoint is not called and no fake client-side generation is present.');
