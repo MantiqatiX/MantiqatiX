@@ -1,3 +1,5 @@
+import { createPreviewRuntimeBridge } from './aiStudioDiagnostics';
+
 export type ReviewedChangeProposal = {
   summary: string;
   path: string;
@@ -30,13 +32,21 @@ export function buildSandboxPreviewDocument(source: string): string {
       '<!-- External scripts disabled in the isolated preview -->',
     );
 
+  const runtimeBridge = createPreviewRuntimeBridge();
   if (/<html[\s>]/i.test(stripped)) {
-    if (/<head[\s>]/i.test(stripped)) {
-      return stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp);
+    let document = /<head[\s>]/i.test(stripped)
+      ? stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp)
+      : stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + '</head>');
+    if (/<body[\s>]/i.test(document)) {
+      document = document.replace(/<\/body\s*>/i, runtimeBridge + '</body>');
+    } else if (/<\/html\s*>/i.test(document)) {
+      document = document.replace(/<\/html\s*>/i, '<body>' + runtimeBridge + '</body></html>');
+    } else {
+      document += runtimeBridge;
     }
-    return stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + '</head>');
+    return document;
   }
-  return '<!doctype html><html><head><meta charset="utf-8">' + csp + '</head><body>' + stripped + '</body></html>';
+  return '<!doctype html><html><head><meta charset="utf-8">' + csp + '</head><body>' + runtimeBridge + stripped + '</body></html>';
 }
 
 export function approveLocalChangeProposal(
