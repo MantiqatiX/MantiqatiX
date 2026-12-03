@@ -87,7 +87,6 @@ Deno.serve(async (req: Request) => {
         .select("id,tenant_id,business_id,branch_id,role,status,permissions")
         .eq("user_id", user.id)
         .eq("tenant_id", tenantId)
-        .eq("business_id", businessId)
         .is("branch_id", null)
         .eq("status", "ACTIVE")
         .in("role", ["OWNER", "BUSINESS_OWNER", "ADMIN"])
