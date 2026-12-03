@@ -368,7 +368,7 @@ export const CartDrawer: React.FC = () => {
                     <div className="flex items-center justify-between text-slate-700">
                       <span>{completedOrderDetails.source === 'demo'
                         ? 'معرّف طلب DEMO:'
-                        : completedOrderDetails.source === 'production' || completedOrderDetails.source === 'whatsapp_handoff'
+                        : completedOrderDetails.source === 'production'
                         ? 'رقم الطلب:'
                         : 'رقم الفاتورة الإلكترونية:'}</span>
                       <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
