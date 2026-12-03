@@ -644,7 +644,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                ) : {fileReadStatus !== 'loaded' ? (
+                ) : fileReadStatus !== 'loaded' ? (
                   <div className="flex flex-1 flex-col items-center justify-center p-6 text-center" dir="rtl">
                     <History className="h-9 w-9 text-slate-600" />
                     <p className="mt-3 text-xs font-bold text-slate-300">اختر ملفاً أولاً</p>
