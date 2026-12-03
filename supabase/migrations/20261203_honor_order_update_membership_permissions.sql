@@ -49,6 +49,14 @@ BEGIN
       AND coalesce(lower(m.permissions #>> '{modules,ORDERS,update}'), 'true') <> 'false'
       AND coalesce(lower(m.permissions #>> '{modules,ORDERS,write}'), 'true') <> 'false'
       AND (
+        jsonb_typeof(m.permissions #> '{modules,ORDERS}') IS DISTINCT FROM 'array'
+        OR EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements_text(m.permissions #> '{modules,ORDERS}') AS action(value)
+          WHERE lower(action.value) IN ('update', 'write', 'manage')
+        )
+      )
+      AND (
         (
           upper(m.role) IN ('OWNER', 'ADMIN')
           AND (m.business_id IS NULL OR m.business_id = v_order.business_id)
