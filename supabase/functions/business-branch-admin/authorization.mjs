@@ -3,6 +3,26 @@
 
 const BUSINESS_BRANCH_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"]);
 
+const BUSINESS_BRANCH_LOCATION_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN"]);
+
+/**
+ * Editing a branch's public location is restricted to a business-wide owner/admin.
+ * Branch-scoped users and managers cannot change the location used by public discovery.
+ */
+export function canUpdateBusinessBranchLocation(membership, { tenantId, businessId }) {
+  if (!membership || typeof membership !== "object") return false;
+  if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
+  if (String(membership.tenant_id || "") !== String(tenantId || "")) return false;
+  if (String(membership.business_id || "") !== String(businessId || "")) return false;
+  if (membership.branch_id !== null && membership.branch_id !== undefined && String(membership.branch_id).trim() !== "") return false;
+
+  const role = String(membership.role || "").trim().toUpperCase();
+  if (!BUSINESS_BRANCH_LOCATION_ROLES.has(role)) return false;
+  if (explicitlyDenied(membership.permissions)) return false;
+  return true;
+}
+
+
 /** @param {unknown} value @returns {Record<string, any>} */
 function asObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
