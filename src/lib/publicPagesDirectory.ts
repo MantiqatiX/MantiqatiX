@@ -67,7 +67,11 @@ const safeWhatsAppUrl = (value: unknown): string => {
 
 const safePublicPhone = (value: unknown): string => {
   const candidate = asText(value, 40);
-  const digits = candidate.replace(/\\D/g, '');
+  const normalized = candidate.replace(/[٠-٩۰-۹]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+  const digits = normalized.replace(/\D/g, '');
   return digits.length >= 10 && digits.length <= 15 ? candidate : '';
 };
 
