@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   canConfirmCashPayment,
   canCreatePaymentIntent,
+  canReadScopedCatalog,
   canReadOperationalOrder,
   canReadPaymentIntent,
   isMembershipInResourceScope,
@@ -152,11 +153,41 @@ test("cash confirmation accepts explicit permission but never another user's mem
   assert.equal(canConfirmCashPayment({ userId: "user-2", order, memberships: [cashier] }), false);
 });
 
-test("platform access requires the authoritative registry RPC to return literal true", () => {
-  assert.equal(isTrustedPlatformAdmin(true, null), true);
+test("platform access requires an array returned by the registry-checked RPC", () => {
+  assert.equal(isTrustedPlatformAdmin([], null), true);
+  assert.equal(isTrustedPlatformAdmin([{ role_key: "EXAMPLE" }], null), true);
   assert.equal(isTrustedPlatformAdmin(false, null), false);
-  assert.equal(isTrustedPlatformAdmin("true", null), false);
-  assert.equal(isTrustedPlatformAdmin(true, new Error("RPC failed")), false);
+  assert.equal(isTrustedPlatformAdmin(true, null), false);
+  assert.equal(isTrustedPlatformAdmin([], new Error("RPC failed")), false);
+});
+
+test("catalog read requires business and branch scope for an operational role", () => {
+  const business = { id: scope.businessId, tenant_id: scope.tenantId };
+  assert.equal(canReadScopedCatalog({ userId, business, branchId: scope.branchId, memberships: [manager] }), true);
+  assert.equal(canReadScopedCatalog({
+    userId, business, branchId: "branch-2", memberships: [manager],
+  }), false);
+  assert.equal(canReadScopedCatalog({
+    userId, business, branchId: null, memberships: [manager],
+  }), false);
+});
+
+test("customer and unrelated tenant memberships cannot read the operational catalog API", () => {
+  const business = { id: scope.businessId, tenant_id: scope.tenantId };
+  assert.equal(canReadScopedCatalog({
+    userId, business, memberships: [{ ...manager, role: "CUSTOMER" }],
+  }), false);
+  assert.equal(canReadScopedCatalog({
+    userId, business, memberships: [{ ...manager, tenant_id: "tenant-2" }],
+  }), false);
+});
+
+test("tenant-wide OWNER can read its tenant business catalog but tenant-wide ADMIN cannot", () => {
+  const business = { id: scope.businessId, tenant_id: scope.tenantId };
+  const owner = { ...manager, role: "OWNER", business_id: null, branch_id: null };
+  const admin = { ...manager, role: "ADMIN", business_id: null, branch_id: null };
+  assert.equal(canReadScopedCatalog({ userId, business, memberships: [owner] }), true);
+  assert.equal(canReadScopedCatalog({ userId, business, memberships: [admin] }), false);
 });
 
 test("SUPER_ADMIN label alone never grants platform-root access", () => {
