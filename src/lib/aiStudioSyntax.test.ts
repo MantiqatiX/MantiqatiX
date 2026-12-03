@@ -58,6 +58,7 @@ test("preserves a trailing newline and rejects invalid or unsupported input", ()
 });
 
 
+
 test("conservatively indents HTML-only lines while preserving text-bearing lines", () => {
   const source = [
     "<html>",
@@ -69,11 +70,11 @@ test("conservatively indents HTML-only lines while preserving text-bearing lines
     "</body>",
     "</html>",
     "",
-  ].join("\\n");
+  ].join("\n");
   const result = formatSourceCode(source, "index.html");
   assert.equal(result.ok, true);
   if (result.ok) {
-    const lines = result.content.split("\\n");
+    const lines = result.content.split("\n");
     assert.deepEqual(lines.slice(0, 8), [
       "<html>",
       "  <body>",
@@ -84,22 +85,22 @@ test("conservatively indents HTML-only lines while preserving text-bearing lines
       "  </body>",
       "</html>",
     ]);
-    assert.equal(result.content.endsWith("\\n"), true);
+    assert.equal(result.content.endsWith("\n"), true);
   }
 });
 
 test("preserves CRLF line endings when formatting HTML", () => {
-  const source = "<html>\\r\\n<body>\\r\\n</body>\\r\\n</html>";
+  const source = "<html>\r\n<body>\r\n</body>\r\n</html>";
   const result = formatSourceCode(source, "index.htm");
   assert.equal(result.ok, true);
   if (result.ok) {
-    assert.equal(result.content, "<html>\\r\\n  <body>\\r\\n  </body>\\r\\n</html>");
-    assert.doesNotMatch(result.content.replace(/\\r\\n/g, ""), /\\n/);
+    assert.equal(result.content, "<html>\r\n  <body>\r\n  </body>\r\n</html>");
+    assert.doesNotMatch(result.content.replace(/\r\n/g, ""), /\n/);
   }
 });
 
 test("rejects malformed nesting and whitespace-sensitive HTML elements", () => {
-  assert.deepEqual(formatSourceCode("<div>\\n</span>", "page.html"), { ok: false, reason: "invalid_html" });
+  assert.deepEqual(formatSourceCode("<div>\n</span>", "page.html"), { ok: false, reason: "invalid_html" });
   for (const tag of ["script", "style", "pre", "textarea"]) {
     const source = "<html><body><" + tag + ">content</" + tag + "></body></html>";
     assert.deepEqual(formatSourceCode(source, "page.html"), { ok: false, reason: "unsupported" }, tag);
