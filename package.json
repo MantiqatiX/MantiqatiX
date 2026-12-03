@@ -14,7 +14,8 @@
     "verify:pages-public": "node scripts/verify-pages-public-build.mjs",
     "verify:public-directory-paths": "node scripts/verify-public-directory-paths.mjs",
     "verify:ai-studio-workspace": "node scripts/verify-ai-studio-workspace.mjs",
-    "test:ai-studio-engine": "node --import tsx --test src/lib/aiStudioWorkspaceEngine.test.ts"
+    "test:ai-studio-engine": "node --import tsx --test src/lib/aiStudioWorkspaceEngine.test.ts",
+    "test:platform-admin-auth": "node --import tsx --test src/lib/platformAdminAuth.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
