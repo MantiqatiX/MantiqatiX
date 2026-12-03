@@ -6,7 +6,7 @@ export type ReviewedChangeProposal = {
 
 export type ProposalApprovalResult =
   | { ok: true; content: string }
-  | { ok: false; reason: "wrong_file" | "invalid_content" | "empty_content" };
+  | { ok: false; reason: "wrong_file" | "invalid_content" | "empty_content" | "stale_draft" };
 
 export function canRunHtmlPreview(path: string, source: string): boolean {
   return /\.html?$/i.test(path) && source.length > 0 && source.length <= 180_000;
@@ -41,8 +41,10 @@ export function buildSandboxPreviewDocument(source: string): string {
 export function approveLocalChangeProposal(
   currentFilePath: string,
   proposal: ReviewedChangeProposal,
+  currentDraft?: string,
 ): ProposalApprovalResult {
   if (!proposal || proposal.path !== currentFilePath) return { ok: false, reason: "wrong_file" };
+  if (currentDraft !== undefined && currentDraft !== proposal.before) return { ok: false, reason: "stale_draft" };
   if (typeof proposal.content !== "string" || proposal.content.length > 180_000) {
     return { ok: false, reason: "invalid_content" };
   }
