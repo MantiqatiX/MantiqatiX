@@ -15,6 +15,7 @@ Pull request: #157 — registry-gated read-only Super Admin console
 ## PR #157 scope
 
 - Adds a separate `PlatformAdminConsole` route reachable only when the session flag `supabasePlatformAdminVerified === true`.
+- Integrates the verified entry button and session listener into `PublicDirectoryLanding`, the actual GitHub Pages entrypoint (`src/public-pages.tsx`), rather than relying only on the legacy `App.tsx` application.
 - Adds `platform-admin-console` Edge Function source with a fresh private-registry RPC check on every request.
 - Provides read-only overview, business list, user/membership list, business subscription list, legal-document list, taxonomy list, and a 30-day audit event list.
 - Adds request-size and page bounds, no-store responses, origin allowlist, minimal data projections, and a Node source-contract test plus Deno type-check in CI.
