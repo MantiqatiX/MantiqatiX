@@ -29,7 +29,7 @@ The immutable v19 file was read back from commit `9491a3b48773e8ca442155b9542c48
 
 ## Platform-root authorization
 
-The RPC `mnty_can_platform_admin()` delegates to the broad `mnty_can('admin', ...)` permission engine and is not sufficient as a private-registry-only root check. The current integration candidate uses `mnty_platform_admin_list_custom_roles()`, whose deployed SECURITY DEFINER body directly checks `private.platform_admins` and raises for non-registered users. A dedicated boolean RPC would be preferable in a future reviewed migration.
+The RPC `mnty_can_platform_admin()` delegates to the broad `mnty_can('admin', ...)` permission engine and is not sufficient as a private-registry-only root check. The API candidate is being moved to `mnty_is_registered_platform_admin()`, a dedicated boolean SECURITY DEFINER function whose source is in `supabase/migrations/20261203153000_platform_admin_registry_boolean_guard.sql`. This migration must be applied before the API candidate is deployed. It checks only `private.platform_admins`, rejects anonymous sessions, and grants execute only to `authenticated`.
 
 ## Baseline rules
 
