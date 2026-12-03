@@ -21,6 +21,10 @@ function explicitlyDenied(permissions) {
     if (branchModule.create === false || branchModule.manage === false) return true;
   }
 
+  if (typeof branchModule === "string" && ["view", "read", "read_only", "readonly", "none", "disabled"].includes(branchModule.trim().toLowerCase())) {
+    return true;
+  }
+
   if (Array.isArray(branchModule) && !branchModule.some((item) => ["create", "manage", "*"].includes(String(item).toLowerCase()))) {
     return true;
   }
