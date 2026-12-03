@@ -29,6 +29,7 @@ on:
       - 'src/components/admin/SyntaxHighlightedEditor.tsx'
       - 'src/lib/publicPagesDirectory*'
       - 'src/utils/productionEnterpriseEngine*'
+      - 'src/utils/masterProductionDirectiveEngine*'
   workflow_dispatch:
 
 permissions:
@@ -73,6 +74,9 @@ jobs:
 
       - name: Test production enterprise backup and recovery primitives
         run: npm run test:production-enterprise
+
+      - name: Test master production recovery gates
+        run: npm run test:master-production-directives
 
       - name: Test public directory publication and privacy filters
         run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
