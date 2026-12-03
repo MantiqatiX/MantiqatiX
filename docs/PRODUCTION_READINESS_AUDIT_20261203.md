@@ -1,24 +1,26 @@
 ## Current verified execution snapshot — 2026-12-03
 
-- `main` is the production source branch. PRs #75 (private-registry platform-admin RPC), #76 (business/branch-scoped order creation), and #77 (production audit/reference material) are merged.
-- GitHub Pages deployment run `47151285653` completed successfully. Canonical site: https://mantiqatix.github.io/mantiqatiX/.
-- Current production Supabase project ref is `moyhiluyhjsujhwlyeuu` (MANTIQATIX FINAL), status ACTIVE_HEALTHY.
-- Production migration history contains 326 entries. The newly tracked `20261203153000_platform_admin_registry_boolean_guard` migration is NOT present in the live history; the `mnty_is_registered_platform_admin()` RPC is absent in Production.
-- Live Edge Functions remain `api` v19 (`verify_jwt=false` with Bearer validation in source) and `ai-studio-assist` v1 (`verify_jwt=true`). Neither has been replaced by the newer repository candidate.
-- The current source-only candidate PR carries the AI Studio workspace and Supabase Auth-to-platform-root activation. It records a separate platform-root verified flag only when the deployed `mnty_platform_admin_list_custom_roles()` RPC returns a successful JSON array; every RPC error or non-array result remains unverified, and the application role stays guest until production dashboard data and operations are ready. This avoids dependence on the unapplied boolean-RPC migration. The candidate is not merged or deployed; exact-head CI and authenticated runtime acceptance are pending.
-- `VITE_AI_STUDIO_ENABLED=false` remains the default. No production SQL, Auth/RLS/GRANT setting, Edge Function, payment, order, wallet, or user record was changed in this session.
-- Live Security Advisor currently reports 68 authenticated-executable SECURITY DEFINER functions, one anon-executable SECURITY DEFINER ad-delivery function, and disabled leaked-password protection. These are review items, not proof that every finding is exploitable. A read-only check found no anon/PUBLIC INSERT, UPDATE, DELETE, or permissive ALL policies in the public schema; the anonymous-policy warnings largely include public-read and explicit-deny policies.
-- `New-production-code` remains independent reference material only; no SaaS starter migrations or application runtime were imported into Production.
+- `main` is the production source branch. PRs #75 (private-registry boolean RPC migration), #76 (business/branch-scoped order creation), #77 (production audit/reference material), and #84 (AI Studio workspace shell with verified-only platform-root status) are merged.
+- Frontend deployment run `47154951810` completed successfully after PR #84. Build, TypeScript, source-safety, AI Studio boundary, public-directory privacy, bundle fixture-exclusion, canonical URL HTTP 200, and deployed 404 smoke checks passed. Site: https://mantiqatix.github.io/mantiqatiX/.
+- Current production Supabase project ref is `moyhiluyhjsujhwlyeuu` (MANTIQATIX FINAL), status ACTIVE_HEALTHY. Production migration history contains 326 entries.
+- The repository tracks `20261203153000_platform_admin_registry_boolean_guard`, but it is NOT present in live migration history; `mnty_is_registered_platform_admin()` is absent in Production. The separate API candidate that calls this RPC must not be deployed before the migration is reviewed and applied.
+- Live Edge Functions remain `api` v19 (`verify_jwt=false`, with Bearer validation in source) and `ai-studio-assist` v1 (`verify_jwt=true`). No Production Edge Function was replaced.
+- PR #84 is merged into `main`. Supabase Auth records a separate `supabasePlatformAdminVerified` flag only when the deployed `mnty_platform_admin_list_custom_roles()` RPC returns a successful JSON array. The application role remains `guest`; the full admin dashboard remains closed because its operations and data are not yet Supabase-authoritative.
+- The AI Studio workspace source is in `main`, but `VITE_AI_STUDIO_ENABLED=false`; the production Gemini workspace is not active. Drafts remain browser-local, preview is standalone HTML only, and no GitHub commit/deploy automation exists.
+- A separate P0 authorization gap remains: `mnty_can_platform_admin()` still delegates to the generic permission engine and is referenced by four platform-global SECURITY DEFINER operations. The new boolean RPC does not fix those callers; they require a dedicated reviewed migration and positive/negative tests.
+- Security Advisor reports 68 authenticated-executable SECURITY DEFINER functions, one anon-executable SECURITY DEFINER ad-delivery function, and disabled leaked-password protection. A read-only policy check found no anon/PUBLIC INSERT, UPDATE, DELETE, or permissive ALL policies in the public schema. The anonymous-policy warnings include public-read and explicit-deny policies; zero critical Security Advisor issues were returned.
+- `New-production-code` remains independent reusable reference material only. No SaaS starter migrations or runtime were imported into MantiqatiX Production. No Supabase SQL, Auth/RLS/GRANT setting, secret, payment, wallet, order, or user record was changed in this session.
 
 ### Next execution order
 
-1. **P0:** finish exact-head CI and browser acceptance for the current source-only candidate; keep the Gemini workspace feature disabled until release prerequisites are met.
-2. **P0 / approval-gated:** review and approve the private-registry migration, apply it to Production, and verify the RPC result/privileges before deploying any caller.
-3. **P0 / approval-gated:** deploy the resource-scoped API candidate after the migration; verify positive and negative cross-tenant/business/branch cases against real authenticated accounts.
-4. **P0 / approval-gated:** deploy the strict-registry `ai-studio-assist` candidate, which uses the already-deployed private-registry list RPC; run authenticated Gemini smoke tests while preserving `verify_jwt=true`.
+1. **P0:** harden `mnty_can_platform_admin()` and its four platform-global SECURITY DEFINER callers using a new, reviewed migration; test tenant-admin denial and registered-platform-admin success.
+2. **P0 / approval-gated:** review and apply `20261203153000_platform_admin_registry_boolean_guard` to Production; verify function ownership, `search_path`, grants, anon denial, authenticated positive/negative behavior, and migration ledger reconciliation.
+3. **P0 / approval-gated:** deploy the resource-scoped API candidate only after its migration dependencies are live; verify cross-tenant/business/branch positive and negative cases with authenticated accounts.
+4. **P0 / approval-gated:** deploy the strict-registry `ai-studio-assist` candidate while preserving `verify_jwt=true`; run authenticated Gemini smoke tests before enabling the frontend flag.
 5. **P1:** implement explicit customer/merchant/business/branch workspace selection; identity or a role label alone must not unlock tenant workspaces.
-6. **P1/P2:** continue replacing production business/order/catalog state backed by seed/localStorage with Supabase-authoritative reads and writes; preserve localStorage only for UI preferences and bounded drafts.
-7. **P6:** complete desktop/mobile E2E, accessibility, performance, backup/restore, and disaster-recovery acceptance before commercial launch.
+6. **P1/P2:** replace seed/localStorage-backed production business/order/catalog state with Supabase-authoritative reads and writes. Keep localStorage only for UI preferences and bounded drafts.
+7. **P4/P5:** connect Super Admin operations, subscriptions, orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks to verified backend contracts.
+8. **P6:** complete desktop/mobile E2E, accessibility, performance, backup/restore, disaster-recovery, branch-protection, and final release acceptance.
 
 ---
 # MantiqatiX production readiness audit — 2026-12-03
