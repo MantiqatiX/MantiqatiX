@@ -367,3 +367,39 @@ Pre-change backup: `backup/pre-r7-api-hardening-20261201`
 **Release decision:** `PREVIEW_FRONTEND=READY`; `PREVIEW_BACKEND=NOT VERIFIED / NOT ACCEPTED`; `PUBLIC_PAGES_DIRECTORY=LIVE READ-ONLY`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
 
 Last updated: 2026-12-03.
+
+---
+
+## 2026-12-03 — Post-deployment source, DEMO privacy and Preview reconciliation
+
+### Main and GitHub Pages
+- Main application head before this documentation update: `cb19cc0b17916c766556931eeb3bfd614251a95e`.
+- PR #42 merged the lazy owner portal split and isolated GitHub Pages concurrency. The public landing chunk is 266.58 kB; owner portal is separate at 270.62 kB. PR #42's source and Pages PR checks passed.
+- PR #43 merged DEMO purchase-catalog privacy gating. Source run `47001579333` and Pages PR run `47001579243` passed on its exact head.
+- Main Pages deployment `47001770061` succeeded from `cb19cc0`; canonical URL HTTP 200, unknown project path HTTP 404 and normalization fallback verified.
+- Live Production public directory remains read-only and consent-gated; current live smoke counts remain 10 businesses, 47 public items, 12 explicitly public prices, zero audited public-contact profiles.
+
+### DEMO Supabase function
+- Isolated project `MantiqatiX-DEMO` (`lkijdgqanbqjudiducjt`) was ACTIVE_HEALTHY before deployment.
+- Deployed `demo-public-catalog` v6, keeping its previous `verify_jwt=false` mode. Its response now derives business and branch phone/address fields exclusively from the shared audited-contact helper. The helper requires both owner opt-in and server-written audit verification; catalog publication alone does not reveal contact details.
+- Deployed files read back byte-for-byte equal to main: `index.ts`, `guards.ts`, `contact-visibility.mjs`.
+- No DB schema, DB rows, Auth/RLS policy, Production Edge Function, payment, wallet or finance record was changed. Current DEMO state has one active business, no published catalog, no contact opt-ins and no verified contact audits. One branch has contact data stored, but it remains hidden until both flags are true.
+- Direct HTTP POST invocation was not available in the connected Supabase action set; the deployed source read-back, source-contract test and unit tests are the verification evidence. Do not overstate this as a live request/response smoke test.
+
+### Vercel Preview / P0 issue #15
+- PR #25 remains Draft. Latest compare: 55 commits ahead / 19 behind main.
+- Vercel deployment `dpl_7dyboYJDawWqmaDwRCkr39hcXZS3` is READY but references commit `e1e6eb79c4bdd4ec416683ba577de4184878e9e9`, while PR #25 head is `2b6b0998988d1dba774096ebb8c9bceb8456d6f5`. The Preview is not built from the PR's current head.
+- Build output: one 2,580.92 kB JS chunk (gzip 629.97 kB), with Vite's >500 kB warning. Vercel SSO prevents unapproved visual/browser checks; no authorized human acceptance has been supplied.
+- Do not merge PR #25 wholesale. Create a clean branch from current main and reconcile its approved Auth/membership, read-only storefront, scoped catalog and isolated DEMO order flows one contract at a time.
+
+### Supabase advisor review
+- Latest `get_issues` checks completed with zero CRITICAL findings on both projects.
+- Warning-level findings: DEMO — 1 anon-executable SECURITY DEFINER, 38 authenticated-executable SECURITY DEFINER, 379 RLS initplan/performance findings, 28 multiple-permissive-policy findings. Production — 1 anon-executable SECURITY DEFINER, 66 authenticated-executable SECURITY DEFINER, 377 RLS initplan/performance findings, 28 multiple-permissive-policy findings, and 92 anonymous-access policy findings.
+- The shared `get_mnty_targeted_advertisements` SECURITY DEFINER RPC was inspected: its output is active/approved, in-window advertisement creative and target fields, with result limit clamped 1–50. It appears intentionally public. Preserve this warning for individual review; do not revoke blindly.
+
+### Governance and acceptance
+- GitHub still reports `main.protected=false`. Enable required PR reviews/checks through repository settings/rulesets.
+- OTP/customer/owner browser flows, branch switching, edits, and manual WhatsApp handoff still need authorized UI acceptance.
+- Full Production remains BLOCKED / NOT CERTIFIED for orders, admin operations, finance, wallet, payments, backups and disaster recovery.
+
+Last updated: 2026-12-03.
