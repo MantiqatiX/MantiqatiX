@@ -2656,10 +2656,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!supabase || !isSupabaseConfigured) {
         return { success: false, error: 'خدمة الطلبات الإنتاجية غير مهيأة حاليًا.' };
       }
-      const tenantId = String((currentBusiness as Business & { tenantId?: string }).tenantId || '');
       const branchId = String(currentBusiness.branchId || '');
-      if (!tenantId || !branchId) {
-        return { success: false, error: 'لم يتم تحديد النشاط والفرع الإنتاجيين للطلب. لم يتم حفظ الطلب.' };
+      if (!branchId) {
+        return { success: false, error: 'لم يتم تحديد فرع إنتاجي نشط لهذا النشاط. لم يتم حفظ الطلب.' };
       }
       if (!customer.customerAddress.trim()) {
         return { success: false, error: 'اكتب عنوان التوصيل قبل تسجيل الطلب.' };
@@ -2681,7 +2680,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const { data, error } = await supabase.functions.invoke('order-create', {
           body: {
             orderId,
-            tenantId,
             businessId: currentBusiness.id,
             branchId,
             clientIdempotencyKey: idempotencyKey,
