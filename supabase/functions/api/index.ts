@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
 import {
   canConfirmCashPayment,
+  canCreateCustomerOrder,
   canCreatePaymentIntent,
   canReadOperationalOrder,
   canReadPaymentIntent,
@@ -200,15 +201,22 @@ serve(async (req) => {
     const tenantId = String(business.tenant_id)
     if (String(body.tenantId) !== tenantId) return json({ error: "Business tenant mismatch" }, 403)
 
-    const { data: membership } = await supabaseAdmin.from("user_memberships")
-      .select("id,role").eq("user_id", user.id).eq("tenant_id", tenantId).eq("status", "ACTIVE")
-      .limit(1).maybeSingle()
-    if (!membership) {
-      const { data: customerMembership } = await supabaseAdmin.from("user_memberships")
-        .select("id,role").eq("user_id", user.id).eq("status", "ACTIVE").eq("role", "CUSTOMER")
-        .limit(1).maybeSingle()
-      if (!customerMembership) return json({ error: "Forbidden" }, 403)
-    }
+    const { data: memberships, error: membershipError } = await supabaseAdmin.from("user_memberships")
+      .select("user_id,tenant_id,business_id,branch_id,role,permissions,status")
+      .eq("user_id", user.id).eq("status", "ACTIVE").limit(100)
+    if (membershipError) return json({ error: "Failed to verify order access" }, 500)
+    if (!canCreateCustomerOrder({
+      userId: user.id,
+      business,
+      branchId: String(body.branchId),
+      memberships: memberships ?? [],
+    })) return json({ error: "Forbidden: customer membership or matching business/branch permission required" }, 403)
+
+    const { data: branch, error: branchError } = await supabaseAdmin.from("branches")
+      .select("id").eq("id", String(body.branchId)).eq("tenant_id", tenantId)
+      .eq("business_id", String(body.businessId)).eq("status", "ACTIVE").maybeSingle()
+    if (branchError || !branch) return json({ error: "Branch not available" }, 404)
+
     const { data: provider } = await supabaseAdmin.from("marketing_provider_profiles")
       .select("id").eq("business_id", String(body.businessId)).eq("status", "ACTIVE").limit(1).maybeSingle()
     if (!provider) return json({ error: "Provider not available" }, 404)
