@@ -977,6 +977,41 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   aria-label="البحث في ملفات المستودع"
                   className="w-full rounded-lg border border-white/10 bg-[#101217] px-3 py-2 text-[10px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-indigo-400/60"
                 />
+                {activeLocalProject && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button type="button" onClick={() => openLocalFileDialog('create')} disabled={Object.keys(activeLocalProject.files).length >= 100}
+                      className="rounded-md border border-emerald-300/15 bg-emerald-400/5 px-2 py-1.5 text-[9px] font-bold text-emerald-200 hover:bg-emerald-400/10 disabled:opacity-40">+ ملف</button>
+                    <button type="button" onClick={() => openLocalFileDialog('rename')} disabled={!selectedFile || !Object.prototype.hasOwnProperty.call(activeLocalProject.files, selectedFile)}
+                      className="rounded-md border border-white/10 px-2 py-1.5 text-[9px] text-slate-300 hover:bg-white/5 disabled:opacity-30">إعادة تسمية</button>
+                    <button type="button" onClick={() => openLocalFileDialog('move')} disabled={!selectedFile || !Object.prototype.hasOwnProperty.call(activeLocalProject.files, selectedFile)}
+                      className="rounded-md border border-white/10 px-2 py-1.5 text-[9px] text-slate-300 hover:bg-white/5 disabled:opacity-30">نقل</button>
+                    <button type="button" onClick={() => { setPendingLocalFileDelete(true); setLocalFileDialogMode(null); }} disabled={!selectedFile || !Object.prototype.hasOwnProperty.call(activeLocalProject.files, selectedFile)}
+                      className="rounded-md border border-rose-300/15 px-2 py-1.5 text-[9px] text-rose-200 hover:bg-rose-400/10 disabled:opacity-30">حذف</button>
+                  </div>
+                )}
+                {activeLocalProject && localFileDialogMode && (
+                  <form onSubmit={commitLocalFileDialog} className="space-y-2 rounded-xl border border-indigo-300/20 bg-indigo-400/5 p-2">
+                    <label htmlFor="studio-local-file-path" className="block text-[9px] font-bold text-slate-200">{localFileDialogMode === 'create' ? 'مسار الملف الجديد' : localFileDialogMode === 'rename' ? 'المسار الجديد للملف' : 'الموقع الجديد للملف'}</label>
+                    <input id="studio-local-file-path" autoFocus value={localFileDialogValue} onChange={(event) => setLocalFileDialogValue(event.target.value)} maxLength={120}
+                      placeholder="مثال: src/pages/home.html"
+                      className="w-full rounded-lg border border-white/10 bg-[#101217] px-2.5 py-2 text-[9px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-indigo-400/60" dir="ltr" />
+                    {localFileOperationError && <p className="text-[8px] leading-4 text-rose-200">{localFileOperationError}</p>}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[8px] text-slate-600">مسارات نسبية داخل المشروع فقط</span>
+                      <div className="flex gap-1">
+                        <button type="submit" className="rounded-md bg-indigo-500 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-indigo-400">حفظ</button>
+                        <button type="button" onClick={() => { setLocalFileDialogMode(null); setLocalFileOperationError(''); }} className="rounded-md px-2 py-1.5 text-[9px] text-slate-400 hover:bg-white/5">إلغاء</button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+                {activeLocalProject && pendingLocalFileDelete && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-300/15 bg-rose-400/5 px-2 py-2">
+                    <span className="min-w-0 flex-1 truncate text-[8px] text-rose-200" dir="ltr">حذف {selectedFile}؟</span>
+                    <button type="button" onClick={confirmDeleteLocalFile} className="rounded-md bg-rose-500/15 px-2 py-1 text-[8px] font-bold text-rose-100">تأكيد</button>
+                    <button type="button" onClick={() => setPendingLocalFileDelete(false)} className="rounded-md px-2 py-1 text-[8px] text-slate-400 hover:bg-white/5">إلغاء</button>
+                  </div>
+                )}
                 <div className="max-h-[340px] space-y-1 overflow-y-auto rounded-xl border border-white/10 bg-black/10 p-1.5">
                   {repositoryStatus === 'loading' && (
                     <p className="px-2 py-4 text-center text-[10px] text-slate-500">جارٍ قراءة قائمة الملفات العامة...</p>
