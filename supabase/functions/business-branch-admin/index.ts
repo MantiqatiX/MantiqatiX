@@ -75,6 +75,9 @@ Deno.serve(async (req: Request) => {
       if (!parsedCoordinates.valid) {
         return out(origin, { error: parsedCoordinates.error }, 400);
       }
+      if (typeof parsedCoordinates.latitude !== "number" || typeof parsedCoordinates.longitude !== "number") {
+        return out(origin, { error: "INVALID_BRANCH_COORDINATES" }, 400);
+      }
       latitude = parsedCoordinates.latitude;
       longitude = parsedCoordinates.longitude;
     }
