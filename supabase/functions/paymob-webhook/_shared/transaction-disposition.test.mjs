@@ -224,3 +224,30 @@ test("rejects invalid UTF-8 and malformed JSON bodies", async () => {
     /PAYMOB_BODY_INVALID_JSON/,
   );
 });
+
+test("does not settle full or partial Auth/Capture callbacks without provider amount inquiry", () => {
+  assert.equal(
+    classifyPaymobTransaction(callback({
+      is_auth: true,
+      is_capture: true,
+      is_standalone_payment: false,
+    })),
+    "CAPTURE_REQUIRES_RECONCILIATION",
+  );
+  assert.equal(
+    classifyPaymobTransaction(callback({
+      is_auth: false,
+      is_capture: true,
+      is_standalone_payment: false,
+    })),
+    "CAPTURE_REQUIRES_RECONCILIATION",
+  );
+  assert.equal(
+    classifyPaymobTransaction(callback({
+      is_auth: false,
+      is_capture: false,
+      is_standalone_payment: false,
+    })),
+    "CAPTURE_REQUIRES_RECONCILIATION",
+  );
+});
