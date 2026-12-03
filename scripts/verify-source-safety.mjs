@@ -122,6 +122,25 @@ assert.ok(registrationFlow.includes('supabase.auth.signUp') &&
   !registrationFlow.includes('role:'),
   'Signup must create an Auth account only and never assign membership or roles in the browser');
 
+const appShell = read('src/App.tsx');
+const ownerPortal = read('src/components/public/PublicOwnerPortal.tsx');
+const ownerPortalClient = read('src/lib/catalogAdminClient.ts');
+assert.ok(loginUi.includes('open-owner-catalog-portal-btn') &&
+  loginUi.includes('setIsOwnerPortalOpen(true)'),
+  'Unified login must expose the independent verified owner catalog portal');
+assert.ok(appShell.includes("import { PublicOwnerPortal } from './components/public/PublicOwnerPortal'") &&
+  appShell.includes('<PublicOwnerPortal isOpen={isOwnerPortalOpen}'),
+  'The verified owner catalog portal must be mounted from the main application shell');
+assert.ok(ownerPortal.includes('requestOwnerPortalOtp') &&
+  ownerPortal.includes('verifyOwnerPortalOtp') &&
+  ownerPortal.includes('loadOwnerCatalogWorkspaces'),
+  'Owner portal must require existing-account email OTP and load server-scoped workspaces');
+assert.ok(ownerPortalClient.includes("options: { shouldCreateUser: false }") &&
+  ownerPortalClient.includes("supabase.rpc('mnty_can_platform_admin')") &&
+  ownerPortalClient.includes("action: 'CATALOG_READ'") &&
+  ownerPortalClient.includes("credentials: 'omit'"),
+  'Owner portal must prohibit implicit signup, verify platform authority server-side and use authenticated catalog reads without cookies');
+
 const adminLoginStart = appContext.indexOf('const loginAsAdmin = async');
 const contextLogin = appContext.slice(
   adminLoginStart,
