@@ -159,7 +159,7 @@ assert.match(workspace, /Control\+Shift\+F Meta\+Shift\+F/);
 assert.match(workspace, /Ctrl\/⌘\+S حفظ/);
 assert.match(workspace, /Ctrl\/⌘\+Shift\+F تنسيق/);
 assert.match(workspace, /تم حفظ المسودة على هذا المتصفح فقط/);
-assert.equal((workspace.match(/onClick=\\{saveWorkspaceDraft\\}/g) ?? []).length, 2);
+assert.equal((workspace.match(/onClick=\{saveWorkspaceDraft\}/g) ?? []).length, 2);
 
 
 
