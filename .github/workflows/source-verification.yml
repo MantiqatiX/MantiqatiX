@@ -155,6 +155,21 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test settlement authorization scope
+        run: node --test supabase/functions/settlement-create/_shared/settlement-authorization.test.mjs
+
+      - name: Test fail-closed financial posting endpoints
+        run: node --test supabase/functions/settlement-create/finance-fail-closed.test.mjs
+
+      - name: Type-check settlement creation Edge Function
+        run: deno check --no-lock supabase/functions/settlement-create/index.ts
+
+      - name: Type-check fail-closed settlement posting Edge Function
+        run: deno check --no-lock supabase/functions/settlement-financial-atomic/index.ts
+
+      - name: Type-check fail-closed financial journal Edge Function
+        run: deno check --no-lock supabase/functions/financial-journal/index.ts
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
