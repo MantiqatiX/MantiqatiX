@@ -1,4 +1,18 @@
 # MANTIQATIX ENTERPRISE PLATFORM — MASTER PRODUCTION TODO LEDGER
+
+## Production audit override — 2026-12-03
+
+The historical `[VERIFIED]` entries below are not, by themselves, evidence that the current GitHub Pages deployment or Supabase runtime is production-complete. The latest read-only audit is recorded in [`docs/PRODUCTION_READINESS_AUDIT_20261203.md`](docs/PRODUCTION_READINESS_AUDIT_20261203.md). Where that audit conflicts with older descriptions, the current audit takes precedence.
+
+- The local JSON/seed-data Express runtime is explicitly blocked in production by `R7_LOCAL_JSON_RUNTIME_NOT_APPROVED` in `server.ts`.
+- GitHub Pages serves a static frontend; legacy `/api/*` routes are not available there. Some `AppContext` business data remains seed/localStorage-backed and is not yet Supabase-authoritative.
+- Supabase Auth OTP/Google verifies identity, but the frontend does not yet activate a scoped customer/merchant/platform-admin workspace from the returned memberships. Do not trust client role labels.
+- Production currently records 326 Supabase migrations while the repository tracks only two migration files. Do not reset or replay production from this repository state.
+- Production Edge Function `api` remains at v19. PR #76 is a source candidate only; it passed 31 authorization tests, source verification, and build checks after the Deno type fix, but it has not been merged or deployed.
+- New-production-code reference material is preserved under `docs/reference/new-production-code/`; its Next.js application files and SaaS-specific migrations are not compatible drop-ins and are not active MantiqatiX code.
+
+---
+
 **وثيقة التنفيذ والتحقق والمطابقة الإنتاجية الشاملة حتى الإطلاق التجاري الفعلي**
 
 - **الإصدار المعماري:** Production v19 Flexible Commission (`production-v19-flexible-commission`)
