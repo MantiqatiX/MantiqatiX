@@ -624,8 +624,12 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     const name = window.prompt('اسم المشروع الجديد');
     if (name === null) return;
     const result = addLocalStudioProject(localProjects, name);
-    if (!result.ok || !result.project) {
+    if (!result.ok) {
       window.alert(result.reason === 'size_limit' ? 'وصلت إلى الحد المحلي للمشاريع أو مساحة التخزين.' : 'اكتب اسماً صالحاً للمشروع.');
+      return;
+    }
+    if (!result.project) {
+      window.alert('تعذر إنشاء المشروع المحلي.');
       return;
     }
     setLocalProjects(result.projects);
