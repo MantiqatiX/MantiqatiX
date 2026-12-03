@@ -148,6 +148,13 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Type-check atomic ERP purchase receipt Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-receive/index.ts
+
+      - name: Test atomic ERP purchase receipt contract
+        run: node --test supabase/functions/erp-purchase-receive/contract.test.mjs
+
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
