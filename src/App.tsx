@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { publicAssetUrl } from './utils/publicAssetUrl';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { AppProvider, useApp } from './context/AppContext';
 import { computeLaptopLayoutLock, DESKTOP_REFERENCE_WIDTH } from './utils/desktopLayoutLock';
@@ -263,7 +264,7 @@ const MainContent: React.FC = () => {
           <div className="max-w-[1720px] mx-auto px-8 py-3 flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3">
               <img
-                src="/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png"
+                src={publicAssetUrl('/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png')}
                 alt="شعار منصة MantiqatiX"
                 className="w-11 h-11 object-contain drop-shadow-md shrink-0"
               />
@@ -501,7 +502,7 @@ const MainContent: React.FC = () => {
             <div className="flex flex-row items-center justify-between gap-4 text-xs text-slate-500">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <img
-                  src="/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png"
+                  src={publicAssetUrl('/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png')}
                   alt="شعار MantiqatiX"
                   className="w-9 h-9 object-contain drop-shadow-xs"
                 />
