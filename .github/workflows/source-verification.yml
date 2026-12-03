@@ -10,6 +10,8 @@ on:
       - 'package.json'
       - 'scripts/**'
       - 'supabase/**'
+      - 'src/**'
+      - 'vite.config.ts'
       - 'src/public-pages.tsx'
       - 'src/components/public/**'
       - 'src/lib/publicPagesDirectory*'
@@ -40,6 +42,12 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Run unit tests
+        run: npm test
+
+      - name: Verify DEMO customer order history security contract
+        run: node scripts/verify-demo-customer-order-history.mjs
+
       - name: Verify source safety contracts
         run: npm run verify:source
 
@@ -65,10 +73,19 @@ jobs:
           cache: true
 
       - name: Type-check public directory Edge Function
-        run: deno check --no-lock supabase/functions/public-catalog-directory/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/public-catalog-directory/index.ts
 
       - name: Type-check authenticated catalog administration Edge Function
-        run: deno check --no-lock supabase/functions/catalog-admin/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/catalog-admin/index.ts
+
+      - name: Type-check isolated DEMO order Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-create/index.ts
+
+      - name: Type-check isolated DEMO order status update Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-order-status-update/index.ts
+
+      - name: Verify DEMO order status update security contract
+        run: node scripts/verify-demo-order-status-update.mjs
 
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
@@ -78,6 +95,15 @@ jobs:
 
       - name: Verify catalog administration origin and authentication contract
         run: node scripts/verify-catalog-admin-origin.mjs
+
+      - name: Test strict DEMO Vercel preview origin allowlist
+        run: node --test supabase/functions/catalog-admin/_shared/mantiqatix-vercel-preview-origin.test.mjs
+
+      - name: Verify DEMO catalog-admin preview origin contract
+        run: node scripts/verify-demo-catalog-admin-preview-origin.mjs
+
+      - name: Verify catalog-admin runtime project routing
+        run: node scripts/verify-catalog-admin-runtime-routing.mjs
 
       - name: Verify branch-scoped catalog item editing contract
         run: node scripts/verify-catalog-admin-item-editor.mjs

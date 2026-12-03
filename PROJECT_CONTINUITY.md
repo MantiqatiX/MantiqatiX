@@ -403,3 +403,61 @@ Last updated: 2026-12-03.
 - Full Production remains BLOCKED / NOT CERTIFIED for orders, admin operations, finance, wallet, payments, backups and disaster recovery.
 
 Last updated: 2026-12-03.
+
+
+## 2026-12-03 — PR #25 reconciliation onto current main
+
+- The DEMO/Supabase integration branch was synchronized with current main (f85b6f3227368534635499283562d4a83f6eea12) using a two-parent merge commit. The first parent preserves the reviewed integration work; the second parent records the latest main-only release work.
+- Current main's GitHub Pages landing, lazy owner portal, branch-scoped EGP price editor, catalog-admin Edge Function, price version-lock migration, public contact-consent gate, and Pages concurrency isolation are retained in the synchronized branch.
+- PR #25's customer Auth/membership, read-only public directory pagination, business/branch-scoped catalog reads, DEMO order client/Edge Function, runtime project pinning, and tests remain isolated on the integration branch. DEMO runtime continues to fail closed unless the explicit isolated DEMO URL and public key are configured; it must not fall back to Production.
+- Source verification now runs the PR #25 unit suite, checks all frontend source changes, and Deno type-checks the public directory, catalog-admin, DEMO public catalog and DEMO order Edge Functions with automatic npm dependency resolution.
+- The Vercel preview dpl_EHNycVLs4AGzQpdaauZxtKWrsAtZ was READY for the pre-sync PR #25 head 2b6b0998988d1dba774096ebb8c9bceb8456d6f5. It is not the synchronized merge commit; a new exact-head Preview build and exact-head CI are required before any acceptance claim.
+- No Production Supabase schema/data/Auth/RLS/Storage/Edge Function, Vercel Production alias/deployment, payment, wallet, settlement or financial record was changed. The merge commit only updates the isolated integration branch.
+
+Release gate: PR25_SYNC=SOURCE_MERGED; EXACT_HEAD_CI=PENDING; VERCEL_PREVIEW_EXACT_HEAD=PENDING; AUTHORIZED_BROWSER_ACCEPTANCE=PENDING; FULL_PRODUCTION=BLOCKED / NOT CERTIFIED.
+
+
+## 2026-12-03 — DEMO catalog-admin activation and Vercel acceptance checkpoint
+
+- Code head `d0f9440fe4a93209c6abbbdcb1cab702a56dcc76` passed source verification run `47003911034` and Pages PR build `47003910924`. The only later commits in this checkpoint are documentation updates.
+- DEMO Supabase `catalog-admin` is now v3 with `verify_jwt=true`. Read-back exactly matches the branch's `index.ts`, `catalog-item-details.mjs`, `promotional-images.mjs`, and `mantiqatix-vercel-preview-origin.mjs`. Owner item-detail edits and branch-scoped EGP price writes are enabled in DEMO; the old temporary price-write block is removed.
+- The strict Vercel preview-origin allowlist accepts only HTTPS stable DEMO hosts and this account's `mnti-demo-…-islamnagy2022-6503.vercel.app` hosts; tests reject HTTP, ports, credentials, hostile suffixes and other project/account hosts.
+- DEMO `demo-order-create` v5 and `demo-public-catalog` v6 are byte-for-byte aligned with branch source. `orders` authenticated direct INSERT/UPDATE privileges are false; `create_order_backend` EXECUTE is service-role-only; server-side pricing is recalculated from current stored prices; idempotency has a unique index. No test order was created.
+- READY Vercel Preview `dpl_6SHBYemtiKsega2jssJPDuamccSL` / `https://mnti-demo-bimhz5b7y-islamnagy2022-6503.vercel.app` is built from frontend commit `9e058ea57952248e4c43d8ed0bcebdbc758e65b9`. Later changes are Edge Function code/tests only; DEMO catalog-admin v3 is now live. Fresh exact-head deployment was blocked by Vercel daily deployment API quota (HTTP 402, retry after 24h); no billing or protection settings were changed.
+- Vercel SSO remains enabled. Authorized human browser acceptance for customer/owner OTP, branch switching, item edits, price edits and manual WhatsApp handoff remains outstanding. PR #25 stays Draft and Full Production remains blocked/not certified.
+
+
+## 2026-12-03 — Latest PR #25 code verification and runtime-routing fix
+
+- Code commit `1a176ffdcb9a01970635dc1d2d25666ce270c4f5` passed source verification run `47004300877` and Pages PR build `47004301009`. Subsequent changes in this section are documentation-only.
+- Fixed `catalogAdminClient.ts` to use `supabasePublicApiUrl` and `supabaseAnonKey` from the active runtime. The previous hard-coded Production URL/key prevented a DEMO-authenticated owner session from reaching the DEMO catalog-admin Edge Function. Production still resolves to its official URL/key; DEMO remains pinned and fails closed if its own configuration is absent.
+- DEMO catalog-admin v3 remains active with `verify_jwt=true`, strict allowlisted Vercel preview origins, item-details updates and branch-scoped price writes. Its deployed files exactly match the integration source.
+- Existing READY Vercel Preview dpl_6SHBYemtiKsega2jssJPDuamccSL was built from frontend commit `9e058ea57952248e4c43d8ed0bcebdbc758e65b9`, before the runtime-routing fix. It is not suitable for owner-edit acceptance. New deployment attempt for the updated head was blocked by Vercel daily API quota (HTTP 402; retry after 24 hours); no CLI fallback was available, and no billing/security setting was changed.
+- Next gate: create a fresh Preview from the current code head after the deployment quota resets, then perform authorized browser acceptance of OTP, business/branch scope, item metadata edits, branch-scoped price edits, public directory/catalog reads and WhatsApp handoff. Keep PR #25 Draft until those tests pass.
+- Full Production remains blocked/not certified; no Production database/schema/Auth/RLS/Edge/payment/wallet/financial mutation occurred.
+
+
+## 2026-12-03 — Vercel Preview environment isolation verified
+
+- Read Vercel project environment-variable metadata without decrypting any secret values. The project-level Preview target has `VITE_MANTIQATIX_RUNTIME=demo`, `VITE_SUPABASE_URL=https://lkijdgqanbqjudiducjt.supabase.co`, an encrypted `VITE_SUPABASE_ANON_KEY`, and `VITE_BASE_PATH=/`. These variables are Preview-only, not Production.
+- No service-role key was retrieved or added to the frontend. The Preview app is intended to authenticate against the isolated DEMO project. The catalog-admin client runtime-routing fix is required so admin calls use that same Demo URL/key.
+
+
+## 2026-12-03 — DEMO customer order history
+
+- Added a customer-only order history section to `UserProfileModal` for the isolated DEMO runtime. It verifies the current Supabase Auth user with `auth.getUser()`, confirms the user matches the in-memory authenticated customer, and queries only `orders` for `tenant_id='MNTY-PLATFORM'` and `customer_id=auth.uid()`.
+- Uses the existing customer SELECT RLS policies on `orders` and `order_status_history`; it does not use service-role credentials, add a database policy, mutate order data, or change Production.
+- Displays the latest 30 orders with status, server-calculated total/currency, item count, created/updated timestamps, and up to 3 recent status events. It intentionally does not fetch customer phone, delivery address, order notes, or internal status reasons.
+- Added a pure mapper and unit tests for malformed rows, quantity bounds, status history scoping, and data minimization. Added `scripts/verify-demo-customer-order-history.mjs` to CI to enforce verified identity, tenant/customer filters, RLS-backed reads, and no contact-data exposure.
+- Exact-head commit `094833c994842851df7c1e4b298e9622e0aacdc3`: source verification run `47005698408` SUCCESS; GitHub Pages PR build run `47005698427` SUCCESS. Source run includes unit tests, the new customer-history security contract, Deno checks for four Edge Functions, TypeScript, and frontend build.
+- The feature is DEMO-only; customer order history is not enabled for Production until Production customer Auth and order-read contracts are separately reviewed and tested. Full Production remains blocked/not certified.
+
+
+## 2026-12-03 — DEMO customer cancellation and status-function source tracking
+
+- Added an explicit customer cancellation action to the DEMO order-history panel. The UI offers it only for `PENDING` or `CREATED` orders and requires a confirmation prompt.
+- Cancellation re-verifies the Supabase Auth user and invokes `demo-order-status-update` with only the order ID, DEMO tenant and `CANCELLED` status. The Edge Function verifies the bearer token, rejects anonymous users, validates the DEMO tenant, DEMO business/branch and synthetic-only/non-payment order metadata, then calls the backend-only `update_order_status_backend` RPC. The UI never directly updates `orders`.
+- Retrieved the active DEMO `demo-order-status-update` v4 source and added the exact source to this repository. Read-back matched exactly; `verify_jwt=true`. The backend RPC is `SECURITY DEFINER` but EXECUTE is revoked from anon/authenticated and granted only to service_role. The RPC independently verifies actor UID for non-service callers, enforces business/branch membership and valid status transitions, preserves customer-only cancellation, and blocks cancelling a succeeded-payment order.
+- Added a static security contract and Deno type-check for `demo-order-status-update` to source CI.
+- Exact head `b22b8b4d6ce91fd672b549f6a24a8e5bc4340d2a`: source verification run `47006238174` SUCCESS; GitHub Pages PR build run `47006238098` SUCCESS. Unit tests, customer order history/cancellation security contract, all four prior Edge checks plus order-status-update Deno check, TypeScript and frontend build all passed.
+- No test cancellation or order mutation was performed. Production remains untouched; DEMO customer cancellation remains available only for unstarted orders through the authenticated function.

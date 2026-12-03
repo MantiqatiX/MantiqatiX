@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sanitizePublicPromotionalImages, validatePromotionalImages } from "./_shared/promotional-images.mjs";
 import { mergeCatalogItemDetailsMetadata } from "./_shared/catalog-item-details.mjs";
+import { isAllowedMantiqatiXDemoVercelOrigin } from "./_shared/mantiqatix-vercel-preview-origin.mjs";
 
 type DefaultImageKind = "activity" | "product" | "service" | "cover";
 interface DefaultImageInput { name?: string | null; description?: string | null; category?: string | null; kind?: DefaultImageKind; }
@@ -52,10 +53,12 @@ const allowedOrigins = new Set([
   "http://localhost:3000",
   "http://localhost:5173",
 ]);
+const isAllowedOrigin = (origin: string | null) =>
+  origin !== null && (allowedOrigins.has(origin) || isAllowedMantiqatiXDemoVercelOrigin(origin));
 
 const cors = (origin: string | null) => ({
   "Content-Type": "application/json",
-  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : CANONICAL_PUBLIC_ORIGIN,
+  "Access-Control-Allow-Origin": origin && isAllowedOrigin(origin) ? origin : CANONICAL_PUBLIC_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -174,7 +177,7 @@ const catalogMetadataWithImage = (
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (origin && !allowedOrigins.has(origin)) return out(origin, { error: "ORIGIN_NOT_ALLOWED" }, 403);
+  if (origin && !isAllowedOrigin(origin)) return out(origin, { error: "ORIGIN_NOT_ALLOWED" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors(origin) });
   if (req.method !== "POST") return out(origin, { error: "METHOD_NOT_ALLOWED" }, 405);
 

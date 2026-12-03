@@ -80,8 +80,11 @@ export const CatalogSection: React.FC = () => {
       : undefined;
 
   useEffect(() => {
-    if (!currentBusiness?.id) {
+    if (!currentBusiness?.id || currentBusiness.isPublicReadOnly) {
+      // Public directory catalog products already come from the read-only Edge projection.
+      // Never call the legacy /api catalog-management route for published public businesses.
       setServerItems(null);
+      setIsLoadingCatalog(false);
       return;
     }
     let cancelled = false;
