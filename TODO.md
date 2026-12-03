@@ -1,3 +1,12 @@
+## 2026-12-03 — Catalog administration private-registry authorization candidate
+
+- `P0 FINDING`: the deployed `catalog-admin` v34 source uses `mnty_can_platform_admin()` for platform-root bypass; production review found this helper delegates to the broader generic admin permission engine and is not proof of registration in `private.platform_admins`.
+- `SOURCE CANDIDATE`: use the authenticated `mnty_platform_admin_list_custom_roles()` RPC in both the Edge Function and owner portal. Only a successful array response is accepted; errors and malformed results fail closed. Ordinary business users can continue loading only their RLS-visible workspaces.
+- `TESTS`: add source assertions for both call paths and malformed/error registry responses; include `catalogAdminClient.ts` in source-verification path filters.
+- `PRODUCTION BOUNDARY`: candidate only. Do not deploy Edge Function changes until exact-head CI and authenticated positive/negative smoke tests pass. Production remains on catalog-admin v34; no SQL, RLS, Auth, secrets, data, or Edge Function deployment changed.
+- `SMOKE GATE`: prove a registered platform admin is accepted; an ordinary business owner is denied platform-root access but can load only their own workspaces; invalid/expired tokens and RPC failures fail closed.
+
+---
 ## 2026-12-03 — Public directory live activation and user-facing increments
 
 - PASS — DEPLOYED: the main Pages workflow verified live canonical CORS/GET and activated the read-only public directory. Current observed response: 10 active published businesses, 47 public products/services, 12 explicitly public current prices, and zero profiles with fully verified public-contact consent.
