@@ -106,3 +106,31 @@ The owner employee-management panel candidate passed source-verification and Git
 The candidate supports scoped roster reads, conservative job-position creation, INVITED roster records and status-change requests through existing authenticated RPCs. It does not send email invitations. The invited person must register/confirm the same email through OTP/Google before the owner can request activation. It does not yet contain an employee self-service acceptance screen or dedicated employee dashboard.
 
 Do not change `VITE_EMPLOYEE_MANAGEMENT_ENABLED` to `true` until [docs/P3_EMPLOYEE_MANAGEMENT_RELEASE_GATE_20261203.md](P3_EMPLOYEE_MANAGEMENT_RELEASE_GATE_20261203.md) is satisfied with separate owner and employee test identities. Production and DEMO database schema, Auth, RLS, grants, rows and Edge Functions remain unchanged.
+
+
+## Follow-up verification — profile visibility and customer bootstrap (2026-12-03)
+
+### Supabase-authenticated profile visibility
+
+PR #127 is merged and deployed (commit `2a769cf5fb9ff3fdfc39386f8f705cf1fc06da5f`). The Auth flow intentionally leaves the application role as `guest` until server-backed membership authorization is complete. The Navbar now distinguishes an unauthenticated guest from a guest-role session with a valid `supabaseUserId`, and exposes the existing profile modal for the latter. This is a display/navigation fix only; it does not assign or infer an application role.
+
+Validation:
+- Profile visibility helper tests passed for guest/no identity, guest/valid Supabase identity, and non-guest role states.
+- Source Verification run `47214186160` passed.
+- Pages build/deploy runs `47214186039`, `47214445946`, and `47214444261` passed, including canonical site and 404 smoke checks.
+
+### Customer membership bootstrap
+
+Read-only inspection of the live Production `auth.users` triggers and function definitions verified:
+- Trigger `on_mnty_auth_user_created_customer_membership` invokes `private.handle_auth_user_customer_membership()`.
+- Both trigger/helper functions are SECURITY DEFINER with an empty `search_path`.
+- Anonymous Auth users are excluded.
+- `private.ensure_customer_membership_for_user` is idempotent and inserts only `CUSTOMER`, status `ACTIVE`, tenant `MNTY-PLATFORM`, null business/branch and empty permissions.
+- Direct execution of the private helper is not granted to anon/authenticated callers.
+
+This confirms the normal Auth signup path provisions the customer baseline only; it does not assign owner, employee, manager or platform-admin roles.
+
+### Durable profile storage status
+
+The Production schema contains `public.user_profile_media` and `public.user_consents`, but no generic `profiles`, `user_profiles`, or `account_profiles` table. The current profile feature stores display name and contact phone in the authenticated user's editable Auth `user_metadata`. This is suitable only for display/contact metadata, not a complete application profile or authorization source. Phone verification, email change confirmation and durable profile-table design remain open. No profile table migration has been applied.
+
