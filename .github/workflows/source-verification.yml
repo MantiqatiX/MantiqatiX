@@ -46,6 +46,12 @@ jobs:
       - name: Test public directory publication and privacy filters
         run: node --import tsx --test src/lib/publicPagesDirectory.test.ts
 
+      - name: Test DEMO public catalog contact consent
+        run: node --test supabase/functions/demo-public-catalog/contact-visibility.test.mjs
+
+      - name: Verify DEMO public catalog contact contract
+        run: node scripts/verify-demo-public-catalog-contact-contract.mjs
+
       - name: Verify public directory Pages origin and assets
         run: npm run verify:public-directory-paths
 
@@ -63,6 +69,9 @@ jobs:
 
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
+
+      - name: Type-check isolated DEMO public catalog Edge Function
+        run: deno check --no-lock supabase/functions/demo-public-catalog/index.ts
 
       - name: Verify catalog item details updates preserve price and visibility
         run: node scripts/verify-catalog-item-edit-contract.mjs
