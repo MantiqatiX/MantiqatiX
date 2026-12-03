@@ -33,8 +33,10 @@ function nullableCoordinate(value: unknown, min: number, max: number): number | 
 
 /** Validates an explicitly supplied pair before it leaves the browser. */
 export function normalizeBranchCoordinates(latitude: unknown, longitude: unknown): BranchCoordinates {
-  if (latitude === null || latitude === undefined || String(latitude).trim() === '' ||
-      longitude === null || longitude === undefined || String(longitude).trim() === '') {
+  const validInputType = (value: unknown) => typeof value === 'number' || typeof value === 'string';
+  if (!validInputType(latitude) || !validInputType(longitude) ||
+      (typeof latitude === 'string' && latitude.trim() === '') ||
+      (typeof longitude === 'string' && longitude.trim() === '')) {
     throw new Error('BRANCH_COORDINATES_REQUIRED');
   }
   const normalizedLatitude = nullableCoordinate(latitude, -90, 90);
