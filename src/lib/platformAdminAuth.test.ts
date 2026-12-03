@@ -23,8 +23,8 @@ test('fails closed for all registry RPC errors', () => {
 
 test('owner portal uses the private platform-admin registry RPC and fails closed for normal users', () => {
   const source = readFileSync(new URL('./catalogAdminClient.ts', import.meta.url), 'utf8');
-  assert.match(source, /supabase\\.rpc\\('mnty_platform_admin_list_custom_roles'\\)/);
-  assert.match(source, /isRegisteredPlatformAdminResult\\(platformAdminResult, platformAdminError\\)/);
+  assert.match(source, /supabase\.rpc\('mnty_platform_admin_list_custom_roles'\)/);
+  assert.match(source, /isRegisteredPlatformAdminResult\(platformAdminResult, platformAdminError\)/);
   assert.doesNotMatch(source, /mnty_can_platform_admin/);
-  assert.doesNotMatch(source, /if \\(platformAdminError\\) throw platformAdminError/);
+  assert.doesNotMatch(source, /if \(platformAdminError\) throw platformAdminError/);
 });
