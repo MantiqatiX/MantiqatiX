@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../../lib/supabaseClient';
+import { mapDemoCustomerOrders, type DemoCustomerOrder } from '../../lib/demoCustomerOrders';
 import { useApp } from '../../context/AppContext';
 import { PersonalSiteBookmark } from '../../types';
 import {
@@ -17,6 +19,8 @@ import {
   Plus,
   Trash2,
   Lock,
+  RefreshCw,
+  Clock3,
 } from 'lucide-react';
 
 export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
@@ -72,6 +76,80 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
   const [newSiteUrl, setNewSiteUrl] = useState('');
   const [siteError, setSiteError] = useState('');
   const [successMsg, setSuccessMsg] = useState(false);
+  const [customerOrders, setCustomerOrders] = useState<DemoCustomerOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+  const [ordersRefreshToken, setOrdersRefreshToken] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const loadCustomerOrders = async () => {
+      if (
+        !isOpen ||
+        !isCustomer ||
+        !isDemoSupabaseRuntime ||
+        !isSupabaseConfigured ||
+        !supabase ||
+        !authSession.supabaseUserId
+      ) {
+        if (active) {
+          setCustomerOrders([]);
+          setOrdersError('');
+          setOrdersLoading(false);
+        }
+        return;
+      }
+
+      setOrdersLoading(true);
+      setOrdersError('');
+      try {
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        const user = userData.user;
+        if (userError || !user || user.id !== authSession.supabaseUserId || user.is_anonymous) {
+          throw new Error('CUSTOMER_SESSION_NOT_VERIFIED');
+        }
+
+        // The query is scoped to the verified Auth UID and the isolated DEMO tenant.
+        // RLS remains the authoritative access control; the browser never uses service-role credentials.
+        const { data: orderRows, error: orderError } = await supabase
+          .from('orders')
+          .select('id,status,total_amount,currency,items_json,created_at,updated_at')
+          .eq('tenant_id', 'MNTY-PLATFORM')
+          .eq('customer_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(30);
+        if (orderError) throw orderError;
+
+        const orderIds = (orderRows || []).map((row: any) => String(row.id)).filter(Boolean);
+        let historyRows: any[] = [];
+        if (orderIds.length > 0) {
+          const { data, error } = await supabase
+            .from('order_status_history')
+            .select('order_id,new_status,created_at')
+            .in('order_id', orderIds)
+            .order('created_at', { ascending: false })
+            .limit(120);
+          // Order summaries remain useful if history is unavailable; RLS still governs both reads.
+          if (!error) historyRows = data || [];
+        }
+
+        if (active) setCustomerOrders(mapDemoCustomerOrders(orderRows || [], historyRows));
+      } catch {
+        if (active) {
+          setCustomerOrders([]);
+          setOrdersError('تعذر تحميل طلبات حسابك الآن. تأكد من اتصالك ثم أعد المحاولة.');
+        }
+      } finally {
+        if (active) setOrdersLoading(false);
+      }
+    };
+
+    void loadCustomerOrders();
+    return () => {
+      active = false;
+    };
+  }, [isOpen, isCustomer, authSession.supabaseUserId, ordersRefreshToken]);
+
 
   useEffect(() => {
     if (isCustomer && currentCustomer) {
@@ -293,6 +371,88 @@ export const UserProfileModal: React.FC<{ isOpen: boolean; onClose: () => void }
               </div>
             </div>
           </div>
+
+          {isCustomer && isDemoSupabaseRuntime && isSupabaseConfigured && authSession.supabaseUserId && (
+            <section className="p-4 bg-white rounded-2xl border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="w-4 h-4 text-sky-700" />
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900">طلباتي المسجلة</h4>
+                    <p className="text-[10px] text-slate-500">بيانات مباشرة من حسابك في قاعدة بيانات DEMO</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOrdersRefreshToken((value) => value + 1)}
+                  disabled={ordersLoading}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-black text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${ordersLoading ? 'animate-spin' : ''}`} />
+                  تحديث
+                </button>
+              </div>
+
+              {ordersLoading && (
+                <p className="text-xs text-slate-500 py-3 text-center">جارٍ تحميل طلباتك...</p>
+              )}
+              {!ordersLoading && ordersError && (
+                <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{ordersError}</div>
+              )}
+              {!ordersLoading && !ordersError && customerOrders.length === 0 && (
+                <p className="text-xs text-slate-500 bg-slate-50 rounded-xl p-3 text-center">لا توجد طلبات مسجلة على هذا الحساب حتى الآن.</p>
+              )}
+              {!ordersLoading && customerOrders.length > 0 && (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {customerOrders.map((order) => {
+                    const statusLabels: Record<string, string> = {
+                      PENDING: 'قيد المراجعة',
+                      CONFIRMED: 'تم تأكيد الطلب',
+                      ACCEPTED: 'تم قبول الطلب',
+                      PROCESSING: 'جارٍ التجهيز',
+                      PREPARING: 'جارٍ التجهيز',
+                      READY: 'جاهز للاستلام',
+                      OUT_FOR_DELIVERY: 'خرج للتوصيل',
+                      COMPLETED: 'مكتمل',
+                      DELIVERED: 'تم التسليم',
+                      CANCELLED: 'ملغي',
+                      REJECTED: 'مرفوض',
+                    };
+                    const statusKey = order.status.toUpperCase();
+                    const statusLabel = statusLabels[statusKey] || 'الحالة: ' + order.status;
+                    return (
+                      <article key={order.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-[11px] font-black text-slate-900">طلب #{order.id.slice(0, 8).toUpperCase()}</div>
+                            <div className="text-[10px] text-slate-500 mt-1">
+                              {new Date(order.createdAt).toLocaleString('ar-EG')}
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-black rounded-full bg-sky-50 text-sky-800 px-2.5 py-1">{statusLabel}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-slate-500">{order.itemCount} قطعة</span>
+                          <strong className="text-slate-900">{order.totalAmount.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {order.currency}</strong>
+                        </div>
+                        {order.history.length > 0 && (
+                          <div className="border-t border-slate-100 pt-2 space-y-1">
+                            <div className="text-[10px] font-black text-slate-500 flex items-center gap-1"><Clock3 className="w-3 h-3" /> سجل الحالة</div>
+                            {order.history.slice(0, 3).map((event, index) => (
+                              <div key={order.id + event.createdAt + index} className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                                <span>{statusLabels[event.status.toUpperCase()] || event.status}</span>
+                                <span dir="ltr">{new Date(event.createdAt).toLocaleString('ar-EG')}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Customer Personal Wallet Card */}
           {isCustomer && (
