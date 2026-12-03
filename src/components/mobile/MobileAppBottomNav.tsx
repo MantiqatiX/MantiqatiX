@@ -50,6 +50,8 @@ export const MobileAppBottomNav: React.FC = () => {
       {/* Mobile Fixed Bottom Navigation Bar (App Experience) */}
       <div
         data-testid="mobile-app-bottom-nav"
+        role="navigation"
+        aria-label="التنقل الرئيسي على الهاتف"
         className="mx-mobile-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 shadow-2xl py-1.5 px-2"
         dir="rtl"
       >
@@ -58,6 +60,7 @@ export const MobileAppBottomNav: React.FC = () => {
           <button
             type="button"
             data-testid="mobile-nav-home-btn"
+            aria-current={currentView === 'directory' ? 'page' : undefined}
             onClick={() => setCurrentView('directory')}
             className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
               currentView === 'directory'
@@ -73,6 +76,8 @@ export const MobileAppBottomNav: React.FC = () => {
           <button
             type="button"
             data-testid="mobile-nav-sponsored-feed-btn"
+            aria-haspopup="dialog"
+            aria-expanded={isSponsoredFeedDrawerOpen}
             onClick={() => setIsSponsoredFeedDrawerOpen(true)}
             className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-400 hover:text-amber-300 transition-all cursor-pointer relative"
           >
@@ -87,6 +92,7 @@ export const MobileAppBottomNav: React.FC = () => {
           <button
             type="button"
             data-testid="mobile-nav-mantygo-btn"
+            aria-current={currentView === 'mantygo_bidding' ? 'page' : undefined}
             onClick={() => setCurrentView('mantygo_bidding')}
             className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
               currentView === 'mantygo_bidding'
@@ -102,6 +108,7 @@ export const MobileAppBottomNav: React.FC = () => {
           <button
             type="button"
             data-testid="mobile-nav-cart-btn"
+            aria-label={`فتح السلة - عدد العناصر: ${totalCartCount}`}
             onClick={() => setIsCartOpen(true)}
             className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-400 hover:text-slate-200 transition-all cursor-pointer relative"
           >
@@ -120,6 +127,7 @@ export const MobileAppBottomNav: React.FC = () => {
           <button
             type="button"
             data-testid="mobile-nav-account-btn"
+            aria-current={currentView === 'merchant_admin' || currentView === 'super_admin' ? 'page' : undefined}
             onClick={() => {
               if (authSession.role === 'guest') {
                 setIsLoginModalOpen(true);
@@ -159,7 +167,7 @@ export const MobileAppBottomNav: React.FC = () => {
 
       {/* Mobile Sponsored Ads Feed Bottom Drawer Modal */}
       {isSponsoredFeedDrawerOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex flex-col justify-end p-0 animate-in fade-in duration-200" dir="rtl">
+        <div role="dialog" aria-modal="true" aria-label="مركز العروض الممولة" className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex flex-col justify-end p-0 animate-in fade-in duration-200" dir="rtl">
           <div className="bg-slate-900 border-t-2 border-amber-400 rounded-t-3xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 text-white space-y-4 shadow-2xl">
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -175,6 +183,7 @@ export const MobileAppBottomNav: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsSponsoredFeedDrawerOpen(false)}
+                aria-label="إغلاق مركز العروض الممولة"
                 className="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
