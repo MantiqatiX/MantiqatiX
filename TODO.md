@@ -495,3 +495,14 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `VERIFICATION PENDING`: exact-head CI must run on the reconciled branch tip; human browser acceptance remains outstanding.
 - `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
 
+## Latest AI Studio verification — 2026-12-03
+
+- `PASS — MERGED MAIN BASELINE`: the feature branch was reconciled with current `main` commit `8bd5e117c152ec3a39b21cfb69da58010870c215`. Main-only Production API authorization files and tests were retained. The work branch is ahead of main and has no behind commits.
+- `PASS — EXACT-HEAD SOURCE VERIFICATION`: run [47143602533](https://github.com/MantiqatiX/mantiqatiX/actions/runs/47143602533) passed on `0fc27dbece9ee16a5406e934519e729cfaeef1c1`. It includes Deno checks for the Gemini Edge Function, request/proposal tests, strict platform-root tests, HTML preview/proposal tests, Production API authorization tests, TypeScript, and the Production frontend build.
+- `PASS — EXACT-HEAD GITHUB PAGES PR BUILD`: run [47143602434](https://github.com/MantiqatiX/mantiqatiX/actions/runs/47143602434) passed on the same commit, including TypeScript, static Pages build, workspace safety verification, and public bundle privacy check. The deploy job was skipped as expected for a pull request.
+- `IMPLEMENTED — REST RESPONSE PARSING`: Gemini REST Interactions output is extracted from `model_output` steps; the SDK-only `output_text` convenience property remains supported as fallback. Tests cover the REST response shape.
+- `PR STATUS`: PR #71 remains open as Draft and GitHub reports the merge state clean. It has not been merged into `main`.
+- `PRODUCTION STATUS`: no Supabase Edge Function or secret was deployed/configured, no GitHub Pages release was made from this PR, and no Production database/Auth/RLS/Storage/payment/business/customer data was changed.
+- `REMAINING`: browser/human acceptance; full React/Vite/npm-package sandbox preview; persistent projects/chat; syntax-aware editor; multi-file changes and true Git diff; authenticated GitHub commit/review/rollback; Gemini live smoke test after separately approved Edge deployment and secrets; Vercel deployment integration.
+- `WORKSPACE_SOURCE=PASS / EXACT-HEAD CI PASS`; `GEMINI_SOURCE=IMPLEMENTED / NOT DEPLOYED`; `HTML_SANDBOX_PREVIEW=IMPLEMENTED / RESTRICTED`; `FULL_REACT_PREVIEW=NOT IMPLEMENTED`; `PERSISTENCE=NOT IMPLEMENTED`.
+- `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
