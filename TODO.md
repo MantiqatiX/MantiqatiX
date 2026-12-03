@@ -325,3 +325,82 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - Supabase Production project remains `ACTIVE_HEALTHY`; `public-catalog-directory` is active at version 25 (`verify_jwt=false`). Read-back confirms the canonical CORS origin and `/mantiqatiX/` asset base in deployed source.
 - Live origin GET/OPTIONS HTTP headers still have not been captured. The container could not resolve the Supabase hostname, and no invocation of this function appeared in `function_edge_logs` during 18:00–20:00 UTC on 2026-12-02.
 - Keep both launch variables false and PR #27 unmerged until a browser-origin GET returns HTTP 200 with `accessMode: PUBLIC_DIRECTORY_READ_ONLY` and the exact canonical `Access-Control-Allow-Origin` header. The PR's CI status is now PASS; only the live/browser release gate remains for this directory work.
+
+---
+
+## Google AI Studio Build-equivalent workspace — 2026-12-03
+
+> Target: evolve MantiqatiX into a browser-based AI development workspace with a Google AI Studio Build-like interaction model. This is a product target, not a claim that Google AI Studio source code or proprietary services have been copied. Keep existing MantiqatiX business/catalog functionality intact.
+
+### P0 — Workspace shell and visual parity
+- [ ] Audit the current application routes, layout components, design tokens, and existing AI workspace before changing UI.
+- [ ] Build the responsive three-area workspace shell: project/navigation sidebar, AI conversation/instructions panel, and live app preview/editor area.
+- [ ] Add collapsible/resizable panels and persistent panel sizing where practical.
+- [ ] Add project selector, new project, rename, duplicate, archive, and recent-project navigation.
+- [ ] Add conversation history per project, new chat, rename chat, and restore previous conversation.
+- [ ] Match the interaction hierarchy and density of AI Studio Build while retaining MantiqatiX branding and accessibility.
+- [ ] Verify RTL Arabic and LTR English layouts, keyboard navigation, tablet, and mobile behavior.
+
+### P0 — Live preview and code workspace
+- [ ] Implement a sandboxed live preview for the active project with loading, error, refresh, and open-in-new-tab states.
+- [ ] Ensure preview updates after accepted code changes without requiring a full manual deployment.
+- [ ] Add a project file tree with folders, search, create, rename, move, and delete operations.
+- [ ] Add a code editor with syntax highlighting, file tabs, unsaved-change state, and basic formatting.
+- [ ] Add preview/editor split view, responsive viewport presets, and full-screen preview.
+- [ ] Add clear handling for build errors, runtime errors, and missing assets; surface actionable diagnostics.
+- [ ] Define and enforce sandbox boundaries so generated project code cannot access platform secrets or privileged host capabilities.
+
+### P0 — AI developer workflow
+- [ ] Verify the existing Gemini integration and identify the supported model/API contract before implementation.
+- [ ] Connect the AI workspace to the selected Gemini model through a server-side/Edge Function boundary; never expose provider secrets in browser bundles.
+- [ ] Support natural-language requests to create, explain, and modify the active project.
+- [ ] Implement structured change plans showing affected files and intended edits before applying changes.
+- [ ] Apply multi-file edits as a validated project change set with preview, accept/reject, and rollback.
+- [ ] Preserve conversation context and project context across turns.
+- [ ] Add streaming responses, stop generation, retry, and clear failure states where supported by the provider.
+- [ ] Add context controls for selected files, project instructions, and relevant diagnostics.
+- [ ] Add AI safety limits: file/path allowlists, output validation, secret redaction, and explicit approval for destructive operations.
+
+### P1 — Project persistence and version history
+- [ ] Persist projects, file contents, metadata, and conversations for the authenticated owner.
+- [ ] Enforce tenant/user ownership in database policies and server-side authorization; do not rely on client-side role labels.
+- [ ] Add autosave with visible save status and recovery after refresh or interrupted sessions.
+- [ ] Add project snapshots/version history and restore a previous version.
+- [ ] Add export/import of a project archive with validation and size limits.
+- [ ] Add project deletion/archive confirmation and retention behavior.
+
+### P1 — GitHub and deployment workflow
+- [ ] Connect GitHub through a secure authorization flow; store tokens only in protected server-side secrets/storage.
+- [ ] Allow selecting an authorized repository and branch for a project.
+- [ ] Implement explicit commit/push with change summary and diff review.
+- [ ] Show sync state, commit history, and actionable conflict handling.
+- [ ] Connect Vercel deployment using a server-side integration and least-privilege credentials.
+- [ ] Support preview deployment and production deployment as separate actions with confirmation.
+- [ ] Display deployment status, URL, build logs, and failure diagnostics.
+- [ ] Verify that deployment configuration does not expose secrets or overwrite unrelated repositories/branches.
+
+### P1 — Authentication, authorization, and backend integration
+- [ ] Verify email OTP/magic-link and Google OAuth end-to-end using real configured provider credentials.
+- [ ] Enforce project ownership and role permissions on every project, file, AI, GitHub, and deployment operation.
+- [ ] Verify Supabase RLS, RPC, and Edge Function authorization for all workspace operations.
+- [ ] Add rate limits, request-size limits, usage metering, and provider error handling for AI requests.
+- [ ] Add audit events for project changes, AI-applied edits, GitHub writes, and deployments.
+- [ ] Confirm secrets, service-role credentials, and private project data never enter public client assets or logs.
+
+### P0 — Quality gates and release acceptance
+- [ ] Add unit tests for file operations, project state, change-set validation, and rollback.
+- [ ] Add integration tests for AI request handling, persistence, authorization, and preview lifecycle.
+- [ ] Add end-to-end tests for create project → prompt AI → review changes → apply → preview → save → reload.
+- [ ] Add end-to-end tests for unauthorized project access and destructive-operation rejection.
+- [ ] Run production build, TypeScript checks, lint/tests, dependency/security checks, and public-bundle secret scan.
+- [ ] Perform desktop, tablet, and mobile acceptance in Arabic RTL and English LTR.
+- [ ] Verify accessibility basics: focus order, labels, contrast, keyboard operation, and reduced-motion behavior.
+- [ ] Record evidence and workflow run IDs for each release gate; do not mark a task PASS based only on source presence.
+- [ ] Keep full Production certification BLOCKED until all critical auth, RLS, data-integrity, backup/restore, and disaster-recovery gates are independently verified.
+
+### Definition of done
+- [ ] A user can create/open a project, describe a change in natural language, review a proposed multi-file change, apply or reject it, and see the resulting app in a live preview.
+- [ ] Project files, conversations, and versions persist securely and are restored after reload.
+- [ ] GitHub sync and Vercel deployment work only for explicitly authorized targets and provide verifiable status.
+- [ ] The complete flow passes automated tests and documented human acceptance on desktop and mobile.
+- [ ] The workspace is visually and behaviorally comparable to the Google AI Studio Build workflow without claiming proprietary implementation parity.
