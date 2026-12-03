@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { BusinessEmployeesPanel } from './BusinessEmployeesPanel';
 import type { Session } from '@supabase/supabase-js';
 import {
   AlertCircle,
@@ -433,6 +434,10 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
   const canEditBusinessProfile = Boolean(selectedWorkspace && selectedWorkspace.branchId &&
     !selectedWorkspace.isBranchScoped &&
     ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase()));
+  // UI hint only; the employee RPC is the authority for every HR operation.
+  const canManageEmployeeRoster = Boolean(selectedWorkspace &&
+    !selectedWorkspace.isPlatformAdmin &&
+    ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase()));
 
   return (
     <div className="mx-modal-overlay fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6" dir="rtl">
@@ -562,6 +567,14 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
                       </select>
                       {isSwitchingBranch ? <span className="mt-2 block text-[10px] font-semibold text-emerald-700">جارٍ تحميل كتالوج الفرع المحدد...</span> : null}
                     </label>
+                  ) : null}
+
+                  {canManageEmployeeRoster && session ? (
+                    <BusinessEmployeesPanel
+                      key={selectedWorkspace.id + ':' + selectedWorkspace.branchId}
+                      session={session}
+                      workspace={selectedWorkspace}
+                    />
                   ) : null}
 
                   {canEditBusinessProfile ? (

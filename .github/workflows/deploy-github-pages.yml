@@ -54,6 +54,9 @@ jobs:
       - name: Test Supabase Auth user profile normalization
         run: npm run test:supabase-user-profile
 
+      - name: Test business employee RPC response normalization
+        run: npm run test:business-employees
+
       - name: Verify AI Studio workspace boundaries
         run: npm run verify:ai-studio-workspace
 
