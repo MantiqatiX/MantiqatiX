@@ -1399,7 +1399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loginWithEmail = async (emailInput: string, passwordInput: string) => {
     const email = String(emailInput || '').trim().toLowerCase();
     const password = String(passwordInput || '');
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !password) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
       return { success: false, error: 'أدخل بريدًا إلكترونيًا صحيحًا وكلمة المرور.' };
     }
     if (!supabase || !isSupabaseConfigured) {
@@ -1447,7 +1447,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const email = String(emailInput || '').trim().toLowerCase();
     const password = String(passwordInput || '');
     if (fullName.length < 2) return { success: false, error: 'اكتب الاسم الكامل.' };
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return { success: false, error: 'اكتب بريدًا إلكترونيًا صحيحًا.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { success: false, error: 'اكتب بريدًا إلكترونيًا صحيحًا.' };
     if (password.length < 8) return { success: false, error: 'كلمة المرور يجب ألا تقل عن 8 أحرف.' };
     if (!supabase || !isSupabaseConfigured) return { success: false, error: 'خدمة التسجيل غير مهيأة في بيئة التشغيل الحالية.' };
 
@@ -1556,7 +1556,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return { success: false, error: 'أدخل بريدًا إلكترونيًا صحيحًا أولًا.' };
     }
-    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
+    if (!supabase || !isSupabaseConfigured) {
       return { success: false, error: 'استعادة كلمة المرور غير متاحة في بيئة التشغيل الحالية.' };
     }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -1582,7 +1582,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const refreshAuthSession = async () => {
-    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
+    if (!supabase || !isSupabaseConfigured) {
       return { success: false, error: 'تجديد الجلسة غير متاح في بيئة التشغيل الحالية.' };
     }
     const { data, error } = await supabase.auth.refreshSession();
