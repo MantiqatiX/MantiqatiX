@@ -26,7 +26,18 @@ interface Props {
 }
 
 export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '', onSelectBusiness }) => {
-  const { businesses, products, setSelectedBusinessId, setCurrentView, functionalGroups, addToCart, setIsCartOpen } = useApp();
+  const {
+    businesses,
+    products,
+    setSelectedBusinessId,
+    setCurrentView,
+    functionalGroups,
+    medicalSpecialties,
+    selectedMedicalSpecialtyFilter,
+    setSelectedMedicalSpecialtyFilter,
+    addToCart,
+    setIsCartOpen,
+  } = useApp();
 
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
   const [visibleBusinessesCount, setVisibleBusinessesCount] = useState(20);
@@ -38,7 +49,13 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
   useEffect(() => {
     setVisibleBusinessesCount(20);
     setVisibleProductsCount(20);
-  }, [searchQuery, selectedSectorFilter, selectedGovFilter]);
+  }, [searchQuery, selectedSectorFilter, selectedGovFilter, selectedMedicalSpecialtyFilter]);
+
+  useEffect(() => {
+    if (selectedSectorFilter !== 'healthcare' && selectedMedicalSpecialtyFilter !== 'all') {
+      setSelectedMedicalSpecialtyFilter('all');
+    }
+  }, [selectedSectorFilter, selectedMedicalSpecialtyFilter, setSelectedMedicalSpecialtyFilter]);
 
   // Auto focus search bar when page mounts
   useEffect(() => {
@@ -65,6 +82,9 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
   const matchedBusinesses = React.useMemo(() => businesses.filter((b) => {
     const matchesGov = selectedGovFilter === 'all' || b.governorate === selectedGovFilter;
     const matchesSector = selectedSectorFilter === 'all' || b.functionalGroupId === selectedSectorFilter;
+    const matchesSpecialty =
+      selectedMedicalSpecialtyFilter === 'all' ||
+      (selectedSectorFilter === 'healthcare' && b.medicalSpecialtyId === selectedMedicalSpecialtyFilter);
 
     const matchesQuery =
       matchesSearchText(b.name) ||
@@ -74,25 +94,28 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
       matchesSearchText(b.markaz) ||
       matchesSearchText(b.village);
 
-    return matchesGov && matchesSector && matchesQuery;
-  }), [businesses, selectedGovFilter, selectedSectorFilter, cleanQuery]);
+    return matchesGov && matchesSector && matchesSpecialty && matchesQuery;
+  }), [businesses, selectedGovFilter, selectedSectorFilter, selectedMedicalSpecialtyFilter, cleanQuery]);
 
   // Filter Matching Products directly under the search bar
   const matchedProducts = React.useMemo(() => products.filter((p) => {
     const ownerBiz = businessesById.get(p.businessId);
     const matchesGov = selectedGovFilter === 'all' || ownerBiz?.governorate === selectedGovFilter;
     const matchesSector = selectedSectorFilter === 'all' || ownerBiz?.functionalGroupId === selectedSectorFilter;
+    const matchesSpecialty =
+      selectedMedicalSpecialtyFilter === 'all' ||
+      (selectedSectorFilter === 'healthcare' && ownerBiz?.medicalSpecialtyId === selectedMedicalSpecialtyFilter);
 
     const matchesQuery =
       matchesSearchText(p.name) ||
       matchesSearchText(p.category) ||
       matchesSearchText(p.description);
 
-    return matchesGov && matchesSector && matchesQuery;
-  }), [products, businessesById, selectedGovFilter, selectedSectorFilter, cleanQuery]);
+    return matchesGov && matchesSector && matchesSpecialty && matchesQuery;
+  }), [products, businessesById, selectedGovFilter, selectedSectorFilter, selectedMedicalSpecialtyFilter, cleanQuery]);
 
   const totalResultsCount = matchedBusinesses.length + matchedProducts.length;
-  const hasActiveFilters = Boolean(cleanQuery) || selectedSectorFilter !== 'all' || selectedGovFilter !== 'all';
+  const hasActiveFilters = Boolean(cleanQuery) || selectedSectorFilter !== 'all' || selectedGovFilter !== 'all' || selectedMedicalSpecialtyFilter !== 'all';
   const visibleBusinesses = matchedBusinesses.slice(0, visibleBusinessesCount);
   const visibleProducts = matchedProducts.slice(0, visibleProductsCount);
 
@@ -179,6 +202,25 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
             ))}
           </div>
 
+          {selectedSectorFilter === 'healthcare' && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label htmlFor="search-medical-specialty-filter" className="font-bold text-slate-300">
+                التخصص الطبي:
+              </label>
+              <select
+                id="search-medical-specialty-filter"
+                value={selectedMedicalSpecialtyFilter}
+                onChange={(e) => setSelectedMedicalSpecialtyFilter(e.target.value)}
+                className="min-w-48 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-white focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/20"
+              >
+                <option value="all">كل التخصصات الطبية</option>
+                {medicalSpecialties.map((specialty) => (
+                  <option key={specialty.id} value={specialty.id}>{specialty.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Governorate Filter Selector */}
           <div className="flex items-center gap-2 flex-wrap text-xs">
             <span className="font-bold text-slate-400 flex items-center gap-1">
@@ -222,6 +264,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
                   setSearchQuery('');
                   setSelectedSectorFilter('all');
                   setSelectedGovFilter('all');
+                  setSelectedMedicalSpecialtyFilter('all');
                 }}
                 className="min-h-9 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-[11px] font-black text-white transition-colors hover:border-emerald-400 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
