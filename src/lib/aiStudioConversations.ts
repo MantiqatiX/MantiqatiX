@@ -11,6 +11,7 @@ export type StudioAssistantConversation = {
 };
 
 export const LEGACY_STUDIO_CONVERSATIONS_KEY = "mantiqatix:ai-studio:conversations:v1";
+export const LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY = "mantiqatix:ai-studio:conversations:v2:legacy-owner";
 const STUDIO_CONVERSATIONS_PREFIX = "mantiqatix:ai-studio:conversations:v2:";
 
 export function studioConversationsStorageKey(projectId: string): string {
@@ -42,16 +43,48 @@ export function parseStudioAssistantConversations(raw: string | null): StudioAss
   }
 }
 
+/**
+ * Legacy global history is claimed by one project only. The owner marker is
+ * written before legacy data is returned, preventing fast project switches
+ * from exposing the same old conversations in multiple projects.
+ */
 export function readStudioAssistantConversations(
-  storage: Pick<Storage, "getItem">,
+  storage: Pick<Storage, "getItem" | "setItem">,
   projectId: string,
 ): StudioAssistantConversation[] {
   try {
     const scoped = storage.getItem(studioConversationsStorageKey(projectId));
-    if (scoped !== null) return parseStudioAssistantConversations(scoped);
-    return parseStudioAssistantConversations(storage.getItem(LEGACY_STUDIO_CONVERSATIONS_KEY));
+    const legacy = storage.getItem(LEGACY_STUDIO_CONVERSATIONS_KEY);
+    if (!projectId) return parseStudioAssistantConversations(scoped ?? legacy);
+
+    if (scoped !== null) {
+      if (legacy !== null && storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY) === null) {
+        storage.setItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY, projectId);
+      }
+      return parseStudioAssistantConversations(scoped);
+    }
+
+    const owner = storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY);
+    if (owner !== null && owner !== projectId) return [];
+    if (owner === null) storage.setItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY, projectId);
+    return parseStudioAssistantConversations(legacy);
   } catch {
+    // Fail closed rather than exposing global history when ownership cannot be claimed.
     return [];
+  }
+}
+
+export function releaseLegacyConversationMigration(
+  storage: Pick<Storage, "getItem" | "removeItem">,
+  projectId: string,
+): void {
+  if (!projectId) return;
+  try {
+    if (storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY) === projectId) {
+      storage.removeItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY);
+    }
+  } catch {
+    // A stale owner can block migration but cannot leak history to another project.
   }
 }
 
@@ -82,8 +115,9 @@ export function writeStudioAssistantConversations(
     const serialized = JSON.stringify(bounded);
     if (serialized.length > 220_000) return false;
     storage.setItem(studioConversationsStorageKey(projectId), serialized);
-    // The old global history is migrated into the first active project exactly once.
-    if (projectId) storage.removeItem(LEGACY_STUDIO_CONVERSATIONS_KEY);
+    if (projectId && storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY) === projectId) {
+      storage.removeItem(LEGACY_STUDIO_CONVERSATIONS_KEY);
+    }
     return true;
   } catch {
     return false;
