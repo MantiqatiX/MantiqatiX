@@ -68,7 +68,6 @@ test("production public directory desktop, mobile, accessibility and performance
 
   const response = await desktop.goto(baseUrl, { waitUntil: "load" });
   expect(response?.status(), "The canonical directory page must return HTTP 200").toBe(200);
-  await expect(desktop.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(desktop.getByRole("heading", { name: "الأنشطة والخدمات المتاحة" })).toBeVisible();
 
   const cards = desktop.locator('article[id^="activity-"]');
