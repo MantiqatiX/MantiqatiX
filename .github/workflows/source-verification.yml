@@ -87,6 +87,12 @@ jobs:
       - name: Verify catalog administration origin and authentication contract
         run: node scripts/verify-catalog-admin-origin.mjs
 
+      - name: Test strict DEMO Vercel preview origin allowlist
+        run: node --test supabase/functions/catalog-admin/_shared/mantiqatix-vercel-preview-origin.test.mjs
+
+      - name: Verify DEMO catalog-admin preview origin contract
+        run: node scripts/verify-demo-catalog-admin-preview-origin.mjs
+
       - name: Verify branch-scoped catalog item editing contract
         run: node scripts/verify-catalog-admin-item-editor.mjs
 
