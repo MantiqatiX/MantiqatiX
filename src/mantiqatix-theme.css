@@ -84,6 +84,33 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   box-shadow:0 28px 80px -30px rgba(2,8,23,.48);
   border-color:rgba(226,232,240,.95);
 }
+.mx-modal-panel input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.mx-modal-panel select {
+  min-height:42px;
+  border-radius:12px;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.mx-modal-panel textarea {
+  min-height:104px;
+  border-radius:12px;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.mx-modal-panel input:focus,.mx-modal-panel select:focus,.mx-modal-panel textarea:focus {
+  border-color:var(--mx-blue);
+  box-shadow:0 0 0 4px rgba(37,99,235,.10);
+  outline:none;
+}
+.mx-modal-panel button { transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease; }
+.mx-modal-panel button:active { transform:translateY(1px); }
+.mx-modal-panel label { line-height:1.65; }
+.mx-modal-panel input[type="checkbox"],.mx-modal-panel input[type="radio"] {
+  min-height:0;
+  width:1rem;
+  height:1rem;
+  accent-color:var(--mx-blue);
+}
+.mx-modal-panel input[type="file"] { max-width:100%; font-size:12px; }
+
 .mx-cart-overlay { overscroll-behavior:contain; }
 .mx-cart-panel {
   width:min(100vw,30rem);
