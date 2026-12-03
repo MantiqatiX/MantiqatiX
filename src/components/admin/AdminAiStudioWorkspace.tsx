@@ -35,7 +35,7 @@ type FileReadStatus = 'idle' | 'loading' | 'loaded' | 'error';
 const repositoryTreeUrl = 'https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1';
 const rawRepositoryBaseUrl = 'https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/';
 
-const localDraftStorageKey = (path: string) => \`mantiqatix:ai-studio:draft:v1:\${path}\`;
+const localDraftStorageKey = (path: string) => `mantiqatix:ai-studio:draft:v1:${path}`;
 
 const readLocalDraft = (path: string): string | null => {
   try {
