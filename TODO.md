@@ -1,7 +1,7 @@
 ## 2026-12-03 — Google AI Studio Build-style workspace and verified Super Admin entry
 
 - `IMPLEMENTED IN THIS BRANCH`: mounted the dedicated admin workspace with public read-only GitHub source browsing, browser-local drafts, a review surface, and an isolated standalone-HTML preview.
-- `AUTHORIZATION`: Supabase Auth still establishes identity only. AppContext now checks the deployed `mnty_platform_admin_list_custom_roles()` RPC with the authenticated user's session; only a successful JSON-array response from the private `platform_admins` registry sets `super_admin`. Errors, non-array values, tenant role labels, and browser data remain `guest`.
+- `AUTHORIZATION`: Supabase Auth still establishes identity only. AppContext now checks the deployed `mnty_platform_admin_list_custom_roles()` RPC with the authenticated user's session; only a successful JSON-array response from the private `platform_admins` registry sets a separate platform-root verification flag. The application role remains `guest` until production dashboard data and operations are ready; errors, non-array values, tenant role labels, and browser data never grant access.
 - `ADMIN ENTRY`: LoginModal displays verified platform-root status only after that registry check succeeds, but deliberately keeps the full admin dashboard closed until its data and operations are Supabase-authoritative and route-level guards are verified.
 - `EDGE FUNCTION CANDIDATE`: AI Studio calls the same deployed registry-list RPC with the user's bearer token. The service-role key remains server-only; the browser never receives it.
 - `TESTS ADDED`: strict registry-result tests, AI Studio request/proposal tests, sandbox preview tests, and source-safety assertions.
