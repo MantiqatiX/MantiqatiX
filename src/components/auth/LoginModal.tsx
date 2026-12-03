@@ -92,7 +92,10 @@ export const LoginModal: React.FC = () => {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: normalizedEmail,
-        options: { shouldCreateUser: true },
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
       });
       if (error) throw error;
       setPendingEmail(normalizedEmail);
@@ -298,7 +301,7 @@ export const LoginModal: React.FC = () => {
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-3">
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
-                  أرسلنا رمز الدخول إلى <strong dir="ltr">{pendingEmail}</strong>
+                  أرسلنا رسالة الدخول إلى <strong dir="ltr">{pendingEmail}</strong>. لو وصل لك رمز أدخله هنا، ولو وصل لك رابط افتحه لإكمال الدخول.
                 </div>
                 <label htmlFor="mantiqatix-auth-otp" className="block text-xs font-black text-slate-700">
                   رمز التحقق
