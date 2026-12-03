@@ -30,7 +30,7 @@ assert.match(workspace, /إنهاء ملء الشاشة \(Esc\)/);
 assert.match(workspace, /event\.key === 'Escape'/);
 assert.match(workspace, /Maximize2/);
 assert.match(workspace, /Minimize2/);
-assert.match(workspace, /\/\\.html\?\$/i);
+assert.ok(workspace.includes('!\\/\\.html?$/i.test(selectedFile)') || workspace.includes('!\\.html?$/i.test(selectedFile)'));
 
 assert.match(workspace, /مستكشف الملفات/);
 assert.match(workspace, /معاينة HTML حقيقية داخل Sandbox معزول/);
