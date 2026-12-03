@@ -158,11 +158,15 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [fileContent, setFileContent] = useState('');
   const [draftContent, setDraftContent] = useState('');
   const [fileReadStatus, setFileReadStatus] = useState<FileReadStatus>('idle');
+  const [editorScrollTop, setEditorScrollTop] = useState(0);
   const [previewDocument, setPreviewDocument] = useState('');
   const [previewSourcePath, setPreviewSourcePath] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
   const [patchExportError, setPatchExportError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
+  const editorLineCount = Math.max(1, draftContent.split('\\n').length);
+
+  useEffect(() => setEditorScrollTop(0), [selectedFile]);
 
   const runHtmlPreview = () => {
     if (!canRunHtmlPreviewNow) return;
@@ -749,18 +753,28 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 {fileReadStatus === 'error' && <div role="alert" className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-rose-200">تعذر قراءة الملف من GitHub. اختر ملفاً آخر أو أعد المحاولة من مستكشف الملفات.</div>}
                 {fileReadStatus === 'idle' && <div className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-slate-500">اختر ملفاً من مستكشف الملفات لعرض محتواه وتحرير مسودة محلية.</div>}
                 {fileReadStatus === 'loaded' && (
-                  <textarea
-                    aria-label={`تحرير مسودة الملف ${selectedFile}`}
-                    value={draftContent}
-                    maxLength={180000}
-                    onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
-                    spellCheck={false}
-                    autoCapitalize="off"
-                    autoCorrect="off"
-                    wrap="off"
-                    className="min-h-0 flex-1 resize-none overflow-auto bg-[#101217] p-4 text-left font-mono text-[11px] leading-6 text-slate-200 outline-none selection:bg-indigo-500/30"
-                    dir="ltr"
-                  />
+                  <div className="flex min-h-0 flex-1 overflow-hidden bg-[#101217]">
+                    <div aria-hidden="true" className="w-12 shrink-0 overflow-hidden border-r border-white/10 bg-black/15 pt-4 text-right font-mono text-[11px] leading-6 text-slate-600">
+                      <div style={{ transform: 'translateY(-' + editorScrollTop + 'px)' }}>
+                        {Array.from({ length: editorLineCount }, (_, index) => (
+                          <div key={index + 1} className="px-2">{index + 1}</div>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      aria-label={`تحرير مسودة الملف ${selectedFile}`}
+                      value={draftContent}
+                      maxLength={180000}
+                      onChange={(event) => { const next = event.target.value; setDraftContent(next); writeLocalDraft(selectedFile, next, fileContent); }}
+                      onScroll={(event) => setEditorScrollTop(event.currentTarget.scrollTop)}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      wrap="off"
+                      className="min-h-0 min-w-0 flex-1 resize-none overflow-auto bg-transparent p-4 text-left font-mono text-[11px] leading-6 text-slate-200 outline-none selection:bg-indigo-500/30"
+                      dir="ltr"
+                    />
+                  </div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
                   <span>المصدر من main العامة. المسودة تُحفظ محلياً على هذا المتصفح فقط.</span>
