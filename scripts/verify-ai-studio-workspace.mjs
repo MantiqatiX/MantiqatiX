@@ -159,6 +159,15 @@ assert.match(syntaxEngine, /escapeHtml\(token\)/);
 assert.match(syntaxEditor, /dangerouslySetInnerHTML=\{\{ __html: highlighted \}\}/);
 assert.match(syntaxEditor, /text-transparent caret-slate-100/);
 assert.match(syntaxTests, /escapes hostile source in every language mode/);
+assert.match(workspace, /formatSourceCode/);
+assert.match(workspace, /canFormatSelectedJson/);
+assert.match(workspace, /تنسيق JSON/);
+assert.match(workspace, /formattingError/);
+assert.match(syntaxEngine, /export function formatSourceCode/);
+assert.match(syntaxEngine, /JSON\.stringify\(parsed, null, 2\)/);
+assert.match(syntaxTests, /formats valid JSON with stable two-space indentation/);
+assert.match(syntaxTests, /rejects invalid or unsupported input/);
+
 assert.match(syntaxTests, /doesNotMatch\(html, \/<button/);
 
 
