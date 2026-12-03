@@ -8,12 +8,17 @@ export function validatePaymobTransaction(transaction, order) {
   if (!transaction || typeof transaction !== "object" || Array.isArray(transaction)) return false;
   if (!order || typeof order !== "object" || Array.isArray(order)) return false;
 
-  const transactionId = transaction.id;
-  const orderId = order.id;
-  if (transactionId === null || transactionId === undefined || String(transactionId).trim() === "") return false;
-  if (orderId === null || orderId === undefined || String(orderId).trim() === "") return false;
+  const validReference = (value) =>
+    (typeof value === "string" && value.trim().length > 0 && value.trim().length <= 128) ||
+    (typeof value === "number" && Number.isSafeInteger(value) && value > 0);
+  if (!validReference(transaction.id) || !validReference(order.id)) return false;
 
-  const cents = Number(transaction.amount_cents);
+  const rawCents = transaction.amount_cents;
+  const cents = typeof rawCents === "number"
+    ? rawCents
+    : typeof rawCents === "string" && /^\\d+$/.test(rawCents.trim())
+    ? Number(rawCents.trim())
+    : Number.NaN;
   if (!Number.isSafeInteger(cents) || cents <= 0) return false;
 
   const currency = typeof transaction.currency === "string" ? transaction.currency.trim().toUpperCase() : "";
