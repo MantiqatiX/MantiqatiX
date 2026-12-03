@@ -15,6 +15,7 @@ export const LoginModal: React.FC = () => {
   const {
     isLoginModalOpen,
     setIsLoginModalOpen,
+    setIsOwnerPortalOpen,
     loginWithEmail,
     loginWithGoogle,
     registerWithEmail,
@@ -255,6 +256,19 @@ export const LoginModal: React.FC = () => {
                 </span>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsLoginModalOpen(false);
+                setIsOwnerPortalOpen(true);
+              }}
+              className="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-3 text-xs font-black text-indigo-800 hover:bg-indigo-100 transition-colors"
+              data-testid="open-owner-catalog-portal-btn"
+            >
+              🏪 صاحب نشاط؟ الدخول إلى بوابة إدارة النشاط
+              <span className="block mt-1 text-[10px] font-medium text-indigo-700">للحسابات الموجودة والمعتمدة فقط · التحقق برمز البريد الإلكتروني</span>
+            </button>
 
             {mode === 'signup' && subscriptionRequestUrl && (
               <a href={subscriptionRequestUrl} target="_blank" rel="noopener noreferrer" className="block text-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-black text-emerald-800 hover:bg-emerald-100">
