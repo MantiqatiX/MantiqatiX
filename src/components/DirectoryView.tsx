@@ -1538,10 +1538,11 @@ export const DirectoryView: React.FC = () => {
 
                   <div>
                     {/* Static or Owner-Updated Cover & Badges — Clickable to open Business */}
-                    <div
+                    <button
+                      type="button"
                       onClick={() => openBusinessStorefront(biz.id)}
-                      title={`اضغط على صورة النشاط لفتح ${biz.name}`}
-                      className="relative h-36 bg-slate-800 overflow-hidden cursor-pointer"
+                      aria-label={`فتح صفحة نشاط ${biz.name}`}
+                      className="relative block w-full h-36 bg-slate-800 overflow-hidden cursor-pointer border-0 p-0 text-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
                     >
                       <img
                         loading="lazy"
@@ -1577,14 +1578,15 @@ export const DirectoryView: React.FC = () => {
                           باقة المستوى {resolveBusinessSectorLevel(biz)}
                         </span>
                       </div>
-                    </div>
+                    </button>
 
                     {/* Static or Owner-Updated Logo & Info — Clickable to open Business */}
                     <div className="p-5 relative">
-                      <div
+                      <button
+                        type="button"
                         onClick={() => openBusinessStorefront(biz.id)}
-                        title={`اضغط على صورة النشاط لفتح ${biz.name}`}
-                        className="absolute -top-10 right-5 w-16 h-16 rounded-2xl bg-white p-1 shadow-md ring-2 ring-white overflow-hidden cursor-pointer hover:scale-105 transition-transform"
+                        aria-label={`فتح صفحة نشاط ${biz.name}`}
+                        className="absolute -top-10 right-5 w-16 h-16 rounded-2xl bg-white p-1 shadow-md ring-2 ring-white overflow-hidden cursor-pointer hover:scale-105 transition-transform border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
                       >
                         <img
                           loading="lazy"
@@ -1598,16 +1600,17 @@ export const DirectoryView: React.FC = () => {
                             });
                           }}
                         />
-                      </div>
+                      </button>
 
                       <div className="pt-4 space-y-2">
                         <div className="flex items-center justify-between">
-                          <h3
+                          <button
+                            type="button"
                             onClick={() => openBusinessStorefront(biz.id)}
-                            className="font-black text-base text-slate-900 group-hover:text-emerald-700 transition-colors cursor-pointer"
+                            className="block max-w-full p-0 text-right font-black text-base text-slate-900 group-hover:text-emerald-700 transition-colors cursor-pointer border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
                           >
                             {biz.name}
-                          </h3>
+                          </button>
                         </div>
                         {isVerifiedBiz && (
                           <div className="space-y-1">
