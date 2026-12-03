@@ -7,7 +7,7 @@ const contracts = [
   ['order-create', 'create_order_backend', 'clientIdempotencyKey'],
   ['order-status-update', 'update_order_status_backend', 'auth.getUser'],
   ['payment-intent', 'create_payment_intent_backend', 'PAYMOB_SECRET_KEY'],
-  ['catalog-platform-admin', 'mnty_can_platform_admin', 'user_memberships'],
+  ['catalog-platform-admin', 'platform_role_assignments', 'user_memberships'],
 ];
 
 for (const [name, requiredA, requiredB] of contracts) {
