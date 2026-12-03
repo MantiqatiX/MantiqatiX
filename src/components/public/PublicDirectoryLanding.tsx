@@ -504,8 +504,8 @@ export const PublicDirectoryLanding: React.FC = () => {
             {!loading && !failed && isPublicDirectoryLaunchEnabled && filtered.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm"><Store className="h-7 w-7" /></div>
-                <h3 className="mt-4 text-base font-black text-slate-800">لا توجد أنشطة منشورة مطابقة حاليًا</h3>
-                <p className="mt-2 text-sm text-slate-500">جرّب تغيير كلمات البحث أو اختيار محافظة أو تخصص آخر.</p>
+                <h3 className="mt-4 text-base font-black text-slate-800">{userLocation ? 'لا توجد أنشطة لديها مواقع فروع منشورة بموافقة موثقة' : 'لا توجد أنشطة منشورة مطابقة حاليًا'}</h3>
+                <p className="mt-2 text-sm text-slate-500">{userLocation ? 'يمكنك إلغاء وضع قريب مني لمتابعة تصفح جميع الأنشطة المنشورة في مصر.' : 'جرّب تغيير كلمات البحث أو اختيار محافظة أو تخصص آخر.'}</p>
                 <button type="button" onClick={resetFilters} className="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-black text-white hover:bg-slate-700">عرض كل النتائج</button>
               </div>
             ) : null}
