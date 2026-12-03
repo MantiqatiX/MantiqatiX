@@ -379,3 +379,10 @@ The historical `[VERIFIED]` entries below are not, by themselves, evidence that 
 ---
 
 *حرر بواسطة فريق MantiqaTix Enterprise Platform الهندسي المعتمد.*
+
+## 2026-12-04 — P2 branch GPS owner-management release
+
+- Owner-only GPS capture/manual entry is merged and the authenticated `business-branch-admin` function is deployed as v8 (`verify_jwt=true`).
+- Exact-head source verification and Pages PR build passed; function files read back byte-for-byte against `main`.
+- Public location disclosure remains governed by explicit contact-consent + verified audit flags.
+- Live data gap remains: 10 active branches, 0 coordinates stored. Branch owners must record the real location; no generated or guessed coordinates are permitted.
