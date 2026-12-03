@@ -170,3 +170,30 @@ test("filters the project tree while retaining matching parent folders", () => {
   assert.deepEqual(filtered[0].children[0].children.map((node) => node.name), ["App.tsx"]);
   assert.equal(filterLocalStudioProjectTree(tree, "").length, tree.length);
 });
+
+
+test("rejects file and folder path collisions that would make the tree ambiguous", () => {
+  const created = createLocalStudioProject([], "Tree");
+  assert.equal(created.ok, true);
+  if (!created.ok || !created.project) return;
+  const withChild = createLocalStudioFile(created.projects, created.project.id, "src/app.ts", "x");
+  assert.equal(withChild.ok, true);
+  if (!withChild.ok) return;
+  assert.deepEqual(
+    createLocalStudioFile(withChild.projects, created.project.id, "src", "file"),
+    { ok: false, reason: "invalid_path" },
+  );
+  assert.deepEqual(
+    renameOrMoveLocalStudioFile(withChild.projects, created.project.id, "src/app.ts", "src/app.ts/child.ts"),
+    { ok: false, reason: "invalid_path" },
+  );
+});
+
+test("rejects imported archives with file-folder path collisions", () => {
+  const archive = JSON.stringify({
+    format: "mantiqatix.studio-project",
+    version: 1,
+    project: { name: "Invalid tree", files: { "src": "file", "src/app.ts": "child" } },
+  });
+  assert.deepEqual(importLocalStudioProject([], archive), { ok: false, reason: "invalid_archive" });
+});
