@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { isDemoSupabaseRuntime } from '../lib/supabaseClient';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
 import { Business, FunctionalGroupId } from '../types';
 import { executeEnterpriseSearch } from '../utils/searchEngine';
 import { AdminQuickActionModal } from './admin/AdminQuickActionModal';
@@ -364,9 +364,9 @@ export const DirectoryView: React.FC = () => {
 
   const businesses = React.useMemo(() => {
     const byId = new Map<string, Business>();
-    // The isolated DEMO directory is public-only: never show seeded or stale
-    // local businesses when the approved server directory is empty or offline.
-    if (!isDemoSupabaseRuntime) {
+    // A configured Supabase directory is authoritative in both Production and DEMO.
+    // Never mix local seed fixtures or stale browser businesses into server-backed listings.
+    if (!isSupabaseConfigured) {
       for (const business of localBusinesses) byId.set(business.id, business);
     }
     for (const business of publicDirectoryBusinesses) byId.set(business.id, business);
@@ -375,7 +375,7 @@ export const DirectoryView: React.FC = () => {
 
   const products = React.useMemo(() => {
     const byId = new Map<string, (typeof localProducts)[number]>();
-    if (!isDemoSupabaseRuntime) {
+    if (!isSupabaseConfigured) {
       for (const product of localProducts) byId.set(product.id, product);
     }
     for (const product of publicDirectoryProducts) byId.set(product.id, product);
@@ -1576,7 +1576,7 @@ export const DirectoryView: React.FC = () => {
             })}
           </div>
 
-          {(filteredBusinesses.length > visibleCount || (isDemoSupabaseRuntime && publicDirectoryHasMore)) && (
+          {(filteredBusinesses.length > visibleCount || (isSupabaseConfigured && publicDirectoryHasMore)) && (
             <div className="flex justify-center pt-4">
               <button
                 type="button"
@@ -1587,7 +1587,7 @@ export const DirectoryView: React.FC = () => {
                     setVisibleCount((prev) => prev + 20);
                     return;
                   }
-                  if (isDemoSupabaseRuntime && publicDirectoryHasMore) {
+                  if (isSupabaseConfigured && publicDirectoryHasMore) {
                     void loadMorePublicDirectory().then((loaded) => {
                       if (loaded) setVisibleCount((prev) => prev + 20);
                     });
