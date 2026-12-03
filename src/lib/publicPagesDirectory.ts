@@ -9,6 +9,19 @@ export interface PublicDirectoryItem {
   currency: string;
 }
 
+export interface PublicDirectoryBranch {
+  id: string;
+  name: string;
+  code: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface PublicDirectoryCoordinates {
+  latitude: number;
+  longitude: number;
+}
+
 export interface PublicDirectoryActivity {
   id: string;
   name: string;
@@ -28,6 +41,7 @@ export interface PublicDirectoryActivity {
   whatsappUrl: string;
   address: string;
   mapsUrl: string;
+  branches: PublicDirectoryBranch[];
   items: PublicDirectoryItem[];
 }
 
@@ -64,6 +78,48 @@ const asRow = (value: unknown): Row =>
 
 const asText = (value: unknown, limit = 1200): string =>
   typeof value === 'string' ? value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, limit) : '';
+
+const asCoordinate = (value: unknown, min: number, max: number): number | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const coordinate = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(coordinate) && coordinate >= min && coordinate <= max ? coordinate : null;
+};
+
+export function getPublicActivityDistanceKm(
+  activity: PublicDirectoryActivity,
+  origin: PublicDirectoryCoordinates,
+): number | null {
+  const originLatitude = asCoordinate(origin.latitude, -90, 90);
+  const originLongitude = asCoordinate(origin.longitude, -180, 180);
+  if (originLatitude === null || originLongitude === null) return null;
+
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const branch of activity.branches) {
+    const latitude = asCoordinate(branch.latitude, -90, 90);
+    const longitude = asCoordinate(branch.longitude, -180, 180);
+    if (latitude === null || longitude === null) continue;
+    const deltaLatitude = radians(latitude - originLatitude);
+    const deltaLongitude = radians(longitude - originLongitude);
+    const a = Math.sin(deltaLatitude / 2) ** 2 +
+      Math.cos(radians(originLatitude)) * Math.cos(radians(latitude)) *
+      Math.sin(deltaLongitude / 2) ** 2;
+    const distance = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    if (distance < nearest) nearest = distance;
+  }
+  return Number.isFinite(nearest) ? nearest : null;
+}
+
+export function sortPublicDirectoryByDistance(
+  activities: PublicDirectoryActivity[],
+  origin: PublicDirectoryCoordinates,
+): PublicDirectoryActivity[] {
+  return activities
+    .map((activity) => ({ activity, distance: getPublicActivityDistanceKm(activity, origin) }))
+    .filter((entry): entry is { activity: PublicDirectoryActivity; distance: number } => entry.distance !== null)
+    .sort((a, b) => a.distance - b.distance || a.activity.name.localeCompare(b.activity.name, 'ar'))
+    .map((entry) => entry.activity);
+}
 
 const safeHttps = (value: unknown): string => {
   const candidate = asText(value, 1500);
@@ -197,6 +253,18 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
       }];
     });
 
+    const branches = branchRows.flatMap((branch): PublicDirectoryBranch[] => {
+      const id = asText(branch.id);
+      if (!id) return [];
+      return [{
+        id,
+        name: asText(branch.name, 160),
+        code: asText(branch.code, 80),
+        latitude: contactConsented ? asCoordinate(branch.latitude, -90, 90) : null,
+        longitude: contactConsented ? asCoordinate(branch.longitude, -180, 180) : null,
+      }];
+    });
+
     result.push({
       id: asText(business.id),
       name: asText(business.name) || asText(provider.name_ar) || 'نشاط',
@@ -218,6 +286,7 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
       whatsappUrl: contactConsented ? safeWhatsAppUrl(profile.whatsappUrl) : '',
       address: contactConsented ? asText(profile.address, 500) : '',
       mapsUrl: contactConsented ? safeGoogleMapsUrl(profile.google_maps_url) : '',
+      branches,
       items,
     });
   }
