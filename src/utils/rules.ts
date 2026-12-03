@@ -1,4 +1,5 @@
 import {
+import { publicAssetUrl } from './publicAssetUrl';
   ActivityCategory,
   AdminSettings,
   AdRequest,
@@ -71,7 +72,7 @@ export const OVERDUE_GRACE_PERIOD_DAYS = 5; // 5 أيام إشعار يومي ق
 export const DEFAULT_CURRENCY = 'ج.م';
 export const DEFAULT_PLATFORM_NAME = 'MantiqatiX';
 export const PLATFORM_OFFICIAL_LOGO_URL =
-  '/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png';
+  publicAssetUrl('/assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png');
 export const DEFAULT_PAYMOB_FEE_PERCENTAGE = 2.75; // 2.75%
 export const DEFAULT_PAYMOB_FEE_FIXED = 3.0; // 3.00 ج.م
 
