@@ -40,13 +40,19 @@ BEGIN
      OR coalesce(length(trim(p_tenant_id)), 0) = 0
      OR p_business_id IS NULL
      OR coalesce(length(trim(p_purchase_order_id)), 0) = 0
+     OR length(trim(p_id)) > 120
      OR coalesce(length(trim(p_receipt_number)), 0) = 0
+     OR length(trim(p_receipt_number)) > 120
      OR coalesce(length(trim(p_warehouse_id)), 0) = 0
      OR p_product_id IS NULL
      OR p_received_quantity IS NULL
+     OR p_received_quantity::text IN ('NaN', 'Infinity', '-Infinity')
      OR p_received_quantity <= 0
+     OR p_received_quantity > 1000000000
      OR p_unit_cost IS NULL
-     OR p_unit_cost < 0 THEN
+     OR p_unit_cost::text IN ('NaN', 'Infinity', '-Infinity')
+     OR p_unit_cost < 0
+     OR p_unit_cost > 1000000000000 THEN
     RAISE EXCEPTION 'INVALID_RECEIPT_INPUT';
   END IF;
 
@@ -115,6 +121,7 @@ BEGIN
      WHERE ci.id = p_product_id
        AND ci.tenant_id = p_tenant_id
        AND ci.business_id = p_business_id
+       AND (ci.branch_id IS NULL OR ci.branch_id::text = v_branch)
        AND ci.status = 'ACTIVE'
   ) THEN
     RAISE EXCEPTION 'PRODUCT_INVALID';
