@@ -170,3 +170,30 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: node scripts/verify-pages-deployed-assets.mjs
+
+      - name: Setup Node.js for post-deploy browser acceptance
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install browser test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium for post-deploy browser acceptance
+        run: npx playwright install --with-deps chromium
+
+      - name: Test deployed Pages, accessibility and performance
+        env:
+          P6_BASE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: npm run test:e2e:public
+
+      - name: Upload post-deploy browser acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantiqatix-p6-post-deploy-acceptance
+          path: |
+            artifacts/p6-browser-acceptance.json
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
