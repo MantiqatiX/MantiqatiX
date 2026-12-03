@@ -118,6 +118,12 @@ assert.match(workspace, /renameOrMoveProjectFile/);
 assert.match(workspace, /removeLocalProjectFile/);
 assert.match(workspace, /saveSelectedLocalProjectFile/);
 assert.match(workspace, /LOCAL_PROJECT_FILE_PREFIX/);
+assert.match(workspace, /const localReference = parseLocalProjectFileRef\(selectedFile\)/);
+assert.match(workspace, /setFileContent\(localContent\)/);
+assert.match(workspace, /setFileContent\(result.project\?\.files\[cleanPath\] \?\? ''\)/);
+assert.match(workspace, /if \(!parseLocalProjectFileRef\(selectedFile\)\) writeLocalDraft/);
+assert.match(workspace, /localStorage\.setItem\(LOCAL_STUDIO_PROJECTS_KEY/);
+
 assert.match(workspace, /حفظ المشروع/);
 assert.match(localProjects, /LOCAL_STUDIO_MAX_PROJECTS = 12/);
 assert.match(localProjects, /LOCAL_STUDIO_MAX_FILES = 100/);
