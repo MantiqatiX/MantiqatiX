@@ -1465,7 +1465,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <button type="button" onClick={formatSelectedDraft} aria-keyshortcuts="Control+Shift+F Meta+Shift+F"
                         className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                     )}
-                    {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
+                    {fileReadStatus === 'loaded' && (
                       <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent}
                         className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">{selectedLocalProjectFile ? 'حفظ المشروع' : 'حفظ المسودة'}</button>
                     )}
@@ -1543,7 +1543,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       {canFormatSelectedSource && (
                         <button type="button" onClick={formatSelectedDraft} aria-keyshortcuts="Control+Shift+F Meta+Shift+F" className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                       )}
-                      {selectedLocalProjectFile && (
+                      {fileReadStatus === 'loaded' && (
                         <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent}
                           className="rounded-lg bg-emerald-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:opacity-40">{selectedLocalProjectFile ? 'حفظ المشروع' : 'حفظ المسودة'}</button>
                       )}
