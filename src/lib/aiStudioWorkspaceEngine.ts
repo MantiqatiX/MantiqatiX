@@ -38,9 +38,19 @@ export function buildSandboxPreviewDocument(source: string): string {
       ? stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp)
       : stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + '</head>');
     if (/<body[\s>]/i.test(document)) {
-      document = document.replace(/<\/body\s*>/i, runtimeBridge + '</body>');
+      const bodyClosings = [...document.matchAll(/<\/body\s*>/gi)];
+      const lastBodyClosing = bodyClosings[bodyClosings.length - 1];
+      if (lastBodyClosing?.index !== undefined) {
+        document = document.slice(0, lastBodyClosing.index) + runtimeBridge + document.slice(lastBodyClosing.index);
+      } else {
+        document += runtimeBridge;
+      }
     } else if (/<\/html\s*>/i.test(document)) {
-      document = document.replace(/<\/html\s*>/i, '<body>' + runtimeBridge + '</body></html>');
+      const htmlClosings = [...document.matchAll(/<\/html\s*>/gi)];
+      const lastHtmlClosing = htmlClosings[htmlClosings.length - 1];
+      if (lastHtmlClosing?.index !== undefined) {
+        document = document.slice(0, lastHtmlClosing.index) + '<body>' + runtimeBridge + '</body>' + document.slice(lastHtmlClosing.index);
+      }
     } else {
       document += runtimeBridge;
     }
