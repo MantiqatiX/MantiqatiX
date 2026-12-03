@@ -51,3 +51,22 @@ export function classifyPaymobTransaction(transaction) {
 
   return "SUCCEEDED";
 }
+
+/**
+ * Paymob transaction POST callbacks carry HMAC in the callback URL query.
+ * Keep body fallbacks only for compatibility with existing internal fixtures.
+ * An explicitly supplied query parameter always wins, including an empty value.
+ */
+export function extractPaymobHmac(requestUrl, payload, transaction) {
+  try {
+    const queryValue = new URL(requestUrl).searchParams.get("hmac");
+    if (queryValue !== null) return queryValue;
+  } catch {
+    return "";
+  }
+
+  for (const candidate of [payload?.hmac, transaction?.hmac]) {
+    if (typeof candidate === "string") return candidate;
+  }
+  return "";
+}
