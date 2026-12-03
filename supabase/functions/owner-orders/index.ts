@@ -37,7 +37,6 @@ function hasOrderReadPermission(membership: Record<string, any>): boolean {
       permissions.orders === false ||
       permissions.orders_read === false ||
       permissions.order_management === false ||
-      permissions.orders_read_only === true ||
       orders === false ||
       asRecord(orders).read === false) return false;
   if (Array.isArray(orders) &&
