@@ -61,8 +61,12 @@ BEGIN
   IF upper(coalesce(v_ledger.provider, '')) <> 'PAYMOB' THEN
     RAISE EXCEPTION 'MANTIGO_PAYMENT_PROVIDER_MISMATCH';
   END IF;
-  IF v_ledger.provider_intent_id IS NULL
-     OR v_ledger.provider_intent_id <> p_provider_order_id THEN
+  -- provider_intent_id stores Paymob's intention ID (pi_*), while the
+  -- callback's order.id is the separate numeric intention_order_id.
+  -- Correlate order.id with the persisted metadata value created by
+  -- mantigo-payment-intent; never compare these two different identifiers.
+  IF coalesce(v_ledger.provider_intent_id, '') = ''
+     OR coalesce(v_ledger.metadata ->> 'paymob_intention_order_id', '') <> p_provider_order_id THEN
     RAISE EXCEPTION 'MANTIGO_PROVIDER_ORDER_MISMATCH';
   END IF;
 
