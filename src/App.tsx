@@ -123,6 +123,14 @@ const MainContent: React.FC = () => {
   const isDashboardView = currentView === 'merchant_admin' || currentView === 'super_admin';
   const { isAdmin, isMerchant, isCustomer, canViewMerchantTools } = rolePermissions;
 
+  // A workspace route is not an authorization grant. Return to the public
+  // directory whenever the verified application role cannot open that workspace.
+  useEffect(() => {
+    if (isDashboardView && !canViewMerchantTools) {
+      setCurrentView('directory');
+    }
+  }, [isDashboardView, canViewMerchantTools, setCurrentView]);
+
   return (
     <div
       id="mantiqatix-laptop-layout-root"
