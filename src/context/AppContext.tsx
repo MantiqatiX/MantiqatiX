@@ -8,7 +8,7 @@ import {
 } from '../lib/demoOrderClient';
 import { resolveExactBusinessScope } from '../lib/authenticatedBusinessScope';
 import { supabase, isDemoSupabaseRuntime, isSupabaseConfigured } from '../lib/supabaseClient';
-import type { Session } from '@supabase/supabase-js';
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import { findActiveCustomerMembership } from '../lib/supabaseMembershipAuth';
 import {
   fetchAuthenticatedBusinessCatalog,
@@ -156,6 +156,27 @@ import {
   deductOrderCommissionFromMerchantWallet,
 } from '../utils/liveOrderFulfillmentEngine';
 
+async function resolveAuthenticatedUserSession(authClient: SupabaseClient, user: User): Promise<AuthSession> {
+  const guestSession: AuthSession = {
+    role: 'guest',
+    supabaseUserId: user.id,
+    userEmail: user.email || undefined,
+  };
+  const { data: memberships, error } = await authClient
+    .from('user_memberships')
+    .select('id,user_id,tenant_id,business_id,branch_id,role,status')
+    .eq('user_id', user.id)
+    .eq('status', 'ACTIVE')
+    .eq('role', 'CUSTOMER')
+    .limit(2);
+
+  if (error) return guestSession;
+  const customerMembership = findActiveCustomerMembership(memberships, user.id);
+  return customerMembership
+    ? { ...guestSession, role: 'customer', membershipId: customerMembership.id }
+    : guestSession;
+}
+
 export type ViewMode =
   | 'public_storefront'
   | 'merchant_admin'
@@ -193,6 +214,9 @@ interface AppContextType {
 
   // Authentication & Session
   authSession: AuthSession;
+  loginWithEmail: (email: string, password: string) => Promise<{ success: boolean; error?: string; message?: string }>;
+  loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
+  registerWithEmail: (fullName: string, email: string, password: string) => Promise<{ success: boolean; error?: string; message?: string; needsConfirmation?: boolean }>;
   loginAsCustomer: (identifier: string, passwordInput?: string) => Promise<{ success: boolean; error?: string }>;
   loginAsSubscriber: (identifier: string, password: string) => { success: boolean; error?: string };
   loginAsAdmin: (password: string) => Promise<{ success: boolean; error?: string }>;
@@ -1085,7 +1109,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     const authClient = supabase;
-    if (!authClient || !isDemoSupabaseRuntime || !isSupabaseConfigured) return;
+    if (!authClient || !isSupabaseConfigured) return;
     let active = true;
 
     const restoreCustomerSession = async (session: Session | null) => {
@@ -1095,27 +1119,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const { data: memberships, error } = await authClient
-        .from('user_memberships')
-        .select('id,user_id,tenant_id,business_id,branch_id,role,status')
-        .eq('user_id', session.user.id)
-        .eq('status', 'ACTIVE')
-        .eq('role', 'CUSTOMER')
-        .limit(2);
-
-      if (!active) return;
-      const customerMembership = error
-        ? null
-        : findActiveCustomerMembership(memberships, session.user.id);
-
-      // Restore only the least-privilege customer experience. Owner/manager/staff
-      // workspaces stay closed until their private catalog and write APIs are wired.
-      setAuthSession(customerMembership ? {
-        role: 'customer',
-        supabaseUserId: session.user.id,
-        membershipId: customerMembership.id,
-        userEmail: session.user.email || undefined,
-      } : { role: 'guest' });
+      const nextSession = await resolveAuthenticatedUserSession(authClient, session.user);
+      if (active) setAuthSession(nextSession);
     };
 
     void authClient.auth.getSession().then(({ data, error }) => {
@@ -1148,7 +1153,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const getAuthHeaders = useCallback(async (extra: Record<string, string> = {}): Promise<Record<string, string>> => {
-    if (!authTokenRef.current && supabase && isDemoSupabaseRuntime && isSupabaseConfigured) {
+    if (!authTokenRef.current && supabase && isSupabaseConfigured) {
       const { data } = await supabase.auth.getSession();
       authTokenRef.current = data.session?.access_token || null;
     }
@@ -1391,6 +1396,96 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const loginWithEmail = async (emailInput: string, passwordInput: string) => {
+    const email = String(emailInput || '').trim().toLowerCase();
+    const password = String(passwordInput || '');
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !password) {
+      return { success: false, error: 'أدخل بريدًا إلكترونيًا صحيحًا وكلمة المرور.' };
+    }
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'خدمة تسجيل الدخول غير مهيأة في بيئة التشغيل الحالية.' };
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user || !data.session) {
+      return { success: false, error: 'تعذر تسجيل الدخول. راجع البريد الإلكتروني وكلمة المرور.' };
+    }
+
+    authTokenRef.current = data.session.access_token;
+    const nextSession = await resolveAuthenticatedUserSession(supabase, data.user);
+    setAuthSession(nextSession);
+    setCurrentView('directory');
+    setIsLoginModalOpen(false);
+    return {
+      success: true,
+      message: nextSession.role === 'customer'
+        ? 'تم تسجيل الدخول كعميل.'
+        : 'تم تسجيل الدخول. حسابك يعمل حالياً بصلاحيات مستخدم عام حتى اعتماد العضوية المناسبة.',
+    };
+  };
+
+  const loginWithGoogle = async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      return { success: false, error: 'خدمة تسجيل الدخول غير مهيأة في بيئة التشغيل الحالية.' };
+    }
+    try {
+      const redirectTo = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, queryParams: { prompt: 'select_account' } },
+      });
+      return error
+        ? { success: false, error: 'تعذر بدء تسجيل الدخول باستخدام Google. راجع إعدادات مزود Google وعنوان إعادة التوجيه.' }
+        : { success: true };
+    } catch {
+      return { success: false, error: 'تعذر بدء تسجيل الدخول باستخدام Google.' };
+    }
+  };
+
+  const registerWithEmail = async (fullNameInput: string, emailInput: string, passwordInput: string) => {
+    const fullName = String(fullNameInput || '').trim();
+    const email = String(emailInput || '').trim().toLowerCase();
+    const password = String(passwordInput || '');
+    if (fullName.length < 2) return { success: false, error: 'اكتب الاسم الكامل.' };
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return { success: false, error: 'اكتب بريدًا إلكترونيًا صحيحًا.' };
+    if (password.length < 8) return { success: false, error: 'كلمة المرور يجب ألا تقل عن 8 أحرف.' };
+    if (!supabase || !isSupabaseConfigured) return { success: false, error: 'خدمة التسجيل غير مهيأة في بيئة التشغيل الحالية.' };
+
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: fullName, name: fullName },
+        emailRedirectTo: redirectTo,
+      },
+    });
+    if (error) {
+      return { success: false, error: 'تعذر إنشاء الحساب. قد يكون البريد مسجلاً بالفعل أو إعدادات البريد غير مكتملة.' };
+    }
+    if (!data.user) return { success: false, error: 'لم يتم إنشاء الحساب. حاول مرة أخرى.' };
+
+    if (data.session) {
+      authTokenRef.current = data.session.access_token;
+      const nextSession = await resolveAuthenticatedUserSession(supabase, data.user);
+      setAuthSession(nextSession);
+      setCurrentView('directory');
+      setIsLoginModalOpen(false);
+      return {
+        success: true,
+        message: nextSession.role === 'customer'
+          ? 'تم إنشاء الحساب وتسجيل الدخول كعميل.'
+          : 'تم إنشاء الحساب. تفعيل صلاحيات العميل أو صاحب النشاط يتطلب اعتماد العضوية.',
+      };
+    }
+
+    return {
+      success: true,
+      needsConfirmation: true,
+      message: 'تم إنشاء الحساب. افتح رسالة التأكيد المرسلة إلى بريدك الإلكتروني. إنشاء الحساب لا يمنح صلاحيات نشاط أو إدارة تلقائيًا.',
+    };
+  };
+
   // Customer login uses Supabase Auth plus the user's own RLS-protected membership.
   // No role can be supplied by the browser or inferred from a local account record.
   const loginAsCustomer = async (identifier: string, passwordInput?: string) => {
@@ -1399,7 +1494,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
       return { success: false, error: 'أدخل البريد الإلكتروني وكلمة المرور.' };
     }
-    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured) {
+    if (!supabase || !isSupabaseConfigured) {
       return { success: false, error: 'تسجيل الدخول الفعلي غير متاح في بيئة التشغيل الحالية.' };
     }
 
@@ -1473,7 +1568,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const completePasswordRecovery = async (password: string) => {
-    if (!supabase || !isDemoSupabaseRuntime || !isSupabaseConfigured || !isPasswordRecovery) {
+    if (!supabase || !isSupabaseConfigured || !isPasswordRecovery) {
       return { success: false, error: 'افتح رابط استعادة كلمة المرور المرسل إلى بريدك أولًا.' };
     }
     if (password.length < 8) {
@@ -1504,7 +1599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const logout = () => {
     authTokenRef.current = null;
     pendingAuthPromiseRef.current = null;
-    if (supabase && isDemoSupabaseRuntime && isSupabaseConfigured) {
+    if (supabase && isSupabaseConfigured) {
       void supabase.auth.signOut();
     }
     setAuthSession({ role: 'guest' });
@@ -4066,6 +4161,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedCategoryFilter,
         setSelectedCategoryFilter,
         authSession,
+        loginWithEmail,
+        loginWithGoogle,
+        registerWithEmail,
         loginAsCustomer,
         loginAsSubscriber,
         loginAsAdmin,
