@@ -1213,6 +1213,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 {previewDocument ? (
                   <iframe
                     key={previewRevision}
+                    ref={previewFrameRef}
                     title="معاينة HTML معزولة لمشروع MantiqatiX"
                     srcDoc={previewDocument}
                     sandbox="allow-scripts"
@@ -1247,6 +1248,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </div>
                   </div>
                 )}
+                {runtimeDiagnostics.length > 0 && renderDiagnosticsPanel()}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 text-[9px] text-slate-500" dir="rtl">
                   <span>Sandbox: scripts only • no same-origin • no network requests</span>
                   <span>{previewDocument ? 'المسودة المعروضة: ' + previewSourcePath : 'لم يتم تشغيل ملف بعد'}</span>
@@ -1264,6 +1266,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <div className="flex items-center gap-2">
                     {fileReadStatus === 'loaded' && draftContent !== fileContent && (
                       <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">تغييرات غير محفوظة</span>
+                    )}
+                    {canFormatJson(diagnosticFilePath) && fileReadStatus === 'loaded' && (
+                      <button type="button" onClick={handleFormatJson}
+                        className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
                     )}
                     {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
                       <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
@@ -1323,6 +1329,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </button>
                   )}
                 </div>
+                {fileReadStatus === 'loaded' && renderDiagnosticsPanel()}
               </div>
             )}
 
@@ -1335,6 +1342,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <p className="max-w-[320px] truncate text-[9px] text-slate-500" dir="ltr">{selectedFile || 'لم يتم اختيار ملف'}</p>
                     </div>
                     <div className="flex items-center gap-2">
+                      {canFormatJson(diagnosticFilePath) && fileReadStatus === 'loaded' && (
+                        <button type="button" onClick={handleFormatJson}
+                          className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
+                      )}
                       {selectedLocalProjectFile && (
                         <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
                           className="rounded-lg bg-emerald-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:opacity-40">حفظ المشروع</button>
@@ -1364,6 +1375,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   ) : (
                     <div className="flex flex-1 items-center justify-center p-6 text-center text-[10px] leading-5 text-slate-500">اختر ملفاً من مستكشف الملفات لبدء التحرير.</div>
                   )}
+                  {fileReadStatus === 'loaded' && renderDiagnosticsPanel()}
                 </section>
 
                 <section className={`mx-auto flex min-h-[360px] w-full min-w-0 ${previewWidths[previewSize]} flex-col overflow-hidden rounded-2xl border border-white/10 bg-white`} aria-label="معاينة المشروع">
@@ -1385,6 +1397,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   {previewDocument && previewSourcePath === selectedFile ? (
                     <iframe
                       key={previewRevision}
+                      ref={splitPreviewFrameRef}
                       title="معاينة HTML في وضع تقسيم المحرر"
                       srcDoc={previewDocument}
                       sandbox="allow-scripts"
@@ -1400,6 +1413,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       </div>
                     </div>
                   )}
+                  {runtimeDiagnostics.length > 0 && renderDiagnosticsPanel()}
                   <footer className="border-t border-slate-200 bg-white px-3 py-2 text-[9px] text-slate-500" dir="rtl">Sandbox معزول • لا وصول إلى جلسة المستخدم أو ملفات الصفحة</footer>
                 </section>
               </div>
