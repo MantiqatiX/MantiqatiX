@@ -55,6 +55,8 @@ test("reserves before contacting Paymob and persists the response before returni
   assert.ok(persistence > providerCall && response > persistence, "the client secret must be persisted before it is returned");
   assert.match(source, /\.eq\("payment_status",\s*"REQUIRED"\)[\s\S]*?\.is\("provider_intent_id",\s*null\)/);
   assert.match(source, /\.contains\("metadata",\s*\{\s*paymob_intent_request_id:\s*requestId\s*\}\)/);
+  assert.match(source, /if\s*\(!reservation\)/);
+  assert.match(source, /if\s*\(completionError\s*\|\|\s*!completed\)/);
   assert.match(source, /PAYMENT_INTENT_RECONCILIATION_REQUIRED/);
 });
 
