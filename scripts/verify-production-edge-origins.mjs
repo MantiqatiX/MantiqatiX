@@ -39,6 +39,13 @@ assert.ok(orderCreate.includes('x.metadata?.catalog_public?.is_available === tru
   orderCreate.includes('x.metadata?.catalog_public?.show_price === true') &&
   orderCreate.includes('CATALOG_ITEM_NOT_PUBLICLY_ORDERABLE'),
   'Production checkout must require both public item availability and explicitly published pricing');
+assert.ok(orderCreate.includes('.select("id,tenant_id,status,settings")') &&
+  orderCreate.includes('businessSettings.catalog_public_enabled !== true') &&
+  orderCreate.includes('PUBLIC_CATALOG_NOT_PUBLISHED') &&
+  orderCreate.includes('operationalStatus !== "ACTIVE"') &&
+  orderCreate.includes('BUSINESS_NOT_OPERATIONAL'),
+  'Production checkout must independently require a publicly published and operational business on the server');
+
 
 
 const paymentIntent = fs.readFileSync('supabase/functions/payment-intent/index.ts', 'utf8');
