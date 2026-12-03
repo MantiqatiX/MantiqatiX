@@ -10,15 +10,17 @@ import {
   isTrustedPlatformAdmin,
 } from "./authorization.mjs"
 
+const CANONICAL_ORIGIN = "https://mantiqatix.github.io"
 const allowedOrigins = new Set([
-  "https://islamnagy2022-eng.github.io",
-  "https://mantiqatix.github.io",
+  CANONICAL_ORIGIN,
+  "http://localhost:3000",
+  "http://localhost:5173",
 ])
 
 serve(async (req) => {
   const origin = req.headers.get("Origin")
   const corsHeaders = {
-    "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://islamnagy2022-eng.github.io",
+    "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : CANONICAL_ORIGIN,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Vary": "Origin",
@@ -164,12 +166,16 @@ serve(async (req) => {
     if (!ids.length) return json({ tenantId, businessId, branchId: branchId ?? null, items: [], prices: [], options: [] });
 
     const nowIso = new Date().toISOString();
+    let priceQuery = supabaseAdmin.from("catalog_item_prices")
+      .select("id,catalog_item_id,branch_id,currency,unit_price,version,status,effective_from,effective_to")
+      .eq("tenant_id", tenantId).in("catalog_item_id", ids).eq("status", "ACTIVE")
+      .lte("effective_from", nowIso).or(`effective_to.is.null,effective_to.gte.${nowIso}`)
+      .order("version", { ascending: false });
+    // A branch storefront must not receive branch-specific prices from sibling branches.
+    if (branchId) priceQuery = priceQuery.or(`branch_id.is.null,branch_id.eq.${branchId}`);
+
     const [pricesRes, optionsRes] = await Promise.all([
-      supabaseAdmin.from("catalog_item_prices")
-        .select("id,catalog_item_id,branch_id,currency,unit_price,version,status,effective_from,effective_to")
-        .eq("tenant_id", tenantId).in("catalog_item_id", ids).eq("status", "ACTIVE")
-        .lte("effective_from", nowIso).or(`effective_to.is.null,effective_to.gte.${nowIso}`)
-        .order("version", { ascending: false }),
+      priceQuery,
       supabaseAdmin.from("catalog_item_options")
         .select("id,catalog_item_id,name_ar,name_en,price_delta,status,metadata")
         .eq("tenant_id", tenantId).in("catalog_item_id", ids).eq("status", "ACTIVE")
