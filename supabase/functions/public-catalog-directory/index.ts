@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sanitizeActivityModuleOverrides } from "./_shared/activity-module-overrides.mjs";
 import { filterRowsToPubliclyPricedItems, getExplicitlyPublicComparePrice } from "./_shared/public-price-visibility.mjs";
 import { getExplicitPublicContact } from "./_shared/public-contact-visibility.mjs";
+import { selectPublicBranch } from "./_shared/public-branch-selection.mjs";
 import { sanitizePublicPromotionalImages } from "./_shared/promotional-images.mjs";
 import { sanitizePublicText } from "./_shared/public-text-visibility.mjs";
 
@@ -152,13 +153,22 @@ Deno.serve(async (req: Request) => {
       .in("business_id", ids).eq("status", "ACTIVE").limit(250);
     if (providerError) throw providerError;
     const providerMap = new Map((providers || []).map((p: any) => [String(p.business_id), p]));
+    const requestUrl = new URL(req.url);
     const requestedSlugs = new Set(
-      String(new URL(req.url).searchParams.get("slugs") || "").slice(0, 4000)
+      String(requestUrl.searchParams.get("slugs") || "").slice(0, 4000)
         .split(",").map((value) => value.trim().slice(0, 140)).filter(Boolean).slice(0, 20)
     );
+    const requestedBranchId = String(requestUrl.searchParams.get("branch_id") || "").trim().slice(0, 128);
+    if (requestedBranchId && requestedSlugs.size !== 1) {
+      return response(origin, { error: "BRANCH_DETAIL_REQUIRES_SINGLE_ACTIVITY" }, 400);
+    }
     const publicBusinesses = directoryBusinesses.filter((b: any) => {
       const provider: any = providerMap.get(String(b.id));
-      return Boolean(provider) && (requestedSlugs.size === 0 || requestedSlugs.has(String(provider?.slug || "").trim()));
+      const publicSlug = String(provider?.slug || b.code || b.id).trim();
+      return Boolean(provider) && (requestedSlugs.size === 0 ||
+        requestedSlugs.has(publicSlug) ||
+        requestedSlugs.has(String(b.id)) ||
+        requestedSlugs.has(String(b.code || "")));
     });
     const buildPublicBusiness = async (business: any): Promise<any | null> => {
       const tenantId = String(business.tenant_id || "");
@@ -175,7 +185,8 @@ Deno.serve(async (req: Request) => {
       // A public catalogue needs a real branch even while operations are paused;
       // the approved profile may remain visible without exposing sellable items.
       if (!branches?.length && catalogPublished) return null;
-      const branch: any = branches?.[0] || null;
+      const branch: any = selectPublicBranch(branches || [], requestedBranchId);
+      if (requestedBranchId && !branch) return null;
       const branchId = String(branch?.id || "");
       const provider: any = providerMap.get(String(business.id));
       const officialShowcase = isOfficialShowcase(business);
@@ -229,10 +240,15 @@ Deno.serve(async (req: Request) => {
           const latitude = entry.latitude == null ? Number.NaN : Number(entry.latitude);
           const longitude = entry.longitude == null ? Number.NaN : Number(entry.longitude);
           const locationConsented = profile.public_contact_enabled === true && profile.public_contact_consent_audit_verified === true;
+          const branchContact = getExplicitPublicContact(profile, entry);
           return {
             id: entry.id,
             name: sanitizePublicText(String(entry.name || ""), 160),
             code: sanitizePublicText(String(entry.code || ""), 80),
+            address: branchContact.address,
+            phoneDisplay: branchContact.phoneDisplay,
+            whatsappUrl: branchContact.whatsappUrl,
+            googleMapsUrl: branchContact.googleMapsUrl,
             latitude: locationConsented && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 ? latitude : null,
             longitude: locationConsented && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 ? longitude : null,
           };
