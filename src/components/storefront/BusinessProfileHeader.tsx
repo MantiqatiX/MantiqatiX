@@ -360,7 +360,6 @@ export const BusinessProfileHeader: React.FC<BusinessProfileHeaderProps> = ({ ch
               >
                 غير متاح حتى ربط دفتر الأستاذ
               </button>
-              </button>
             </div>
           </div>
         </div>
