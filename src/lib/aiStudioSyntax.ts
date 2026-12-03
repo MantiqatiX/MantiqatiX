@@ -57,3 +57,22 @@ export function highlightSourceCode(source: string, path: string): string {
   output += escapeHtml(source.slice(cursor));
   return output;
 }
+
+
+export type FormatSourceResult =
+  | { ok: true; content: string }
+  | { ok: false; reason: "unsupported" | "invalid_json" | "too_large" };
+
+/** Conservative formatter: JSON only. Other languages are left untouched. */
+export function formatSourceCode(source: string, path: string): FormatSourceResult {
+  if (source.length > 180_000) return { ok: false, reason: "too_large" };
+  if (inferSourceLanguage(path) !== "json") return { ok: false, reason: "unsupported" };
+  try {
+    const parsed: unknown = JSON.parse(source);
+    const formatted = JSON.stringify(parsed, null, 2);
+    if (typeof formatted !== "string") return { ok: false, reason: "invalid_json" };
+    return { ok: true, content: formatted + (source.charCodeAt(source.length - 1) === 10 ? String.fromCharCode(10) : "") };
+  } catch {
+    return { ok: false, reason: "invalid_json" };
+  }
+}

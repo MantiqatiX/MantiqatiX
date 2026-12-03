@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
+import { formatSourceCode, inferSourceLanguage } from '../../lib/aiStudioSyntax';
 import {
   addLocalStudioProject,
   createLocalStudioFile,
@@ -258,6 +259,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewContentSnapshot, setPreviewContentSnapshot] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
   const [patchExportError, setPatchExportError] = useState('');
+  const [formattingError, setFormattingError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
 
   const startPanelResize = (panel: 'files' | 'assistant', event: React.PointerEvent<HTMLDivElement>) => {
@@ -722,6 +724,20 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       setFileReadStatus('idle');
       setSurface('preview');
     }
+  };
+
+  const selectedEditorPath = selectedLocalProjectFile?.path ?? selectedFile;
+  const canFormatSelectedJson = fileReadStatus === 'loaded' && inferSourceLanguage(selectedEditorPath) === 'json';
+
+  const formatSelectedDraft = () => {
+    const result = formatSourceCode(draftContent, selectedEditorPath);
+    if (!result.ok) {
+      setFormattingError(result.reason === 'invalid_json' ? 'تعذر التنسيق: محتوى JSON غير صالح.' : result.reason === 'too_large' ? 'الملف أكبر من الحد المسموح للتنسيق.' : 'التنسيق متاح حالياً لملفات JSON فقط.');
+      return;
+    }
+    setDraftContent(result.content);
+    if (!selectedLocalProjectFile) writeLocalDraft(selectedFile, result.content, fileContent);
+    setFormattingError('');
   };
 
   const saveSelectedLocalProjectFile = () => {
@@ -1195,6 +1211,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     {fileReadStatus === 'loaded' && draftContent !== fileContent && (
                       <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">تغييرات غير محفوظة</span>
                     )}
+                    {canFormatSelectedJson && (
+                      <button type="button" onClick={formatSelectedDraft}
+                        className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
+                    )}
                     {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
                       <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
                         className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">حفظ المشروع</button>
@@ -1202,6 +1222,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
                   </div>
                 </div>
+                {formattingError && <p role="alert" className="border-b border-rose-300/20 bg-rose-300/5 px-4 py-2 text-[9px] text-rose-200">{formattingError}</p>}
                 {openFiles.length > 0 && (
                   <div role="tablist" aria-label="الملفات المفتوحة" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-black/10 px-2 py-1.5" dir="ltr">
                     {openFiles.map((path) => (
@@ -1265,6 +1286,9 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <p className="max-w-[320px] truncate text-[9px] text-slate-500" dir="ltr">{selectedFile || 'لم يتم اختيار ملف'}</p>
                     </div>
                     <div className="flex items-center gap-2">
+                      {canFormatSelectedJson && (
+                        <button type="button" onClick={formatSelectedDraft} className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
+                      )}
                       {selectedLocalProjectFile && (
                         <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
                           className="rounded-lg bg-emerald-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:opacity-40">حفظ المشروع</button>
@@ -1272,6 +1296,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <button type="button" onClick={() => setSurface('code')} className="rounded-lg border border-white/10 px-3 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5">فتح المحرر كاملاً</button>
                     </div>
                   </header>
+                  {formattingError && <p role="alert" className="border-b border-rose-300/20 bg-rose-300/5 px-3 py-2 text-[9px] text-rose-200">{formattingError}</p>}
                   {fileReadStatus === 'loaded' ? (
                     <div className="flex min-h-0 flex-1 overflow-hidden">
                       <div aria-hidden="true" className="w-10 shrink-0 overflow-hidden border-r border-white/10 bg-black/15 pt-4 text-right font-mono text-[10px] leading-6 text-slate-600">
