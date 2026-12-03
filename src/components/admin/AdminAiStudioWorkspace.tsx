@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   ArrowUp,
-  ChevronDown,
   CircleDot,
   Code2,
   ExternalLink,
   Eye,
   FileCode2,
   Files,
+  Folder,
   GitBranch,
   History,
   LockKeyhole,
