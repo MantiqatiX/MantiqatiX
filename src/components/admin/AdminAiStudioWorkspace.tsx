@@ -877,7 +877,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
     if (!activeLocalProject) return;
     const input = window.prompt('مسار المجلد الجديد مثال: src/components', 'src/components');
     if (input === null) return;
-    const folderPath = input.trim().replace(/\\/+$/, '');
+    const folderPath = input.trim().replace(/\/+$/, '');
     if (!isSafeLocalStudioPath(folderPath)) {
       window.alert('مسار المجلد غير صالح.');
       return;
