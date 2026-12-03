@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
 import { formatSourceCode, inferSourceLanguage } from '../../lib/aiStudioSyntax';
-import { readStudioAssistantConversations, writeStudioAssistantConversations } from '../../lib/aiStudioConversations';
+import { readStudioAssistantConversations, releaseLegacyConversationMigration, writeStudioAssistantConversations } from '../../lib/aiStudioConversations';
 import {
   addLocalStudioProject,
   createLocalStudioFile,
@@ -797,6 +797,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
   const deleteActiveLocalProject = () => {
     if (!activeLocalProject || !window.confirm('حذف المشروع المحلي وملفاته؟ لا يؤثر ذلك على GitHub.')) return;
+    releaseLegacyConversationMigration(window.localStorage, activeLocalProject.id);
+    try { window.localStorage.removeItem('mantiqatix:ai-studio:conversations:v2:' + activeLocalProject.id); } catch { /* best-effort local cleanup */ }
     for (const path of Object.keys(activeLocalProject.files)) {
       try { window.localStorage.removeItem(localDraftStorageKey(localProjectFileRef(activeLocalProject.id, path))); } catch { /* best-effort local cleanup */ }
     }

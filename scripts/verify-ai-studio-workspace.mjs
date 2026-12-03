@@ -198,6 +198,16 @@ assert.match(conversations, /LEGACY_STUDIO_CONVERSATIONS_KEY/);
 assert.match(conversations, /removeItem\(LEGACY_STUDIO_CONVERSATIONS_KEY\)/);
 assert.match(conversationsTests, /migrates legacy global chats into the first project/);
 assert.match(conversationsTests, /scoped conversations override legacy history/);
+assert.match(conversations, /LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY/);
+assert.match(conversations, /migrationOwner = projectId \\|\\| "workspace"/);
+assert.match(conversations, /releaseLegacyConversationMigration/);
+assert.match(conversations, /if \(owner !== null && owner !== migrationOwner\) return \[\]/);
+assert.match(conversations, /Fail closed: do not expose global history/);
+assert.match(conversationsTests, /legacy history is claimed by the first project before any write/);
+assert.match(conversationsTests, /legacy workspace history is not copied into a later project/);
+assert.match(conversationsTests, /fails closed when a legacy conversation owner cannot be recorded/);
+assert.match(workspace, /releaseLegacyConversationMigration\(window\.localStorage, activeLocalProject\.id\)/);
+
 assert.match(conversations, /220_000/);
 assert.match(conversations, /let remaining = 100_000/);
 assert.match(conversations, /STUDIO_CONVERSATIONS_PREFIX/);
