@@ -56,7 +56,7 @@ export const CartDrawer: React.FC = () => {
     whatsappUrl?: string;
     orderNumber?: string;
     orderId?: string;
-    source: 'demo' | 'legacy';
+    source: 'demo' | 'legacy' | 'whatsapp_handoff';
     currency?: string;
     method: 'cod' | 'paymob';
     channel?: PaymobChannel;
@@ -354,21 +354,25 @@ export const CartDrawer: React.FC = () => {
                 <h3 className="font-black text-lg text-emerald-950">
                   {completedOrderDetails.source === 'demo'
                     ? 'تم تسجيل طلبك في بيئة DEMO بنجاح'
+                    : completedOrderDetails.source === 'whatsapp_handoff'
+                    ? 'تم تجهيز رسالة الطلب لواتساب النشاط'
                     : completedOrderDetails.method === 'paymob'
                     ? 'تم سداد الطلب بنجاح عبر Paymob وإرسال التفاصيل!'
                     : 'تم تأكيد طلبك وإرساله عبر الواتساب!'}
                 </h3>
 
                 <div className="bg-white p-3.5 rounded-2xl border border-emerald-300 text-right space-y-1.5 text-xs shadow-xs">
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>{completedOrderDetails.source === 'demo' ? 'معرّف طلب DEMO:' : 'رقم الفاتورة الإلكترونية:'}</span>
-                    <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                      {completedOrderDetails.source === 'demo'
-                        ? (completedOrderDetails.orderId || completedOrderDetails.orderNumber || 'غير متاح')
-                        : (completedOrderDetails.orderNumber || 'MX-2026-LIVE')}
-                    </span>
-                  </div>
-                  {completedOrderDetails.source !== 'demo' && (
+                  {completedOrderDetails.source !== 'whatsapp_handoff' && (
+                    <div className="flex items-center justify-between text-slate-700">
+                      <span>{completedOrderDetails.source === 'demo' ? 'معرّف طلب DEMO:' : 'رقم الفاتورة الإلكترونية:'}</span>
+                      <span className="font-mono font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                        {completedOrderDetails.source === 'demo'
+                          ? (completedOrderDetails.orderId || completedOrderDetails.orderNumber || 'غير متاح')
+                          : (completedOrderDetails.orderNumber || 'MX-2026-LIVE')}
+                      </span>
+                    </div>
+                  )}
+                  {completedOrderDetails.source === 'legacy' && (
                     <div className="flex items-center justify-between text-slate-700">
                       <span>سياسة عمولة المنصة:</span>
                       <span className="font-black text-emerald-700">0% عمولة (اشتراك صافي)</span>
@@ -395,7 +399,7 @@ export const CartDrawer: React.FC = () => {
                     </>
                   )}
                   <div className="flex items-center justify-between text-emerald-800 font-black pt-1 border-t border-slate-100">
-                    <span>إجمالي قيمة الطلب:</span>
+                    <span>{completedOrderDetails.source === 'whatsapp_handoff' ? 'إجمالي تقديري حسب الأسعار المعروضة:' : 'إجمالي قيمة الطلب:'}</span>
                     <span className="text-sm font-black text-emerald-700">
                       {completedOrderDetails.total.toFixed(2)} {completedOrderDetails.currency || adminSettings.currency}
                     </span>
@@ -405,6 +409,8 @@ export const CartDrawer: React.FC = () => {
                 <p className="text-xs text-emerald-800 leading-relaxed">
                   {completedOrderDetails.source === 'demo'
                     ? 'تم قبول الطلب وحساب الإجمالي من قاعدة بيانات DEMO. لم يتم تحصيل أي مبلغ إلكتروني، ولم يتم إنشاء فاتورة أو حركة مالية إنتاجية.'
+                    : completedOrderDetails.source === 'whatsapp_handoff'
+                    ? 'تم تجهيز رسالة واتساب فقط. لم يتم تسجيل طلب في قاعدة البيانات أو إنشاء فاتورة أو حجز مخزون أو تحصيل أي مبلغ. افتح واتساب وأرسل الرسالة وانتظر تأكيد النشاط.'
                     : currentBusiness?.ownerWhatsApp ? (
                       <>
                         تم إرسال كافة تفاصيل الفاتورة وحالة السداد إلى لوحة تحكم النشاط وواتساب صاحب النشاط (
@@ -418,7 +424,7 @@ export const CartDrawer: React.FC = () => {
                     )}
                 </p>
 
-                {completedOrderDetails.source !== 'demo' && (
+                {completedOrderDetails.source === 'legacy' && (
                   <button
                     type="button"
                     data-testid="open-live-order-tracker-from-cart-btn"
@@ -444,7 +450,11 @@ export const CartDrawer: React.FC = () => {
                     className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
-                    <span>{completedOrderDetails.source === 'demo' ? 'فتح واتساب وإرسال تفاصيل الطلب' : 'فتح محادثة الواتساب مباشرة'}</span>
+                    <span>{completedOrderDetails.source === 'demo'
+                      ? 'فتح واتساب وإرسال تفاصيل الطلب'
+                      : completedOrderDetails.source === 'whatsapp_handoff'
+                      ? 'فتح واتساب وإرسال الطلب بنفسك'
+                      : 'فتح محادثة الواتساب مباشرة'}</span>
                   </a>
                 )}
 
