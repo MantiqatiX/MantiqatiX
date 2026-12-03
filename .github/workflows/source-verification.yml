@@ -21,6 +21,7 @@ on:
       - 'src/lib/catalogAdminClient.ts'
       - 'src/lib/aiStudioWorkspaceEngine*'
       - 'src/lib/aiStudioLocalProjects*'
+      - 'src/lib/aiStudioConversations*'
       - 'src/lib/aiStudioSyntax*'
       - 'src/components/admin/SyntaxHighlightedEditor.tsx'
       - 'src/lib/publicPagesDirectory*'
@@ -101,6 +102,9 @@ jobs:
 
       - name: Test browser-local AI Studio project and file lifecycle
         run: npm run test:ai-studio-local-projects
+
+      - name: Test per-project browser-local assistant conversations
+        run: npm run test:ai-studio-conversations
 
       - name: Test AI Studio syntax highlighting and source escaping
         run: npm run test:ai-studio-syntax

@@ -34,7 +34,6 @@ assert.match(workspace, /onPointerMove=\{updatePanelResize\}/);
 assert.match(workspace, /onKeyDown=\{\(event\) => adjustPanelWidthByKeyboard/);
 assert.match(workspace, /studio-files-width/);
 assert.match(workspace, /studio-assistant-width/);
-assert.match(workspace, /localAssistantConversationsKey/);
 assert.match(workspace, /conversationSearch/);
 assert.match(workspace, /beginConversationRename/);
 assert.match(workspace, /saveConversationRename/);
@@ -45,14 +44,12 @@ assert.match(workspace, /حذف المحادثة محلياً/);
 assert.match(workspace, /localFilesPanelWidthKey/);
 assert.match(workspace, /localAssistantPanelWidthKey/);
 assert.match(workspace, /readLocalPanelWidth/);
-assert.match(workspace, /220_000/);
-assert.match(workspace, /let remaining = 100_000/);
-assert.match(workspace, /readLocalAssistantConversations/);
-assert.match(workspace, /boundLocalAssistantConversations/);
+
+
 assert.match(workspace, /startNewConversation/);
 assert.match(workspace, /selectConversation/);
-assert.match(workspace, /localStorage\.setItem\(localAssistantConversationsKey/);
-assert.match(workspace, /حفظ محلي على هذا المتصفح فقط/);
+
+
 assert.match(workspace, /mobilePane === 'workspace' \? 'flex' : 'hidden'/);
 assert.match(workspace, /mobilePane === 'assistant' \? 'flex' : 'hidden'/);
 assert.match(workspace, /mobilePane === 'files' \? 'flex' : 'hidden'/);
@@ -61,7 +58,7 @@ assert.match(workspace, /إنهاء ملء الشاشة \(Esc\)/);
 assert.match(workspace, /event\.key === 'Escape'/);
 assert.match(workspace, /Maximize2/);
 assert.match(workspace, /Minimize2/);
-assert.match(workspace, /isPreviewableHtml\(selectedFile, draftContent\)/);
+
 
 assert.match(workspace, /مستكشف الملفات/);
 assert.match(workspace, /buildRepositoryTree/);
@@ -126,9 +123,13 @@ assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
 
 const localProjectsPath = 'src/lib/aiStudioLocalProjects.ts';
 const localProjectsTestsPath = 'src/lib/aiStudioLocalProjects.test.ts';
-const [localProjects, localProjectsTests] = await Promise.all([
+const conversationsPath = 'src/lib/aiStudioConversations.ts';
+const conversationsTestsPath = 'src/lib/aiStudioConversations.test.ts';
+const [localProjects, localProjectsTests, conversations, conversationsTests] = await Promise.all([
   readFile(localProjectsPath, 'utf8'),
   readFile(localProjectsTestsPath, 'utf8'),
+  readFile(conversationsPath, 'utf8'),
+  readFile(conversationsTestsPath, 'utf8'),
 ]);
 assert.match(workspace, /مشاريعي المحلية/);
 assert.match(workspace, /createLocalProject/);
@@ -186,6 +187,25 @@ assert.match(localProjects, /mantiqatix\.studio-project/);
 assert.match(localProjectsTests, /exports and imports a local project archive/);
 assert.match(localProjectsTests, /rejects invalid archives and unsafe imported file paths/);
 assert.match(localProjectsTests, /deletes one local project and enforces project capacity/);
+assert.match(workspace, /conversationScopeProjectId/);
+assert.match(workspace, /readStudioAssistantConversations/);
+assert.match(workspace, /writeStudioAssistantConversations/);
+assert.match(workspace, /activeLocalProjectId, conversationScopeProjectId/);
+assert.match(workspace, /readStudioAssistantConversations/);
+assert.match(workspace, /writeStudioAssistantConversations/);
+assert.match(conversations, /studioConversationsStorageKey/);
+assert.match(conversations, /LEGACY_STUDIO_CONVERSATIONS_KEY/);
+assert.match(conversations, /removeItem\(LEGACY_STUDIO_CONVERSATIONS_KEY\)/);
+assert.match(conversationsTests, /migrates legacy global chats into the first project/);
+assert.match(conversationsTests, /scoped conversations override legacy history/);
+assert.match(conversations, /220_000/);
+assert.match(conversations, /let remaining = 100_000/);
+assert.match(conversations, /STUDIO_CONVERSATIONS_PREFIX/);
+assert.match(conversations, /storage.setItem\(studioConversationsStorageKey/);
+assert.match(workspace, /حفظ محلي على هذا المتصفح فقط|سجل المحادثات/);
+assert.match(workspace, /isPreviewableHtml\(selectedFile, draftContent\)/);
+
+
 
 
 const syntaxPath = 'src/lib/aiStudioSyntax.ts';
