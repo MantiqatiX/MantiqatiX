@@ -41,6 +41,7 @@ test("blocks pending or partially persisted intents for reconciliation instead o
 test("rejects final states and provider mismatches", () => {
   assert.deepEqual(classifyMantigoPaymentIntentState(ledger({ payment_status: "PAID" })), { action: "REJECT" });
   assert.deepEqual(classifyMantigoPaymentIntentState(ledger({ provider: "CASH" })), { action: "RECONCILIATION_REQUIRED" });
+  assert.deepEqual(classifyMantigoPaymentIntentState(ledger({ metadata: { paymob_intent_request_id: "previous-request" } })), { action: "RECONCILIATION_REQUIRED" });
   assert.deepEqual(classifyMantigoPaymentIntentState(null), { action: "NOT_FOUND" });
 });
 
