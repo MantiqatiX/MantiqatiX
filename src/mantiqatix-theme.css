@@ -372,3 +372,57 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+
+/* Compact, horizontally scrollable admin navigation on tablets and phones */
+@media(max-width:900px) {
+  .mx-admin-workspace > aside {
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    flex:0 0 auto !important;
+  }
+  .mx-admin-workspace > aside .mx-admin-sidebar-menu {
+    display:flex;
+    flex:0 0 auto;
+    flex-direction:row;
+    align-items:stretch;
+    gap:10px;
+    max-height:none;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:10px 14px;
+    scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+  }
+  .mx-admin-workspace > aside .mx-admin-sidebar-menu > div {
+    display:flex;
+    flex:0 0 auto;
+    flex-direction:row;
+    align-items:center;
+    gap:8px;
+    min-width:max-content;
+    margin-top:0 !important;
+    scroll-snap-align:start;
+  }
+  .mx-admin-workspace > aside .mx-admin-sidebar-menu > div > div:first-child {
+    display:none;
+  }
+  .mx-admin-workspace > aside .mx-admin-sidebar-menu button {
+    width:auto;
+    min-height:42px;
+    flex:0 0 auto;
+    white-space:nowrap;
+    padding:10px 13px;
+    border-radius:13px;
+  }
+  .mx-admin-workspace > aside .mx-admin-sidebar-menu button > span:first-of-type {
+    white-space:nowrap;
+  }
+  .mx-admin-workspace > aside .mx-admin-sidebar-menu:focus-visible {
+    outline:2px solid #34d399;
+    outline-offset:-3px;
+    border-radius:12px;
+  }
+}
