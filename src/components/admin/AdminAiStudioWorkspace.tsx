@@ -1095,8 +1095,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
-              {(['preview', 'code', 'changes'] as WorkspaceSurface[]).map((item) => {
-                const Icon = item === 'preview' ? Eye : item === 'code' ? Code2 : History;
+              {(['preview', 'code', 'split', 'changes'] as WorkspaceSurface[]).map((item) => {
+                const Icon = item === 'preview' ? Eye : item === 'code' ? Code2 : item === 'split' ? Code2 : History;
                 return (
                   <button
                     key={item}
@@ -1144,9 +1144,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-4 sm:p-7">
-            {surface === 'preview' && (
-              <div className={`${previewFullscreen ? 'fixed inset-3 z-[70] flex h-[calc(100vh-1.5rem)] w-auto max-w-none' : `flex h-full min-h-[440px] w-full ${previewWidths[previewSize]}`} flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all`}>
+          <div className={surface === 'split'
+            ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-3 xl:flex-row xl:items-stretch'
+            : 'flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_top,#202638_0%,#111318_55%)] p-4 sm:p-7'}>
+            {(surface === 'preview' || surface === 'split') && (
+              <div className={`${surface === 'split' ? 'flex h-[560px] min-h-[360px] min-w-0 w-full flex-1' : previewFullscreen ? 'fixed inset-3 z-[70] flex h-[calc(100vh-1.5rem)] w-auto max-w-none' : `flex h-full min-h-[440px] w-full ${previewWidths[previewSize]}`} flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#f8fafc] shadow-2xl transition-all`}>
 
                 <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
                   <div className="flex items-center gap-2">
@@ -1173,6 +1175,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPreviewFullscreen((value) => !value)}
+                      disabled={surface === 'split'}
                       aria-label={previewFullscreen ? 'إنهاء ملء الشاشة' : 'توسيع المعاينة إلى ملء الشاشة'}
                       aria-pressed={previewFullscreen}
                       title={previewFullscreen ? 'إنهاء ملء الشاشة (Esc)' : 'ملء الشاشة'}
@@ -1185,6 +1188,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 {previewDocument ? (
                   <iframe
                     key={previewRevision}
+                    ref={previewFrameRef}
                     title="معاينة HTML معزولة لمشروع MantiqatiX"
                     srcDoc={previewDocument}
                     sandbox="allow-scripts"
@@ -1219,6 +1223,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </div>
                   </div>
                 )}
+                {runtimeDiagnostics.length > 0 && (
+                  <div role="status" aria-label="أخطاء تشغيل المعاينة" className="max-h-24 shrink-0 space-y-1 overflow-y-auto border-t border-rose-200 bg-rose-50 px-3 py-2 text-[9px] text-rose-800" dir="rtl">
+                    {runtimeDiagnostics.map((item, index) => <p key={index}>{item.message}{item.line > 0 ? ' — السطر ' + item.line + (item.column > 0 ? '، العمود ' + item.column : '') : ''}</p>)}
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 text-[9px] text-slate-500" dir="rtl">
                   <span>Sandbox: scripts only • no same-origin • no network requests</span>
                   <span>{previewDocument ? 'المسودة المعروضة: ' + previewSourcePath : 'لم يتم تشغيل ملف بعد'}</span>
@@ -1226,8 +1235,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               </div>
             )}
 
-            {surface === 'code' && (
-              <div className="flex h-full min-h-[440px] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171a21]">
+            {(surface === 'code' || surface === 'split') && (
+              <div className={`${surface === 'split' ? 'flex h-[560px] min-h-[360px] min-w-0 w-full flex-1 flex-col' : 'flex h-full min-h-[440px] w-full flex-col'} overflow-hidden rounded-2xl border border-white/10 bg-[#171a21]`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2 text-[10px] text-slate-300">
                     <FileCode2 className="h-4 w-4 shrink-0 text-indigo-300" />
@@ -1236,6 +1245,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   <div className="flex items-center gap-2">
                     {fileReadStatus === 'loaded' && draftContent !== fileContent && (
                       <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">تغييرات غير محفوظة</span>
+                    )}
+                    {canFormatJson(diagnosticFilePath) && fileReadStatus === 'loaded' && (
+                      <button type="button" onClick={handleFormatJson}
+                        className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
                     )}
                     {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
                       <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
