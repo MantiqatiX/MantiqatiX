@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership } from "./authorization.mjs";
+import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership, validateBranchLocationCoordinates } from "./authorization.mjs";
 
 const allowedOrigins = new Set([
   "https://mantiqatix.github.io",
@@ -71,20 +71,12 @@ Deno.serve(async (req: Request) => {
     let latitude: number | null = null;
     let longitude: number | null = null;
     if (action === "UPDATE_LOCATION") {
-      if ((typeof body.latitude !== "number" && typeof body.latitude !== "string") ||
-          (typeof body.longitude !== "number" && typeof body.longitude !== "string") ||
-          (typeof body.latitude === "string" && body.latitude.trim() === "") ||
-          (typeof body.longitude === "string" && body.longitude.trim() === "")) {
-        return out(origin, { error: "BRANCH_COORDINATES_REQUIRED" }, 400);
+      const parsedCoordinates = validateBranchLocationCoordinates(body.latitude, body.longitude);
+      if (!parsedCoordinates.valid) {
+        return out(origin, { error: parsedCoordinates.error }, 400);
       }
-      latitude = Number(body.latitude);
-      longitude = Number(body.longitude);
-      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-        return out(origin, { error: "INVALID_LATITUDE" }, 400);
-      }
-      if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-        return out(origin, { error: "INVALID_LONGITUDE" }, 400);
-      }
+      latitude = parsedCoordinates.latitude;
+      longitude = parsedCoordinates.longitude;
     }
 
     try {
