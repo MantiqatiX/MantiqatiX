@@ -602,5 +602,17 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `MERGED — PR #102`: local conversation search, inline rename, two-step delete confirmation, browser-persisted panel widths, and a lower bounded conversation-storage payload.
 - `VALIDATION`: exact-head source verification and frontend build both passed before merge. PR #102 merge commit: `38dad421`.
 - `LOCAL-ONLY`: chat history and panel widths remain in browser localStorage. Deletion affects only local history; no server conversation records are created.
-- `NEXT UI PRIORITIES`: local project selector/create workflow with a real local file store; project-scoped file creation/rename/move/delete; split editor/preview mode; syntax highlighting and formatting; runtime/build diagnostics; responsive RTL/LTR acceptance.
+- `NEXT UI PRIORITIES`: split editor/preview mode; syntax highlighting and safe basic formatting; runtime/build diagnostics; tablet/mobile and RTL/LTR keyboard/accessibility acceptance.
 - `BACKEND EXCLUDED FROM THIS PHASE`: do not enable Gemini, server-side persistence, GitHub writes, Supabase project storage, or deployment automation until frontend-first acceptance is complete.
+
+
+## Studio local project management — 2026-12-03
+
+- `MERGED — PR #103`: browser-local project selector, new project creation, project rename, and a starter Arabic RTL HTML file.
+- `FILE OPERATIONS`: create, edit/save, rename, move, and delete files inside the selected local project. GitHub repository browsing remains read-only and separate from local project files.
+- `LOCAL SAFETY BOUNDS`: maximum 12 projects, 100 files per project, 180,000 characters per file, 700,000 characters across stored projects; path validation rejects traversal, absolute paths, backslashes, environment files, secrets, build output, and dependency folders.
+- `PERSISTENCE BOUNDARY`: project metadata and files are saved only in this browser's localStorage. This is not server persistence, not shared across devices, and does not write to GitHub or Supabase.
+- `TESTS`: added `test:ai-studio-local-projects` with five lifecycle/storage/path-validation tests; all passed in source-verification run `47198677529`. Existing AI Studio workspace verification passed, TypeScript passed, and production frontend build passed.
+- `MERGE`: PR #103 merged as `2dd7672b7e6de906c6886b5ed4575b1b253ef4ce`.
+- `NEXT FRONTEND SLICE`: implement split editor/preview, syntax highlighting and safe formatting, actionable diagnostics, then complete responsive RTL/LTR acceptance.
+- `BACKEND EXCLUDED`: Gemini activation, server persistence, GitHub writes, Supabase project storage, and deployment automation remain disabled until frontend-first acceptance is complete.
