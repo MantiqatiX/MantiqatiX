@@ -160,8 +160,10 @@ Deno.serve(async (req: Request) => {
     p_metadata: { source: "MANTIQATIX_DEMO", environment: "DEMO", payments_enabled: false, synthetic_only: true },
   });
   if (error) {
-    console.error("demo order creation failed", error.message);
-    return reply({ error: "DEMO_ORDER_CREATION_FAILED", detail: error.message || "RPC_FAILED" }, 400, origin);
+    // Database/RPC messages may contain internal object names or identifiers.
+    // Keep diagnostics server-side and return a stable client-safe error code.
+    console.error("demo order creation failed", { code: error.code || "RPC_FAILED" });
+    return reply({ error: "DEMO_ORDER_CREATION_FAILED" }, 400, origin);
   }
   return reply({ ok: true, order: result, payment: { mode: "DEMO_ONLY", collected: false } }, 200, origin);
 });
