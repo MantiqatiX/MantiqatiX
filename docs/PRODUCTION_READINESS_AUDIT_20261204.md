@@ -15,7 +15,7 @@ Do not mark P0–P6 complete or enable all dashboards, payments, HR, and financi
 
 ### Public site and directory
 
-Latest main Pages run inspected: `47216241521`.
+Latest main Pages run inspected: `47220190250`.
 
 - GitHub Pages canonical shell: HTTP 200.
 - Public directory Edge Function preflight: HTTP 200.
@@ -24,6 +24,8 @@ Latest main Pages run inspected: `47216241521`.
 - Public products/services: 47.
 - Public prices: 12.
 - Public contact consent: 0 of 10 businesses.
+- Branch detail smoke: PASS; foreign-branch access: REJECTED.
+- Owner branch GPS editor is enabled behind `VITE_BRANCH_LOCATION_EDIT_ENABLED=true`; employee management remains disabled.
 
 **Privacy decision:** keep phone, WhatsApp, address, branch coordinates and other direct contact details hidden until the corresponding consent is recorded. The current zero-consent state is not a publication failure.
 
@@ -32,7 +34,7 @@ Production Edge Function versions observed:
 - `api`: v20, ACTIVE, `verify_jwt=false` (Bearer validation is handled in source).
 - `catalog-admin`: v34, ACTIVE.
 - `paymob-webhook`: v11, ACTIVE, `verify_jwt=false` (HMAC validation is handled in source).
-- `business-branch-admin`: v7, ACTIVE.
+- `business-branch-admin`: v8, ACTIVE, `verify_jwt=true`.
 - `order-create`: v12, ACTIVE.
 - `payment-intent`: v10, ACTIVE.
 
@@ -66,7 +68,7 @@ PR #129 was merged as source-only proposal material. It adds:
 - an ACTIVE + VERIFIED + AVAILABLE captain gate for the open-ride feed;
 - empty `search_path` hardening proposals and static tests.
 
-**Not applied to Production.** The live four global functions still require the reviewed SQL change, exact ACL readback and positive/negative staging tests. A merged proposal is not a Production authorization fix.
+The registry helper migrations `20261203195838` and `20261203195847` are applied in Production; read-only readback confirms `mnty_is_registered_platform_admin()` and `mnty_can_platform_admin()` are registry-only, use an empty `search_path`, and are not executable by `anon`/`PUBLIC`. PR #129's separate caller-guard proposal for four platform-global MantiGO functions and the open-ride captain gate is **not applied**. Those functions still require the reviewed SQL change, exact ACL readback and positive/negative staging tests. A merged proposal is not a Production authorization fix.
 
 ### Paymob MantiGO callback
 
@@ -106,6 +108,7 @@ Therefore:
 
 ### Current Pages feature gates
 
+- `VITE_BRANCH_LOCATION_EDIT_ENABLED=true`; the owner branch GPS editor is available after v8 deployment; public coordinates remain consent-gated.
 - `VITE_EMPLOYEE_MANAGEMENT_ENABLED=false`; employee/HR UI is deliberately disabled pending owner/confirmed-employee E2E.
 - Public directory contact fields remain hidden because no business has recorded public-contact consent.
 - The owner catalog portal is available through the public directory shell; this is not equivalent to the complete merchant dashboard.
