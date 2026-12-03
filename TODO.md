@@ -1,5 +1,26 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Supabase identity and authentication UI checkpoint — 2026-12-03
+
+> This checkpoint records the deployed Auth UI integration. It does not certify all role-based workspace operations or full Production readiness.
+
+- `PASS — MAIN`: merged Auth integration commit `a8a7b52aa8e9624cd57dcbf3d8a0794efc512580`.
+- `PASS — PR #63 CI`: build/TypeScript workflow `47126197253` and source-verification workflow `47126197148` both completed successfully on exact PR head `cb519239007c2f11d3da02456d416ed8c0fde1ee`.
+- `PASS — PAGES DEPLOY`: push workflow `47126420339` completed successfully on the merge commit; build, source safety, TypeScript, public bundle privacy gate, deployment and canonical URL/404 smoke test all passed. Dynamic Pages run `47126416185` also succeeded.
+- `IMPLEMENTED`: Login UI now uses Supabase Google OAuth and email sign-in via OTP/magic-link flow. Supabase email template settings determine whether the user receives a numeric OTP or a confirmation link; the UI supports both.
+- `IMPLEMENTED`: AppContext observes Supabase Auth session changes and reads the authenticated user's current active membership snapshot using `public.mnty_active_membership` for tenant `MNTY-PLATFORM`.
+- `SAFETY — VERIFIED IN SOURCE/CI`: Supabase identity starts with application role `guest`; membership names are displayed but do not directly grant a merchant/admin role. Hardcoded dashboard demo role-switch buttons were removed, and dashboard routes return to the public directory when the current application role cannot access them.
+- `NOT VERIFIED — AUTH PROVIDER CONFIGURATION`: Google OAuth provider activation, OAuth Client credentials, Site URL and allowed redirect URLs were not readable through the connected tools. Confirm these in the Supabase Auth dashboard before expecting Google sign-in to complete.
+- `NOT VERIFIED — EMAIL TEMPLATE / E2E`: the production email template was not inspected and no real email OTP/magic-link or Google OAuth browser journey was run. Confirm whether the template contains `{{ .Token }}` or `{{ .ConfirmationURL }}`, then test with a real user.
+- `TODO / P0`: connect owner, employee, support and platform-admin membership to workspace-specific server-side authorization and business/branch-scoped data reads before enabling the corresponding dashboards. Membership discovery alone is not authorization for client-side operations.
+- `PRODUCTION DATA SAFETY`: no Production schema, Auth configuration, RLS policy, Edge Function or row was modified during this UI integration.
+- **Full Production remains `BLOCKED / NOT CERTIFIED`**: successful auth UI build/deployment is not proof of role-specific API authorization, catalog writes, orders, payments, wallet/finance, backups/restores or disaster recovery.
+
+Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
+
+---
+
+
 ## UI/mobile/performance checkpoint — 2026-12-03 (verified main deployment)
 
 > This checkpoint records the latest interface changes only. It does not certify full Production readiness or replace the outstanding human acceptance checks.
