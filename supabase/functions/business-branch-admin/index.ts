@@ -62,6 +62,9 @@ Deno.serve(async (req: Request) => {
   if (!tenantId || tenantId.length > 160 || !businessId || !name) {
     return out(origin, { error: "TENANT_BUSINESS_NAME_REQUIRED" }, 400);
   }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(businessId)) {
+    return out(origin, { error: "INVALID_BUSINESS_ID" }, 400);
+  }
   if (name.length < 2 || name.length > 200) return out(origin, { error: "INVALID_BRANCH_NAME" }, 400);
 
   const phone = body.phone == null || body.phone === "" ? null : String(body.phone).trim();
