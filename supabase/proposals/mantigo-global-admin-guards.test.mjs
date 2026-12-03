@@ -7,7 +7,9 @@ function body(name){
  assert.notEqual(start,-1,`missing ${name}`);
  const end=sql.indexOf("REVOKE ALL ON FUNCTION",start);
  assert.notEqual(end,-1,`missing grants following ${name}`);
- return sql.slice(start,end);
+ const definition=sql.slice(start,end).trimEnd();
+ assert.ok(definition.endsWith("$function$;"),`missing SQL statement terminator for ${name}`);
+ return definition;
 }
 for(const name of ["get_mantigo_admin_dashboard_backend","get_mantigo_admin_financial_report_backend","expire_stale_mantigo_rides_backend","settle_mantigo_captain_backend"]){
  test(`${name} requires private-registry platform-admin authority`,()=>{
