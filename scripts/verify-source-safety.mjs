@@ -177,7 +177,8 @@ assert.ok(productionOrderFlow.includes("supabase.functions.invoke('order-create'
   productionOrderFlow.includes('authSession.supabaseUserId') &&
   productionOrderFlow.includes('clientIdempotencyKey') &&
   productionOrderFlow.includes("currency: 'EGP'") &&
-  productionOrderFlow.includes('catalogItemId: item.product.id'),
+  productionOrderFlow.includes('catalogItemId: item.product.id') &&
+  !productionOrderFlow.includes('tenantId,'),
   'Authenticated Production customers must save orders through order-create with user JWT, idempotency, and catalog item ids');
 assert.ok(productionOrderFlow.includes("customer.paymentMethod === 'paymob'") &&
   productionOrderFlow.includes('order-create'),
