@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { approveLocalChangeProposal, buildSandboxPreviewDocument, canRunHtmlPreviewNow as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
+import { approveLocalChangeProposal, buildSandboxPreviewDocument, canRunHtmlPreview as isPreviewableHtml } from '../../lib/aiStudioWorkspaceEngine';
 import {
   ArrowUp,
   CircleDot,
