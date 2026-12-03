@@ -31,8 +31,7 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  if (!url || !serviceRole || !anonKey) return json(origin, { error: "SERVER_MISCONFIGURED" }, 500);
+  if (!url || !serviceRole) return json(origin, { error: "SERVER_MISCONFIGURED" }, 500);
 
   const admin = createClient(url, serviceRole, { auth: { autoRefreshToken: false, persistSession: false } });
   const token = authorization.slice(7).trim();
@@ -106,25 +105,12 @@ Deno.serve(async (req) => {
     return json(origin, { error: "BUSINESS_FINANCE_SCOPE_REQUIRED" }, 403);
   }
 
-  const userClient = createClient(url, anonKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  const { data, error } = await userClient.rpc("create_settlement_backend", {
-    p_id: id,
-    p_tenant_id: tenantId,
-    p_beneficiary_type: "MERCHANT",
-    p_beneficiary_id: businessId,
-    p_gross: gross,
-    p_platform_fee: platformFee,
-    p_net: net,
-    p_voucher: voucher,
-    p_channel: channel,
-    p_reference_id: referenceId,
-  });
-  if (error) {
-    console.error("SETTLEMENT_CREATE_FAILED", { code: error.code || "UNKNOWN" });
-    return json(origin, { error: "SETTLEMENT_CREATE_FAILED" }, 400);
-  }
-  return json(origin, { success: true, settlement: data });
+  // The live SECURITY DEFINER RPC is not executable by authenticated users,
+  // and its SQL helper does not enforce business scope. Do not broaden its
+  // EXECUTE grant or report a pending request until a new actor-bound,
+  // business-scoped database contract is implemented and staged.
+  return json(origin, {
+    error: "SETTLEMENT_REQUEST_DATABASE_CONTRACT_REQUIRED",
+    message: "Pending settlement creation is temporarily disabled until its business-scoped database contract is approved.",
+  }, 503);
 });
