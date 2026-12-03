@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAiStudioInput, parseAiStudioChangeProposal, validateAiStudioRequest } from "./request.mjs";
+import { buildAiStudioInput, extractAiStudioOutputText, parseAiStudioChangeProposal, validateAiStudioRequest } from "./request.mjs";
 
 test("accepts a bounded prompt and conversation history", () => {
   const result = validateAiStudioRequest({
