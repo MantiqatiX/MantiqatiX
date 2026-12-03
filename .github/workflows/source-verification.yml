@@ -159,6 +159,11 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
+      - name: Test MantiGO platform-global authorization proposal
+        run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
+
+      - name: Test SECURITY DEFINER search_path hardening proposal
+        run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
 
       - name: Type-check immutable Production API v19 baseline
         run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
