@@ -69,6 +69,19 @@ test("RPC execution is restricted to service_role", () => {
   assert.match(sql, /TO service_role/);
 });
 
+test("all Paymob entity lookups rebind unsigned merchant_order_id to signed order.id", () => {
+  assert.match(webhook, /isPaymobOrderBound\(sub\.provider_order_id,paymobOrderId\)/);
+  assert.match(webhook, /isPaymobOrderBound\(digital\.provider_order_id,paymobOrderId\)/);
+  assert.match(webhook, /isPaymobOrderBound\(storedOrderReference\.paymob_intention_order_id,paymobOrderId\)/);
+  assert.match(webhook, /isPaymobOrderBound\(intent\.provider_order_id,paymobOrderId\)/);
+  assert.match(webhook, /\.eq\("provider","PAYMOB"\)\.eq\("id",merchantRef\)/);
+});
+
+test("subscription failure callbacks cannot acknowledge a conflicting final state", () => {
+  assert.match(webhook, /SUBSCRIPTION_STATE_CONFLICT_REQUIRES_RECONCILIATION/);
+  assert.match(webhook, /select\("status"\)\.eq\("id",sub\.id\)/);
+});
+
 test("webhook delegates MantiGO persistence to the atomic RPC", () => {
   assert.match(mantigoBranch, /admin\.rpc\("process_verified_mantigo_paymob_callback"/);
   assert.doesNotMatch(mantigoBranch, /from\("payment_provider_events"\)\.insert/);
