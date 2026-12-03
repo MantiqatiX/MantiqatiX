@@ -261,13 +261,13 @@ export const LiveOperationsAndOrdersModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-xs overflow-y-auto"
+      className="mx-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-xs overflow-y-auto"
       dir="rtl"
       role="dialog"
       aria-modal="true"
       data-testid="live-operations-orders-modal"
     >
-      <div className="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+      <div className="mx-modal-panel bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         {/* Top Header */}
         <div className="p-4 sm:p-5 bg-gradient-to-l from-slate-900 via-indigo-950/80 to-emerald-950/70 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
