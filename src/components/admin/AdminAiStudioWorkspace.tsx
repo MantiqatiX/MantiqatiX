@@ -309,10 +309,43 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
   const runHtmlPreview = () => {
     if (!canRunHtmlPreviewNow) return;
+    setRuntimeDiagnostics([]);
     setPreviewDocument(buildSandboxPreviewDocument(draftContent));
-    setPreviewSourcePath(selectedFile);
+    setPreviewSourcePath(diagnosticFilePath);
     setPreviewRevision((revision) => revision + 1);
   };
+
+  const handleFormatJson = () => {
+    if (fileReadStatus !== 'loaded' || !canFormatJson(diagnosticFilePath)) return;
+    const result = formatJsonSource(diagnosticFilePath, draftContent);
+    if (!result.ok) {
+      setEditorNotice(result.diagnostic.message + ' — السطر ' + result.diagnostic.line + '، العمود ' + result.diagnostic.column);
+      return;
+    }
+    setDraftContent(result.formatted);
+    setEditorNotice('تم تنسيق JSON في المسودة المحلية. احفظ المشروع المحلي عند الانتهاء.');
+    if (!selectedLocalProjectFile) writeLocalDraft(selectedFile, result.formatted, fileContent);
+  };
+
+  useEffect(() => {
+    const handlePreviewMessage = (event: MessageEvent) => {
+      if (event.source !== previewFrameRef.current?.contentWindow) return;
+      const payload = event.data as { source?: string; kind?: string; message?: string; line?: number; column?: number };
+      if (payload?.source !== 'mantiqatix-preview' || payload.kind !== 'runtime-error') return;
+      setRuntimeDiagnostics((current) => [
+        ...current.slice(-9),
+        {
+          severity: 'error',
+          message: String(payload.message || 'Runtime error').slice(0, 500),
+          line: Number.isFinite(payload.line) ? Math.max(0, Number(payload.line)) : 0,
+          column: Number.isFinite(payload.column) ? Math.max(0, Number(payload.column)) : 0,
+          source: 'runtime',
+        },
+      ]);
+    };
+    window.addEventListener('message', handlePreviewMessage);
+    return () => window.removeEventListener('message', handlePreviewMessage);
+  }, []);
 
   useEffect(() => {
     if (!previewFullscreen) return;
