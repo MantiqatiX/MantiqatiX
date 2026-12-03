@@ -55,6 +55,20 @@ assert.ok(paymentIntent.includes('PAYMOB_SECRET_KEY') &&
   paymentIntent.includes('pricing_version'),
   'Payment intent must preserve Paymob server configuration and pricing snapshot validation');
 
+const orderRpcHardening = fs.readFileSync('supabase/migrations/20261203_harden_authenticated_order_rpc_public_catalog_guards.sql', 'utf8');
+assert.ok(orderRpcHardening.includes('auth.uid() <> p_customer_id') &&
+  orderRpcHardening.includes("catalog_public_enabled") &&
+  orderRpcHardening.includes("PUBLIC_CATALOG_NOT_PUBLISHED") &&
+  orderRpcHardening.includes("BUSINESS_NOT_OPERATIONAL"),
+  'Authenticated order RPC must independently require authenticated customer, published catalog, and operational business');
+assert.ok(orderRpcHardening.includes("CATALOG_ITEM_NOT_PUBLICLY_AVAILABLE") &&
+  orderRpcHardening.includes("CATALOG_ITEM_PRICE_NOT_PUBLIC") &&
+  orderRpcHardening.includes("IDEMPOTENCY_KEY_IN_USE"),
+  'Authenticated order RPC must enforce public item availability, published price, and idempotency ownership');
+assert.ok(orderRpcHardening.includes("'MANTIQATIX_PRODUCTION_PUBLIC_CATALOG'") &&
+  !orderRpcHardening.includes("coalesce(p_metadata"),
+  'Authenticated order RPC must write server-controlled metadata and ignore caller metadata');
+
 const orderCreateAuthContext = fs.readFileSync('supabase/functions/order-create/index.ts', 'utf8');
 assert.ok(orderCreateAuthContext.includes('userClient.rpc("create_order_backend"') &&
   orderCreateAuthContext.includes('Authorization: `Bearer ${token}`') &&
