@@ -5,12 +5,18 @@ const source = await readFile(
   new URL("../supabase/functions/demo-public-catalog/index.ts", import.meta.url),
   "utf8",
 );
+const contactHelper = await readFile(
+  new URL("../supabase/functions/demo-public-catalog/contact-visibility.mjs", import.meta.url),
+  "utf8",
+);
 
 assert.match(source, /import \{ getExplicitPublicContact \} from ["']\.\/contact-visibility\.mjs["']/);
-assert.match(source, /getExplicitPublicContact\(\s*\{[\s\S]*?public_contact_enabled[\s\S]*?\},\s*branch\s*\)/);
+assert.match(source, /const publicContact = getExplicitPublicContact\(/);
 assert.match(source, /phone:\s*publicContact\.phoneDisplay\s*\|\|\s*publicContact\.whatsappNumber/);
 assert.match(source, /phone:\s*publicContact\.phoneDisplay/);
 assert.match(source, /address:\s*publicContact\.address/);
+assert.match(contactHelper, /profile\.public_contact_enabled !== true/);
+assert.match(contactHelper, /profile\.public_contact_consent_audit_verified !== true/);
 assert.doesNotMatch(source, /phone:\s*String\(business\.settings\?\.phone\s*\|\|\s*branch\.phone/);
 assert.doesNotMatch(source, /phone:\s*String\(branch\.phone/);
 assert.doesNotMatch(source, /address:\s*String\(branch\.address/);
