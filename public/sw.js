@@ -1,6 +1,6 @@
-const CACHE_NAME = 'mantiqatix-pwa-v14';
+const CACHE_NAME = 'mantiqatix-pwa-v15';
 const APP_SCOPE_URL = self.registration.scope;
-const appUrl = (path = '') => new URL(String(path).replace(/^\/+/, ''), APP_SCOPE_URL).toString();
+const appUrl = (path = '') => new URL(String(path).replace(/^\\/+/, ''), APP_SCOPE_URL).toString();
 const OFFICIAL_LOGO_ICON = appUrl('assets/aistudio/9db84106-5e82-4728-8045-566110fcff3a_506a1bed.png');
 const API_PATH_PREFIX = new URL('api/', APP_SCOPE_URL).pathname;
 const CORE_ASSETS = [
@@ -36,9 +36,17 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin && url.pathname.startsWith(API_PATH_PREFIX)) return;
 
   event.respondWith(
-    fetch(event.request).catch(() =>
-      caches.match(event.request).then((response) => response || caches.match(appUrl('')))
-    )
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
+      // Only navigation requests may fall back to the cached app shell.
+      // Returning index.html for a failed JS/CSS/image request causes MIME errors
+      // and can leave the user with a blank screen.
+      if (event.request.mode === 'navigate') {
+        return (await caches.match(appUrl(''))) || Response.error();
+      }
+      return Response.error();
+    })
   );
 });
 
