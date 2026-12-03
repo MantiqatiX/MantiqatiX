@@ -100,14 +100,19 @@ assert.ok(contextLogin.includes('success: false') &&
   contextLogin.includes('دخول إدارة المنصة غير متاح عبر كلمة مرور محلية') &&
   !contextLogin.includes('setAuthSession('),
   'Platform-admin login must remain fail-closed until an independent server-verified admin registry is wired');
-const customerLogin = appContext.slice(
-  appContext.indexOf('const loginAsCustomer ='),
-  appContext.indexOf('const loginAsAdmin = async')
-);
-assert.ok(customerLogin.includes('تسجيل دخول العملاء المحلي متوقف') &&
-  customerLogin.includes('تسجيل دخول أصحاب الأنشطة المحلي متوقف') &&
-  !customerLogin.includes('setAuthSession('),
-  'Customer/subscriber preview login must not grant roles before Supabase Auth verification');
+const customerLoginStart = appContext.indexOf('const loginAsCustomer = async');
+const subscriberLoginStart = appContext.indexOf('const loginAsSubscriber =', customerLoginStart);
+const adminLoginBoundary = appContext.indexOf('const loginAsAdmin = async', subscriberLoginStart);
+const customerLogin = appContext.slice(customerLoginStart, subscriberLoginStart);
+const subscriberLogin = appContext.slice(subscriberLoginStart, adminLoginBoundary);
+assert.ok(customerLogin.includes('supabase.auth.signInWithPassword') &&
+  customerLogin.includes('findActiveCustomerMembership') &&
+  customerLogin.includes("setAuthSession({\n      role: 'customer'"),
+  'Customer login must grant the customer role only after Supabase Auth and one active customer membership are verified');
+assert.ok(subscriberLogin.includes('success: false') &&
+  subscriberLogin.includes('دخول صاحب النشاط متوقف مؤقتًا') &&
+  !subscriberLogin.includes('setAuthSession('),
+  'Merchant login must remain fail-closed until private business catalog reads and writes are fully wired');
 
 const serverGuardStart = server.indexOf('const legacyRouteLocks');
 const serverGuardEnd = server.indexOf('app.use((req, res, next)', serverGuardStart);
