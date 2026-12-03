@@ -3,16 +3,20 @@ import { readFile } from 'node:fs/promises';
 
 const workspacePath = 'src/components/admin/AdminAiStudioWorkspace.tsx';
 const enginePath = 'src/lib/aiStudioWorkspaceEngine.ts';
+const diagnosticsPath = 'src/lib/aiStudioDiagnostics.ts';
+const diagnosticsTestsPath = 'src/lib/aiStudioDiagnostics.test.ts';
 const dashboardPath = 'src/components/admin/UnifiedEnterpriseDashboard.tsx';
 const edgeFunctionPath = 'supabase/functions/ai-studio-assist/index.ts';
 const envExamplePath = '.env.example';
 
-const [workspace, engine, dashboard, edgeFunction, envExample] = await Promise.all([
+const [workspace, engine, dashboard, edgeFunction, envExample, diagnostics, diagnosticsTests] = await Promise.all([
   readFile(workspacePath, 'utf8'),
   readFile(enginePath, 'utf8'),
   readFile(dashboardPath, 'utf8'),
   readFile(edgeFunctionPath, 'utf8'),
   readFile(envExamplePath, 'utf8'),
+  readFile(diagnosticsPath, 'utf8'),
+  readFile(diagnosticsTestsPath, 'utf8'),
 ]);
 
 assert.match(dashboard, /import \{ AdminAiStudioWorkspace \} from '\.\/AdminAiStudioWorkspace';/);
@@ -111,6 +115,20 @@ assert.doesNotMatch(workspace, /Authorization\s*:/i);
 assert.doesNotMatch(workspace, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
 assert.doesNotMatch(workspace, /(?:GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY)\s*[:=]/);
 assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
+assert.match(workspace, /renderDiagnosticsPanel/);
+assert.match(workspace, /handleFormatJson/);
+assert.match(workspace, /previewFrameRef/);
+assert.match(workspace, /splitPreviewFrameRef/);
+assert.match(workspace, /source: 'runtime'/);
+assert.match(workspace, /تنسيق JSON/);
+assert.match(diagnostics, /analyzeWorkspaceSource/);
+assert.match(diagnostics, /formatJsonSource/);
+assert.match(diagnostics, /createPreviewRuntimeBridge/);
+assert.match(diagnostics, /runtime-error/);
+assert.match(diagnosticsTests, /HTML checker reports unclosed tags/);
+assert.match(diagnosticsTests, /invalid JSON returns a line and column diagnostic/);
+assert.match(engine, /createPreviewRuntimeBridge\(\)/);
+
 
 const localProjectsPath = 'src/lib/aiStudioLocalProjects.ts';
 const localProjectsTestsPath = 'src/lib/aiStudioLocalProjects.test.ts';
