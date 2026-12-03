@@ -466,3 +466,13 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `TESTS ADDED`: own business/branch access, same-tenant/different-business denial, cross-branch denial, cross-tenant denial, inactive/revoked denial, customer order privacy, provider isolation, payment permissions, and registry fail-closed behavior.
 - `CI UPDATED`: run the Node authorization suite and Deno type-check the recovered API baseline on every source-verification PR.
 - `NOT YET INTEGRATED`: the helper is isolated from Production API route handlers. Do not describe the live API authorization gaps as fixed until each route uses it and integration tests pass.
+
+
+## Production API route integration — 2026-12-03
+
+- `IMPLEMENTED IN REVIEW BRANCH`: API order reads now require order ownership, trusted platform-root membership, or an ACTIVE operational membership scoped to the exact tenant/business/branch. Service providers are branch/business isolated.
+- `IMPLEMENTED IN REVIEW BRANCH`: payment intent create/read and cash confirmation now resolve the linked order and apply the same business/branch scope before access or service-role payment RPC execution.
+- `IMPLEMENTED IN REVIEW BRANCH`: operational catalog API requires business/branch-scoped membership; a customer-only membership no longer authorizes the internal catalog API. Public catalog discovery remains on the dedicated public catalog/directory functions.
+- `IMPLEMENTED IN REVIEW BRANCH`: `create_order_backend` now receives the authenticated user JWT through the user-scoped client, preserving its `auth.uid() = p_customer_id` security invariant.
+- `PLATFORM ROOT GATE`: use `mnty_platform_admin_list_custom_roles()`, which explicitly checks `private.platform_admins`; do not rely on `mnty_can_platform_admin()` because it delegates to the broader `mnty_can('admin')` role/permission engine.
+- `NOT DEPLOYED`: all code is in PR #74 only. Production Supabase Edge Functions and database grants/config remain unchanged pending CI and review.
