@@ -38,7 +38,9 @@ Deno.serve(async (req:Request)=>{
     // editable metadata, tenant membership labels, and caller-supplied actor identifiers.
     const {data:registryResult,error:registryError}=await actorClient.rpc("mnty_platform_admin_list_custom_roles");
     if(registryError||!Array.isArray(registryResult))return json(origin,{error:"PLATFORM_ADMIN_REQUIRED"},403);
-    const body=await req.json().catch(()=>null);
+    const rawBody=await req.text();
+    if(rawBody.length>8192)return json(origin,{error:"REQUEST_TOO_LARGE"},413);
+    let body:any;try{body=JSON.parse(rawBody);}catch{return json(origin,{error:"INVALID_JSON"},400);}
     if(!body||typeof body!=="object"||Array.isArray(body))return json(origin,{error:"INVALID_BODY"},400);
     const action=clean((body as any).action,40).toUpperCase();
     const page=boundedPage((body as any).page),pageSize=25,from=(page-1)*pageSize;
@@ -62,7 +64,7 @@ Deno.serve(async (req:Request)=>{
       return json(origin,{overview:{businesses:businesses.count||0,memberships:memberships.count||0,subscriptions:subscriptions.count||0,contentDocuments:documents.count||0,auditEvents:audit.count||0},tenantCount:tenantIds.length});
     }
     if(action==="LIST_BUSINESSES"){
-      let query=service.from("businesses").select("id,tenant_id,organization_id,name,code,status,settings,created_at,updated_at",{count:"exact"})
+      let query=service.from("businesses").select("id,tenant_id,organization_id,name,code,status,created_at,updated_at",{count:"exact"})
         .in("tenant_id",tenantIds).order("created_at",{ascending:false}).range(from,from+pageSize-1);
       const search=clean((body as any).search,100).replace(/[,%()]/g," ");
       if(search)query=query.or("name.ilike.%"+search+"%,code.ilike.%"+search+"%");
@@ -71,18 +73,18 @@ Deno.serve(async (req:Request)=>{
     }
     if(action==="LIST_USERS"){
       const {data:memberships,error:membershipError}=await service.from("user_memberships")
-        .select("id,user_id,tenant_id,organization_id,business_id,branch_id,role,status,permissions,created_at")
+        .select("id,user_id,tenant_id,organization_id,business_id,branch_id,role,status,created_at",{count:"exact"})
         .in("tenant_id",tenantIds).order("created_at",{ascending:false}).range(from,from+pageSize-1);
       if(membershipError)throw new Error("MEMBERSHIP_LIST_FAILED");
       const userIds=[...new Set((memberships||[]).map((r:any)=>String(r.user_id)).filter(Boolean))];
-      const {data:authUsers,error:authUsersError}=await service.auth.admin.listUsers({page,perPage:pageSize});
-      if(authUsersError)throw new Error("AUTH_USER_DIRECTORY_FAILED");
-      const userMap=new Map((authUsers.users||[]).map((u:any)=>[u.id,u]));
-      return json(origin,{users:userIds.map(userId=>{
-        const user=userMap.get(userId) as any;
+      const users=await Promise.all(userIds.map(async(userId)=>{
+        const {data,error}=await service.auth.admin.getUserById(userId);
+        if(error)throw new Error("AUTH_USER_DIRECTORY_FAILED");
+        const user=data.user;
         return {userId,email:user?.email||null,phone:user?.phone||null,createdAt:user?.created_at||null,lastSignInAt:user?.last_sign_in_at||null,
           memberships:(memberships||[]).filter((m:any)=>String(m.user_id)===userId)};
-      }),totalMemberships:memberships?.length||0,page,pageSize});
+      }));
+      return json(origin,{users,totalMemberships:memberships?.length||0,total:membershipError?0:undefined,page,pageSize});
     }
     if(action==="LIST_SUBSCRIPTIONS"){
       const result=businessIds.length?await service.from("business_subscriptions")
