@@ -476,3 +476,6 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `IMPLEMENTED IN REVIEW BRANCH`: `create_order_backend` now receives the authenticated user JWT through the user-scoped client, preserving its `auth.uid() = p_customer_id` security invariant.
 - `PLATFORM ROOT GATE`: use `mnty_platform_admin_list_custom_roles()`, which explicitly checks `private.platform_admins`; do not rely on `mnty_can_platform_admin()` because it delegates to the broader `mnty_can('admin')` role/permission engine.
 - `NOT DEPLOYED`: all code is in PR #74 only. Production Supabase Edge Functions and database grants/config remain unchanged pending CI and review.
+
+
+- `CI FIX`: Deno strict type-check flagged inference of `branchId` as null and empty membership arrays as `never[]`; the helper now has an explicit JSDoc contract and the API request context explicitly types the Supabase membership result.
