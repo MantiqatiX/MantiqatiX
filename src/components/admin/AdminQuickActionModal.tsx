@@ -120,44 +120,12 @@ export const AdminQuickActionModal: React.FC<AdminQuickActionModalProps> = ({
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!governorate.trim() || !markaz.trim()) {
-      setErrorMsg('المحافظة والمركز حقلان إجباربان.');
-      return;
-    }
-
-    updateBusiness({
-      ...business,
-      name,
-      category,
-      logoUrl: resolveBusinessLogo({ logoUrl, functionalGroupId: business.functionalGroupId }),
-      coverUrl: resolveBusinessCover({ coverUrl, functionalGroupId: business.functionalGroupId }),
-      governorate,
-      markaz,
-      village,
-      phone: phone.trim(),
-      ownerWhatsApp: whatsapp.trim(),
-      adminApprovedPhone: Boolean(phone.trim() || whatsapp.trim()),
-      bio,
-      socialLinks,
-    });
-    setSuccessMsg('تم تحديث بيانات النشاط وروابط المواقع بنجاح (مع إرسالها للمراجعة)!');
-    setTimeout(() => {
-      setSuccessMsg('');
-      onClose();
-    }, 1200);
+    setErrorMsg('حفظ بيانات النشاط من نافذة الإدارة القديمة متوقف. لم يتم تعديل البيانات؛ يلزم ربط نموذج الملف الشخصي بخدمة catalog-admin والتحقق من العضوية والصلاحية على الخادم.');
   };
 
   const handleSaveOwner = (e: React.FormEvent) => {
     e.preventDefault();
-    updateBusiness({
-      ...business,
-      ownerSubscriberId: ownerSubId || undefined,
-    });
-    setSuccessMsg('تم تعيين مالك النشاط بنجاح!');
-    setTimeout(() => {
-      setSuccessMsg('');
-      onClose();
-    }, 1200);
+    setErrorMsg('تعيين مالك النشاط من النافذة القديمة متوقف. لا يتم تغيير العضويات من الواجهة؛ يلزم إجراء اعتماد خادمي منفصل ومسجل في سجل المراجعة.');
   };
 
   const handleResetToZeroDefault = () => {
@@ -172,41 +140,7 @@ export const AdminQuickActionModal: React.FC<AdminQuickActionModalProps> = ({
 
   const handleSaveCommission = (e: React.FormEvent) => {
     e.preventDefault();
-    const safeSubFee = Math.max(0, Number(monthlySubFee) || 0);
-    const safeOrderFixed = Math.max(0, Number(commissionPerOrder) || 0);
-    const safeItemFixed = Math.max(0, Number(commissionFixedPerItem) || 0);
-    const safeOrderPct = Math.max(0, Number(commissionPercentage) || 0);
-    const safeItemPct = Math.max(0, Number(commissionPercentagePerItem) || 0);
-
-    const isAllZero =
-      safeSubFee === 0 &&
-      safeOrderFixed === 0 &&
-      safeItemFixed === 0 &&
-      safeOrderPct === 0 &&
-      safeItemPct === 0 &&
-      (commissionType === 'subscription_only' || commissionType === 'zero_all');
-
-    updateBusiness({
-      ...business,
-      subscriptionTier,
-      commissionType: isAllZero ? 'subscription_only' : commissionType,
-      monthlySubscriptionFee: safeSubFee,
-      commissionPerOrder: safeOrderFixed,
-      commissionFixed: safeOrderFixed,
-      commissionFixedPerItem: safeItemFixed,
-      commissionPercentage: safeOrderPct,
-      commissionPercentagePerItem: safeItemPct,
-      adminConfiguredPricing: !isAllZero,
-    });
-    setSuccessMsg(
-      isAllZero
-        ? 'تم اعتماد الوضع الافتراضي (كله صفر: 0 عمولة و0 اشتراك) لهذا النشاط بنجاح!'
-        : 'تم حفظ إعدادات العمولة والاشتراك المحددة من الإدارة (تخصم العمولة تلقائياً من محفظة صاحب العمل)!'
-    );
-    setTimeout(() => {
-      setSuccessMsg('');
-      onClose();
-    }, 1200);
+    setErrorMsg('تعديل الاشتراك والعمولات متوقف حتى ربط دفتر مالي وإدارة اشتراكات خادميين معتمدين. لم يتم تغيير أي بيانات مالية أو محلية.');
   };
 
   const handleSaveAd = (e: React.FormEvent) => {
