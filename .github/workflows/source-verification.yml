@@ -93,6 +93,9 @@ jobs:
       - name: Verify DEMO catalog-admin preview origin contract
         run: node scripts/verify-demo-catalog-admin-preview-origin.mjs
 
+      - name: Verify catalog-admin runtime project routing
+        run: node scripts/verify-catalog-admin-runtime-routing.mjs
+
       - name: Verify branch-scoped catalog item editing contract
         run: node scripts/verify-catalog-admin-item-editor.mjs
 
