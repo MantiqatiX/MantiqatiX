@@ -115,6 +115,20 @@ test('public Pages launch requires both the launch flag and verified canonical C
 });
 
 
+test('accepts formatted and Arabic-digit additional public phone numbers while rejecting short values', () => {
+  const [business] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    profile: {
+      ...baseBusiness.profile,
+      additionalContactPhones: ['010 1234-5678', '٠١٠١٢٣٤٥٦٧٨', '+20 (10) 9876-5432', '12345'],
+    },
+  }]));
+  assert.deepEqual(
+    business.additionalContactPhones,
+    ['010 1234-5678', '٠١٠١٢٣٤٥٦٧٨', '+20 (10) 9876-5432'],
+  );
+});
+
 test('rejects WhatsApp and map links outside their approved public hosts', () => {
   const [business] = mapPublicDirectoryPayload(payload([{
     ...baseBusiness,
