@@ -112,6 +112,12 @@ for (const [handlerName, boundaryName, expectedMessage] of [
     handlerName + ' must fail closed without local mutation or false success messaging');
 }
 
+assert.ok(storefrontHeader.includes("currentBusiness.countryCode === 'EG'") &&
+  storefrontHeader.includes("cleanOwnerPhone = '20' + cleanOwnerPhone.slice(1)") &&
+  storefrontHeader.includes('cleanOwnerPhone.length >= 8 && cleanOwnerPhone.length <= 15') &&
+  storefrontHeader.includes('{cleanOwnerPhone && ('),
+  'Public business WhatsApp actions must normalize Egyptian local numbers and reject invalid destinations');
+
 const storefrontHeader = read('src/components/storefront/BusinessProfileHeader.tsx');
 assert.ok(storefrontHeader.includes('إطلاق إعلانات الغلاف وخصم تكلفتها متوقفان') &&
   !storefrontHeader.includes('performWalletTransaction(') &&
