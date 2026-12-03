@@ -143,6 +143,34 @@ test("platform root still requires an active membership and a tenant assignment"
 });
 
 
+test("branch coordinate validation accepts bounded numeric and string pairs", () => {
+  assert.deepEqual(validateBranchLocationCoordinates("30.0444", "31.2357"), {
+    valid: true,
+    latitude: 30.0444,
+    longitude: 31.2357,
+  });
+  assert.deepEqual(validateBranchLocationCoordinates(-90, 180), {
+    valid: true,
+    latitude: -90,
+    longitude: 180,
+  });
+});
+
+test("branch coordinate validation rejects blank, partial, non-number and out-of-range pairs", () => {
+  for (const [latitude, longitude, error] of [
+    ["", "", "BRANCH_COORDINATES_REQUIRED"],
+    [null, 31, "BRANCH_COORDINATES_REQUIRED"],
+    [30, " ", "BRANCH_COORDINATES_REQUIRED"],
+    [true, 31, "BRANCH_COORDINATES_REQUIRED"],
+    [{ value: 30 }, 31, "BRANCH_COORDINATES_REQUIRED"],
+    ["NaN", 31, "INVALID_LATITUDE"],
+    [91, 31, "INVALID_LATITUDE"],
+    [30, 181, "INVALID_LONGITUDE"],
+  ]) {
+    assert.deepEqual(validateBranchLocationCoordinates(latitude, longitude), { valid: false, error });
+  }
+});
+
 test("business-wide owner or admin may update a branch location for the same business", () => {
   for (const role of ["OWNER", "BUSINESS_OWNER", "ADMIN"]) {
     assert.equal(canUpdateBusinessBranchLocation({ ...businessOwner, role }, scope), true, role);
