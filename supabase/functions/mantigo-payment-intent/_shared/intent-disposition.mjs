@@ -9,6 +9,7 @@ export function classifyMantigoPaymentIntentState(ledger) {
     : {};
   const clientSecret = String(metadata.paymob_client_secret || "");
   const previousRequestId = String(metadata.paymob_intent_request_id || "");
+  const previousState = String(metadata.paymob_intent_state || "");
 
   if (status === "PENDING" && provider === "PAYMOB" && providerIntentId && clientSecret) {
     return { action: "REUSE", providerIntentId, clientSecret };
@@ -19,7 +20,8 @@ export function classifyMantigoPaymentIntentState(ledger) {
     (provider === null || provider === "PAYMOB") &&
     !providerIntentId &&
     !clientSecret &&
-    !previousRequestId
+    !previousRequestId &&
+    !previousState
   ) {
     return { action: "RESERVE" };
   }
@@ -29,6 +31,7 @@ export function classifyMantigoPaymentIntentState(ledger) {
     providerIntentId ||
     clientSecret ||
     previousRequestId ||
+    previousState ||
     (status === "REQUIRED" && provider !== null && provider !== "PAYMOB")
   ) {
     return { action: "RECONCILIATION_REQUIRED" };
