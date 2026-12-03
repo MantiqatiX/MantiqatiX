@@ -441,3 +441,13 @@ Release gate: PR25_SYNC=SOURCE_MERGED; EXACT_HEAD_CI=PENDING; VERCEL_PREVIEW_EXA
 
 - Read Vercel project environment-variable metadata without decrypting any secret values. The project-level Preview target has `VITE_MANTIQATIX_RUNTIME=demo`, `VITE_SUPABASE_URL=https://lkijdgqanbqjudiducjt.supabase.co`, an encrypted `VITE_SUPABASE_ANON_KEY`, and `VITE_BASE_PATH=/`. These variables are Preview-only, not Production.
 - No service-role key was retrieved or added to the frontend. The Preview app is intended to authenticate against the isolated DEMO project. The catalog-admin client runtime-routing fix is required so admin calls use that same Demo URL/key.
+
+
+## 2026-12-03 — DEMO customer order history
+
+- Added a customer-only order history section to `UserProfileModal` for the isolated DEMO runtime. It verifies the current Supabase Auth user with `auth.getUser()`, confirms the user matches the in-memory authenticated customer, and queries only `orders` for `tenant_id='MNTY-PLATFORM'` and `customer_id=auth.uid()`.
+- Uses the existing customer SELECT RLS policies on `orders` and `order_status_history`; it does not use service-role credentials, add a database policy, mutate order data, or change Production.
+- Displays the latest 30 orders with status, server-calculated total/currency, item count, created/updated timestamps, and up to 3 recent status events. It intentionally does not fetch customer phone, delivery address, order notes, or internal status reasons.
+- Added a pure mapper and unit tests for malformed rows, quantity bounds, status history scoping, and data minimization. Added `scripts/verify-demo-customer-order-history.mjs` to CI to enforce verified identity, tenant/customer filters, RLS-backed reads, and no contact-data exposure.
+- Exact-head commit `094833c994842851df7c1e4b298e9622e0aacdc3`: source verification run `47005698408` SUCCESS; GitHub Pages PR build run `47005698427` SUCCESS. Source run includes unit tests, the new customer-history security contract, Deno checks for four Edge Functions, TypeScript, and frontend build.
+- The feature is DEMO-only; customer order history is not enabled for Production until Production customer Auth and order-read contracts are separately reviewed and tested. Full Production remains blocked/not certified.
