@@ -83,6 +83,9 @@ jobs:
       - name: Verify public directory Pages origin and assets
         run: npm run verify:public-directory-paths
 
+      - name: Test deployed Pages asset-path validation
+        run: node --test scripts/pages-deployed-assets.test.mjs
+
       - name: Verify production public directory CORS and publication contract
         run: node scripts/verify-public-directory-live.mjs
 
