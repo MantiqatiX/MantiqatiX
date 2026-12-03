@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
 import { formatSourceCode, inferSourceLanguage } from '../../lib/aiStudioSyntax';
+import { readStudioAssistantConversations, writeStudioAssistantConversations } from '../../lib/aiStudioConversations';
 import {
   addLocalStudioProject,
   createLocalStudioFile,
@@ -154,7 +155,6 @@ const parseLocalProjectFileRef = (value: string): { projectId: string; path: str
   return { projectId: rest.slice(0, separator), path: rest.slice(separator + 1) };
 };
 
-const localAssistantConversationsKey = 'mantiqatix:ai-studio:conversations:v1';
 const localFilesPanelWidthKey = 'mantiqatix:ai-studio:files-width:v1';
 const localAssistantPanelWidthKey = 'mantiqatix:ai-studio:assistant-width:v1';
 
@@ -174,48 +174,6 @@ const createLocalConversationId = () => {
   try { return crypto.randomUUID(); } catch { return 'local-chat-' + Date.now().toString(36); }
 };
 
-const boundLocalAssistantConversations = (conversations: AssistantConversation[]): AssistantConversation[] => {
-  let remaining = 100_000;
-  const result: AssistantConversation[] = [];
-  for (const conversation of conversations.slice(0, 20)) {
-    const messages: AssistantMessage[] = [];
-    for (const message of conversation.messages.slice(-30).reverse()) {
-      if (remaining <= 0) break;
-      const text = message.text.slice(-Math.min(6000, remaining));
-      remaining -= text.length;
-      messages.unshift({ role: message.role, text });
-    }
-    result.push({ ...conversation, title: conversation.title.slice(0, 80), messages });
-    if (remaining <= 0) break;
-  }
-  return result;
-};
-const readLocalAssistantConversations = (): AssistantConversation[] => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(localAssistantConversationsKey);
-    if (!raw || raw.length > 220_000) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is AssistantConversation => {
-      if (!item || typeof item !== 'object') return false;
-      const chat = item as Partial<AssistantConversation>;
-      return typeof chat.id === 'string' && typeof chat.title === 'string' &&
-        typeof chat.updatedAt === 'number' && Array.isArray(chat.messages);
-    }).slice(0, 20).map((chat) => ({
-      id: chat.id,
-      title: chat.title.slice(0, 80),
-      updatedAt: chat.updatedAt,
-      messages: chat.messages.filter((message): message is AssistantMessage =>
-        !!message && typeof message === 'object' &&
-        ((message as AssistantMessage).role === 'user' || (message as AssistantMessage).role === 'model') &&
-        typeof (message as AssistantMessage).text === 'string'
-      ).slice(-80).map((message) => ({ role: message.role, text: message.text.slice(0, 8000) })),
-    }));
-  } catch {
-    return [];
-  }
-};
 type AssistantMode = 'chat' | 'propose_changes';
 type PendingChangeProposal = { summary: string; path: string; before: string; content: string };
 
@@ -428,9 +386,12 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       'text/plain;charset=utf-8',
     );
   };
-  const [localConversations, setLocalConversations] = useState<AssistantConversation[]>(readLocalAssistantConversations);
-  const [activeConversationId, setActiveConversationId] = useState<string>(() => readLocalAssistantConversations()[0]?.id ?? createLocalConversationId());
-  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>(() => readLocalAssistantConversations()[0]?.messages ?? []);
+  const [conversationScopeProjectId, setConversationScopeProjectId] = useState(activeLocalProjectId);
+  const [localConversations, setLocalConversations] = useState<AssistantConversation[]>(() =>
+    typeof window === 'undefined' ? [] : readStudioAssistantConversations(window.localStorage, activeLocalProjectId)
+  );
+  const [activeConversationId, setActiveConversationId] = useState<string>(() => localConversations[0]?.id ?? createLocalConversationId());
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>(() => localConversations[0]?.messages ?? []);
   const [assistantMode, setAssistantMode] = useState<AssistantMode>('chat');
   const [pendingProposal, setPendingProposal] = useState<PendingChangeProposal | null>(null);
   const [assistantDraft, setAssistantDraft] = useState('');
@@ -463,6 +424,25 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   );
 
   useEffect(() => {
+    if (conversationScopeProjectId === activeLocalProjectId) return;
+    const conversations = typeof window === 'undefined'
+      ? []
+      : readStudioAssistantConversations(window.localStorage, activeLocalProjectId);
+    setConversationScopeProjectId(activeLocalProjectId);
+    setLocalConversations(conversations);
+    setActiveConversationId(conversations[0]?.id ?? createLocalConversationId());
+    setAssistantMessages(conversations[0]?.messages ?? []);
+    setAssistantDraft('');
+    setAssistantError('');
+    setPendingProposal(null);
+    setAssistantMode('chat');
+    setConversationSearch('');
+    setEditingConversationId(null);
+    setPendingDeleteConversationId(null);
+  }, [activeLocalProjectId, conversationScopeProjectId]);
+
+  useEffect(() => {
+    if (conversationScopeProjectId !== activeLocalProjectId) return;
     setLocalConversations((conversations) => {
       const existing = conversations.find((conversation) => conversation.id === activeConversationId);
       const firstUserMessage = assistantMessages.find((message) => message.role === 'user')?.text.trim();
@@ -477,15 +457,16 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       };
       return [updated, ...conversations.filter((conversation) => conversation.id !== activeConversationId)].slice(0, 20);
     });
-  }, [assistantMessages, activeConversationId]);
+  }, [assistantMessages, activeConversationId, conversationScopeProjectId, activeLocalProjectId]);
 
   useEffect(() => {
+    if (conversationScopeProjectId !== activeLocalProjectId) return;
     try {
-      window.localStorage.setItem(localAssistantConversationsKey, JSON.stringify(boundLocalAssistantConversations(localConversations)));
+      writeStudioAssistantConversations(window.localStorage, conversationScopeProjectId, localConversations);
     } catch {
       // Conversation history is a best-effort browser-local feature; a full quota never blocks editing.
     }
-  }, [localConversations]);
+  }, [localConversations, conversationScopeProjectId, activeLocalProjectId]);
 
   const startNewConversation = () => {
     const id = createLocalConversationId();
