@@ -18,10 +18,10 @@ test("accepts a successful standalone payment even when is_capture is false", ()
   assert.equal(classifyPaymobTransaction(callback()), "SUCCEEDED");
 });
 
-test("accepts a successful captured authorization", () => {
+test("does not settle a captured authorization until the full captured amount is independently verified", () => {
   assert.equal(
     classifyPaymobTransaction(callback({ is_auth: true, is_capture: true, is_standalone_payment: false })),
-    "SUCCEEDED",
+    "CAPTURE_REQUIRES_RECONCILIATION",
   );
 });
 
@@ -69,10 +69,10 @@ test("rejects missing or malformed authoritative state flags", () => {
 
 
 
-test("does not settle a successful transaction without standalone or capture evidence", () => {
+test("requires reconciliation for all non-standalone transactions, even without an explicit capture flag", () => {
   assert.equal(
     classifyPaymobTransaction(callback({ is_standalone_payment: false, is_auth: false, is_capture: false })),
-    "UNCONFIRMED",
+    "CAPTURE_REQUIRES_RECONCILIATION",
   );
 });
 
