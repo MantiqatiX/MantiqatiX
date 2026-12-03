@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
-import { buildPaymobAuditPayload, classifyPaymobTransaction, extractPaymobHmac, readBoundedPaymobJson, validatePaymobTransaction } from "./_shared/transaction-disposition.mjs"
+import { buildPaymobAuditPayload, classifyPaymobTransaction, extractPaymobHmac, isPaymobOrderBound, readBoundedPaymobJson, validatePaymobTransaction } from "./_shared/transaction-disposition.mjs"
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??""
 const SERVICE_ROLE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??""
 const HMAC_SECRET=Deno.env.get("PAYMOB_HMAC_SECRET")??""
@@ -35,15 +35,29 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  const {data:subByOrder}=subByRef?{data:null}:await admin.from("subscription_payment_intents").select("id,business_id,amount,currency,status,provider_order_id").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId).maybeSingle()
  const sub=subByRef??subByOrder
  if(sub){
+   if(!isPaymobOrderBound(sub.provider_order_id,paymobOrderId))return json({error:"SUBSCRIPTION_ORDER_REFERENCE_MISMATCH",requestId},409,requestId)
    if(Math.abs(Number(sub.amount)-amount)>0.01||String(sub.currency).toUpperCase()!==currency)return json({error:"SUBSCRIPTION_AMOUNT_CURRENCY_MISMATCH",requestId},409,requestId)
    const {data:existing}=await admin.from("payment_provider_events").select("id").eq("provider","PAYMOB").eq("external_event_id",eventId).maybeSingle();if(existing)return json({ok:true,idempotent:true,requestId},200,requestId)
-   if(!success){const {error:e}=await admin.from("subscription_payment_intents").update({status:"FAILED",provider_transaction_id:value(obj.id),updated_at:new Date().toISOString()}).eq("id",sub.id).eq("status","PENDING");if(e)return json({error:"SUBSCRIPTION_FAILURE_PERSISTENCE",requestId},500,requestId);return json({ok:true,status:"FAILED",requestId},200,requestId)}
+   if(!success){
+     const {data:failed,error:e}=await admin.from("subscription_payment_intents").update({status:"FAILED",provider_transaction_id:value(obj.id),updated_at:new Date().toISOString()}).eq("id",sub.id).eq("status","PENDING").select("id,status").maybeSingle()
+     if(e)return json({error:"SUBSCRIPTION_FAILURE_PERSISTENCE",requestId},500,requestId)
+     if(!failed){
+       const {data:current,error:lookupError}=await admin.from("subscription_payment_intents").select("status").eq("id",sub.id).maybeSingle()
+       if(lookupError)return json({error:"SUBSCRIPTION_STATE_LOOKUP_FAILED",requestId},500,requestId)
+       if(String(current?.status??"").toUpperCase()!=="FAILED"){
+         console.error("SUBSCRIPTION_FAILURE_STATE_CONFLICT_REQUIRES_RECONCILIATION",requestId,eventId)
+         return json({error:"SUBSCRIPTION_STATE_CONFLICT_REQUIRES_RECONCILIATION",requestId},409,requestId)
+       }
+     }
+     return json({ok:true,status:"FAILED",requestId},200,requestId)
+   }
    const {data:processed,error:e}=await admin.rpc("process_verified_subscription_payment",{p_event_id:`paymob-sub:${value(obj.id)}`,p_external_event_id:eventId,p_subscription_payment_intent_id:sub.id,p_provider_transaction_id:value(obj.id),p_provider_confirmed_amount:amount,p_provider_confirmed_currency:currency,p_signature_verified:true});if(e)return json({error:"SUBSCRIPTION_PAYMENT_PROCESSING_FAILED",requestId},500,requestId);return json({ok:true,status:String(processed?.status??"ACTIVE"),result:processed,requestId},200,requestId)
  }
  const {data:digitalByRef}=await admin.from("digital_page_orders").select("id,user_id,amount,currency,payment_status,provider_order_id").eq("provider","PAYMOB").eq("id",merchantRef).maybeSingle()
  const {data:digitalByOrder}=digitalByRef?{data:null}:await admin.from("digital_page_orders").select("id,user_id,amount,currency,payment_status,provider_order_id").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId).maybeSingle()
  const digital=digitalByRef??digitalByOrder
  if(digital){
+   if(!isPaymobOrderBound(digital.provider_order_id,paymobOrderId))return json({error:"DIGITAL_PAGE_ORDER_REFERENCE_MISMATCH",requestId},409,requestId)
    if(Math.abs(Number(digital.amount)-amount)>0.01||String(digital.currency).toUpperCase()!==currency)return json({error:"DIGITAL_PAGE_AMOUNT_CURRENCY_MISMATCH",requestId},409,requestId)
    const {data:processedDigital,error:processError}=await admin.rpc("process_verified_digital_page_payment_backend",{
      p_order_id:digital.id,
@@ -73,12 +87,14 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
    }
    return json({ok:true,status:value(result.payment_status),fulfillmentStatus:value(result.fulfillment_status),requestId},200,requestId)
  }
- const {data:mantigoByRef,error:mantigoRefError}=await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status").eq("id",merchantRef).maybeSingle()
+ const {data:mantigoByRef,error:mantigoRefError}=await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status,metadata").eq("id",merchantRef).maybeSingle()
  if(mantigoRefError)return json({error:"MANTIGO_PAYMENT_LOOKUP_FAILED",requestId},500,requestId)
- const {data:mantigoByOrder,error:mantigoOrderError}=mantigoByRef?{data:null,error:null}:await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status").eq("metadata->>paymob_intention_order_id",paymobOrderId).maybeSingle()
+ const {data:mantigoByOrder,error:mantigoOrderError}=mantigoByRef?{data:null,error:null}:await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status,metadata").eq("metadata->>paymob_intention_order_id",paymobOrderId).maybeSingle()
  if(mantigoOrderError)return json({error:"MANTIGO_PAYMENT_LOOKUP_FAILED",requestId},500,requestId)
  const mantigo=mantigoByRef??mantigoByOrder
  if(mantigo){
+   const storedOrderReference=(mantigo.metadata&&typeof mantigo.metadata==="object"?mantigo.metadata:{}) as Record<string,unknown>
+   if(!isPaymobOrderBound(storedOrderReference.paymob_intention_order_id,paymobOrderId))return json({error:"MANTIGO_PROVIDER_ORDER_MISMATCH",requestId},409,requestId)
    if(Math.abs(Number(mantigo.gross_amount)-amount)>0.01||String(mantigo.currency).toUpperCase()!==currency)return json({error:"MANTIGO_AMOUNT_CURRENCY_MISMATCH",requestId},409,requestId);
    const {data:processedM,error:processMError}=await admin.rpc("process_verified_mantigo_paymob_callback",{
      p_ledger_id:mantigo.id,
@@ -105,9 +121,10 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
    }
    return json({ok:true,status:nextStatus,idempotent:result.idempotent===true,requestId},200,requestId);
  }
- const {data:intentByRef}=await admin.from("payment_intents").select("id,tenant_id,order_id,amount,currency,status,pricing_version,pricing_hash").eq("id",merchantRef).maybeSingle()
- const {data:intentByOrder}=intentByRef?{data:null}:await admin.from("payment_intents").select("id,tenant_id,order_id,amount,currency,status,pricing_version,pricing_hash").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId).maybeSingle()
+ const {data:intentByRef}=await admin.from("payment_intents").select("id,tenant_id,provider,provider_order_id,order_id,amount,currency,status,pricing_version,pricing_hash").eq("provider","PAYMOB").eq("id",merchantRef).maybeSingle()
+ const {data:intentByOrder}=intentByRef?{data:null}:await admin.from("payment_intents").select("id,tenant_id,provider,provider_order_id,order_id,amount,currency,status,pricing_version,pricing_hash").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId).maybeSingle()
  const intent=intentByRef??intentByOrder;if(!intent)return json({error:"PAYMENT_INTENT_NOT_FOUND",requestId},404,requestId)
+ if(String(intent.provider||"").toUpperCase()!=="PAYMOB"||!isPaymobOrderBound(intent.provider_order_id,paymobOrderId))return json({error:"PAYMENT_INTENT_ORDER_REFERENCE_MISMATCH",requestId},409,requestId)
  if(Math.abs(Number(intent.amount)-amount)>0.01||String(intent.currency).toUpperCase()!==currency)return json({error:"PAYMENT_AMOUNT_CURRENCY_MISMATCH",requestId},409,requestId)
  const {data:existing,error:existingError}=await admin.from("payment_provider_events").select("id,payment_intent_id,status").eq("provider","PAYMOB").eq("external_event_id",eventId).maybeSingle();if(existingError)return json({error:"PAYMENT_EVENT_LOOKUP_FAILED",requestId},500,requestId)
  if(existing){
