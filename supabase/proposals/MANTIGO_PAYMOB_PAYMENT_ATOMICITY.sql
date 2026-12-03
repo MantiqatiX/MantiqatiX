@@ -58,11 +58,11 @@ BEGIN
      OR upper(v_ledger.currency) <> upper(p_currency) THEN
     RAISE EXCEPTION 'MANTIGO_AMOUNT_CURRENCY_MISMATCH';
   END IF;
-  IF v_ledger.provider IS NOT NULL AND upper(v_ledger.provider) <> 'PAYMOB' THEN
+  IF upper(coalesce(v_ledger.provider, '')) <> 'PAYMOB' THEN
     RAISE EXCEPTION 'MANTIGO_PAYMENT_PROVIDER_MISMATCH';
   END IF;
-  IF v_ledger.provider_intent_id IS NOT NULL
-     AND v_ledger.provider_intent_id <> p_provider_order_id THEN
+  IF v_ledger.provider_intent_id IS NULL
+     OR v_ledger.provider_intent_id <> p_provider_order_id THEN
     RAISE EXCEPTION 'MANTIGO_PROVIDER_ORDER_MISMATCH';
   END IF;
 
