@@ -122,6 +122,11 @@ assert.ok(navbar.includes('authSession.supabasePlatformAdminVerified === true') 
   navbar.includes('(canViewMerchantTools || isPlatformRoot)') &&
   navbar.includes('(isAdmin || isPlatformRoot)'),
   'The Super Admin navigation entry must require verified platform-root state');
+const publicLanding = read('src/components/public/PublicDirectoryLanding.tsx');
+assert.ok(publicLanding.includes("client.rpc('mnty_platform_admin_list_custom_roles'") &&
+  publicLanding.includes('isPlatformAdminConsoleOpen && isPlatformAdminVerified') &&
+  publicLanding.includes('{isPlatformAdminVerified && <button'),
+  'The deployed public Pages entrypoint must expose the console only after private-registry verification');
 
 const contextLogin = appContext.slice(
   appContext.indexOf('const loginAsAdmin = async'),
