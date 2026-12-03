@@ -68,6 +68,9 @@ jobs:
       - name: Test business employee RPC response normalization
         run: npm run test:business-employees
 
+      - name: Test P3 employee activation legal gate proposal contract
+        run: node --test supabase/proposals/P3_EMPLOYEE_ACTIVATION_LEGAL_GATE.test.mjs
+
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
 

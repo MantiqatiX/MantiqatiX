@@ -134,3 +134,25 @@ This confirms the normal Auth signup path provisions the customer baseline only;
 
 The Production schema contains `public.user_profile_media` and `public.user_consents`, but no generic `profiles`, `user_profiles`, or `account_profiles` table. The current profile feature stores display name and contact phone in the authenticated user's editable Auth `user_metadata`. This is suitable only for display/contact metadata, not a complete application profile or authorization source. Phone verification, email change confirmation and durable profile-table design remain open. No profile table migration has been applied.
 
+
+
+## Live recheck — 2026-12-04
+
+## P3 live recheck — 2026-12-04
+
+## Live recheck — 2026-12-04
+
+- **AUTHENTICATION:** Google OAuth and Email OTP are already implemented in the main application. P3 does not need a parallel login system.
+- **PROFILE:** the signed-in profile panel saves display name/contact phone to Auth `user_metadata` after matching `auth.getUser().user.id` to the panel user ID. Phone is unverified; email change is not implemented; Production has no general-purpose `profiles`/`user_profiles`/`account_profiles` table.
+- **EMPLOYEE UI:** the owner HR candidate is present in main but `VITE_EMPLOYEE_MANAGEMENT_ENABLED=false`; keep it disabled pending owner/confirmed-employee E2E. The UI creates an INVITED roster record but does not send invitation email.
+- **LIVE MIGRATION PROVENANCE:** Production has 328 migration-ledger entries. None of the recorded migration names identifies the employee module. The current repository's four tracked SQL migrations do not contain the live employee table/RPC definitions; originating source remains unproven.
+- **PRODUCTION/DEMO PARITY:** the five inspected employee RPC/helper definitions have matching signatures and MD5 fingerprints. `legal_gate_employee_activation()` differs in configuration: Production `search_path=public`; DEMO `search_path=public, pg_temp`. Both are SECURITY DEFINER.
+- **ACTIVATION TRIGGER:** the live trigger is `BEFORE UPDATE OF status` only. A first ACTIVE EMPLOYEE/STAFF membership INSERT does not invoke it. On a reactivation UPDATE, the trigger calls `public.legal_assert_action(NEW.user_id,...)`; that helper compares `auth.uid()` with the subject and may reject an owner actor with `LEGAL_AUTH_MISMATCH`. A controlled read-only DEMO call using distinct dummy actor/subject UUIDs returned that exact error. Production's `EMPLOYEE_AGREEMENT` requirement is `required=true, enabled=false`; the consent loop is therefore currently disabled, but the actor/subject mismatch still precedes it.
+- **TRIGGER STATE:** Production trigger is enabled (`tgenabled='O'`), owned by `postgres`, SECURITY DEFINER, and not executable directly by `anon`, `authenticated`, or `service_role`.
+- **CANDIDATE:** `supabase/proposals/P3_EMPLOYEE_ACTIVATION_LEGAL_GATE.sql` proposes a private subject-consent helper, empty SECURITY DEFINER search paths, and INSERT + status/role transition coverage. It is explicitly a review proposal, not a migration, and has not been applied. Static contract tests are added alongside it.
+- **NO PRODUCTION/DEMO MUTATION:** no schema, trigger, function, grant, Auth setting, membership, employee row, or secret was changed during this recheck.
+- **NEXT GATES:** reconcile the historical migration source; generate any eventual migration with Supabase CLI; test first activation, reactivation, required-consent present/missing, owner denial and cross-scope denial in an isolated staging project with separate test identities. Do not enable the employee UI before those gates pass.
+
+---
+
+
