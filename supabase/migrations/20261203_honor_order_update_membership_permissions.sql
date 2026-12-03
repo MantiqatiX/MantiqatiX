@@ -44,6 +44,7 @@ BEGIN
       AND coalesce(m.status, 'ACTIVE') = 'ACTIVE'
       AND coalesce(lower(m.permissions ->> 'orders_update'), 'true') <> 'false'
       AND coalesce(lower(m.permissions ->> 'orders'), 'true') <> 'false'
+      AND coalesce(lower(m.permissions ->> 'orders_read_only'), 'false') <> 'true'
       AND coalesce(lower(m.permissions #>> '{modules,ORDERS}'), 'true') <> 'false'
       AND coalesce(lower(m.permissions #>> '{modules,ORDERS,update}'), 'true') <> 'false'
       AND coalesce(lower(m.permissions #>> '{modules,ORDERS,write}'), 'true') <> 'false'
