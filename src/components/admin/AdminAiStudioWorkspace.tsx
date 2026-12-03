@@ -66,21 +66,23 @@ const countChangedLines = (original: string, draft: string) => {
 
 const buildSandboxPreviewDocument = (source: string) => {
   const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\' https:; img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">';
-  const withoutExternalScripts = source.replace(
-    /<script\\b(?=[^>]*\\bsrc\\s*=)[^>]*>[\\s\\S]*?<\\/script\\s*>/gi,
-    '<!-- External scripts disabled in the isolated preview -->',
-  );
-  const stripped = withoutExternalScripts.replace(
-    /<script\\b[^>]*\\bsrc\\s*=\\s*["'][^"']*["'][^>]*\\/?\\s*>/gi,
-    '<!-- External script disabled in the isolated preview -->',
-  );
-  if (/<html[\\s>]/i.test(stripped)) {
-    if (/<head[\\s>]/i.test(stripped)) {
-      return stripped.replace(/<head([^>]*)>/i, `<head$1>${csp}`);
+  const stripped = source
+    .replace(
+      /<script\b(?=[^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script\s*>/gi,
+      '<!-- External scripts disabled in the isolated preview -->',
+    )
+    .replace(
+      /<script\b(?=[^>]*\bsrc\s*=)[^>]*\/?>/gi,
+      '<!-- External scripts disabled in the isolated preview -->',
+    );
+
+  if (/<html[\s>]/i.test(stripped)) {
+    if (/<head[\s>]/i.test(stripped)) {
+      return stripped.replace(/<head([^>]*)>/i, (_match, attrs) => '<head' + attrs + '>' + csp);
     }
-    return stripped.replace(/<html([^>]*)>/i, `<html$1><head>${csp}</head>`);
+    return stripped.replace(/<html([^>]*)>/i, (_match, attrs) => '<html' + attrs + '><head>' + csp + '</head>');
   }
-  return `<!doctype html><html><head><meta charset="utf-8">${csp}</head><body>${stripped}</body></html>`;
+  return '<!doctype html><html><head><meta charset="utf-8">' + csp + '</head><body>' + stripped + '</body></html>';
 };
 
 const previewWidths: Record<PreviewSize, string> = {
