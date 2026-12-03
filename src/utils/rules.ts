@@ -1,5 +1,4 @@
 import {
-import { publicAssetUrl } from './publicAssetUrl';
   ActivityCategory,
   AdminSettings,
   AdRequest,
@@ -31,6 +30,7 @@ import { publicAssetUrl } from './publicAssetUrl';
   WalletTransaction,
   WalletTransactionType,
 } from '../types';
+import { publicAssetUrl } from './publicAssetUrl';
 import { SECTOR_DEVELOPMENT_BLUEPRINTS } from '../data/sectorBlueprints';
 import {
   SECTOR_DEFAULT_IMAGES,
