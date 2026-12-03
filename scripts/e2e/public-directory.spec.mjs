@@ -20,7 +20,8 @@ async function bindCanonicalOriginToLocalPages(context) {
   await context.route("https://mantiqatix.github.io/mantiqatiX/**", async (route) => {
     const request = route.request();
     const requestUrl = new URL(request.url());
-    const localUrl = new URL(requestUrl.pathname + requestUrl.search, "http://127.0.0.1:4173");
+    const previewPort = process.env.P6_PREVIEW_PORT || "4173";
+    const localUrl = new URL(requestUrl.pathname + requestUrl.search, `http://127.0.0.1:${previewPort}`);
     try {
       const response = await fetch(localUrl, {
         method: request.method() === "HEAD" ? "HEAD" : "GET",
