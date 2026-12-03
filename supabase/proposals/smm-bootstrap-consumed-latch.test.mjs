@@ -56,7 +56,7 @@ test("missing or consumed latch fails closed and never resets from Auth deletion
 });
 
 test("only explicit trigger invocation can run bootstrap; client execute remains revoked", () => {
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.smm_bootstrap_first_admin\(\)\s+FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.smm_bootstrap_first_admin\(\)\s+FROM PUBLIC, anon, authenticated, service_role/);
   assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\.smm_bootstrap_first_admin/);
   assert.doesNotMatch(sql, /DROP TRIGGER|CREATE TRIGGER/i);
 });
