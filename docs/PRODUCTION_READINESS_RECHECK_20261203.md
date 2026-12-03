@@ -86,3 +86,28 @@ A reviewed SQL proposal and static contract test are under `supabase/proposals/`
 ## 7. Change boundary
 
 No production business/order/ride/payment/wallet/customer data was changed by this recheck. No production SQL, RLS policy, GRANT, Auth setting, Edge Function, secret or production deployment was changed as part of preparing PR #118.
+
+## 5A. Frontend-to-backend contract gap (verified in current `main`)
+
+A source-level route inventory was performed against `src/context/AppContext.tsx` and the production Edge Function `supabase/functions/api/index.ts`:
+
+- `AppContext.tsx` contains **61** calls to legacy root-relative `/api/*` endpoints.
+- The same provider has **22** `localStorage.getItem` and **23** `localStorage.setItem` call sites for application state/session/configuration. Local storage is suitable for non-authoritative UI preferences and drafts, not production orders, subscriptions, finance or tenant memberships.
+- The deployed production Edge Function API currently exposes a versioned contract under `/api/v1/*` (health, brand, current user, catalog, orders, payment intents). That is not a drop-in implementation of the 61 legacy `/api/*` route calls.
+- GitHub Pages serves static frontend files and does not run the legacy Express server. The legacy `server.ts` explicitly throws `R7_LOCAL_JSON_RUNTIME_NOT_APPROVED` when production mode is selected because its data store and routes are still based on local JSON/seed state.
+
+Therefore the frontend can build and the static page can deploy while many mutation methods in the legacy provider remain non-persistent or return 404 on the static host. A successful static deployment must not be represented as proof that catalog, orders, subscriptions, wallets, ads, messages or financial mutations work in production.
+
+### Required migration sequence
+
+1. Build a complete method-to-contract map for the 61 legacy calls. Classify each call as: already covered by an active Supabase RPC/Edge Function, requires a new Supabase contract, development-only, or UI-local only.
+2. Migrate authentication and profiles first, with server-side Auth identity and selected ACTIVE membership context.
+3. Migrate public directory/catalog reads to published, verified, active-only views and the deployed versioned API; retain the global Egypt search default and location as ranking, not mandatory filter.
+4. Migrate business, products, branches and catalog mutations to the scoped `catalog-admin` and `business-branch-admin` functions, verifying tenant/business/branch scope in every route.
+5. Migrate orders, payment intents and payment confirmation to the live `api` versioned contract and RPCs; never trust client totals, commissions, payment state or caller-supplied roles.
+6. Move subscriptions, wallets, accounting, commissions and settlements to separate idempotent financial RPCs and webhook handlers with audit trail; do not preserve client-side localStorage as a financial ledger.
+7. Move ads, contact, messaging, notifications, booking and campaign flows only after their data contract and privacy/consent rules are defined.
+8. Keep only display preferences, temporary UI state and deliberately bounded drafts in browser storage; implement an explicit offline queue only for operations with safe idempotency and conflict rules.
+9. Add browser E2E coverage that proves persistence after reload and cross-account/tenant/branch isolation against the real staging Supabase project.
+
+This is a major P1/P2 integration workstream. It is not included in PR #118, which is limited to MantiGO global authorization hardening.
