@@ -67,6 +67,10 @@ Immutable snapshots:
 - `supabase/production-snapshots/catalog-admin/v34/`
 - `supabase/production-snapshots/paymob-webhook/v11/`
 
+## Authentication review
+
+All 11 active functions with `verify_jwt=false` received a compensating-control source review. Public endpoints are read-only/consent-gated; private routes use manual JWT, HMAC or server-secret checks. See [Edge Function Gateway Authentication Review](EDGE_FUNCTION_GATEWAY_AUTH_REVIEW_20261204.md).
+
 ## Validation
 
 - `scripts/verify-production-edge-function-manifest.test.mjs` asserts that the complete active function inventory is recorded, every function has a source path or snapshot, known drift is explicit, and entrypoints do not contain common hardcoded credential formats.
