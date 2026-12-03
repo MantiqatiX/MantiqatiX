@@ -29,8 +29,10 @@ if (unsafe.length) {
 }
 
 
-const deploySection = workflow.split("\\n  deploy:")[1] || "";
-const deployPermissions = deploySection.match(/permissions:\\s*([\\s\\S]*?)\\s*steps:/)?.[1] || "";
+const deployStart = workflow.indexOf('  deploy:');
+const deploySection = deployStart >= 0 ? workflow.slice(deployStart) : '';
+const stepsStart = deploySection.indexOf('    steps:');
+const deployPermissions = stepsStart >= 0 ? deploySection.slice(0, stepsStart) : '';
 const checkoutIndex = deploySection.indexOf("uses: actions/checkout@v4");
 const deployIndex = deploySection.indexOf("uses: actions/deploy-pages@v4");
 const deployedAssetCheck = "run: node scripts/verify-pages-deployed-assets.mjs";
