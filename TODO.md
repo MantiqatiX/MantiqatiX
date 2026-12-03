@@ -151,7 +151,7 @@
 
 ## Public directory canonical GitHub Pages origin — 2026-12-02
 - `IMPLEMENTED / CI PENDING`: tracked the currently deployed Production `public-catalog-directory` Edge Function source (version 22) in this repository, including its four shared helper modules.
-- Added `https://mantiqatix.github.io` as the canonical CORS origin while retaining the former GitHub Pages host as a compatibility alias.
+- Set `https://mantiqatix.github.io` as the canonical CORS origin and removed the retired pre-migration host from the tracked allowlist.
 - Changed default activity/product/cover image paths to `https://mantiqatix.github.io/mantiqatiX/` and the CORS fallback to the canonical host.
 - Added a source verifier and CI path coverage for `supabase/**` changes.
 - **NOT DEPLOYED:** this PR changes repository source only. The active Production Edge Function remains version 22 until a separately reviewed and explicitly authorized deployment; no Production database, Auth/RLS, keys, data, or deployed functions were changed.
