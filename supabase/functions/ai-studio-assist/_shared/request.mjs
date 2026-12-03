@@ -100,3 +100,18 @@ export function parseAiStudioChangeProposal(rawText, allowedPath) {
   if (BLOCKED.test(path) || path.includes("..")) return { ok: false, reason: "proposal_path_forbidden" };
   return { ok: true, proposal: { summary, changes: [{ path, content }] } };
 }
+
+
+export function extractAiStudioOutputText(interaction) {
+  if (typeof interaction?.output_text === "string" && interaction.output_text.trim()) {
+    return interaction.output_text.trim();
+  }
+  if (!Array.isArray(interaction?.steps)) return "";
+  return interaction.steps
+    .filter((step) => String(step?.type || "").toLowerCase() === "model_output")
+    .flatMap((step) => Array.isArray(step?.content) ? step.content : [])
+    .filter((part) => String(part?.type || "").toLowerCase() === "text" && typeof part?.text === "string")
+    .map((part) => part.text)
+    .join("")
+    .trim();
+}
