@@ -1122,7 +1122,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const { data: { subscription } } = supabaseClient.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (session) {
+      if (session && (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED')) {
+        // Profile changes and token refreshes must not discard a selected workspace.
+        setAuthSession((previous) =>
+          previous.supabaseUserId === session.user.id
+            ? {
+                ...previous,
+                userEmail: session.user.email || undefined,
+                supabaseUserProfile: normalizeSupabaseUserProfile(session.user),
+              }
+            : previous
+        );
+      } else if (session) {
         syncSession(session, event === 'SIGNED_IN');
       } else if (event === 'SIGNED_OUT') {
         setAuthSession({ role: 'guest' });
