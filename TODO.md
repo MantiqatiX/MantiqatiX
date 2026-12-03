@@ -1,5 +1,17 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Production branch-admin v7 deployment checkpoint — 2026-12-03
+
+- `PASS — PRODUCTION DEPLOY`: deployed `business-branch-admin` to Supabase Production project `MANTIQATIX FINAL` as version `7`, with `verify_jwt=true` retained.
+- `PASS — EXACT SOURCE READ-BACK`: post-deploy source read-back matched both tracked `main` files byte-for-byte: `supabase/functions/business-branch-admin/index.ts` and `authorization.mjs`.
+- `PASS — SOURCE CI`: PR #70 exact-head source-verification workflow `47134602956` passed, including branch authorization Node tests and Deno type-check. PR build workflow `47134603113` passed. Main Pages deployment after merge `e5d3b4b` passed in workflows `47134858010` and `47134854769`.
+- `DEPLOYED SECURITY CHANGES`: branch-scoped owners/managers cannot create sibling branches; non-root users require active business-wide membership scoped to the exact tenant and business; explicit read-only/restricted permission modes are denied; global SUPER_ADMIN membership in `MNTY-PLATFORM` remains global across target business tenants; branch organization is taken from the business record and client mismatch is rejected.
+- `RUNTIME ACCEPTANCE PENDING`: no real authenticated user request was sent and no branch was created as part of this deployment. Read-only function-log query returned no matching invocation records; authenticated positive/negative acceptance remains outstanding.
+- `PRODUCTION CHANGE BOUNDARY`: only Edge Function source version 7 was deployed. No database rows, schema, migration history, Auth settings, RLS policies, keys, or existing branches were changed.
+- `CENTRAL SQL PERMISSION HELPER STILL OPEN`: `mnty_can_platform_admin()` remains on its current generic `mnty_can('admin',NULL,NULL,NULL)` definition and its four SQL callers remain unchanged. Current active-membership snapshot showed no non-registered OWNER/ADMIN membership (the OWNER/ADMIN rows observed belong to the registered root account); the issue is a latent authorization defect if such memberships are added later, not evidence of a current non-root account exercising platform authority.
+
+---
+
 ## Platform-wide branch administration scope correction — 2026-12-03
 
 - `READ-ONLY PRODUCTION EVIDENCE`: the registered global root membership is in tenant `MNTY-PLATFORM`, with role `SUPER_ADMIN`, active status, no business/branch assignment, and explicit `PLATFORM/full_control`.
