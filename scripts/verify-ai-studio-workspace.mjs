@@ -61,8 +61,10 @@ assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interac
 assert.match(edgeFunction, /store: false/);
 assert.match(edgeFunction, /system_instruction:/);
 assert.match(edgeFunction, /parseAiStudioChangeProposal/);
+assert.match(edgeFunction, /extractAiStudioOutputText\(result\)/);
 assert.match(edgeFunction, /requiresUserApproval: true/);
 assert.match(edgeFunction, /writable: false/);
+assert.match(edgeFunction, /requiresUserApproval: true/);
 assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
 assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
 
