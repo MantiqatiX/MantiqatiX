@@ -172,7 +172,7 @@ const MainContent: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-black text-emerald-400">هوية الجلسة الحالية:</span>
                 <span className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-100" dir="ltr">
-                  {authSession.userEmail || (isAdmin ? 'جلسة إدارة موثقة بالخادم' : currentBusiness?.name || 'جلسة تشغيل')}
+                  {authSession.userEmail || (isAdmin || hasVerifiedPlatformAdminConsole ? 'جلسة إدارة موثقة بالخادم' : currentBusiness?.name || 'جلسة تشغيل')}
                 </span>
                 {authSession.supabaseMembershipStatus === 'loading' && (
                   <span className="text-[10px] font-bold text-slate-400">جارٍ تحميل العضويات...</span>
@@ -185,6 +185,7 @@ const MainContent: React.FC = () => {
                     {role}
                   </span>
                 ))}
+                {!hasVerifiedPlatformAdminConsole && <>
                 <button
                   type="button"
                   data-testid="dashboard-open-live-backend-center-btn"
@@ -211,6 +212,8 @@ const MainContent: React.FC = () => {
                 >
                   📦 الطلبات والفواتير وجاهزية العمل ({liveOrders.length})
                 </button>
+                </>}
+
               </div>
 
               {isMerchant && currentBusiness && (
@@ -238,23 +241,23 @@ const MainContent: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="font-black text-base text-white tracking-tight">
-                    {isAdmin
+                    {isAdmin || hasVerifiedPlatformAdminConsole
                       ? 'لوحة تحكم الإدارة العليا (Super Admin & Enterprise Workspace)'
                       : `لوحة تحكم نشاطي الحصري: ${currentBusiness?.name || 'صاحب النشاط'}`}
                   </h1>
                   <span
                     className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${
-                      isAdmin
+                      isAdmin || hasVerifiedPlatformAdminConsole
                         ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
                         : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
                     }`}
                   >
-                    {isAdmin ? 'صلاحية الأدمن الشاملة (كل الأنشطة)' : 'يظهر نشاطك فقط (معزول 100%)'}
+                    {isAdmin || hasVerifiedPlatformAdminConsole ? 'صلاحية الإدارة العليا الموثقة' : 'يظهر نشاطك فقط (معزول 100%)'}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  {isAdmin
-                    ? 'إدارة كاملة للأنشطة والمديولات والصلاحيات والمشتركين والإعلانات والرسائل'
+                  {isAdmin || hasVerifiedPlatformAdminConsole
+                    ? 'مركز إدارة المنصة — عرض بيانات الإنتاج المصرح بها'
                     : `المالك: ${authSession.subscriberName || ''} • القطاع: ${currentBusiness?.category || ''} • المحافظة: ${currentBusiness?.governorate || ''}`}
                 </p>
               </div>
