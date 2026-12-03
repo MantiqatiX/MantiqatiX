@@ -1047,6 +1047,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? {
                 ...previous,
                 role: 'guest',
+                supabasePlatformAdminVerified: false,
                 supabaseMembershipRoles: [],
                 supabaseMembershipStatus: 'unavailable',
               }
@@ -1071,7 +1072,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         previous.supabaseUserId === userId
           ? {
               ...previous,
-              role: isPlatformAdmin ? 'super_admin' : 'guest',
+              // Verification is recorded separately; do not unlock the local/legacy admin dashboard yet.
+              role: 'guest',
+              supabasePlatformAdminVerified: isPlatformAdmin,
               supabaseMembershipRoles: roles,
               // A denied admin-registry lookup is normal for non-root users;
               // membership discovery remains valid and never grants tenant access.
@@ -1093,6 +1096,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pendingAuthPromiseRef.current = null;
       setAuthSession({
         role: 'guest',
+        supabasePlatformAdminVerified: false,
         userEmail: session.user.email || undefined,
         supabaseUserId: userId,
         supabaseMembershipRoles: [],
