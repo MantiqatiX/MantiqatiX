@@ -1544,6 +1544,8 @@ export const DirectoryView: React.FC = () => {
                       className="relative h-36 bg-slate-800 overflow-hidden cursor-pointer"
                     >
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={displayCover}
                         alt={biz.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -1585,6 +1587,8 @@ export const DirectoryView: React.FC = () => {
                         className="absolute -top-10 right-5 w-16 h-16 rounded-2xl bg-white p-1 shadow-md ring-2 ring-white overflow-hidden cursor-pointer hover:scale-105 transition-transform"
                       >
                         <img
+                          loading="lazy"
+                          decoding="async"
                           src={displayLogo}
                           alt={biz.name}
                           className="w-full h-full object-cover rounded-xl bg-slate-100"
