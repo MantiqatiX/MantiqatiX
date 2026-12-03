@@ -92,3 +92,8 @@ P3 remains incomplete. The following gates remain:
 ## Production boundary
 
 No Production or DEMO database mutation was performed in this audit. No schema or migration was applied, no Auth provider setting was changed, and no Edge Function was deployed. The only application change in this P3 checkpoint is the already-merged frontend account-profile work from PR #122.
+
+
+## Detailed live source snapshot
+
+The captured Production employee table/function reference (explicitly not a migration and not for execution) is recorded in [docs/reference/live-production-employee-module/employee_module_reference_snapshot_20261203.md](reference/live-production-employee-module/employee_module_reference_snapshot_20261203.md). It includes table columns, constraints, indexes, RLS/force-RLS state, grants, the legal trigger, all seven inspected function definitions, and the external dependencies that still require provenance mapping.

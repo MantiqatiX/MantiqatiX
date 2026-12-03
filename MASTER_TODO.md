@@ -9,7 +9,7 @@
 - `NO DATA MUTATION`: no employee rows were added; DEMO employee-row count was zero. No Production or DEMO schema, migration, RLS, grant, role, membership, Auth settings, secrets, Edge Functions, orders, payments or wallet records were changed in this checkpoint.
 - `SOURCE RECONCILIATION BLOCKER`: the current Git repository tracks four SQL migrations under `supabase/migrations`; none of those current files contains the live employee-table/RPC definitions. The live Production migration ledger is much larger. The exact originating migration/source for the employee RPCs has not yet been traced, so do not wire employee CRUD UI or create a replacement migration until the historical source is identified and the live definitions are reconciled.
 - `P3 STATUS`: Google OAuth and Email OTP flows already exist; P3.1 account-profile work is merged and deployed; membership discovery remains separate from authorization. Employee and manager access boundaries are fail-closed in the DEMO tests above. P3 is NOT complete: durable profile-table requirements, phone verification, workspace binding to every server operation, employee invitation/acceptance lifecycle, owner/manager/staff/customer E2E tests, and a source-tracked employee-management interface remain open.
-- Detailed evidence and next gates: [docs/P3_OWNER_EMPLOYEE_AUTHZ_AUDIT_20261203.md](docs/P3_OWNER_EMPLOYEE_AUTHZ_AUDIT_20261203.md).
+- Detailed evidence and next gates: [docs/P3_OWNER_EMPLOYEE_AUTHZ_AUDIT_20261203.md](docs/P3_OWNER_EMPLOYEE_AUTHZ_AUDIT_20261203.md). Live employee source capture: [employee module snapshot](docs/reference/live-production-employee-module/employee_module_reference_snapshot_20261203.md) (reference only, not a migration).
 
 ---
 
