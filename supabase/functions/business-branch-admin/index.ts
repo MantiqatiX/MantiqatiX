@@ -168,7 +168,7 @@ Deno.serve(async (req: Request) => {
           .select("id")
           .maybeSingle();
         if (rollbackError || !rolledBackBranch) {
-          console.error("BRANCH_LOCATION_AUDIT_ROLLBACK_FAILED", { branchId, code: rollbackError.code || "UNKNOWN" });
+          console.error("BRANCH_LOCATION_AUDIT_ROLLBACK_FAILED", { branchId, code: rollbackError?.code || "UNKNOWN" });
           return out(origin, { error: "BRANCH_LOCATION_AUDIT_FAILED_REVIEW_REQUIRED" }, 500);
         }
         return out(origin, { error: "BRANCH_LOCATION_AUDIT_FAILED_ROLLED_BACK" }, 500);
