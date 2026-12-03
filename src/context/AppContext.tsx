@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { realtimeClient } from '../utils/realtimeClient';
+import { supabase } from '../lib/supabaseClient';
 import {
   CatalogCategorySummary,
   CatalogQueryParams,
@@ -1018,6 +1019,83 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  // Keep real Supabase identity separate from app roles. A successful Auth session
+  // alone must never grant merchant or platform-admin access.
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    const loadMembershipSnapshot = async (userId: string) => {
+      const { data, error } = await supabase.rpc('mnty_active_membership', {
+        p_tenant_id: 'MNTY-PLATFORM',
+        p_business_id: null,
+        p_branch_id: null,
+      });
+
+      if (!active) return;
+      if (error) {
+        setAuthSession((previous) =>
+          previous.supabaseUserId === userId
+            ? { ...previous, supabaseMembershipRoles: [], supabaseMembershipStatus: 'unavailable' }
+            : previous
+        );
+        return;
+      }
+
+      const roles = Array.from(
+        new Set(
+          (Array.isArray(data) ? data : [])
+            .map((membership: { role?: unknown }) => String(membership?.role || '').trim().toUpperCase())
+            .filter(Boolean)
+        )
+      );
+      setAuthSession((previous) =>
+        previous.supabaseUserId === userId
+          ? { ...previous, supabaseMembershipRoles: roles, supabaseMembershipStatus: 'loaded' }
+          : previous
+      );
+    };
+
+    const syncSession = (
+      session: { user: { id: string; email?: string | null } } | null,
+      showIdentityPanel = false
+    ) => {
+      if (!session?.user) return;
+      const userId = session.user.id;
+      setAuthSession((previous) => ({
+        ...previous,
+        userEmail: session.user.email || previous.userEmail,
+        supabaseUserId: userId,
+        supabaseMembershipRoles: [],
+        supabaseMembershipStatus: 'loading',
+      }));
+      if (showIdentityPanel) setIsLoginModalOpen(true);
+
+      // Defer the RPC until after Supabase's auth-state callback releases its lock.
+      setTimeout(() => {
+        void loadMembershipSnapshot(userId);
+      }, 0);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (session) {
+        syncSession(session, event === 'SIGNED_IN');
+      } else if (event === 'SIGNED_OUT') {
+        setAuthSession({ role: 'guest' });
+      }
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !error && data.session) syncSession(data.session);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState(false);
 
   // Read URL query parameter for ?store=slug-or-id
@@ -1257,6 +1335,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const logout = () => {
     authTokenRef.current = null;
     pendingAuthPromiseRef.current = null;
+    void supabase?.auth.signOut().catch(() => {});
     void fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
     setAuthSession({ role: 'guest' });
     setCurrentView('directory');
