@@ -883,7 +883,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       return;
     }
     setLocalProjects(result.projects);
-    setExpandedLocalFolders((folders) => folders.includes(folderPath) ? folders : [...folders, folderPath]);
+    const ancestorFolders = folderPath.split('/').map((_segment, index, segments) => segments.slice(0, index + 1).join('/'));
+    setExpandedLocalFolders((folders) => Array.from(new Set([...folders, ...ancestorFolders])));
   };
 
   const renameOrMoveProjectFile = (path: string) => {
