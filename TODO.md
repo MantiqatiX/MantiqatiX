@@ -5,7 +5,7 @@
 - `SOURCE CANDIDATE`: replace that bypass with the already-deployed `mnty_platform_admin_list_custom_roles()` RPC using the user's bearer token. The RPC itself checks `private.platform_admins` against `auth.uid()`; only a successful array result is accepted.
 - `TESTS`: reject non-array responses and all RPC errors; source assertion prevents regressions to `mnty_can_platform_admin()` or role-row inference.
 - `PRODUCTION BOUNDARY`: source-only candidate; no SQL, RLS, Auth settings, data, secrets, or Edge Function deployment changed. The active Production catalog-admin remains v34 until a separately approved release.
-- `DIRECT RPC FOLLOW-UP`: separately review catalog SECURITY DEFINER RPCs that may still contain membership-row platform predicates; Edge Function hardening does not automatically harden direct authenticated RPC execution.
+- `DIRECT RPC FOLLOW-UP REVIEW`: production grants/RLS show authenticated users can SELECT only their own `user_memberships` rows and cannot INSERT, UPDATE, or DELETE memberships directly. The authenticated `mnty_platform_admin_manage_membership()` RPC checks `private.platform_admins`, protects platform-owner memberships, and rejects changing another membership to `SUPER_ADMIN`/`PLATFORM_ADMIN`. The single current private-registry user has the matching active global root membership. Catalog SECURITY DEFINER write RPCs remain executable by authenticated users and check that protected membership row; this review found no client-controlled path to forge it. A future defense-in-depth migration may make those RPCs check `private.platform_admins` directly, but no production SQL change is justified by the current evidence.
 
 ---
 
