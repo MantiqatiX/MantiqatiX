@@ -735,3 +735,13 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `PRIVACY`: branch address, phone, WhatsApp, map URL and coordinates are returned only through the existing explicit public-contact consent and verified audit gate.
 - `TESTS ADDED`: requested-branch ownership selection, branch-specific URL construction, and branch contact consent filtering.
 - `NOT DEPLOYED`: source-only candidate pending exact-head CI and separately approved production release.
+
+## Latest verified P2 release checkpoint — 2026-12-04
+
+- `MERGED TO MAIN — PR #121`: consent-gated nearby sorting, Activity → Specialty filtering, shareable activity/company detail pages, and branch-specific catalog detail. Merge commit: `7d0d8a6f77520f904f0c8d9e5a3e79fe29f01689`; parent: `21f5a502532bff71add599228373cb809395a281`.
+- `DEPLOYED — PRODUCTION EDGE FUNCTION`: `public-catalog-directory` is now version `26`, status ACTIVE, `verify_jwt=false` retained for the existing public read-only GET contract. The seven deployed files were read back and compared byte-for-byte with the merged `main` tree.
+- `DEPLOYED — GITHUB PAGES`: main build/deploy run `47216241521` passed, including TypeScript, build, public-directory privacy tests, demo-fixture exclusion, canonical URL smoke test, and deployment fallback smoke test.
+- `LIVE DIRECTORY SMOKE TIMING`: that run reported `OPTIONS=200`, `GET=200`, exact canonical CORS, 10 businesses, 47 public items, 12 public prices, and zero fully consented contact profiles. Its smoke-test timestamp preceded the v26 Edge Function deployment by about 47 seconds; it proves the prior v25 contract, not the v26 runtime. A new main Pages run triggered by this checkpoint must re-test the deployed v26 contract before runtime acceptance is marked complete.
+- `LIVE DATA LIMIT`: current Production read-only aggregate: 10 active branches, 0 with latitude/longitude. Nearby mode therefore returns no eligible branches until owners record coordinates and explicitly enable public contact with the verified consent audit. Egypt-wide directory browsing remains the default.
+- `NO DATABASE MUTATION`: no migration, SQL, row, RLS, Auth setting, permission, secret, payment, or business data was changed during this P2 deployment.
+- `REMAINING P2 RELEASE GATE`: owner-facing branch coordinate capture/update and a real branch-specific runtime smoke test remain open. Do not mark GPS data collection complete while active branches have no coordinates.
