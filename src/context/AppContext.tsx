@@ -2656,7 +2656,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { success: false, error: 'النشاط لم يعتمد نشر رقم واتساب للتواصل العام. لا يمكن إرسال طلب عبر رقم غير معتمد.' };
       }
 
-      let ownerPhoneDigits = currentBusiness.ownerWhatsApp.replace(/\\D/g, '');
+      let ownerPhoneDigits = currentBusiness.ownerWhatsApp.replace(/[^0-9]/g, '');
       if (currentBusiness.ownerWhatsApp.trim().startsWith('00')) {
         ownerPhoneDigits = ownerPhoneDigits.slice(2);
       } else if (currentBusiness.countryCode === 'EG' && ownerPhoneDigits.startsWith('0')) {
@@ -2682,7 +2682,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deliveryNotes: [
           customer.deliveryNotes?.trim(),
           'تنبيه: هذه رسالة طلب يدوية وليست طلبًا مسجلًا في قاعدة بيانات المنصة. الأسعار والتوافر والتوصيل تحتاج تأكيد النشاط عبر واتساب.',
-        ].filter(Boolean).join('\\n'),
+        ].filter(Boolean).join('\n'),
       };
       const whatsappUrl = generateWhatsAppOrderUrl(
         ownerPhoneDigits,
