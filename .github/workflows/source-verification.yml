@@ -71,7 +71,7 @@ jobs:
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
       - name: Type-check isolated DEMO public catalog Edge Function
-        run: deno check --no-lock supabase/functions/demo-public-catalog/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
 
       - name: Verify catalog item details updates preserve price and visibility
         run: node scripts/verify-catalog-item-edit-contract.mjs
