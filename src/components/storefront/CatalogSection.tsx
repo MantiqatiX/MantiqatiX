@@ -54,6 +54,7 @@ export const CatalogSection: React.FC = () => {
   const [addedItemEffect, setAddedItemEffect] = useState<string | null>(null);
   const [serverItems, setServerItems] = useState<Product[] | null>(null);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(false);
+  const [catalogLoadError, setCatalogLoadError] = useState(false);
   const [activeDetailProduct, setActiveDetailProduct] = useState<Product | null>(null);
   const [copiedCatalogLink, setCopiedCatalogLink] = useState(false);
   const [visibleItemsCount, setVisibleItemsCount] = useState(20);
@@ -97,10 +98,14 @@ export const CatalogSection: React.FC = () => {
   useEffect(() => {
     if (!currentBusiness?.id) {
       setServerItems(null);
+      setIsLoadingCatalog(false);
+      setCatalogLoadError(false);
       return;
     }
     let cancelled = false;
     setIsLoadingCatalog(true);
+    setServerItems(null);
+    setCatalogLoadError(false);
     const timer = setTimeout(() => {
       void fetchBusinessCatalog(currentBusiness.id, {
         searchQuery: searchTerm.trim() || undefined,
@@ -111,14 +116,25 @@ export const CatalogSection: React.FC = () => {
         minPrice: parsedMinPrice,
         maxPrice: parsedMaxPrice,
         sortBy,
-      }).then((res) => {
-        if (!cancelled) {
-          setIsLoadingCatalog(false);
+      })
+        .then((res) => {
+          if (cancelled) return;
           if (res.success) {
             setServerItems(res.products);
+          } else {
+            setServerItems(null);
+            setCatalogLoadError(true);
           }
-        }
-      });
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setServerItems(null);
+            setCatalogLoadError(true);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoadingCatalog(false);
+        });
     }, 120);
 
     return () => {
@@ -593,7 +609,7 @@ export const CatalogSection: React.FC = () => {
       </div>
 
       {/* Loading Indicator (Subtle) */}
-      {isLoadingCatalog && serverItems === null && (
+      {isLoadingCatalog && serverItems === null && businessProducts.length === 0 && (
         <div className="grid grid-cols-3 gap-6 mb-6" aria-label="جاري تحميل الكتالوج">
           {[1, 2, 3].map((n) => (
             <div
@@ -611,8 +627,18 @@ export const CatalogSection: React.FC = () => {
         </div>
       )}
 
+      {catalogLoadError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-6 text-amber-900"
+        >
+          تعذر تحديث الكتالوج من الخادم الآن. نعرض البيانات المتاحة محلياً، ويمكنك إعادة المحاولة بتغيير عامل بحث أو تحديث الصفحة.
+        </div>
+      )}
+
       {/* Product Grid or List */}
-      {filteredItems.length === 0 ? (
+      {isLoadingCatalog && serverItems === null && filteredItems.length === 0 ? null : filteredItems.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
             <Package className="w-7 h-7" />
