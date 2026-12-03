@@ -479,3 +479,12 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 
 
 - `CI FIX`: Deno strict type-check flagged inference of `branchId` as null and empty membership arrays as `never[]`; the helper now has an explicit JSDoc contract and the API request context explicitly types the Supabase membership result.
+
+
+## Dedicated platform-root authorization RPC — 2026-12-03
+
+- `IMPLEMENTED IN REVIEW BRANCH`: added migration `20261203153000_platform_admin_registry_boolean_guard.sql` defining `public.mnty_is_registered_platform_admin()`.
+- The function checks only `private.platform_admins` for `auth.uid()`, rejects missing/anonymous identities, uses `SECURITY DEFINER` with an empty search path, revokes PUBLIC/anon execution, and grants authenticated execution.
+- API candidate now calls this boolean RPC and accepts literal `true` only.
+- Added static migration contract tests for source-of-authority, search_path, and execute grants.
+- `RELEASE ORDER`: apply and verify the migration first, then deploy the API Edge Function candidate. Neither operation has been applied to Production.

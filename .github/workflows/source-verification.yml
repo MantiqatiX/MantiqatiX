@@ -103,6 +103,9 @@ jobs:
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
+      - name: Test platform admin registry RPC migration contract
+        run: node --test supabase/functions/api/platform-admin-registry-rpc.test.mjs
+
       - name: Type-check immutable Production API v19 baseline
         run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
 

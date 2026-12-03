@@ -45,7 +45,7 @@ function hasScopedOperationalAccess(membership, order, userId, roles, permission
 
 /** Platform access is never inferred from a role label or client-supplied flag. */
 export function isTrustedPlatformAdmin(registryResult, registryError) {
-  return !registryError && Array.isArray(registryResult);
+  return !registryError && registryResult === true;
 }
 
 const CATALOG_READ_ROLES = new Set([
