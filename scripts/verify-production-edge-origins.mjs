@@ -34,4 +34,23 @@ assert.ok(paymentIntent.includes('PAYMOB_SECRET_KEY') &&
   paymentIntent.includes('pricing_version'),
   'Payment intent must preserve Paymob server configuration and pricing snapshot validation');
 
+const orderCreate = fs.readFileSync('supabase/functions/order-create/index.ts', 'utf8');
+assert.ok(orderCreate.includes('userClient.rpc("create_order_backend"') &&
+  orderCreate.includes('Authorization: `Bearer ${token}`') &&
+  !orderCreate.includes('admin.rpc("create_order_backend"'),
+  'Order creation RPC must execute with the already-verified user JWT so auth.uid() matches the customer');
+
+const orderStatus = fs.readFileSync('supabase/functions/order-status-update/index.ts', 'utf8');
+assert.ok(orderStatus.includes('userClient.rpc("update_order_status_backend"') &&
+  orderStatus.includes('Authorization:`Bearer ${token}`') &&
+  !orderStatus.includes('admin.rpc("update_order_status_backend"'),
+  'Order status RPC must execute with the already-verified user JWT so auth.uid() matches the actor');
+
+const orderGrants = fs.readFileSync('supabase/migrations/20261203_grant_authenticated_order_backend_rpcs.sql', 'utf8');
+assert.ok(orderGrants.includes('TO authenticated') &&
+  orderGrants.includes('FROM PUBLIC, anon') &&
+  orderGrants.includes('create_order_backend') &&
+  orderGrants.includes('update_order_status_backend'),
+  'Only authenticated users may execute the self-authorizing order RPCs; PUBLIC and anon remain revoked');
+
 console.log('PRODUCTION_EDGE_CORS=PASS; current Pages origin allowed, obsolete origin rejected, Auth and order/payment backend contracts retained');
