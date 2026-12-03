@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
+import { analyzeWorkspaceSource, canFormatJson, formatJsonSource, StudioDiagnostic } from '../../lib/aiStudioDiagnostics';
 import {
   addLocalStudioProject,
   createLocalStudioFile,
@@ -257,8 +258,19 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewSourcePath, setPreviewSourcePath] = useState('');
   const [previewContentSnapshot, setPreviewContentSnapshot] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const splitPreviewFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const [runtimeDiagnostics, setRuntimeDiagnostics] = useState<StudioDiagnostic[]>([]);
+  const [editorNotice, setEditorNotice] = useState('');
   const [patchExportError, setPatchExportError] = useState('');
-  const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
+  const diagnosticFilePath = selectedLocalProjectFile?.path ?? selectedFile;
+  const sourceDiagnostics = useMemo(
+    () => fileReadStatus === 'loaded' ? analyzeWorkspaceSource(diagnosticFilePath, draftContent) : [],
+    [diagnosticFilePath, draftContent, fileReadStatus],
+  );
+  const diagnostics = [...sourceDiagnostics, ...runtimeDiagnostics].slice(-30);
+  const canShowStaticDiagnostics = /\.(?:json|html?)$/i.test(diagnosticFilePath);
+  const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(diagnosticFilePath, draftContent);
 
   const startPanelResize = (panel: 'files' | 'assistant', event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
