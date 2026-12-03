@@ -100,6 +100,26 @@ assert.ok(adSaveHandler.includes('يلزم عقد خادمي موثوق') &&
   !adSaveHandler.includes('updateBusiness('),
   'Ad publishing and wallet deduction must not run as client-side mutations');
 
+const publicDirectoryClient = read('src/lib/publicCatalogClient.ts');
+const directoryUi = read('src/components/DirectoryView.tsx');
+const currentBusinessStart = appContext.indexOf('const currentBusiness =');
+const currentBusinessEnd = appContext.indexOf('const accessibleBusinesses', currentBusinessStart);
+const currentBusinessResolver = appContext.slice(currentBusinessStart, currentBusinessEnd);
+assert.ok(publicDirectoryClient.includes('if (!isSupabaseConfigured || !supabase)') &&
+  !publicDirectoryClient.includes('!isDemoSupabaseRuntime'),
+  'Public directory must load from the configured Production or isolated DEMO Supabase project, not only DEMO');
+assert.ok(currentBusinessResolver.includes('if (isSupabaseConfigured)') &&
+  currentBusinessResolver.includes('publicDirectoryBusinesses[0]'),
+  'Server-backed storefront resolution must use the authoritative public directory');
+const serverResolverIndex = currentBusinessResolver.indexOf('if (isSupabaseConfigured)');
+const offlineResolverIndex = currentBusinessResolver.indexOf('return businesses.find', serverResolverIndex);
+assert.ok(serverResolverIndex >= 0 && offlineResolverIndex > serverResolverIndex &&
+  !currentBusinessResolver.slice(serverResolverIndex, offlineResolverIndex).includes('businesses[0]'),
+  'Server-backed storefronts must not fall back to local seed businesses');
+assert.ok(directoryUi.includes('if (!isSupabaseConfigured)') &&
+  directoryUi.includes('isSupabaseConfigured && publicDirectoryHasMore'),
+  'Directory cards and pagination must use server data in all configured Supabase environments');
+
 const loginUi = read('src/components/auth/LoginModal.tsx');
 for (const value of ['karim_customer', 'customer123', 'ahmed_horizon', 'horizon123', "loginAsAdmin('admin')"]) {
   assert.ok(!loginUi.includes(value), `Login UI must not contain demo credential ${value}`);
