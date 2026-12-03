@@ -85,6 +85,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
   });
 
   const totalResultsCount = matchedBusinesses.length + matchedProducts.length;
+  const hasActiveFilters = Boolean(cleanQuery) || selectedSectorFilter !== 'all' || selectedGovFilter !== 'all';
   const visibleBusinesses = matchedBusinesses.slice(0, visibleBusinessesCount);
   const visibleProducts = matchedProducts.slice(0, visibleProductsCount);
 
@@ -122,6 +123,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="ابحث عن نشاط أو منتج أو خدمة أو موقع"
               placeholder="اكتب اسم المحل، المنيو، الصنف، الطبيب، أو القريـة والمركز للبحث الفوري..."
               className="w-full bg-slate-950 border-2 border-amber-400/80 hover:border-amber-400 focus:border-amber-400 text-white placeholder-slate-400 text-sm sm:text-base font-black rounded-2xl pr-12 pl-12 py-4 shadow-2xl focus:outline-hidden transition-all"
             />
@@ -129,6 +131,7 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
+                aria-label="مسح كلمة البحث"
                 className="absolute left-4 p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -197,6 +200,28 @@ export const DedicatedSearchExploreView: React.FC<Props> = ({ initialQuery = '',
               </button>
             ))}
           </div>
+          {hasActiveFilters && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/80 pt-3">
+              <p className="text-[11px] font-bold text-slate-400">
+                نتائج البحث مفلترة حسب {[
+                  cleanQuery ? 'كلمة البحث' : '',
+                  selectedSectorFilter !== 'all' ? 'النشاط' : '',
+                  selectedGovFilter !== 'all' ? 'المحافظة' : '',
+                ].filter(Boolean).join(' • ')}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedSectorFilter('all');
+                  setSelectedGovFilter('all');
+                }}
+                className="min-h-9 rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-[11px] font-black text-white transition-colors hover:border-emerald-400 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+              >
+                مسح كل عوامل البحث
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
