@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BusinessEmployeesPanel } from './BusinessEmployeesPanel';
+import { isEmployeeManagementEnabled } from '../../lib/businessEmployeesClient';
 import type { Session } from '@supabase/supabase-js';
 import {
   AlertCircle,
@@ -435,9 +436,10 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     !selectedWorkspace.isBranchScoped &&
     ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase()));
   // UI hint only; the employee RPC is the authority for every HR operation.
-  const canManageEmployeeRoster = Boolean(selectedWorkspace &&
-    !selectedWorkspace.isPlatformAdmin &&
-    ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase()));
+  const canManageEmployeeRoster = isEmployeeManagementEnabled(import.meta.env.VITE_EMPLOYEE_MANAGEMENT_ENABLED) &&
+    Boolean(selectedWorkspace &&
+      !selectedWorkspace.isPlatformAdmin &&
+      ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(selectedWorkspace.role.toUpperCase()));
 
   return (
     <div className="mx-modal-overlay fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-3 backdrop-blur-sm sm:p-6" dir="rtl">

@@ -19,6 +19,11 @@ export interface BusinessEmployee {
 }
 export interface BusinessEmployeeSnapshot { positions: BusinessJobPosition[]; employees: BusinessEmployee[]; }
 
+/** Fail closed: only the exact build-time string "true" enables the HR panel. */
+export function isEmployeeManagementEnabled(value: unknown): boolean {
+  return value === 'true';
+}
+
 const DEFAULT_PERMISSION_TEMPLATE = { modules: { HOME: ['view'] } };
 const EMPLOYMENT_TYPES = new Set<BusinessEmploymentType>(['FULL_TIME','PART_TIME','CONTRACT','TEMPORARY','INTERN']);
 const EMPLOYEE_STATUSES = new Set<BusinessEmployeeStatus>(['INVITED','ACTIVE','SUSPENDED','ENDED']);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeBusinessEmployeeSnapshot } from './businessEmployeesClient';
+import { isEmployeeManagementEnabled, normalizeBusinessEmployeeSnapshot } from './businessEmployeesClient';
 
 const scope = { tenantId: 'tenant-1', businessId: 'business-1', branchId: 'branch-1' };
 
@@ -58,4 +58,15 @@ test('drops malformed and duplicate ids without trusting role or permission prop
 
 test('requires a scoped RPC response with both result arrays', () => {
   assert.throws(() => normalizeBusinessEmployeeSnapshot({ employees: [] }, scope), /INVALID_EMPLOYEE_SNAPSHOT/);
+});
+
+
+test('employee management feature flag fails closed for missing and non-exact values', () => {
+  assert.equal(isEmployeeManagementEnabled(undefined), false);
+  assert.equal(isEmployeeManagementEnabled(null), false);
+  assert.equal(isEmployeeManagementEnabled(false), false);
+  assert.equal(isEmployeeManagementEnabled('false'), false);
+  assert.equal(isEmployeeManagementEnabled('TRUE'), false);
+  assert.equal(isEmployeeManagementEnabled(' true '), false);
+  assert.equal(isEmployeeManagementEnabled('true'), true);
 });
