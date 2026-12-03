@@ -1,12 +1,12 @@
 import type { Session } from '@supabase/supabase-js';
 import {
-  OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
-  OFFICIAL_SUPABASE_URL,
   isSupabaseConfigured,
   supabase,
+  supabaseAnonKey,
+  supabasePublicApiUrl,
 } from './supabaseClient';
 
-const CATALOG_ADMIN_URL = OFFICIAL_SUPABASE_URL + '/functions/v1/catalog-admin';
+const CATALOG_ADMIN_URL = supabasePublicApiUrl + '/functions/v1/catalog-admin';
 
 export interface OwnerMembership {
   id: string;
@@ -145,7 +145,7 @@ async function invokeCatalogAdmin(
       Accept: 'application/json',
       'Content-Type': 'application/json',
       Authorization: 'Bearer ' + session.access_token,
-      apikey: OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
+      apikey: supabaseAnonKey,
     },
     body: JSON.stringify(body),
     cache: 'no-store',
