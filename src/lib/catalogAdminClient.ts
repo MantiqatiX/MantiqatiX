@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { isRegisteredPlatformAdminResult } from './platformAdminAuth';
 import {
   OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
   OFFICIAL_SUPABASE_URL,
@@ -318,9 +319,16 @@ export async function loadOwnerCatalogWorkspaces(session: Session): Promise<Owne
   // through this authenticated, server-side checked RPC. Never infer it from
   // editable membership role/permission JSON supplied to the browser.
   const { data: platformAdminResult, error: platformAdminError } =
-    await supabase.rpc('mnty_can_platform_admin');
-  if (platformAdminError) throw platformAdminError;
-  const platformAdmin = platformAdminResult === true;
+    await supabase.rpc('mnty_platform_admin_list_custom_roles');
+  // Ordinary business users are expected to be denied platform-root access.
+  // A registry error or malformed response must not block their own RLS-scoped
+  // workspaces, and can never grant platform authority.
+  const platformAdmin = isRegisteredPlatformAdminResult(platformAdminResult, platformAdminError);
+  if (platformAdminError) {
+    console.warn('Owner portal platform registry check denied', {
+      code: platformAdminError.code || 'RPC_ERROR',
+    });
+  }
 
   const scopedRequests: Array<{ membership: OwnerMembership; business?: Record<string, any> | null }> = [];
   const scopeIndex = new Map<string, number>();
