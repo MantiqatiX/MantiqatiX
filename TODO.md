@@ -333,9 +333,9 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 > Target: evolve MantiqatiX into a browser-based AI development workspace with a Google AI Studio Build-like interaction model. This is a product target, not a claim that Google AI Studio source code or proprietary services have been copied. Keep existing MantiqatiX business/catalog functionality intact.
 
 ### P0 — Workspace shell and visual parity
-- [ ] Audit the current application routes, layout components, design tokens, and existing AI workspace before changing UI.
-- [ ] Build the responsive three-area workspace shell: project/navigation sidebar, AI conversation/instructions panel, and live app preview/editor area.
-- [ ] Add collapsible/resizable panels and persistent panel sizing where practical.
+- [x] `PASS — SOURCE AUDIT`: reviewed the current application entry points, admin AI tab, legacy endpoint lock, and deployment workflows before changing UI.
+- [x] `IMPLEMENTED — UI SHELL ONLY`: added the responsive three-area workspace shell (project sidebar, conversation/instructions panel, and preview/code/changes surface). Live project data and runtime preview remain unconnected.
+- [ ] Add resizable panels and persistent panel sizing. (Collapsible file/assistant panels are implemented; resize persistence is not.)
 - [ ] Add project selector, new project, rename, duplicate, archive, and recent-project navigation.
 - [ ] Add conversation history per project, new chat, rename chat, and restore previous conversation.
 - [ ] Match the interaction hierarchy and density of AI Studio Build while retaining MantiqatiX branding and accessibility.
@@ -404,3 +404,18 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - [ ] GitHub sync and Vercel deployment work only for explicitly authorized targets and provide verifiable status.
 - [ ] The complete flow passes automated tests and documented human acceptance on desktop and mobile.
 - [ ] The workspace is visually and behaviorally comparable to the Google AI Studio Build workflow without claiming proprietary implementation parity.
+
+---
+
+## AI Studio workspace shell — 2026-12-03
+
+- `IMPLEMENTED — SOURCE BRANCH`: created `feat/ai-studio-workspace-shell-20261203` from current `main` and added `src/components/admin/AdminAiStudioWorkspace.tsx`.
+- `IMPLEMENTED`: replaced the old admin AI assistant form with a Build-style three-area workspace shell: repository/project panel, central preview/code/changes surfaces, and Gemini assistant panel.
+- `IMPLEMENTED`: preview-size toggles and collapsible file/assistant panels work locally in the UI.
+- `SECURITY`: the old `/api/ai-studio-assist` call was removed from the admin UI because the legacy route is intentionally denied (HTTP 410) until authenticated server-side integration exists. The new prompt control stays disabled; no fake response, browser API key, generated edit, or project mutation is presented as real.
+- `NOT IMPLEMENTED / NOT VERIFIED`: live GitHub file browsing/editing, persistent project/chat storage, sandboxed runtime preview, code editor, Gemini server endpoint, change review/rollback, and Vercel deployment integration.
+- `IMPLEMENTED — TEST GUARD`: added `scripts/verify-ai-studio-workspace.mjs`, registered `npm run verify:ai-studio-workspace`, and wired the check into the GitHub Pages PR build workflow.
+- `VERIFICATION PENDING`: exact-head PR CI must pass TypeScript, workspace-boundary verification, and production build. No local build or browser E2E was run in this session.
+- No Production Supabase database, Auth, RLS/grants, Storage, Edge Function, payment, wallet, settlement, or customer/business records were changed.
+- `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+
