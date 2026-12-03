@@ -83,7 +83,7 @@ serve(async (req) => {
       .limit(100)
     if (error) return { error }
     const isPlatformAdmin = await getRegisteredPlatformAdmin()
-    return { memberships: memberships ?? [], isPlatformAdmin }
+    return { memberships: (memberships ?? []) as any[], isPlatformAdmin }
   }
 
   if (req.method === "GET" && path === "/api/v1/brand") {
