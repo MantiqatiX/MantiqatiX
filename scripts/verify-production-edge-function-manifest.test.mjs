@@ -11,7 +11,7 @@ const read = (path) => readFile(resolve(root, path, "index.ts"), "utf8");
 test("manifest records the complete active Production Edge Function inventory", () => {
   assert.equal(manifest.schema_version, 1);
   assert.equal(manifest.project_ref, "moyhiluyhjsujhwlyeuu");
-  assert.equal(manifest.functions.length, 44);
+  assert.equal(manifest.functions.length, 45);
   assert.equal(new Set(manifest.functions.map((f) => f.slug)).size, manifest.functions.length);
   for (const fn of manifest.functions) {
     assert.ok(fn.slug && Number.isInteger(fn.production_version));
