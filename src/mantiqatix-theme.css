@@ -220,3 +220,155 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .mx-mobile-bottom-nav { min-height:64px; }
  .mx-dashboard-header > div:nth-child(2) { padding:12px 14px; }
 }
+
+
+/* Data-rich merchant and administrator workspaces */
+.mx-admin-main { min-width:0; overscroll-behavior:contain; }
+.mx-admin-main > * { min-width:0; }
+[data-testid="merchant-analytics-charts-container"],
+[data-testid="merchant-catalog-manager"],
+[data-testid="admin-commission-rules-screen"],
+[data-testid="admin-supabase-backup-screen"] { min-width:0; }
+[data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-4 > div,
+[data-testid="merchant-catalog-manager"] > .grid.grid-cols-2 > div {
+  min-width:0;
+  border-color:var(--mx-line);
+  box-shadow:0 14px 34px -28px rgba(16,24,40,.48);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+[data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-4 > div:hover,
+[data-testid="merchant-catalog-manager"] > .grid.grid-cols-2 > div:hover {
+  transform:translateY(-2px);
+  box-shadow:0 22px 38px -28px rgba(37,99,235,.25);
+}
+[data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-3 > div,
+[data-testid="merchant-catalog-manager"] > div.bg-white,
+[data-testid="admin-commission-rules-screen"] > div.bg-white {
+  min-width:0;
+}
+[data-testid="merchant-analytics-charts-container"] .recharts-responsive-container {
+  min-height:230px;
+}
+[data-testid="merchant-analytics-charts-container"] .recharts-cartesian-grid line {
+  stroke:#e8edf4;
+}
+[data-testid="merchant-analytics-charts-container"] .recharts-tooltip-wrapper {
+  direction:rtl;
+}
+[data-testid="merchant-analytics-charts-container"] .overflow-x-auto,
+[data-testid="merchant-catalog-manager"] .overflow-x-auto,
+[data-testid="admin-commission-rules-screen"] .overflow-x-auto {
+  max-width:100%;
+  border-radius:14px;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+[data-testid="merchant-analytics-charts-container"] table {
+  min-width:860px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+[data-testid="merchant-catalog-manager"] table {
+  min-width:920px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+[data-testid="admin-commission-rules-screen"] table {
+  min-width:960px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+[data-testid="merchant-analytics-charts-container"] table th,
+[data-testid="merchant-catalog-manager"] table th,
+[data-testid="admin-commission-rules-screen"] table th {
+  white-space:nowrap;
+  font-weight:900;
+  letter-spacing:-.01em;
+  color:#475569;
+}
+[data-testid="merchant-analytics-charts-container"] table td,
+[data-testid="merchant-catalog-manager"] table td,
+[data-testid="admin-commission-rules-screen"] table td {
+  vertical-align:middle;
+}
+[data-testid="merchant-analytics-charts-container"] table tbody tr,
+[data-testid="merchant-catalog-manager"] table tbody tr,
+[data-testid="admin-commission-rules-screen"] table tbody tr {
+  transition:background-color .15s ease;
+}
+[data-testid="merchant-catalog-manager"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+[data-testid="merchant-catalog-manager"] select,
+[data-testid="admin-commission-rules-screen"] input:not([type="checkbox"]):not([type="radio"]),
+[data-testid="admin-commission-rules-screen"] select {
+  min-height:40px;
+  border-radius:12px;
+}
+[data-testid="merchant-catalog-manager"] button,
+[data-testid="admin-commission-rules-screen"] button {
+  -webkit-tap-highlight-color:transparent;
+}
+[data-testid="admin-supabase-backup-screen"] pre,
+[data-testid="admin-supabase-backup-screen"] code {
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+@media(max-width:1023px) {
+  [data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-4 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  [data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-3 {
+    grid-template-columns:minmax(0,1fr);
+  }
+  [data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-3 > .col-span-2 {
+    grid-column:auto;
+  }
+  [data-testid="merchant-catalog-manager"] > .grid.grid-cols-2 {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media(max-width:640px) {
+  [data-testid="merchant-analytics-charts-container"] { gap:16px; }
+  [data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-4 {
+    gap:10px;
+  }
+  [data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-4 > div {
+    padding:13px;
+    border-radius:18px;
+  }
+  [data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-4 > div > div:nth-child(2) {
+    align-items:flex-start;
+    flex-direction:column;
+    gap:8px;
+  }
+  [data-testid="merchant-analytics-charts-container"] > .grid.grid-cols-3 > div {
+    padding:16px;
+    border-radius:20px;
+  }
+  [data-testid="merchant-analytics-charts-container"] .recharts-responsive-container {
+    min-height:210px;
+  }
+  [data-testid="merchant-catalog-manager"] > .grid.grid-cols-2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+  }
+  [data-testid="merchant-catalog-manager"] > .grid.grid-cols-2 > div {
+    padding:12px;
+    border-radius:16px;
+  }
+  [data-testid="merchant-catalog-manager"] table,
+  [data-testid="merchant-analytics-charts-container"] table,
+  [data-testid="admin-commission-rules-screen"] table {
+    font-size:11px;
+  }
+  [data-testid="admin-commission-rules-screen"] > div.bg-white {
+    border-radius:18px;
+  }
+  [data-testid="admin-supabase-backup-screen"] > div {
+    min-width:0;
+  }
+}
+@media(max-width:390px) {
+  [data-testid="merchant-catalog-manager"] > .grid.grid-cols-2 {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
