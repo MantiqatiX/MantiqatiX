@@ -5,6 +5,26 @@ const BUSINESS_BRANCH_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN", "MANA
 
 const BUSINESS_BRANCH_LOCATION_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN"]);
 
+export function validateBranchLocationCoordinates(latitudeValue, longitudeValue) {
+  const isNumberOrString = (value) => typeof value === "number" || typeof value === "string";
+  if (!isNumberOrString(latitudeValue) || !isNumberOrString(longitudeValue) ||
+      (typeof latitudeValue === "string" && latitudeValue.trim() === "") ||
+      (typeof longitudeValue === "string" && longitudeValue.trim() === "")) {
+    return { valid: false, error: "BRANCH_COORDINATES_REQUIRED" };
+  }
+
+  const latitude = Number(latitudeValue);
+  const longitude = Number(longitudeValue);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    return { valid: false, error: "INVALID_LATITUDE" };
+  }
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    return { valid: false, error: "INVALID_LONGITUDE" };
+  }
+  return { valid: true, latitude, longitude };
+}
+
+
 /**
  * Editing a branch's public location is restricted to a business-wide owner/admin.
  * Branch-scoped users and managers cannot change the location used by public discovery.
