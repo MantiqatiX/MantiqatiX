@@ -447,3 +447,13 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - [ ] GitHub sync and Vercel deployment work only for explicitly authorized targets and provide verifiable status.
 - [ ] The complete flow passes automated tests and documented human acceptance on desktop and mobile.
 - [ ] The workspace is visually and behaviorally comparable to the Google AI Studio Build workflow without claiming proprietary implementation parity.
+
+
+## Production API source baseline — 2026-12-03
+
+- `PASS — SOURCE RECOVERED / TRACKED IN REVIEW BRANCH`: read back active Supabase Production Edge Function `api` version 19 and preserved its `index.ts` unchanged at `supabase/functions/api/index.ts`.
+- `PASS — PROVENANCE RECORDED`: added `supabase/functions/api/PRODUCTION_BASELINE.md` with project/function/version/entrypoint and Supabase-reported deployment artifact SHA-256. The reported artifact hash is not claimed to be a locally recomputed hash of the individual source file.
+- `NO PRODUCTION MUTATION`: no Edge Function deployment, SQL, RLS, Auth, payment, order, wallet, or business data was changed.
+- `P0 / NEXT`: implement shared tenant + business + branch authorization from this baseline, retain token validation, keep customer catalog access separate, and test all positive/negative scope cases.
+- `P0 / NEXT`: inspect grants and full definitions of `create_order_backend` and `confirm_cash_payment` before operational certification.
+- `BLOCKED / NOT CERTIFIED`: v19 remains the live deployment and the documented authorization gaps remain unresolved. Baseline recovery is not a security fix or Production approval.
