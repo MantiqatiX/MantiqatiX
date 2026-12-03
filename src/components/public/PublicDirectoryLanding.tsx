@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
+  buildPublicDirectorySearchText,
   fetchPublicDirectory,
   isPublicDirectoryLaunchEnabled,
   type PublicDirectoryActivity,
@@ -214,8 +215,7 @@ export const PublicDirectoryLanding: React.FC = () => {
     return activities.filter((activity) => {
       if (category !== 'all' && activity.category !== category) return false;
       if (governorate !== 'all' && activity.governorate !== governorate) return false;
-      const haystack = [activity.name, activity.category, activity.description, activity.governorate, activity.markaz, activity.village]
-        .join(' ').toLocaleLowerCase('ar');
+      const haystack = buildPublicDirectorySearchText(activity);
       if (query && !haystack.includes(query)) return false;
       if (sector && !sector.keywords.some((word) => haystack.includes(word))) return false;
       return true;

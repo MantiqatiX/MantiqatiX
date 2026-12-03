@@ -33,6 +33,23 @@ export interface PublicDirectoryActivity {
 
 type Row = Record<string, any>;
 
+export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity): string {
+  return [
+    activity.name,
+    activity.category,
+    activity.description,
+    activity.governorate,
+    activity.markaz,
+    activity.village,
+    ...activity.items.flatMap((item) => [
+      item.name,
+      item.description,
+      item.unit,
+      item.type === 'service' ? 'خدمة خدمات' : 'منتج منتجات',
+    ]),
+  ].filter(Boolean).join(' ').toLocaleLowerCase('ar');
+}
+
 const asRow = (value: unknown): Row =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 
