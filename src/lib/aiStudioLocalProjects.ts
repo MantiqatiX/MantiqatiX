@@ -8,7 +8,7 @@ export type LocalStudioProject = {
 
 export type LocalProjectResult =
   | { ok: true; projects: LocalStudioProject[]; project?: LocalStudioProject }
-  | { ok: false; reason: "invalid_name" | "invalid_path" | "duplicate" | "not_found" | "file_limit" | "size_limit" };
+  | { ok: false; reason: "invalid_name" | "invalid_path" | "duplicate" | "not_found" | "file_limit" | "size_limit" | "invalid_archive" };
 
 export const LOCAL_STUDIO_PROJECTS_KEY = "mantiqatix:ai-studio:projects:v1";
 export const LOCAL_STUDIO_MAX_PROJECTS = 12;
@@ -154,4 +154,98 @@ export function deleteLocalStudioFile(projects: LocalStudioProject[], projectId:
   const updated = { ...project, files, updatedAt: Date.now() };
   const next = bounded(projects.map((item) => item.id === projectId ? updated : item));
   return next ? { ok: true, projects: next, project: updated } : { ok: false, reason: "size_limit" };
+}
+
+
+export function duplicateLocalStudioProject(
+  projects: LocalStudioProject[],
+  projectId: string,
+  filesOverride?: Record<string, string>,
+  now = Date.now(),
+): LocalProjectResult {
+  const source = projects.find((project) => project.id === projectId);
+  if (!source) return { ok: false, reason: "not_found" };
+  if (projects.length >= LOCAL_STUDIO_MAX_PROJECTS) return { ok: false, reason: "size_limit" };
+  const files = filesOverride ?? source.files;
+  if (Object.entries(files).length > LOCAL_STUDIO_MAX_FILES ||
+      !Object.entries(files).every(([path, value]) =>
+        isSafeLocalStudioPath(path) && typeof value === "string" && value.length <= LOCAL_STUDIO_MAX_FILE_CHARS
+      )) return { ok: false, reason: "invalid_archive" };
+  const duplicate: LocalStudioProject = {
+    id: createLocalStudioId(),
+    name: (source.name + " (نسخة)").slice(0, 60),
+    createdAt: now,
+    updatedAt: now,
+    files: { ...files },
+  };
+  const next = bounded([duplicate, ...projects]);
+  return next ? { ok: true, projects: next, project: duplicate } : { ok: false, reason: "size_limit" };
+}
+
+export function deleteLocalStudioProject(projects: LocalStudioProject[], projectId: string): LocalProjectResult {
+  if (!projects.some((project) => project.id === projectId)) return { ok: false, reason: "not_found" };
+  return { ok: true, projects: projects.filter((project) => project.id !== projectId) };
+}
+
+export function exportLocalStudioProject(project: LocalStudioProject, filesOverride?: Record<string, string>): string | null {
+  const files = filesOverride ?? project.files;
+  if (Object.entries(files).length > LOCAL_STUDIO_MAX_FILES ||
+      !Object.entries(files).every(([path, value]) =>
+        isSafeLocalStudioPath(path) && typeof value === "string" && value.length <= LOCAL_STUDIO_MAX_FILE_CHARS
+      )) return null;
+  const archive = {
+    format: "mantiqatix.studio-project",
+    version: 1,
+    exportedAt: Date.now(),
+    project: {
+      name: project.name.trim().slice(0, 60),
+      files,
+    },
+  };
+  const serialized = JSON.stringify(archive, null, 2);
+  return serialized.length <= LOCAL_STUDIO_MAX_STORAGE_CHARS ? serialized : null;
+}
+
+export function importLocalStudioProject(
+  projects: LocalStudioProject[],
+  archiveText: string,
+  now = Date.now(),
+): LocalProjectResult {
+  if (projects.length >= LOCAL_STUDIO_MAX_PROJECTS) return { ok: false, reason: "size_limit" };
+  if (typeof archiveText !== "string" || archiveText.length > LOCAL_STUDIO_MAX_STORAGE_CHARS) {
+    return { ok: false, reason: "invalid_archive" };
+  }
+  try {
+    const parsed: unknown = JSON.parse(archiveText);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { ok: false, reason: "invalid_archive" };
+    const archive = parsed as {
+      format?: unknown;
+      version?: unknown;
+      project?: { name?: unknown; files?: unknown };
+    };
+    if (archive.format !== "mantiqatix.studio-project" || archive.version !== 1 ||
+        !archive.project || typeof archive.project.name !== "string" ||
+        !archive.project.files || typeof archive.project.files !== "object" ||
+        Array.isArray(archive.project.files)) return { ok: false, reason: "invalid_archive" };
+
+    const name = archive.project.name.trim().slice(0, 60);
+    if (!name) return { ok: false, reason: "invalid_archive" };
+    const entries = Object.entries(archive.project.files as Record<string, unknown>);
+    if (entries.length > LOCAL_STUDIO_MAX_FILES ||
+        !entries.every(([path, value]) =>
+          isSafeLocalStudioPath(path) && typeof value === "string" && value.length <= LOCAL_STUDIO_MAX_FILE_CHARS
+        )) return { ok: false, reason: "invalid_archive" };
+
+    const project: LocalStudioProject = {
+      id: createLocalStudioId(),
+      name,
+      createdAt: now,
+      updatedAt: now,
+      files: Object.fromEntries(entries) as Record<string, string>,
+    };
+    const next = bounded([project, ...projects]);
+    return next ? { ok: true, projects: next, project } : { ok: false, reason: "size_limit" };
+  } catch {
+    return { ok: false, reason: "invalid_archive" };
+  }
 }
