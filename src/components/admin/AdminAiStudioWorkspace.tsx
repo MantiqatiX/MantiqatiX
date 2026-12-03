@@ -1310,7 +1310,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     )}
                     {canFormatSelectedSource && (
                       <button type="button" onClick={formatSelectedDraft}
-                        className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
+                        className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                     )}
                     {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
                       <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
@@ -1385,7 +1385,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       {canFormatSelectedSource && (
-                        <button type="button" onClick={formatSelectedDraft} className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">تنسيق JSON</button>
+                        <button type="button" onClick={formatSelectedDraft} className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                       )}
                       {selectedLocalProjectFile && (
                         <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
