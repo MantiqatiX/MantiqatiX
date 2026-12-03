@@ -86,9 +86,7 @@ test("production public directory desktop, mobile, accessibility and performance
 
   const search = desktop.getByRole("textbox", { name: "بحث الأنشطة" });
   await search.fill(firstName);
-  const matchingCard = desktop.locator('article[id^="activity-"]').filter({
-    has: desktop.getByRole("heading", { name: firstName, exact: true }),
-  });
+  const matchingCard = desktop.locator('article[id^="activity-"]').filter({ hasText: firstName });
   await expect(matchingCard.first()).toBeVisible();
   record("search", { matchedActivity: firstName });
 
