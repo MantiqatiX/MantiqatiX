@@ -19,8 +19,16 @@ assert.match(workspace, /المعاينة المباشرة لم تُربط بع�
 assert.match(workspace, /محرر الأكواد في مرحلة الربط/);
 assert.match(workspace, /Gemini غير متصل/);
 assert.match(workspace, /<textarea[\s\S]*?disabled/);
-assert.doesNotMatch(workspace, /\bfetch\s*\(/);
+assert.ok(workspace.includes('https://api.github.com/repos/MantiqatiX/mantiqatiX/git/trees/main?recursive=1'));
+assert.ok(workspace.includes('https://raw.githubusercontent.com/MantiqatiX/mantiqatiX/main/'));
+assert.match(workspace, /const allowedRoots = \['src\/', 'supabase\/functions\/', 'scripts\/', 'docs\/'\]/);
+assert.match(workspace, /size <= 180_000/);
+assert.match(workspace, /content\.length > 220_000/);
+assert.doesNotMatch(workspace, /Authorization\s*:/i);
+assert.doesNotMatch(workspace, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
 
 console.log('PASS: AI Studio workspace is mounted only in the admin AI tab.');
 console.log('PASS: UI clearly discloses disconnected repository, preview, editor, and Gemini services.');
+console.log('PASS: GitHub browsing is pinned to the public MantiqatiX main repository and bounded by an allowlist and size limits.');
+console.log('PASS: the workspace has no authenticated/private GitHub access or write methods.');
 console.log('PASS: the disabled legacy AI endpoint is not called and no fake client-side generation is present.');
