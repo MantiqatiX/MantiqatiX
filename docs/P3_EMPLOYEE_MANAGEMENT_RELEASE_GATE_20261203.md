@@ -37,3 +37,13 @@ This UI does **not** send invitation emails. The invited person must create/conf
 Keep `VITE_EMPLOYEE_MANAGEMENT_ENABLED=false` if cross-business/branch access is possible, HR permissions are granted based only on a client role, the confirmed-email/user link is not exact, membership synchronization/revocation is unproven, or any feature requires direct browser writes to employee tables.
 
 The exact originating migration chain for the employee schema/RPCs still requires full historical source reconciliation. The live snapshot under `docs/reference/live-production-employee-module/` is reference-only and is not an executable migration. This provenance item does not prevent a feature-flag-off code merge, but it remains open before claiming a reproducible fresh deployment.
+
+
+## Additional P3 release gate — employee activation legal lifecycle (2026-12-04)
+
+- The live `trg_legal_employee_activation` currently fires only `BEFORE UPDATE OF status` on `user_memberships`; it does not cover the first ACTIVE EMPLOYEE/STAFF membership INSERT.
+- The trigger passes the employee subject ID to `public.legal_assert_action`. A read-only DEMO call with distinct actor/subject IDs returned `LEGAL_AUTH_MISMATCH`, consistent with the caller/subject guard in that helper. This can block reactivation updates by an owner.
+- Production has an `EMPLOYEE_AGREEMENT` row marked required but disabled. Do not describe employee consent as currently enforced.
+- Production and DEMO also differ in the trigger function's SECURITY DEFINER search_path configuration.
+- A review-only SQL proposal and static contract test are available at `supabase/proposals/P3_EMPLOYEE_ACTIVATION_LEGAL_GATE.sql` and `.test.mjs`. They are not a migration and have not been applied.
+- Before enabling `VITE_EMPLOYEE_MANAGEMENT_ENABLED`, verify first activation, reactivation, consent present/missing, exact confirmed-email linking, suspension/termination revocation, and cross-tenant/business/branch denial in isolated staging with separate owner and employee identities. Keep the flag false until all tests pass.
