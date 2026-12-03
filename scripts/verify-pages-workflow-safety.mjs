@@ -28,4 +28,14 @@ if (unsafe.length) {
   throw new Error('PAGES_WORKFLOW_SECRET_EXPOSURE_RISK: ' + unsafe.join(' | '));
 }
 
+
+const deploySection = workflow.split("\\n  deploy:")[1] || "";
+const deployPermissions = deploySection.match(/permissions:\\s*([\\s\\S]*?)\\s*steps:/)?.[1] || "";
+const checkoutIndex = deploySection.indexOf("uses: actions/checkout@v4");
+const deployIndex = deploySection.indexOf("uses: actions/deploy-pages@v4");
+const deployedAssetCheck = "run: node scripts/verify-pages-deployed-assets.mjs";
+if (!deployPermissions.includes("contents: read") || checkoutIndex < 0 || deployIndex < 0 || checkoutIndex > deployIndex || !deploySection.includes(deployedAssetCheck)) {
+  throw new Error("PAGES_DEPLOY_ASSET_CHECKOUT_MISSING: deploy job must have contents:read and checkout source before asset verification");
+}
+
 console.log('PAGES_WORKFLOW_SAFETY=PASS; only the live canonical-origin OPTIONS + GET smoke test can enable public directory data.');
