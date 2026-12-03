@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { SyntaxHighlightedEditor } from './SyntaxHighlightedEditor';
 import { formatSourceCode, inferSourceLanguage } from '../../lib/aiStudioSyntax';
@@ -123,6 +123,7 @@ type PreviewSize = 'desktop' | 'tablet' | 'mobile';
 type MobilePane = 'files' | 'workspace' | 'assistant';
 type AssistantMessage = { role: 'user' | 'model'; text: string };
 type AssistantConversation = { id: string; title: string; updatedAt: number; messages: AssistantMessage[] };
+type PreviewDiagnostic = { id: string; kind: 'error' | 'rejection'; message: string; line: number | null; column: number | null };
 
 const LOCAL_PROJECT_FILE_PREFIX = 'local-project://';
 const localProjectFileRef = (projectId: string, path: string) => LOCAL_PROJECT_FILE_PREFIX + projectId + '/' + path;
@@ -258,6 +259,10 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [previewSourcePath, setPreviewSourcePath] = useState('');
   const [previewContentSnapshot, setPreviewContentSnapshot] = useState('');
   const [previewRevision, setPreviewRevision] = useState(0);
+  const [previewToken, setPreviewToken] = useState('');
+  const [previewDiagnostics, setPreviewDiagnostics] = useState<PreviewDiagnostic[]>([]);
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const previewTokenRef = useRef('');
   const [patchExportError, setPatchExportError] = useState('');
   const [formattingError, setFormattingError] = useState('');
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
@@ -301,10 +306,61 @@ export const AdminAiStudioWorkspace: React.FC = () => {
 
   const runHtmlPreview = () => {
     if (!canRunHtmlPreviewNow) return;
-    setPreviewDocument(buildSandboxPreviewDocument(draftContent));
+    const token = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    previewTokenRef.current = token;
+    setPreviewToken(token);
+    setPreviewDiagnostics([]);
+    setPreviewDocument(buildSandboxPreviewDocument(draftContent, token));
     setPreviewSourcePath(selectedFile);
     setPreviewContentSnapshot(draftContent);
     setPreviewRevision((revision) => revision + 1);
+  };
+
+  useEffect(() => {
+    const handlePreviewDiagnostic = (event: MessageEvent) => {
+      const expectedToken = previewTokenRef.current;
+      if (!expectedToken || event.source !== previewFrameRef.current?.contentWindow) return;
+      if (!event.data || typeof event.data !== 'object') return;
+      const data = event.data as Record<string, unknown>;
+      if (data.channel !== 'mantiqatix:preview-diagnostic' || data.token !== expectedToken) return;
+      if (data.kind !== 'error' && data.kind !== 'rejection') return;
+      const message = typeof data.message === 'string' ? data.message.slice(0, 500) : 'خطأ غير معروف في المعاينة';
+      const line = typeof data.line === 'number' && Number.isInteger(data.line) && data.line > 0 ? data.line : null;
+      const column = typeof data.column === 'number' && Number.isInteger(data.column) && data.column > 0 ? data.column : null;
+      setPreviewDiagnostics((current) => [
+        ...current.slice(-19),
+        { id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2), kind: data.kind as 'error' | 'rejection', message, line, column },
+      ]);
+    };
+    window.addEventListener('message', handlePreviewDiagnostic);
+    return () => window.removeEventListener('message', handlePreviewDiagnostic);
+  }, []);
+
+  const renderPreviewDiagnostics = () => {
+    if (!previewToken || previewSourcePath !== selectedFile) return null;
+    return (
+      <div role="status" aria-live="polite" className="shrink-0 border-t border-slate-200 bg-slate-50 px-3 py-2" dir="rtl">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[9px] font-black text-slate-700">تشخيصات المعاينة</span>
+          <span className="text-[9px] text-slate-500">{previewDiagnostics.length} خطأ مرصود</span>
+        </div>
+        {previewDiagnostics.length === 0 ? (
+          <p className="mt-1 text-[9px] text-slate-500">مراقبة أخطاء JavaScript والوعود غير المعالجة مفعّلة.</p>
+        ) : (
+          <div className="mt-1 max-h-24 space-y-1 overflow-auto">
+            {previewDiagnostics.slice(-5).map((diagnostic) => (
+              <div key={diagnostic.id} className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[9px] text-rose-800">
+                <span className="font-bold">{diagnostic.kind === 'error' ? 'خطأ JavaScript' : 'Promise غير معالجة'}</span>
+                {diagnostic.line && <span className="mx-1 text-rose-500">سطر {diagnostic.line}{diagnostic.column ? ':' + diagnostic.column : ''}</span>}
+                <p className="mt-0.5 break-words" dir="ltr">{diagnostic.message}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   useEffect(() => {
@@ -1161,6 +1217,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     key={previewRevision}
                     title="معاينة HTML معزولة لمشروع MantiqatiX"
                     srcDoc={previewDocument}
+                    ref={previewFrameRef}
                     sandbox="allow-scripts"
                     referrerPolicy="no-referrer"
                     className="min-h-0 w-full flex-1 border-0 bg-white"
@@ -1193,6 +1250,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </div>
                   </div>
                 )}
+                {renderPreviewDiagnostics()}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 text-[9px] text-slate-500" dir="rtl">
                   <span>Sandbox: scripts only • no same-origin • no network requests</span>
                   <span>{previewDocument ? 'المسودة المعروضة: ' + previewSourcePath : 'لم يتم تشغيل ملف بعد'}</span>
@@ -1342,6 +1400,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       key={previewRevision}
                       title="معاينة HTML في وضع تقسيم المحرر"
                       srcDoc={previewDocument}
+                      ref={previewFrameRef}
                       sandbox="allow-scripts"
                       referrerPolicy="no-referrer"
                       className="min-h-0 w-full flex-1 border-0 bg-white"
@@ -1355,6 +1414,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       </div>
                     </div>
                   )}
+                  {renderPreviewDiagnostics()}
                   <footer className="border-t border-slate-200 bg-white px-3 py-2 text-[9px] text-slate-500" dir="rtl">Sandbox معزول • لا وصول إلى جلسة المستخدم أو ملفات الصفحة</footer>
                 </section>
               </div>
