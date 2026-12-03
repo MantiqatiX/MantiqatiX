@@ -526,7 +526,7 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `NO PRODUCTION MUTATION`: no Edge Function deployment, SQL, RLS, Auth, payment, order, wallet, or business data was changed.
 - `P0 / NEXT`: implement shared tenant + business + branch authorization from this baseline, retain token validation, keep customer catalog access separate, and test all positive/negative scope cases.
 - `P0 / NEXT`: inspect grants and full definitions of `create_order_backend` and `confirm_cash_payment` before operational certification.
-- `BLOCKED / NOT CERTIFIED`: v19 remains the live deployment and the documented authorization gaps remain unresolved. Baseline recovery is not a security fix or Production approval.
+- `SUPERSEDED — 2026-12-03`: API v19 was the recovered immutable baseline. After route-level tenant/business/branch authorization and registry-only platform-root hardening passed source CI, API v20 was deployed to Production. Runtime HTTP smoke tests still need external confirmation.
 
 
 ## API authorization test foundation — 2026-12-03
@@ -545,7 +545,7 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `IMPLEMENTED IN REVIEW BRANCH`: operational catalog API requires business/branch-scoped membership; a customer-only membership no longer authorizes the internal catalog API. Public catalog discovery remains on the dedicated public catalog/directory functions.
 - `IMPLEMENTED IN REVIEW BRANCH`: `create_order_backend` now receives the authenticated user JWT through the user-scoped client, preserving its `auth.uid() = p_customer_id` security invariant.
 - `PLATFORM ROOT GATE`: use `mnty_platform_admin_list_custom_roles()`, which explicitly checks `private.platform_admins`; do not rely on `mnty_can_platform_admin()` because it delegates to the broader `mnty_can('admin')` role/permission engine.
-- `NOT DEPLOYED`: all code is in PR #74 only. Production Supabase Edge Functions and database grants/config remain unchanged pending CI and review.
+- `DEPLOYED TO PRODUCTION — 2026-12-03`: the integrated API source is now deployed as Edge Function `api` version 20 after CI passed. `verify_jwt=false` is retained from the existing function configuration because the handler performs its own Bearer token validation with `auth.getUser`; this is not a claim that the gateway enforces JWT validation.
 
 
 - `CI FIX`: Deno strict type-check flagged inference of `branchId` as null and empty membership arrays as `never[]`; the helper now has an explicit JSDoc contract and the API request context explicitly types the Supabase membership result.
@@ -561,3 +561,14 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `LIVE VERIFICATION`: registered platform owner returns `true` from both registry RPC and legacy compatibility helper; missing/anonymous identity returns `false`; anon EXECUTE is revoked and authenticated EXECUTE is granted; helper uses an empty search_path and delegates only to the registry RPC.
 - `NEGATIVE ROLE TEST`: DEMO rollback-safe test confirmed an unregistered tenant OWNER is denied, a temporarily registered actor is allowed, and removing that registry row denies again. Production currently has no separate non-registry active OWNER/ADMIN actor (all five active OWNER/ADMIN/SUPER_ADMIN memberships belong to the registered platform admin), so do not claim that a distinct negative production actor was tested.
 - `RELEASE ORDER`: database registry guard is now live. Do not deploy the integrated API Edge Function candidate until its route-by-route authorization tests, token validation, and read/write scope checks pass against this hardened helper. Production API v19 remains unchanged until that separate release gate is approved.
+
+
+## Production API v20 release record — 2026-12-03
+
+- `DEPLOYED`: Supabase Production Edge Function `api` is ACTIVE at version 20; deployment returned a new artifact SHA-256 and the existing `verify_jwt=false` setting was retained.
+- `SOURCE`: deployed only tracked `supabase/functions/api/index.ts` and `authorization.mjs` from `main`; the immutable v19 baseline remains preserved separately.
+- `AUTHORIZATION`: routes now use explicit authenticated user identity, registry-only platform-root RPC, and resource-specific tenant/business/branch membership checks for catalog, orders, payment-intent access, and cash confirmation.
+- `DATABASE`: registry guard migrations are applied in Production; registered admin positive check passed; missing/anonymous identity returned false; anon EXECUTE is revoked; authenticated EXECUTE is granted.
+- `CI`: source-verification and API candidate Deno type-check/authorization/route-contract tests passed in the merged PR #98 workflow.
+- `RUNTIME SMOKE — PENDING`: external HTTP health/unauthenticated-route checks could not be executed from the current environment; complete these before marking the API release fully accepted.
+- `NOT CERTIFIED`: do not mark the whole platform Production-ready. Remaining release gates include live authenticated negative tests with a separate non-registry tenant admin, route-by-route browser/API acceptance, Auth/OTP/OAuth end-to-end checks, RLS review, backups/restore, monitoring, and disaster recovery.
