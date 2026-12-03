@@ -15,6 +15,34 @@ function record(name, detail = {}) {
   report.checks.push({ name, ...detail });
 }
 
+async function bindCanonicalOriginToLocalPages(context) {
+  if (process.env.P6_LOCAL_PREVIEW !== "true") return;
+  await context.route("https://mantiqatix.github.io/mantiqatiX/**", async (route) => {
+    const request = route.request();
+    const requestUrl = new URL(request.url());
+    const localUrl = new URL(requestUrl.pathname + requestUrl.search, "http://127.0.0.1:4173");
+    try {
+      const response = await fetch(localUrl, {
+        method: request.method() === "HEAD" ? "HEAD" : "GET",
+      });
+      const body = request.method() === "HEAD"
+        ? undefined
+        : Buffer.from(await response.arrayBuffer());
+      await route.fulfill({
+        status: response.status,
+        headers: {
+          "content-type": response.headers.get("content-type") || "application/octet-stream",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+        body,
+      });
+    } catch {
+      await route.abort("failed");
+    }
+  });
+}
+
 async function capturePerformance(page) {
   return page.evaluate(() => {
     const navigation = performance.getEntriesByType("navigation")[0];
@@ -39,6 +67,7 @@ test("production public directory desktop, mobile, accessibility and performance
     viewport: { width: 1440, height: 1000 },
     reducedMotion: "reduce",
   });
+  await bindCanonicalOriginToLocalPages(desktopContext);
   const desktop = await desktopContext.newPage();
   const pageErrors = [];
   const consoleErrors = [];
@@ -95,6 +124,10 @@ test("production public directory desktop, mobile, accessibility and performance
     scripts: Array.from(document.scripts).map((script) => script.src || "inline"),
     readyState: document.readyState,
   }));
+  if (process.env.P6_LOCAL_PREVIEW === "true") {
+    expect(initialPageSnapshot.origin).toBe("https://mantiqatix.github.io");
+    expect(initialPageSnapshot.pathname).toBe("/mantiqatiX/");
+  }
   console.log("P6_INITIAL_PAGE_SNAPSHOT=" + JSON.stringify(initialPageSnapshot));
   console.log("P6_INITIAL_BROWSER_DIAGNOSTICS=" + JSON.stringify({ pageErrors, consoleErrors, failedRequests, scriptResponses }));
   const entryScriptPath = initialPageSnapshot.scripts.find((value) => value !== "inline") || "";
@@ -204,6 +237,7 @@ test("production public directory desktop, mobile, accessibility and performance
     hasTouch: true,
     reducedMotion: "reduce",
   });
+  await bindCanonicalOriginToLocalPages(mobileContext);
   const mobile = await mobileContext.newPage();
   await mobile.addInitScript(() => {
     window.__p6Perf = { lcp: 0, cls: 0 };
