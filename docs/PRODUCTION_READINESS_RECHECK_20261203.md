@@ -121,3 +121,25 @@ The DEMO project is **not Production** and was not modified or used as the autho
 ## 5C. Stale schema mapping in the browser client
 
 `src/lib/supabaseClient.ts` still exports `SUPABASE_PRODUCTION_SCHEMA_MAPPING` with an 11-table legacy contract (including `products`, `wallets`, `live_orders`, `subscribers` and `customer_accounts`). The live Production schema contains 138 public tables and uses current names such as `catalog_items`, `catalog_item_prices`, `orders`, `wallet_accounts`, `user_memberships`, `tenants` and `branches`. The old constant is documentation/metadata, not a database migration or live schema source; do not use it to generate API contracts or permission logic. Replace it only after generating current types from the live schema and identifying any code consumers.
+
+## 5D. Four remaining SECURITY DEFINER search_path hardening candidates
+
+A fresh Production read-back confirmed four more registry-authorized SECURITY DEFINER functions have non-empty function search paths:
+
+| Function | Current search_path | anon EXECUTE | authenticated EXECUTE | service_role EXECUTE |
+|---|---|---:|---:|---:|
+| `admin_create_global_ad` | `public, pg_temp` | false | true | false |
+| `fulfill_digital_page_publish` | `public, pg_temp` | false | true | false |
+| `review_mantigo_captain_application` | `public` | false | true | false |
+| `set_mantigo_financial_config_backend` | `public` | false | true | false |
+
+All four already check `public.mnty_can_platform_admin()`; the registry guard is not the missing control. A minimal read-back proposal under `supabase/proposals/SECURITY_DEFINER_SEARCH_PATH_HARDENING.sql` retains each live function body and changes only its function-level `search_path` to the empty path. It preserves the explicit browser ACL contract: revoke PUBLIC/anon and grant authenticated only (service_role remains denied). Static tests were added to source-verification CI. No production function definition or grant has been changed.
+
+## 5E. AI Studio Edge Function deployment drift
+
+The live `ai-studio-assist` Edge Function is ACTIVE version 1 with `verify_jwt=true`. Its deployed `request.mjs` matches `main`, but the deployed `index.ts` and `_shared/platform-root.mjs` differ from current `main`:
+
+- Live code queries `user_memberships` and treats an ACTIVE, globally-scoped `SUPER_ADMIN` membership with `scope=PLATFORM` and `full_control=true` as platform-root authority.
+- Current `main` uses the authenticated `mnty_platform_admin_list_custom_roles()` RPC, which is registry-guarded through `private.platform_admins`; it accepts only a successful JSON-array result and does not infer root authority from membership labels.
+
+Keep `verify_jwt=true`. The source-verification workflow already type-checks the candidate and runs strict AI Studio registry tests. Deploy the exact tested `main` files only after isolated authenticated positive/negative smoke tests; do not enable the frontend feature flag until the deployed files are read back and verified. This recheck did not deploy the function.
