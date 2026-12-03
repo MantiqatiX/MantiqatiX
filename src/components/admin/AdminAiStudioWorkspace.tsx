@@ -1296,7 +1296,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                   )}
                 </section>
 
-                <section className="flex min-h-[360px] min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white" aria-label="معاينة المشروع">
+                <section className={`mx-auto flex min-h-[360px] w-full min-w-0 ${previewWidths[previewSize]} flex-col overflow-hidden rounded-2xl border border-white/10 bg-white`} aria-label="معاينة المشروع">
                   <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2.5" dir="rtl">
                     <div className="min-w-0">
                       <p className="text-[10px] font-black text-slate-800">المعاينة المباشرة</p>
