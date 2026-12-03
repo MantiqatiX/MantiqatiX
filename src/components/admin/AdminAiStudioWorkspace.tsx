@@ -4,12 +4,15 @@ import { approveLocalChangeProposal, buildSandboxPreviewDocument, buildUnifiedPa
 import {
   ArrowUp,
   CircleDot,
+  ChevronDown,
+  ChevronRight,
   Code2,
   ExternalLink,
   Eye,
   FileCode2,
   Files,
   Folder,
+  FolderOpen,
   GitBranch,
   History,
   LockKeyhole,
@@ -24,11 +27,20 @@ import {
   Smartphone,
   Sparkles,
   Tablet,
+  X,
 } from 'lucide-react';
 
 type RepositoryFile = {
   path: string;
   size: number;
+};
+
+type RepositoryTreeNode = {
+  name: string;
+  path: string;
+  type: 'folder' | 'file';
+  file?: RepositoryFile;
+  children: RepositoryTreeNode[];
 };
 
 type RepositoryTreeStatus = 'loading' | 'ready' | 'partial' | 'error';
@@ -60,6 +72,30 @@ const writeLocalDraft = (path: string, content: string, original: string): boole
   }
 };
 
+const buildRepositoryTree = (files: RepositoryFile[]): RepositoryTreeNode[] => {
+  const root: RepositoryTreeNode = { name: '', path: '', type: 'folder', children: [] };
+  for (const file of files) {
+    const segments = file.path.split('/').filter(Boolean);
+    let parent = root;
+    let currentPath = '';
+    segments.forEach((segment, index) => {
+      currentPath = currentPath ? currentPath + '/' + segment : segment;
+      const isFile = index === segments.length - 1;
+      let node = parent.children.find((item) => item.name === segment);
+      if (!node) {
+        node = { name: segment, path: currentPath, type: isFile ? 'file' : 'folder', ...(isFile ? { file } : {}), children: [] };
+        parent.children.push(node);
+      }
+      parent = node;
+    });
+  }
+  const sortNodes = (nodes: RepositoryTreeNode[]) => {
+    nodes.sort((a, b) => a.type !== b.type ? (a.type === 'folder' ? -1 : 1) : a.name.localeCompare(b.name));
+    nodes.forEach((node) => sortNodes(node.children));
+  };
+  sortNodes(root.children);
+  return root.children;
+};
 const isBrowsableRepositoryPath = (path: string, size: number) => {
   const allowedRoots = ['src/', 'supabase/functions/', 'scripts/', 'docs/'];
   const allowedRoot = allowedRoots.some((root) => path.startsWith(root));
@@ -115,6 +151,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [repositoryStatus, setRepositoryStatus] = useState<RepositoryTreeStatus>('loading');
   const [repositoryWasTruncated, setRepositoryWasTruncated] = useState(false);
   const [repositorySearch, setRepositorySearch] = useState('');
+  const [expandedFolders, setExpandedFolders] = useState<string[]>(['src', 'supabase', 'scripts', 'docs']);
+  const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [treeReload, setTreeReload] = useState(0);
   const [selectedFile, setSelectedFile] = useState('');
   const [fileContent, setFileContent] = useState('');
@@ -339,6 +377,55 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const visibleRepositoryFiles = repositoryFiles
     .filter((file) => file.path.toLocaleLowerCase().includes(repositorySearch.trim().toLocaleLowerCase()))
     .slice(0, 100);
+  const repositoryTree = buildRepositoryTree(visibleRepositoryFiles);
+
+  const openRepositoryFile = (path: string) => {
+    setSelectedFile(path);
+    setOpenFiles((files) => files.includes(path) ? files : [...files, path]);
+    setSurface('code');
+    setMobilePane('workspace');
+  };
+
+  const closeRepositoryFile = (path: string) => {
+    setOpenFiles((files) => {
+      const next = files.filter((file) => file !== path);
+      if (selectedFile === path) {
+        const previousIndex = files.indexOf(path);
+        const nextPath = next[Math.max(0, previousIndex - 1)] || next[previousIndex] || '';
+        setSelectedFile(nextPath);
+        if (!nextPath) setSurface('preview');
+      }
+      return next;
+    });
+  };
+
+  const renderRepositoryNode = (node: RepositoryTreeNode, depth = 0): React.ReactNode => {
+    if (node.type === 'file' && node.file) {
+      return (
+        <button key={node.path} type="button" onClick={() => openRepositoryFile(node.path)}
+          aria-pressed={selectedFile === node.path}
+          className={'flex w-full items-center gap-2 rounded-lg py-2 text-left text-[10px] transition hover:bg-white/5 ' + (selectedFile === node.path ? 'bg-indigo-500/15 text-indigo-100' : 'text-slate-400')}
+          style={{ paddingInlineStart: String(depth * 12 + 10) + 'px', paddingInlineEnd: '10px' }} title={node.path}>
+          <FileCode2 className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
+          <span className="min-w-0 flex-1 truncate" dir="ltr">{node.name}</span>
+        </button>
+      );
+    }
+    const expanded = expandedFolders.includes(node.path);
+    return (
+      <div key={node.path}>
+        <button type="button" onClick={() => setExpandedFolders((folders) => expanded ? folders.filter((path) => path !== node.path) : [...folders, node.path])}
+          aria-expanded={expanded}
+          className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[10px] font-bold text-slate-300 transition hover:bg-white/5"
+          style={{ paddingInlineStart: String(depth * 12 + 8) + 'px' }}>
+          {expanded ? <ChevronDown className="h-3 w-3 shrink-0 text-slate-500" /> : <ChevronRight className="h-3 w-3 shrink-0 text-slate-500" />}
+          {expanded ? <FolderOpen className="h-3.5 w-3.5 shrink-0 text-amber-300" /> : <Folder className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
+          <span className="truncate" dir="ltr">{node.name}</span>
+        </button>
+        {expanded && <div>{node.children.map((child) => renderRepositoryNode(child, depth + 1))}</div>}
+      </div>
+    );
+  };
 
   return (
     <section
@@ -442,19 +529,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <button type="button" onClick={() => setTreeReload((value) => value + 1)} className="text-[10px] font-bold text-indigo-300 hover:text-indigo-200">إعادة المحاولة</button>
                     </div>
                   )}
-                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.map((file) => (
-                    <button
-                      key={file.path}
-                      type="button"
-                      onClick={() => { setSelectedFile(file.path); setSurface('code'); }}
-                      aria-pressed={selectedFile === file.path}
-                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[10px] transition hover:bg-white/5 ${selectedFile === file.path ? 'bg-indigo-500/15 text-indigo-100' : 'text-slate-400'}`}
-                      title={file.path}
-                    >
-                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
-                      <span className="min-w-0 flex-1 truncate" dir="ltr">{file.path}</span>
-                    </button>
-                  ))}
+                  {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && repositoryTree.map((node) => renderRepositoryNode(node))}
                   {(repositoryStatus === 'ready' || repositoryStatus === 'partial') && visibleRepositoryFiles.length === 0 && (
                     <p className="px-2 py-4 text-center text-[10px] text-slate-500">لا توجد ملفات مطابقة للبحث.</p>
                   )}
@@ -652,6 +727,24 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
                   </div>
                 </div>
+                {openFiles.length > 0 && (
+                  <div role="tablist" aria-label="الملفات المفتوحة" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-black/10 px-2 py-1.5" dir="ltr">
+                    {openFiles.map((path) => (
+                      <div key={path} role="presentation" className={'flex shrink-0 items-center rounded-lg border ' + (selectedFile === path ? 'border-indigo-300/25 bg-indigo-400/10' : 'border-transparent bg-transparent hover:bg-white/5')}>
+                        <button type="button" role="tab" aria-selected={selectedFile === path}
+                          onClick={() => { setSelectedFile(path); setSurface('code'); setMobilePane('workspace'); }}
+                          title={path} className={'max-w-[180px] truncate px-2.5 py-2 text-[10px] font-mono ' + (selectedFile === path ? 'text-indigo-100' : 'text-slate-400')}>
+                          {path.split('/').pop()}
+                        </button>
+                        <button type="button" onClick={() => closeRepositoryFile(path)}
+                          aria-label={'إغلاق الملف ' + path.split('/').pop()} title="إغلاق التبويب"
+                          className="rounded-md p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white">
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {fileReadStatus === 'loading' && <div className="flex flex-1 items-center justify-center text-xs text-slate-500">جارٍ تحميل محتوى الملف...</div>}
                 {fileReadStatus === 'error' && <div role="alert" className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-rose-200">تعذر قراءة الملف من GitHub. اختر ملفاً آخر أو أعد المحاولة من مستكشف الملفات.</div>}
                 {fileReadStatus === 'idle' && <div className="flex flex-1 items-center justify-center p-6 text-center text-xs leading-6 text-slate-500">اختر ملفاً من مستكشف الملفات لعرض محتواه وتحرير مسودة محلية.</div>}
