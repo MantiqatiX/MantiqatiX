@@ -14,6 +14,8 @@ import {
   renameOrMoveLocalStudioFile,
   saveLocalStudioFile,
   LOCAL_STUDIO_PROJECTS_KEY,
+  buildLocalStudioProjectTree,
+  filterLocalStudioProjectTree,
 } from "./aiStudioLocalProjects";
 
 test("creates a local project with an Arabic HTML starter file", () => {
@@ -138,4 +140,33 @@ test("deletes one local project and enforces project capacity for duplication/im
   const archive = exportLocalStudioProject(many[0]);
   assert.ok(archive);
   if (archive) assert.deepEqual(importLocalStudioProject(many, archive), { ok: false, reason: "size_limit" });
+});
+
+
+test("builds a nested local project tree and hides empty-folder markers", () => {
+  const tree = buildLocalStudioProjectTree({
+    "index.html": "<html></html>",
+    "src/components/App.tsx": "export default 1;",
+    "src/styles/site.css": "body{}",
+    "public/empty/.keep": "",
+  });
+  assert.deepEqual(tree.map((node) => node.name), ["public", "src", "index.html"]);
+  assert.deepEqual(tree[0].children.map((node) => node.name), ["empty"]);
+  assert.deepEqual(tree[1].children.map((node) => node.name), ["components", "styles"]);
+  assert.equal(tree[1].children[0].children[0].filePath, "src/components/App.tsx");
+  assert.equal(tree[0].children[0].filePath, undefined);
+});
+
+test("filters the project tree while retaining matching parent folders", () => {
+  const tree = buildLocalStudioProjectTree({
+    "src/components/App.tsx": "",
+    "src/components/Card.tsx": "",
+    "src/styles/site.css": "",
+    "README.md": "",
+  });
+  const filtered = filterLocalStudioProjectTree(tree, "App.tsx");
+  assert.deepEqual(filtered.map((node) => node.name), ["src"]);
+  assert.deepEqual(filtered[0].children.map((node) => node.name), ["components"]);
+  assert.deepEqual(filtered[0].children[0].children.map((node) => node.name), ["App.tsx"]);
+  assert.equal(filterLocalStudioProjectTree(tree, "").length, tree.length);
 });
