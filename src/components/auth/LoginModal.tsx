@@ -140,15 +140,10 @@ export const LoginModal: React.FC = () => {
     }
   };
 
-  const handleSignOut = async () => {
+  const handleSignOut = () => {
     setErrorMsg('');
     setNotice('');
-    try {
-      await supabase?.auth.signOut();
-      logout();
-    } catch {
-      setErrorMsg('تعذر إنهاء الجلسة الآن. حاول مرة أخرى.');
-    }
+    logout();
   };
 
   return (
