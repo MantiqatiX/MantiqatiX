@@ -20,7 +20,7 @@ const exactlyOne = (pattern, label) => {
 
 assert.match(html, /<html[^>]*lang="ar"[^>]*dir="rtl"/, 'P15_SEO_LANGUAGE_INVALID: Arabic RTL document metadata is required.');
 assert.match(html, /<title>MantiqatiX - الدليل العام للأنشطة والخدمات<\/title>/, 'P15_SEO_TITLE_MISSING: public title is missing.');
-assert.match(html, new RegExp(`<meta name="description" content="${description.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), 'P15_SEO_DESCRIPTION_MISSING: public description is missing.');
+assert.ok(html.includes(`<meta name="description" content="${description}"`), 'P15_SEO_DESCRIPTION_MISSING: public description is missing.');
 exactlyOne(/<link rel="canonical" href="https:\/\/mantiqatix\.github\.io\/mantiqatiX\/"\s*\/>/g, 'canonical link');
 exactlyOne(/<meta property="og:url" content="https:\/\/mantiqatix\.github\.io\/mantiqatiX\/"\s*\/>/g, 'Open Graph URL');
 exactlyOne(/<meta property="og:image" content="https:\/\/mantiqatix\.github\.io\/mantiqatiX\/assets\/aistudio\/9db84106-5e82-4728-8045-566110fcff3a_506a1bed\.png"\s*\/>/g, 'absolute Open Graph image');
