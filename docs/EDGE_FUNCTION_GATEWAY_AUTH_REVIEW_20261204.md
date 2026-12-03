@@ -16,7 +16,7 @@ This is a source review, not a penetration test or proof that every secret is co
 | `directory-listings` | Live manifest | Public directory placeholder | Currently returns an empty/disabled directory response; no business contact/listing payload is exposed. |
 | `health` | Live manifest | Monitoring only | Requires the configured health-monitor token in the Authorization header before returning service/database diagnostics. |
 | `mantigo-payment-intent` | v6 | Authenticated customer payment initiation | Manually validates the Bearer token with `auth.getUser` and scopes the ledger lookup to `customer_id = user.id`. v6 has a retry/reservation gap; candidate PR #158 is not deployed. |
-| `mnty-push-dispatch` | Live manifest | Internal push dispatch only | Requires the `x-push-dispatch-secret` value to match the server-side configured secret before sending notifications. |
+| `mnty-push-dispatch` | Live manifest | Internal push dispatch only | Requires the `x-mnty-push-secret` value to match the server-side configured secret before sending notifications. Current main adds typed secret data and safer unknown-error normalization; deployed v5 is preserved as a snapshot. |
 | `paymob-webhook` | v11 | Payment-provider callback | Verifies Paymob HMAC. The deployed MantiGO callback path still has the known event-FK/atomicity defect; PR #135 is not deployed. |
 | `payment-webhook` | Live manifest | Payment-provider callback | Verifies `x-payment-signature` using `PAYMENT_WEBHOOK_SECRET` and rejects timestamps outside the five-minute freshness window. |
 | `public-catalog` | Live manifest | Public read-only catalog | No write path; customer contact visibility is filtered through explicit public-contact consent. |
