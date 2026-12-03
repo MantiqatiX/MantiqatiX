@@ -67,41 +67,10 @@ export const WalletModal: React.FC = () => {
 
   const handleExecuteOperation = async (e: React.FormEvent) => {
     e.preventDefault();
-    setOpFeedback(null);
-
-    const defaultLabels: Record<WalletTransactionType, string> = {
-      deposit: 'شحن رصيد المحفظة الإلكترونية عبر Paymob',
-      withdrawal: 'سحب رصيد من المحفظة',
-      commission_deduction: 'سداد اشتراك الباقة الشهرية الثابت (بدون عمولات بيعية)',
-      ad_payment: 'سداد حملة إعلانية ممولة',
-      admin_free_ad_grant: 'منحة إعلان ممول مجاني 100% من الإدارة (0 ج.م)',
-      cashback: 'إضافة كاش باك ومكافأة ولاء',
-      credit_settlement: 'تسوية مديونية حد الائتمان',
-    };
-
-    const res = performWalletTransaction({
-      walletId: currentWallet.id,
-      type: opType,
-      amount: opType === 'admin_free_ad_grant' ? 0 : opAmount,
-      description: opDescription.trim() || defaultLabels[opType],
-      paymentMethod: opType === 'admin_free_ad_grant' ? 'admin_grant' : opChannel,
-      isFreeAdminGrant: opType === 'admin_free_ad_grant',
-    });
-
-    if (!res.success) {
-      setOpFeedback({ type: 'error', text: res.error || 'تعذر إتمام العملية المالية.' });
-      return;
-    }
-
-
     setOpFeedback({
-      type: 'success',
-      text:
-        opType === 'admin_free_ad_grant'
-          ? 'تم اعتماد منحة الإعلان الممول المجاني للإدارة (0 ج.م) وتسجيلها في السجل المالي بنجاح!'
-          : `تم تأكيد العملية من الخادم وتحديث الرصيد المتاح إلى ${res.transaction?.balanceAfter.toLocaleString('ar-EG')} ج.م`,
+      type: 'error',
+      text: 'العملية غير متاحة: دفتر Supabase المالي لم يُربط ويُختبر بعد. لم يتم تغيير الرصيد أو تسجيل حركة مالية.',
     });
-    setOpDescription('');
   };
 
   return (
