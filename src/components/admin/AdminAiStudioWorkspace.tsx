@@ -1354,7 +1354,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                         className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                     )}
                     {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
-                      <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent && !selectedLocalProjectFile}
+                      <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent}
                         className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">{selectedLocalProjectFile ? 'حفظ المشروع' : 'حفظ المسودة'}</button>
                     )}
                     <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
@@ -1431,13 +1431,14 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                         <button type="button" onClick={formatSelectedDraft} aria-keyshortcuts="Control+Shift+F Meta+Shift+F" className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                       )}
                       {selectedLocalProjectFile && (
-                        <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent && !selectedLocalProjectFile}
+                        <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent}
                           className="rounded-lg bg-emerald-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:opacity-40">{selectedLocalProjectFile ? 'حفظ المشروع' : 'حفظ المسودة'}</button>
                       )}
                       <button type="button" onClick={() => setSurface('code')} className="rounded-lg border border-white/10 px-3 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5">فتح المحرر كاملاً</button>
                     </div>
                   </header>
                   {formattingError && <p role="alert" className="border-b border-rose-300/20 bg-rose-300/5 px-3 py-2 text-[9px] text-rose-200">{formattingError}</p>}
+                  {editorSaveNotice && <p role="status" className="border-b border-emerald-300/20 bg-emerald-300/5 px-3 py-2 text-[9px] text-emerald-200">{editorSaveNotice}</p>}
                   {fileReadStatus === 'loaded' ? (
                     <div className="flex min-h-0 flex-1 overflow-hidden">
                       <div aria-hidden="true" className="w-10 shrink-0 overflow-hidden border-r border-white/10 bg-black/15 pt-4 text-right font-mono text-[10px] leading-6 text-slate-600">
