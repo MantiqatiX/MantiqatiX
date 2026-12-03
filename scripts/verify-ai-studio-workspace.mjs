@@ -143,6 +143,15 @@ assert.match(workspace, /setFileContent\(localContent\)/);
 assert.match(workspace, /setFileContent\(result.project\?\.files\[cleanPath\] \?\? ''\)/);
 assert.match(workspace, /if \(!parseLocalProjectFileRef\(selectedFile\)\) writeLocalDraft/);
 assert.match(workspace, /localStorage\.setItem\(LOCAL_STUDIO_PROJECTS_KEY/);
+assert.match(workspace, /localDraftStoragePrefix/);
+assert.match(workspace, /otherDraftChars \+ content\.length > 400_000/);
+assert.match(workspace, /setDraftContent\(readLocalDraft\(selectedFile\) \?\? localContent\)/);
+assert.match(workspace, /setDraftContent\(readLocalDraft\(reference\) \?\? content\)/);
+assert.match(workspace, /writeLocalDraft\(selectedFile, value, fileContent\)/);
+assert.match(workspace, /pendingDraft/);
+assert.match(workspace, /writeLocalDraft\(oldReference, originalContent, originalContent\)/);
+assert.match(workspace, /writeLocalDraft\(selectedFile, draftContent, draftContent\)/);
+
 
 assert.match(workspace, /حفظ المشروع/);
 assert.match(localProjects, /LOCAL_STUDIO_MAX_PROJECTS = 12/);
