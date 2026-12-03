@@ -135,3 +135,43 @@ The current-main route-by-route inventory is recorded in [Frontend API Migration
 - A successful Edge Function deployment does not prove a real Paymob transaction or settlement.
 - LocalStorage or browser state is not an authorization source.
 - No Production data, Auth settings, SQL, RLS, grants, Edge Function, payment, wallet, order, or user record was changed in this audit.
+
+
+## P6 live release recheck — 2026-12-04
+
+### GitHub Pages deployment
+- Current main after the Pages deployment-verification fix: `c0e88d851d88997499d632e14822090f17382aef`.
+- Main Pages run `47222298499` completed successfully: build, TypeScript, Pages deploy, canonical URL smoke checks, and deployed JavaScript/CSS asset verification all passed.
+- PR #153 (deploy-job checkout + workflow safety guard) was merged. The earlier main run `47221239384` had passed build/deploy but failed before asset verification because the deploy job had no checkout; the merged fix closes that workflow defect.
+- Public directory browser acceptance is still a separate gate. Current-main Draft PR #150 adds local-preview and post-deploy Playwright/axe checks. Its first run failed because the source-verification job pointed Playwright at the production URL instead of the local preview; the branch was updated to use the local preview URL, the CORS-allowlisted origin `127.0.0.1:5173`, and a strict `GITHUB_PAGES` preview. It also requires no serious/critical axe violations, measured LCP, and CLS < 0.1. These latest branch commits do not yet have exact-head CI evidence; PR #150 also needs reconciliation with the current main commit.
+- Result: Pages deployment and asset delivery are now verified; full browser boot/API/accessibility/mobile/performance acceptance is **not yet verified**.
+
+### Migration source parity
+- Production Supabase still reports 328 applied migration-ledger entries and 138 public tables.
+- The repository contains only four tracked SQL migration files. The purported master baseline `20261110_mantiqatix_master_production_schema.sql` contains only 7 `CREATE TABLE` statements, 7 policies, zero function definitions, and zero triggers. It is therefore not a complete replayable schema baseline for the current Production database.
+- Do not reset/replay Production or treat this four-file directory as a complete restore source. A reconciled schema/migration export and isolated restore drill remain required.
+
+### P0 financial and provider state
+- Current-main Draft PR #149 now fails closed for pending settlement creation with HTTP 503 until an actor/tenant/business/beneficiary-scoped SQL contract exists. Its exact-head source verification and Pages build passed. Production `settlement-financial-atomic` v5 remains active and still posts `SETTLED` transactions from client-supplied amount/beneficiary fields after only tenant-level finance membership; no Production function was changed.
+- Current-main Draft PR #146 passed source verification and Pages build for Paymob/MantiGO callback disposition and atomicity. The live Paymob webhook v11 HMAC-SHA512 check is correct. The live MantiGO event insert still attempts to use a MantiGO ledger ID in `payment_provider_events.payment_intent_id`, whose FK points to `payment_intents(id)`; the candidate correctly uses NULL for this relation and stores ledger correlation separately. The proposal remains source-only; staging concurrency/failure injection and Paymob Test Mode are outstanding.
+- Current-main Draft PR #148 passed source verification and Pages build for a permanent private SMM bootstrap-consumed latch. Production still has one SMM admin row and an Auth-user cascade FK; deleting the last Auth user can empty the registry and re-open first-signup bootstrap. No Production migration or Auth action was performed.
+- PR #149, #146 and #148 are source candidates only; no SQL migration, GRANT, RLS/Auth change, Edge Function deployment, payment, settlement, or SMM mutation occurred.
+
+### P6 backup and source parity
+- PR #140's Node test fix for `import.meta.env?.BASE_URL` is branch-only and awaits exact-head CI. No Supabase Production PITR/restore drill has been run; only the `main` Supabase branch exists.
+- Source-parity PR #156 is still failing Deno typecheck at `facebook-page-import/index.ts` (TS2345) and is not merge-ready. The 45 active Production Edge Function source inventory is not yet fully reconciled to a passing source tree.
+
+### Updated P6 gate decision
+| Gate | Result |
+|---|---|
+| Main Build / TypeScript | PASS |
+| Pages Deployment / JS+CSS asset verification | PASS |
+| Local browser E2E | NOT VERIFIED on latest exact head |
+| Deployed browser E2E | NOT VERIFIED |
+| Accessibility axe (serious/critical) | NOT VERIFIED |
+| Mobile viewport | NOT VERIFIED |
+| LCP / CLS | NOT VERIFIED |
+| Supabase backup / restore | NOT VERIFIED |
+| Full source/migration parity | BLOCKED |
+
+**P6 decision: BLOCKED.** The public Pages build is deployed and its assets verified, but full browser acceptance, accessibility, mobile, performance and database backup/restore remain open. P0 financial settlement authorization and SMM bootstrap lifecycle remain release blockers. No Production changes were made during this recheck.
