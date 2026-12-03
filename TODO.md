@@ -681,4 +681,4 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `TESTS`: covers HTML indentation, text preservation, CRLF, void elements, malformed nesting, sensitive elements, and file-size limits.
 - `VALIDATION`: source-verification run `47202142307` and Pages build run `47202142329` passed; TypeScript and production frontend build passed.
 - `MERGE`: `984a479fe38d7c37ee65f937a1a6a6dcccae3cc9`.
-- `UI LABEL`: current follow-up updates the action label to distinguish JSON from HTML formatting.
+- `UI LABEL`: editor and split view now label the action correctly as `تنسيق JSON` or `تنسيق HTML` based on the selected file. PR #111 passed source verification, TypeScript, production frontend build, and Pages build; merge commit `3dc6ad930d47cb922baa665c5efa82469ba359c7`.
