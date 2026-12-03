@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import {
   buildPublicActivityShareUrl,
+  buildPublicBranchShareUrl,
   buildPublicDirectorySearchText,
   fetchPublicDirectory,
   getPublicActivityDistanceKm,
@@ -224,6 +225,10 @@ export const PublicDirectoryLanding: React.FC = () => {
     () => new URLSearchParams(window.location.search).get('activity') || '',
     [],
   );
+  const requestedBranchId = useMemo(
+    () => new URLSearchParams(window.location.search).get('branch_id') || '',
+    [],
+  );
   const sharedActivity = useMemo(
     () => sharedActivitySlug
       ? activities.find((activity) => activity.id === sharedActivitySlug || activity.slug === sharedActivitySlug) || null
@@ -241,7 +246,7 @@ export const PublicDirectoryLanding: React.FC = () => {
       setLoading(false);
       return () => { active = false; };
     }
-    void fetchPublicDirectory().then((rows) => {
+    void fetchPublicDirectory(sharedActivitySlug ? { slug: sharedActivitySlug, branchId: requestedBranchId || undefined } : {}).then((rows) => {
       if (active) setActivities(rows);
     }).catch((error) => {
       console.warn('Public directory request failed:', error instanceof Error ? error.message : 'UNKNOWN');
@@ -250,7 +255,12 @@ export const PublicDirectoryLanding: React.FC = () => {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, []);
+  }, [sharedActivitySlug, requestedBranchId]);
+
+  const selectedBranch = useMemo(
+    () => sharedActivity?.branches.find((branch) => branch.id === sharedActivity.selectedBranchId) || null,
+    [sharedActivity],
+  );
 
   const categories = useMemo(
     () => Array.from(new Set(activities.map((activity) => activity.category).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar')),
@@ -358,7 +368,27 @@ export const PublicDirectoryLanding: React.FC = () => {
             <p className="text-xs font-black text-emerald-700">دليل الأنشطة {sharedActivity.category ? ` · ${sharedActivity.category}` : ''}{sharedActivity.activitySpecialty ? ` · ${sharedActivity.activitySpecialty}` : ''}</p>
             <h1 className="mt-3 text-2xl font-black text-slate-950 sm:text-3xl">{sharedActivity.name}</h1>
             {sharedActivity.description ? <p className="mt-3 max-w-3xl text-sm leading-8 text-slate-600">{sharedActivity.description}</p> : null}
+            {selectedBranch ? <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700">الفرع المحدد: {selectedBranch.name}{selectedBranch.code ? ` · ${selectedBranch.code}` : ''}</p> : null}
           </header>
+          {sharedActivity.branches.length > 1 ? (
+            <nav aria-label="فروع النشاط" className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="mb-3 text-sm font-black text-slate-900">فروع النشاط</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {sharedActivity.branches.map((branch) => {
+                  const active = branch.id === sharedActivity.selectedBranchId;
+                  const href = buildPublicBranchShareUrl(window.location.href, sharedActivity, branch);
+                  return (
+                    <a key={branch.id} href={href} aria-current={active ? 'page' : undefined} className={`rounded-xl border p-4 transition ${active ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-slate-50 hover:border-emerald-400'}`}>
+                      <span className="block text-sm font-black text-slate-900">{branch.name || 'فرع'}</span>
+                      {branch.address ? <span className="mt-1 block text-xs leading-6 text-slate-600">{branch.address}</span> : null}
+                      {branch.phoneDisplay ? <span className="mt-1 block text-xs font-bold text-slate-600">{branch.phoneDisplay}</span> : null}
+                      {branch.googleMapsUrl ? <span className="mt-2 block text-xs font-black text-emerald-700">عرض الموقع على الخريطة</span> : null}
+                    </a>
+                  );
+                })}
+              </div>
+            </nav>
+          ) : null}
           <section className="mt-6" aria-label={`تفاصيل نشاط ${sharedActivity.name}`}>
             <ActivityCard activity={sharedActivity} expanded onToggle={() => setExpandedId(sharedActivity.id)} />
           </section>
