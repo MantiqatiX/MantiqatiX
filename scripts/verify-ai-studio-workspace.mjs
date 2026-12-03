@@ -27,17 +27,17 @@ assert.match(workspace, /const allowedRoots = \['src\/', 'supabase\/functions\/'
 assert.match(workspace, /size <= 180_000/);
 assert.match(workspace, /content\.length > 220_000/);
 assert.doesNotMatch(workspace, /Authorization\s*:/i);
-assert.doesNotMatch(workspace, /method\\s*:\\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
+assert.doesNotMatch(workspace, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
 assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
-assert.match(workspace, /supabase\\.functions\\.invoke\\('ai-studio-assist'/);
+assert.match(workspace, /supabase\.functions\.invoke\('ai-studio-assist'/);
 
-assert.match(edgeFunction, /service\\.auth\\.getUser\\(token\\)/);
-assert.match(edgeFunction, /some\\(isPlatformRootMembership\\)/);
+assert.match(edgeFunction, /service\.auth\.getUser\(token\)/);
+assert.match(edgeFunction, /some\(isPlatformRootMembership\)/);
 assert.match(edgeFunction, /GEMINI_API_KEY/);
-assert.match(edgeFunction, /gemini-3\\.8-flash/);
-assert.match(edgeFunction, /generativelanguage\\.googleapis\\.com\\/v1beta\\/interactions/);
+assert.match(edgeFunction, /gemini-3\.8-flash/);
+assert.match(edgeFunction, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
 assert.match(edgeFunction, /store: false/);
-assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\\s*:\\s*['"]\\*['"]/);
+assert.doesNotMatch(edgeFunction, /Access-Control-Allow-Origin['"]?\s*:\s*['"]\*['"]/);
 assert.doesNotMatch(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
 
 console.log('PASS: AI Studio workspace is mounted only in the admin AI tab.');
