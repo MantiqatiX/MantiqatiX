@@ -673,7 +673,15 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       return;
     }
     setLocalProjects(result.projects);
-    openLocalProjectFile(path.trim());
+    const cleanPath = path.trim();
+    const reference = localProjectFileRef(activeLocalProject.id, cleanPath);
+    setSelectedFile(reference);
+    setOpenFiles((files) => files.includes(reference) ? files : [...files, reference]);
+    setFileContent(result.project?.files[cleanPath] ?? '');
+    setDraftContent(result.project?.files[cleanPath] ?? '');
+    setFileReadStatus('loaded');
+    setSurface('code');
+    setMobilePane('workspace');
   };
 
   const renameOrMoveProjectFile = (path: string) => {
