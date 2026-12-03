@@ -285,6 +285,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const previewTokenRef = useRef('');
   const [patchExportError, setPatchExportError] = useState('');
   const [formattingError, setFormattingError] = useState('');
+  const [editorSaveNotice, setEditorSaveNotice] = useState('');
+  const editorShortcutsRef = useRef<{ save: () => void; format: () => void }>({ save: () => {}, format: () => {} });
   const canRunHtmlPreviewNow = fileReadStatus === 'loaded' && isPreviewableHtml(selectedFile, draftContent);
 
   const startPanelResize = (panel: 'files' | 'assistant', event: React.PointerEvent<HTMLDivElement>) => {
@@ -925,6 +927,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       return;
     }
     setFormattingError('');
+    setEditorSaveNotice('');
   };
 
   const saveSelectedLocalProjectFile = () => {
@@ -942,7 +945,45 @@ export const AdminAiStudioWorkspace: React.FC = () => {
       setFormattingError('');
     }
     setPatchExportError('');
+    setEditorSaveNotice('تم حفظ الملف في المشروع المحلي.');
   };
+
+  const saveWorkspaceDraft = () => {
+    if (fileReadStatus !== 'loaded' || !selectedFile) return;
+    if (selectedLocalProjectFile) {
+      saveSelectedLocalProjectFile();
+      return;
+    }
+    if (!writeLocalDraft(selectedFile, draftContent, fileContent)) {
+      setFormattingError('تعذر حفظ المسودة محلياً. تحقق من مساحة المتصفح.');
+      return;
+    }
+    setFormattingError('');
+    setEditorSaveNotice('تم حفظ المسودة على هذا المتصفح فقط؛ لم يتم تعديل GitHub.');
+  };
+
+  const formatWorkspaceDraft = () => {
+    if (canFormatSelectedSource) formatSelectedDraft();
+  };
+
+  editorShortcutsRef.current = { save: saveWorkspaceDraft, format: formatWorkspaceDraft };
+
+  useEffect(() => {
+    const handleEditorShortcut = (event: KeyboardEvent) => {
+      const command = event.ctrlKey || event.metaKey;
+      if (!command || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 's' && fileReadStatus === 'loaded' && selectedFile) {
+        event.preventDefault();
+        editorShortcutsRef.current.save();
+      } else if (key === 'f' && event.shiftKey && canFormatSelectedSource) {
+        event.preventDefault();
+        editorShortcutsRef.current.format();
+      }
+    };
+    window.addEventListener('keydown', handleEditorShortcut);
+    return () => window.removeEventListener('keydown', handleEditorShortcut);
+  }, [fileReadStatus, selectedFile, canFormatSelectedSource]);
 
   const openRepositoryFile = (path: string) => {
     setSelectedFile(path);
@@ -1421,12 +1462,12 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       <span className="rounded-md border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">تغييرات غير محفوظة</span>
                     )}
                     {canFormatSelectedSource && (
-                      <button type="button" onClick={formatSelectedDraft}
+                      <button type="button" onClick={formatSelectedDraft} aria-keyshortcuts="Control+Shift+F Meta+Shift+F"
                         className="rounded-md border border-indigo-300/20 px-2.5 py-1.5 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                     )}
-                    {selectedLocalProjectFile && fileReadStatus === 'loaded' && (
-                      <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
-                        className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">حفظ المشروع</button>
+                    {fileReadStatus === 'loaded' && (
+                      <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent}
+                        className="rounded-md bg-emerald-600 px-2.5 py-1.5 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">{selectedLocalProjectFile ? 'حفظ المشروع' : 'حفظ المسودة'}</button>
                     )}
                     <span className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-bold text-slate-400">تحرير محلي</span>
                   </div>
@@ -1469,6 +1510,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                       ariaLabel={`تحرير مسودة الملف ${selectedFile}`}
                       onChange={(value) => {
                         setDraftContent(value);
+
+                        setEditorSaveNotice('');
                         if (!writeLocalDraft(selectedFile, value, fileContent)) setFormattingError('مساحة المسودات المحلية ممتلئة. احفظ التعديلات أو احذف مسودات قديمة قبل المتابعة.');
                         else setFormattingError('');
                       }}
@@ -1476,10 +1519,11 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     />
                   </div>
                 )}
+                {editorSaveNotice && <p role="status" className="border-t border-emerald-300/20 bg-emerald-300/5 px-4 py-2 text-[9px] text-emerald-200">{editorSaveNotice}</p>}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2 text-[9px] text-slate-500" dir="rtl">
-                  <span>{selectedLocalProjectFile ? 'ملف مشروع محلي • احفظ التغييرات داخل المشروع' : 'المصدر من main العامة • المسودة محفوظة محلياً على هذا المتصفح'}</span>
+                  <span>{selectedLocalProjectFile ? 'ملف مشروع محلي • احفظ التغييرات داخل المشروع' : 'المصدر من main العامة • المسودة محفوظة محلياً على هذا المتصفح'} <span className="text-slate-600">• Ctrl/⌘+S حفظ • Ctrl/⌘+Shift+F تنسيق</span></span>
                   {fileReadStatus === 'loaded' && draftContent !== fileContent && (
-                    <button type="button" onClick={() => { setDraftContent(fileContent); writeLocalDraft(selectedFile, fileContent, fileContent); }} className="font-bold text-amber-200 hover:text-amber-100">
+                    <button type="button" onClick={() => { setDraftContent(fileContent); writeLocalDraft(selectedFile, fileContent, fileContent); setEditorSaveNotice(''); }} className="font-bold text-amber-200 hover:text-amber-100">
                       تجاهل التعديلات المحلية
                     </button>
                   )}
@@ -1497,16 +1541,17 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       {canFormatSelectedSource && (
-                        <button type="button" onClick={formatSelectedDraft} className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
+                        <button type="button" onClick={formatSelectedDraft} aria-keyshortcuts="Control+Shift+F Meta+Shift+F" className="rounded-lg border border-indigo-300/20 px-3 py-2 text-[9px] font-bold text-indigo-200 hover:bg-indigo-300/10">{inferSourceLanguage(selectedEditorPath) === 'json' ? 'تنسيق JSON' : 'تنسيق HTML'}</button>
                       )}
-                      {selectedLocalProjectFile && (
-                        <button type="button" onClick={saveSelectedLocalProjectFile} disabled={draftContent === fileContent}
-                          className="rounded-lg bg-emerald-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:opacity-40">حفظ المشروع</button>
+                      {fileReadStatus === 'loaded' && (
+                        <button type="button" onClick={saveWorkspaceDraft} aria-keyshortcuts="Control+S Meta+S" disabled={draftContent === fileContent}
+                          className="rounded-lg bg-emerald-600 px-3 py-2 text-[9px] font-bold text-white hover:bg-emerald-500 disabled:opacity-40">{selectedLocalProjectFile ? 'حفظ المشروع' : 'حفظ المسودة'}</button>
                       )}
                       <button type="button" onClick={() => setSurface('code')} className="rounded-lg border border-white/10 px-3 py-2 text-[9px] font-bold text-slate-300 hover:bg-white/5">فتح المحرر كاملاً</button>
                     </div>
                   </header>
                   {formattingError && <p role="alert" className="border-b border-rose-300/20 bg-rose-300/5 px-3 py-2 text-[9px] text-rose-200">{formattingError}</p>}
+                  {editorSaveNotice && <p role="status" className="border-b border-emerald-300/20 bg-emerald-300/5 px-3 py-2 text-[9px] text-emerald-200">{editorSaveNotice}</p>}
                   {fileReadStatus === 'loaded' ? (
                     <div className="flex min-h-0 flex-1 overflow-hidden">
                       <div aria-hidden="true" className="w-10 shrink-0 overflow-hidden border-r border-white/10 bg-black/15 pt-4 text-right font-mono text-[10px] leading-6 text-slate-600">
@@ -1521,6 +1566,8 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                         ariaLabel={`تحرير مسودة الملف ${selectedFile} في العرض المقسوم`}
                         onChange={(value) => {
                           setDraftContent(value);
+
+                          setEditorSaveNotice('');
                           if (!writeLocalDraft(selectedFile, value, fileContent)) setFormattingError('مساحة المسودات المحلية ممتلئة. احفظ التعديلات أو احذف مسودات قديمة قبل المتابعة.');
                         else setFormattingError('');
                         }}

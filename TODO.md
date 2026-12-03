@@ -682,3 +682,20 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `VALIDATION`: source-verification run `47202142307` and Pages build run `47202142329` passed; TypeScript and production frontend build passed.
 - `MERGE`: `984a479fe38d7c37ee65f937a1a6a6dcccae3cc9`.
 - `UI LABEL`: editor and split view now label the action correctly as `تنسيق JSON` or `تنسيق HTML` based on the selected file. PR #111 passed source verification, TypeScript, production frontend build, and Pages build; merge commit `3dc6ad930d47cb922baa665c5efa82469ba359c7`.
+
+
+## Studio local project library — 2026-12-03
+
+- `MERGED — PR #112`: duplicate, export, import, and delete browser-local projects.
+- `DRAFT INTEGRITY`: duplicate/export collect current local drafts, so unsaved work is included. Import validates archive format/version, project name, file count, file sizes, total archive size, and every file path before storing.
+- `ISOLATION`: project deletion clears that project's local draft keys. All operations remain browser-local and do not alter GitHub repositories or Supabase.
+- `VALIDATION`: source verification `47203508826` and Pages build `47203508893` passed, including project lifecycle tests, TypeScript, and production frontend build.
+- `MERGE`: `0fa7f9a9f398d5052b589a1437724fe7c47df312`.
+
+## Studio keyboard workflow — pending validation
+
+- `Ctrl/⌘ + S`: save a local project file, or save a local-only draft for a GitHub reference file. It never pushes to GitHub.
+- `Ctrl/⌘ + Shift + F`: run the supported JSON/HTML formatter.
+- `ACCESSIBILITY`: shortcut hints, `aria-keyshortcuts`, and live save-status feedback are included in editor-only and split views.
+- `NEXT`: final mobile/tablet RTL/LTR keyboard, accessibility, and real-device acceptance.
+- `BACKEND EXCLUDED`: no backend, Supabase, Gemini, cloud persistence, GitHub writes, or deployment automation changes.

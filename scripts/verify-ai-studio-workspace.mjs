@@ -151,6 +151,16 @@ assert.match(workspace, /writeLocalDraft\(selectedFile, value, fileContent\)/);
 assert.match(workspace, /pendingDraft/);
 assert.match(workspace, /writeLocalDraft\(oldReference, originalContent, originalContent\)/);
 assert.match(workspace, /writeLocalDraft\(selectedFile, draftContent, draftContent\)/);
+assert.match(workspace, /editorShortcutsRef\.current\.save\(\)/);
+assert.match(workspace, /editorShortcutsRef\.current\.format\(\)/);
+assert.match(workspace, /window\.addEventListener\('keydown'/);
+assert.match(workspace, /Control\+S Meta\+S/);
+assert.match(workspace, /Control\+Shift\+F Meta\+Shift\+F/);
+assert.match(workspace, /Ctrl\/⌘\+S حفظ/);
+assert.match(workspace, /Ctrl\/⌘\+Shift\+F تنسيق/);
+assert.match(workspace, /تم حفظ المسودة على هذا المتصفح فقط/);
+assert.equal((workspace.match(/onClick=\{saveWorkspaceDraft\}/g) ?? []).length, 2);
+
 
 
 assert.match(workspace, /حفظ المشروع/);
