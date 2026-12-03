@@ -41,6 +41,13 @@ assert.ok(statusMigration.includes('m.branch_id IS NULL OR m.branch_id = v_order
   statusMigration.includes('p_user_id IS DISTINCT FROM auth.uid()'),
   'Order status RPC must enforce matching business and branch membership for the authenticated actor');
 
+const permissionMigration = fs.readFileSync('supabase/migrations/20261203_honor_order_update_membership_permissions.sql', 'utf8');
+assert.ok(permissionMigration.includes("m.permissions ->> 'orders_update'") &&
+  permissionMigration.includes("m.permissions ->> 'orders'") &&
+  permissionMigration.includes("'{modules,ORDERS,update}'") &&
+  permissionMigration.includes("'{modules,ORDERS,write}'"),
+  'Order status updates must honor explicit membership-level order write restrictions');
+
 const statusFunction = fs.readFileSync('supabase/functions/order-status-update/index.ts', 'utf8');
 assert.ok(statusFunction.includes('userClient.rpc("update_order_status_backend"') &&
   statusFunction.includes('Authorization:`Bearer ${token}`') &&
