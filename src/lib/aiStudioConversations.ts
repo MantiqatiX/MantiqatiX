@@ -55,21 +55,21 @@ export function readStudioAssistantConversations(
   try {
     const scoped = storage.getItem(studioConversationsStorageKey(projectId));
     const legacy = storage.getItem(LEGACY_STUDIO_CONVERSATIONS_KEY);
-    if (!projectId) return parseStudioAssistantConversations(scoped ?? legacy);
+    const migrationOwner = projectId || "workspace";
 
     if (scoped !== null) {
       if (legacy !== null && storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY) === null) {
-        storage.setItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY, projectId);
+        storage.setItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY, migrationOwner);
       }
       return parseStudioAssistantConversations(scoped);
     }
 
     const owner = storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY);
-    if (owner !== null && owner !== projectId) return [];
-    if (owner === null) storage.setItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY, projectId);
+    if (owner !== null && owner !== migrationOwner) return [];
+    if (owner === null) storage.setItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY, migrationOwner);
     return parseStudioAssistantConversations(legacy);
   } catch {
-    // Fail closed rather than exposing global history when ownership cannot be claimed.
+    // Fail closed: do not expose global history when its project ownership cannot be recorded.
     return [];
   }
 }
@@ -115,7 +115,8 @@ export function writeStudioAssistantConversations(
     const serialized = JSON.stringify(bounded);
     if (serialized.length > 220_000) return false;
     storage.setItem(studioConversationsStorageKey(projectId), serialized);
-    if (projectId && storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY) === projectId) {
+    const migrationOwner = storage.getItem(LEGACY_STUDIO_CONVERSATIONS_OWNER_KEY);
+    if (migrationOwner === (projectId || "workspace")) {
       storage.removeItem(LEGACY_STUDIO_CONVERSATIONS_KEY);
     }
     return true;
