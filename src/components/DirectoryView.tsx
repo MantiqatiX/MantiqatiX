@@ -375,6 +375,9 @@ export const DirectoryView: React.FC = () => {
     setSelectedBusinessId,
     setCurrentView,
     authSession,
+    medicalSpecialties,
+    selectedMedicalSpecialtyFilter,
+    setSelectedMedicalSpecialtyFilter,
     toggleBusinessFreeze,
     deleteBusiness,
     updateBusinessVerificationStatus,
@@ -451,7 +454,13 @@ export const DirectoryView: React.FC = () => {
 
   useEffect(() => {
     setVisibleCount(20);
-  }, [searchQuery, selectedFunctionalGroupFilter, selectedGovFilter, verificationFilter, selectedSubCategory, nearbyOnly]);
+  }, [searchQuery, selectedFunctionalGroupFilter, selectedGovFilter, verificationFilter, selectedSubCategory, nearbyOnly, selectedMedicalSpecialtyFilter]);
+
+  useEffect(() => {
+    if (selectedFunctionalGroupFilter !== 'healthcare' && selectedMedicalSpecialtyFilter !== 'all') {
+      setSelectedMedicalSpecialtyFilter('all');
+    }
+  }, [selectedFunctionalGroupFilter, selectedMedicalSpecialtyFilter, setSelectedMedicalSpecialtyFilter]);
 
   // If sector changes away from the active subcategory, reset subcategory
   useEffect(() => {
@@ -554,6 +563,9 @@ export const DirectoryView: React.FC = () => {
         selectedFunctionalGroupFilter as FunctionalGroupId | 'all'
       );
     }
+    if (selectedFunctionalGroupFilter === 'healthcare' && selectedMedicalSpecialtyFilter !== 'all') {
+      searched = searched.filter((business) => business.medicalSpecialtyId === selectedMedicalSpecialtyFilter);
+    }
     if (verificationFilter === 'verified') {
       searched = searched.filter((b) => b.isVerified);
     } else if (verificationFilter === 'unverified') {
@@ -582,6 +594,7 @@ export const DirectoryView: React.FC = () => {
     selectedFunctionalGroupFilter,
     selectedSubCategory,
     verificationFilter,
+    selectedMedicalSpecialtyFilter,
     nearbyOnly,
     userLocation,
   ]);
@@ -1301,6 +1314,7 @@ export const DirectoryView: React.FC = () => {
             <select
               value={selectedGovFilter}
               onChange={(e) => setSelectedGovFilter(e.target.value)}
+              aria-label="تصفية حسب المحافظة"
               className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:outline-hidden"
             >
               <option value="all">كافة المحافظات المصرية</option>
@@ -1310,6 +1324,22 @@ export const DirectoryView: React.FC = () => {
                 </option>
               ))}
             </select>
+            {selectedFunctionalGroupFilter === 'healthcare' && (
+              <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
+                <span>التخصص الطبي:</span>
+                <select
+                  value={selectedMedicalSpecialtyFilter}
+                  onChange={(e) => setSelectedMedicalSpecialtyFilter(e.target.value)}
+                  aria-label="تصفية الأنشطة حسب التخصص الطبي"
+                  className="min-w-48 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-3 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-hidden"
+                >
+                  <option value="all">كل التخصصات الطبية</option>
+                  {medicalSpecialties.map((specialty) => (
+                    <option key={specialty.id} value={specialty.id}>{specialty.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button
               type="button"
               onClick={toggleNearbySearch}
@@ -1385,6 +1415,7 @@ export const DirectoryView: React.FC = () => {
               const isVerifiedBiz = Boolean(biz.isVerified);
               const displayLogo = resolveBusinessLogo(biz);
               const displayCover = resolveBusinessCover(biz);
+              const medicalSpecialty = medicalSpecialties.find((specialty) => specialty.id === biz.medicalSpecialtyId);
 
               return (
                 <div
@@ -1574,6 +1605,16 @@ export const DirectoryView: React.FC = () => {
                             {biz.name}
                           </h3>
                         </div>
+                        {isVerifiedBiz && (
+                          <div className="space-y-1">
+                            <p className="text-[11px] font-bold text-emerald-700">{biz.category}</p>
+                            {medicalSpecialty && (
+                              <p className="inline-flex max-w-full rounded-lg border border-sky-100 bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-800">
+                                التخصص الطبي: {medicalSpecialty.name}
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         {/* Unverified businesses are restricted to Name, Location, and Number until verified */}
                         {isVerifiedBiz ? (
@@ -1768,6 +1809,7 @@ export const DirectoryView: React.FC = () => {
                   setSelectedFunctionalGroupFilter('all');
                   setVerificationFilter('all');
                   setSelectedSubCategory(null);
+                  setSelectedMedicalSpecialtyFilter('all');
                   setNearbyOnly(false);
                   setUserLocation(null);
                   setLocationMessage(null);
