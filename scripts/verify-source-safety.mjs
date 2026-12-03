@@ -91,9 +91,10 @@ assert.ok(!loginUi.includes('أدخل بريد Google GMAIL الخاص بك لل
 assert.ok(loginUi.includes('تسجيل الدخول والتسجيل متوقفان مؤقتًا'),
   'Local registration must stay closed until Supabase Auth is integrated');
 
+const adminLoginStart = appContext.indexOf('const loginAsAdmin = async');
 const contextLogin = appContext.slice(
-  appContext.indexOf('const loginAsAdmin = async'),
-  appContext.indexOf('const logout', appContext.indexOf('const loginAsAdmin = async'))
+  adminLoginStart,
+  appContext.indexOf('const requestPasswordReset', adminLoginStart)
 );
 assert.ok(contextLogin.includes('success: false') &&
   contextLogin.includes('دخول إدارة المنصة غير متاح عبر كلمة مرور محلية') &&
