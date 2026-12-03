@@ -103,7 +103,7 @@ assert.ok(appContext.includes("supabase.auth.onAuthStateChange") &&
   appContext.includes("supabase.rpc('mnty_active_membership'") &&
   appContext.includes("supabaseMembershipRoles: roles"),
   'AppContext must observe the verified Supabase session and read the current user membership snapshot');
-assert.ok(appContext.includes("role: prev.role"),
+assert.ok(appContext.includes("role: previous.role"),
   'Supabase identity synchronization must preserve the existing app role instead of promoting the user from client-side data');
 
 const contextLogin = appContext.slice(
