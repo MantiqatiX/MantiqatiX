@@ -1,7 +1,7 @@
 # P4 Super Admin Console — Release Gate
 Date: 2026-12-04
 Repository: `MantiqatiX/mantiqatiX`
-Pull request: #154 — registry-gated read-only Super Admin console
+Pull request: #157 — registry-gated read-only Super Admin console
 
 ## Current verified state
 
@@ -26,7 +26,7 @@ Pull request: #154 — registry-gated read-only Super Admin console
 - PR #157 is a draft and is not merged.
 - The new Edge Function is source-only and is not deployed to Production or DEMO.
 - The GitHub Pages pull-request workflow is build-only; its deployment job is guarded to run only on non-PR pushes to `main`.
-- At the latest check, Source Verification run `47222359384` for head `537d131d5ba3de7b27565a7c895d33a2f2d55ad4` was queued. No CI pass is claimed.
+- At the latest check, PR #157 Source Verification was queued. No CI pass is claimed until the exact current head completes.
 - No Production SQL, migration, Auth setting, RLS policy, grant, secret, Edge Function, account, business, subscription, payment, wallet, or other record was changed.
 
 ## Remaining P4 work
