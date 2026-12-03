@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  approveLocalChangeProposal,
+  buildSandboxPreviewDocument,
+  canRunHtmlPreview,
+} from "./aiStudioWorkspaceEngine";
+
+test("only bounded HTML files can be launched in the isolated preview", () => {
+  assert.equal(canRunHtmlPreview("index.html", "<h1>Hi</h1>"), true);
+  assert.equal(canRunHtmlPreview("src/App.tsx", "export default function App() {}"), false);
+  assert.equal(canRunHtmlPreview("preview.html", "x".repeat(180001)), false);
+  assert.equal(canRunHtmlPreview("preview.html", ""), false);
+});
+
+test("sandbox preview injects a restrictive CSP and removes external scripts", () => {
+  const html = '<!doctype html><html><head><title>Test</title></head><body><h1>Live</h1><script src="https://evil.example/a.js">run()</script><script>window.ready=true</script></body></html>';
+  const preview = buildSandboxPreviewDocument(html);
+  assert.match(preview, /Content-Security-Policy/);
+  assert.match(preview, /connect-src \\'none\\'/);
+  assert.match(preview, /script-src \\'unsafe-inline\\'/);
+  assert.doesNotMatch(preview, /https:\/\/evil\.example\/a\.js/);
+  assert.match(preview, /window\.ready=true/);
+  assert.match(preview, /External scripts disabled in the isolated preview/);
+});
+
+test("sandbox preview wraps fragments in a complete document", () => {
+  const preview = buildSandboxPreviewDocument("<h1>Hello</h1>");
+  assert.match(preview, /^<!doctype html>/i);
+  assert.match(preview, /<body><h1>Hello<\/h1><\/body>/);
+});
+
+test("change proposals apply only to the exact active file and bounded content", () => {
+  const valid = approveLocalChangeProposal("src/App.tsx", {
+    summary: "Update title",
+    path: "src/App.tsx",
+    content: "export default function App() { return <h1>Updated</h1>; }",
+  });
+  assert.deepEqual(valid, { ok: true, content: "export default function App() { return <h1>Updated</h1>; }" });
+
+  assert.deepEqual(
+    approveLocalChangeProposal("src/App.tsx", { summary: "wrong", path: "src/Other.tsx", content: "x" }),
+    { ok: false, reason: "wrong_file" },
+  );
+  assert.deepEqual(
+    approveLocalChangeProposal("src/App.tsx", { summary: "empty", path: "src/App.tsx", content: "  " }),
+    { ok: false, reason: "empty_content" },
+  );
+  assert.deepEqual(
+    approveLocalChangeProposal("src/App.tsx", { summary: "too large", path: "src/App.tsx", content: "x".repeat(180001) }),
+    { ok: false, reason: "invalid_content" },
+  );
+});
