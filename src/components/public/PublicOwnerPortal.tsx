@@ -508,6 +508,7 @@ export const PublicOwnerPortal: React.FC<PublicOwnerPortalProps> = ({ isOpen, on
     return updateRoles.has(role) &&
       permissions.account_restricted !== true &&
       permissions.orders_update !== false &&
+      permissions.orders_read_only !== true &&
       permissions.orders !== false &&
       permissions.order_management !== false &&
       orderModule !== false &&
