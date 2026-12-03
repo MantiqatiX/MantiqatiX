@@ -388,6 +388,19 @@ export const PublicDirectoryLanding: React.FC = () => {
     document.getElementById('public-activities')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  if (isPlatformAdminConsoleOpen && isPlatformAdminVerified) {
+    return (
+      <div lang="ar" dir="rtl" className="min-h-screen bg-slate-50">
+        <div className="border-b border-slate-200 bg-white px-4 py-2">
+          <div className="mx-auto max-w-7xl">
+            <button type="button" onClick={() => setIsPlatformAdminConsoleOpen(false)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">العودة إلى الدليل</button>
+          </div>
+        </div>
+        <PlatformAdminConsole />
+      </div>
+    );
+  }
+
   if (sharedActivitySlug) {
     if (loading) {
       return (
@@ -441,19 +454,6 @@ export const PublicDirectoryLanding: React.FC = () => {
           </section>
         </div>
       </main>
-    );
-  }
-
-  if (isPlatformAdminConsoleOpen && isPlatformAdminVerified) {
-    return (
-      <div lang="ar" dir="rtl" className="min-h-screen bg-slate-50">
-        <div className="border-b border-slate-200 bg-white px-4 py-2">
-          <div className="mx-auto max-w-7xl">
-            <button type="button" onClick={() => setIsPlatformAdminConsoleOpen(false)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700">العودة إلى الدليل</button>
-          </div>
-        </div>
-        <PlatformAdminConsole />
-      </div>
     );
   }
 
