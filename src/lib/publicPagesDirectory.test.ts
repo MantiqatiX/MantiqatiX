@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicDirectoryRequestHeaders, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
+import { buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload } from './publicPagesDirectory';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
 const baseBusiness = {
@@ -99,6 +99,22 @@ test('does not expose unapproved, inactive or stale item prices', () => {
   assert.deepEqual(business.items.map((item) => item.id), ['item-1', 'no-price']);
   assert.equal(business.items[0].price, 25);
   assert.equal(business.items[1].price, null);
+});
+
+test('search text includes published product and service names and descriptions', () => {
+  const [business] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    items: [
+      { id: 'coffee', status: 'ACTIVE', name_ar: 'قهوة تركي', description: 'بن محوج مطحون', item_type: 'PRODUCT', metadata: { catalog_public: { is_available: true, show_price: false, unit: 'ربع كيلو' } } },
+      { id: 'delivery', status: 'ACTIVE', name_ar: 'توصيل للمنازل', description: 'خدمة توصيل سريعة', item_type: 'SERVICE', metadata: { catalog_public: { is_available: true, show_price: false } } },
+    ],
+    prices: [],
+  }]));
+  const searchable = buildPublicDirectorySearchText(business);
+  assert.match(searchable, /قهوة تركي/);
+  assert.match(searchable, /بن محوج مطحون/);
+  assert.match(searchable, /توصيل للمنازل/);
+  assert.match(searchable, /خدمة خدمات/);
 });
 
 test('requires the strict read-only response contract', () => {
