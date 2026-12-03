@@ -637,5 +637,16 @@ Canonical URL: `https://mantiqatix.github.io/mantiqatiX/`
 - `STALE PREVIEW GUARD`: when the draft changes after the last preview run, the split view visibly marks the preview as stale until the user runs it again.
 - `RESPONSIVE PREVIEW`: the existing desktop/tablet/mobile width preset is applied to the split preview pane; on narrow screens the editor and preview stack vertically.
 - `VALIDATION`: PR #105 source-verification run `47199980920` and Pages build run `47199981008` both passed, including TypeScript and production frontend build. Merge commit: `1a72b96f00ea3ffea424e5845083a2dd8b1691e9`.
-- `NEXT`: safe basic formatting (JSON first, then conservative HTML indentation), actionable preview/runtime diagnostics, and final mobile/tablet RTL/LTR acceptance.
+- `NEXT`: actionable preview/runtime diagnostics, conservative HTML formatting, and final mobile/tablet RTL/LTR keyboard/accessibility acceptance.
 - `BACKEND EXCLUDED`: no changes to Supabase, Edge Functions, Gemini activation, cloud persistence, GitHub writes, or deployment automation.
+
+
+## Studio safe JSON formatting — 2026-12-03
+
+- `MERGED — PR #106`: added a `تنسيق JSON` action to editor-only and split views when the selected file is JSON.
+- `SAFE BEHAVIOR`: parses before formatting; invalid JSON, unsupported file types, and files over 180,000 characters are rejected without changing the draft. Existing trailing newline behavior is preserved.
+- `LOCAL-ONLY`: formatting updates the browser-local draft. Local project files still require the existing explicit `حفظ المشروع` action; public GitHub source files remain read-only.
+- `TESTS`: syntax suite now covers JSON indentation, newline preservation, invalid JSON, and unsupported language cases. `npm run test:ai-studio-syntax` passed in source-verification run `47200667967`.
+- `VALIDATION`: PR #106 source verification and Pages build both passed; TypeScript and production frontend build passed. Merge commit: `77b12378fe1f6432f0a16b56be09f682580d78db`.
+- `NEXT`: actionable preview/runtime diagnostics, conservative HTML formatting, and final mobile/tablet RTL/LTR acceptance.
+- `BACKEND EXCLUDED`: no Gemini activation, server persistence, Supabase project storage, GitHub write access, or deployment automation added.
