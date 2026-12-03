@@ -50,4 +50,19 @@ test("change proposals apply only to the exact active file and bounded content",
     approveLocalChangeProposal("src/App.tsx", { summary: "too large", path: "src/App.tsx", content: "x".repeat(180001) }),
     { ok: false, reason: "invalid_content" },
   );
+
+  const staleProposal = {
+    summary: "Update title",
+    path: "src/App.tsx",
+    before: "const title = 'Old';",
+    content: "const title = 'New';",
+  };
+  assert.deepEqual(
+    approveLocalChangeProposal("src/App.tsx", staleProposal, "const title = 'Changed elsewhere';"),
+    { ok: false, reason: "stale_draft" },
+  );
+  assert.deepEqual(
+    approveLocalChangeProposal("src/App.tsx", staleProposal, "const title = 'Old';"),
+    { ok: true, content: "const title = 'New';" },
+  );
 });
