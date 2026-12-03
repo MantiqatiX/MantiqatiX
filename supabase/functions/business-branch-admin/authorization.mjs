@@ -1,0 +1,62 @@
+/** @typedef {{ status?: unknown, tenant_id?: unknown, business_id?: unknown, branch_id?: unknown, role?: unknown, permissions?: unknown }} Membership */
+/** @typedef {{ tenantId: string, businessId: string }} BusinessScope */
+/** @typedef {{ tenantId: string }} TenantScope */
+
+const BUSINESS_BRANCH_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"]);
+
+/** @param {unknown} value @returns {Record<string, any>} */
+function asObject(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+/** @param {unknown} permissions */
+function explicitlyDenied(permissions) {
+  const p = asObject(permissions);
+  const modules = asObject(p.modules);
+  const branchModule = modules.BRANCHES ?? modules.branches ?? p.branches;
+
+  if (p.account_restricted === true || p.manage_branches === false || p.branches === false) return true;
+  if (modules.BRANCHES === false || modules.branches === false) return true;
+
+  if (branchModule && typeof branchModule === "object" && !Array.isArray(branchModule)) {
+    if (branchModule.create === false || branchModule.manage === false) return true;
+  }
+
+  if (Array.isArray(branchModule) && !branchModule.some((item) => ["create", "manage", "*"].includes(String(item).toLowerCase()))) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Branch creation is a business-wide operation. A membership restricted to a
+ * single branch must never authorize creation of another branch.
+ */
+/** @param {Membership | null | undefined} membership @param {BusinessScope} scope */
+export function canCreateBusinessBranch(membership, { tenantId, businessId }) {
+  if (!membership || typeof membership !== "object") return false;
+  if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
+  if (String(membership.tenant_id || "") !== String(tenantId || "")) return false;
+  if (String(membership.business_id || "") !== String(businessId || "")) return false;
+  if (membership.branch_id !== null && membership.branch_id !== undefined && String(membership.branch_id).trim() !== "") return false;
+
+  const role = String(membership.role || "").trim().toUpperCase();
+  if (!BUSINESS_BRANCH_ROLES.has(role)) return false;
+  if (explicitlyDenied(membership.permissions)) return false;
+
+  return true;
+}
+
+/** @param {Membership | null | undefined} membership @param {TenantScope} scope */
+export function isPlatformRootMembership(membership, { tenantId }) {
+  if (!membership || typeof membership !== "object") return false;
+  if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
+  if (String(membership.tenant_id || "") !== String(tenantId || "")) return false;
+  if (String(membership.role || "").trim().toUpperCase() !== "SUPER_ADMIN") return false;
+  if (membership.business_id !== null && membership.business_id !== undefined && String(membership.business_id).trim() !== "") return false;
+  if (membership.branch_id !== null && membership.branch_id !== undefined && String(membership.branch_id).trim() !== "") return false;
+
+  const permissions = asObject(membership.permissions);
+  return String(permissions.scope || "").toUpperCase() === "PLATFORM" && permissions.full_control === true;
+}

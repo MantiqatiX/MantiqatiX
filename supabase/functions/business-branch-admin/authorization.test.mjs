@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { canCreateBusinessBranch, isPlatformRootMembership } from "./authorization.mjs";
+
+const scope = { tenantId: "tenant-main", businessId: "11111111-1111-1111-1111-111111111111" };
+const businessOwner = {
+  id: "membership-1",
+  tenant_id: scope.tenantId,
+  business_id: scope.businessId,
+  branch_id: null,
+  role: "BUSINESS_OWNER",
+  status: "ACTIVE",
+  permissions: { owner: true, manage_branches: true },
+};
+
+test("business-wide owner may create a branch for the same tenant and business", () => {
+  assert.equal(canCreateBusinessBranch(businessOwner, scope), true);
+});
+
+test("branch-scoped owner cannot create another branch", () => {
+  assert.equal(canCreateBusinessBranch({ ...businessOwner, branch_id: "branch-1" }, scope), false);
+});
+
+test("membership from another business cannot create a branch", () => {
+  assert.equal(canCreateBusinessBranch({ ...businessOwner, business_id: "22222222-2222-2222-2222-222222222222" }, scope), false);
+});
+
+test("membership from another tenant cannot create a branch", () => {
+  assert.equal(canCreateBusinessBranch({ ...businessOwner, tenant_id: "tenant-other" }, scope), false);
+});
+
+test("inactive membership cannot create a branch", () => {
+  assert.equal(canCreateBusinessBranch({ ...businessOwner, status: "SUSPENDED" }, scope), false);
+});
+
+test("customer, employee, and service-provider roles cannot create branches", () => {
+  for (const role of ["CUSTOMER", "EMPLOYEE", "STAFF", "SERVICE_PROVIDER", "SUPPORT", "FINANCE_MANAGER"]) {
+    assert.equal(canCreateBusinessBranch({ ...businessOwner, role }, scope), false, role);
+  }
+});
+
+test("tenant-wide manager without a business assignment cannot create a branch", () => {
+  assert.equal(canCreateBusinessBranch({ ...businessOwner, role: "MANAGER", business_id: null }, scope), false);
+});
+
+test("branch creation is denied when account restrictions explicitly disable access", () => {
+  assert.equal(canCreateBusinessBranch({
+    ...businessOwner,
+    permissions: { owner: true, manage_branches: true, account_restricted: true },
+  }, scope), false);
+});
+
+test("branch creation is denied when permissions explicitly disable it", () => {
+  assert.equal(canCreateBusinessBranch({
+    ...businessOwner,
+    permissions: { manage_branches: false },
+  }, scope), false);
+});
+
+test("branch creation is denied when the BRANCHES module is disabled", () => {
+  assert.equal(canCreateBusinessBranch({
+    ...businessOwner,
+    permissions: { modules: { BRANCHES: false } },
+  }, scope), false);
+});
+
+test("branch creation is denied for a view-only branch module", () => {
+  assert.equal(canCreateBusinessBranch({
+    ...businessOwner,
+    permissions: { modules: { BRANCHES: ["view"] } },
+  }, scope), false);
+});
+
+test("registered platform root requires exact SUPER_ADMIN and explicit global scope", () => {
+  const root = {
+    tenant_id: scope.tenantId,
+    business_id: null,
+    branch_id: null,
+    role: "SUPER_ADMIN",
+    status: "ACTIVE",
+    permissions: { scope: "PLATFORM", full_control: true },
+  };
+  assert.equal(isPlatformRootMembership(root, scope), true);
+});
+
+test("platform root is denied for business-scoped membership", () => {
+  assert.equal(isPlatformRootMembership({
+    tenant_id: scope.tenantId,
+    business_id: scope.businessId,
+    branch_id: null,
+    role: "SUPER_ADMIN",
+    status: "ACTIVE",
+    permissions: { scope: "PLATFORM", full_control: true },
+  }, scope), false);
+});
+
+test("platform root is not inferred from OWNER, ADMIN, or a user-controlled flag", () => {
+  for (const role of ["OWNER", "BUSINESS_OWNER", "ADMIN"]) {
+    assert.equal(isPlatformRootMembership({
+      tenant_id: scope.tenantId,
+      business_id: null,
+      branch_id: null,
+      role,
+      status: "ACTIVE",
+      permissions: { scope: "PLATFORM", full_control: true, admin: true },
+    }, scope), false);
+  }
+});
+
+test("platform root must be active and belong to the requested tenant", () => {
+  const root = {
+    tenant_id: scope.tenantId,
+    business_id: null,
+    branch_id: null,
+    role: "SUPER_ADMIN",
+    status: "ACTIVE",
+    permissions: { scope: "PLATFORM", full_control: true },
+  };
+  assert.equal(isPlatformRootMembership({ ...root, status: "SUSPENDED" }, scope), false);
+  assert.equal(isPlatformRootMembership({ ...root, tenant_id: "tenant-other" }, scope), false);
+});

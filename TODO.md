@@ -1,5 +1,18 @@
 # MantiqaTix Enterprise Platform — Master Production TODO & Progress Ledger
 
+## Branch-creation authorization hardening — 2026-12-03
+
+- `PASS — READ-ONLY PRODUCTION INSPECTION`: active Production Edge Function `business-branch-admin` is version 6 with `verify_jwt=true`.
+- `SECURITY FINDING`: version 6 checks an active membership's role and business ID but does not require a business-wide membership (`branch_id IS NULL`). As a result, a branch-scoped OWNER, BUSINESS_OWNER, ADMIN, or MANAGER membership can pass the branch-creation authorization check for the same business. The function uses a service-role client for the insert, so the membership check is the authorization boundary.
+- `DATA-INTEGRITY FINDING`: version 6 accepts `organizationId` from the request body for the new branch instead of always taking the organization from the tenant/business row.
+- `STALE ORIGIN`: version 6 only permits the retired `https://islamnagy2022-eng.github.io` browser origin; the current canonical Pages origin is `https://mantiqatix.github.io`.
+- `IMPLEMENTED IN REPOSITORY ONLY`: the new tracked function requires active, exact-tenant, exact-business, business-wide memberships; branch-scoped memberships are denied. Platform access requires the exact `SUPER_ADMIN` role with global scope and full-control flags. Explicit permission restrictions are honored.
+- `IMPLEMENTED IN REPOSITORY ONLY`: branch organization is sourced from the existing business record; client-supplied organization mismatch is rejected. Input validation now bounds coordinates and text fields, and CORS is aligned with the canonical Pages origin.
+- `TEST COVERAGE ADDED`: branch-scope mismatch, tenant/business mismatch, inactive accounts, low-privilege roles, explicit permission denial, view-only module, and strict platform-root checks are covered by unit tests. Deno type-check is added to source verification.
+- `NOT DEPLOYED`: no Production Edge Function, Auth, schema, RLS, row, key, or other Supabase setting was changed. Production remains on the existing version 6 until this reviewed source passes CI and a separately approved release is performed.
+
+---
+
 ## Search delivery checkpoint — 2026-12-03
 
 - `PASS — PR #47`: business and product/service search now renders 20 results initially and loads additional results in increments of 20. Visible counts reset when the query, sector, or governorate changes.
