@@ -111,7 +111,7 @@ test('calculates nearest published branch distance and sorts only geocoded activ
   const origin = { latitude: 30.0444, longitude: 31.2357 };
 
   assert.equal(getPublicActivityDistanceKm(cairo, origin), 0);
-  assert.ok((getPublicActivityDistanceKm(alexandria, origin) ?? 0) > 180);
+  assert.ok((getPublicActivityDistanceKm(alexandria, origin) ?? 0) > 170 && (getPublicActivityDistanceKm(alexandria, origin) ?? 0) < 190);
   assert.equal(getPublicActivityDistanceKm(noLocation, origin), null);
   assert.deepEqual(sortPublicDirectoryByDistance([alexandria, noLocation, cairo], origin).map((item) => item.id), [
     'business-1',
