@@ -430,3 +430,25 @@ Last updated: 2026-12-03.
 
 Last updated: 2026-12-03.
 
+---
+
+## 2026-12-03 — AI Studio sandbox and reviewed change proposals
+
+- Reconciled branch `feat/ai-studio-workspace-shell-20261203` with current `main` commit `8bd5e117c152ec3a39b21cfb69da58010870c215`. Kept main's new Production API source baseline and authorization tests intact. Current feature branch is mergeable/clean and has no behind commits.
+- Added `src/lib/aiStudioWorkspaceEngine.ts` and tests. HTML files up to 180,000 characters can be run in a sandboxed iframe with an opaque origin (`sandbox="allow-scripts"` without `allow-same-origin`), strict CSP, no network requests, no remote scripts/resources, no forms/frames/plugins, and no access to the parent page. Only standalone HTML with inline CSS/JS is supported.
+- This is not a full app runtime: it does not execute Vite/React/TSX, resolve npm dependencies, start a dev server, or preview the entire application. Keep the UI and TODO explicit about that boundary.
+- Added Gemini proposal mode to `supabase/functions/ai-studio-assist`. It validates a single JSON full-file proposal to exactly the path supplied in context, rejects multiple files/path changes/invalid/oversized output, and returns the proposal as non-writable pending approval.
+- Added a proposal review panel showing the pre-proposal draft and the proposed result. User acceptance only updates the local browser-memory draft; rejection discards the pending proposal. No GitHub writes or code execution exist.
+- Files larger than 16,000 characters are barred from full-file proposal mode so a truncated context cannot replace untransmitted source. Chat mode may receive bounded partial context for explanations.
+- Corrected Gemini REST response parsing: output is extracted from text content of `model_output` steps, with `output_text` compatibility fallback. Added response-shape tests.
+- Added test command `npm run test:ai-studio-engine` and included AI Studio workspace paths/tests in source-verification triggers and workflow steps.
+- Exact-head CI on `0fc27dbece9ee16a5406e934519e729cfaeef1c1` passed:
+  - Source verification: https://github.com/MantiqatiX/mantiqatiX/actions/runs/47143602533
+  - GitHub Pages PR build: https://github.com/MantiqatiX/mantiqatiX/actions/runs/47143602434
+  - Both were run on the same exact commit. The PR Pages deploy job was skipped as expected; this is a build artifact verification, not a live deployment.
+- PR #71 remains open as Draft: https://github.com/MantiqatiX/mantiqatiX/pull/71. Do not merge or deploy until review/human acceptance.
+- No Supabase production Edge Function, Gemini secret, production configuration, database, Auth, RLS, Storage, payment, wallet, settlement, or customer/business data was modified.
+- Outstanding: human browser acceptance; full React/Vite sandbox runtime; syntax-aware editor; multi-file proposals/true Git diff; persistent workspace/chat/versioning; authenticated GitHub writes, review and rollback; production Edge deployment/secrets and real Gemini smoke test; Vercel build/deploy integration.
+- Release status: `SOURCE_AND_PAGES_BUILD=PASS`; `HTML_SANDBOX=IMPLEMENTED / RESTRICTED`; `GEMINI_PROPOSALS=IMPLEMENTED / NOT DEPLOYED`; `PERSISTENCE=NOT IMPLEMENTED`; `FULL_PRODUCTION=BLOCKED / NOT CERTIFIED`.
+
+Last updated: 2026-12-03.
