@@ -105,7 +105,7 @@ Deno.serve(async (request: Request) => {
     if (!/^gemini-[a-z0-9.-]{3,80}$/i.test(model)) {
       return reply(origin, { error: "invalid_model_configuration" }, 503);
     }
-    const input = SYSTEM_INSTRUCTION + "\n\n" + buildAiStudioInput(validated.value);
+    const input = buildAiStudioInput(validated.value);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
     let upstream: Response;
@@ -118,7 +118,9 @@ Deno.serve(async (request: Request) => {
         },
         body: JSON.stringify({
           model,
+          system_instruction: SYSTEM_INSTRUCTION,
           input,
+          generation_config: { max_output_tokens: 4096 },
           store: false,
         }),
         signal: controller.signal,
