@@ -54,7 +54,9 @@ assert.ok(permissionMigration.includes("m.permissions ->> 'orders_update'") &&
   permissionMigration.includes("'{modules,ORDERS,update}'") &&
   permissionMigration.includes("'{modules,ORDERS,write}'") &&
   permissionMigration.includes("jsonb_array_elements_text") &&
-  permissionMigration.includes("lower(action.value) IN ('update', 'write', 'manage')"),
+  permissionMigration.includes("lower(action.value) IN ('update', 'write', 'manage')") &&
+  permissionMigration.includes("(m.permissions #> '{modules,ORDERS}') ? 'update'") &&
+  permissionMigration.includes("IS DISTINCT FROM 'object'"),
   'Order status updates must honor explicit membership-level order write restrictions');
 
 const statusFunction = fs.readFileSync('supabase/functions/order-status-update/index.ts', 'utf8');
@@ -80,6 +82,7 @@ assert.ok(portal.includes('const canUpdateOwnerOrders =') &&
   portal.includes('permissions.orders_update !== false') &&
   portal.includes('permissions.orders_read_only !== true') &&
   portal.includes('Array.isArray(orderModule)') &&
+  portal.includes("'update' in orderSettings") &&
   portal.includes('orderModuleAllowsWrite') &&
   portal.includes('canUpdateOwnerOrders && nextOrderStatuses[order.status]'),
   'Owner order status controls must be hidden when the workspace role or order permissions are read-only');
