@@ -1,9 +1,15 @@
+/** @typedef {{ status?: unknown, tenant_id?: unknown, business_id?: unknown, branch_id?: unknown, role?: unknown, permissions?: unknown }} Membership */
+/** @typedef {{ tenantId: string, businessId: string }} BusinessScope */
+/** @typedef {{ tenantId: string }} TenantScope */
+
 const BUSINESS_BRANCH_ROLES = new Set(["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"]);
 
+/** @param {unknown} value */
 function asObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
+/** @param {unknown} permissions */
 function explicitlyDenied(permissions) {
   const p = asObject(permissions);
   const modules = asObject(p.modules);
@@ -27,6 +33,7 @@ function explicitlyDenied(permissions) {
  * Branch creation is a business-wide operation. A membership restricted to a
  * single branch must never authorize creation of another branch.
  */
+/** @param {Membership | null | undefined} membership @param {BusinessScope} scope */
 export function canCreateBusinessBranch(membership, { tenantId, businessId }) {
   if (!membership || typeof membership !== "object") return false;
   if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
@@ -41,6 +48,7 @@ export function canCreateBusinessBranch(membership, { tenantId, businessId }) {
   return true;
 }
 
+/** @param {Membership | null | undefined} membership @param {TenantScope} scope */
 export function isPlatformRootMembership(membership, { tenantId }) {
   if (!membership || typeof membership !== "object") return false;
   if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
