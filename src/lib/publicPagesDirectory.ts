@@ -27,6 +27,8 @@ export interface PublicDirectoryActivity {
   name: string;
   slug: string;
   category: string;
+  activityClassificationType: 'activity' | 'profession';
+  activitySpecialty: string;
   description: string;
   governorate: string;
   markaz: string;
@@ -60,6 +62,7 @@ export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity
   return [
     activity.name,
     activity.category,
+    activity.activitySpecialty,
     activity.description,
     activity.governorate,
     activity.markaz,
@@ -271,6 +274,8 @@ export function mapPublicDirectoryPayload(payload: unknown, now: Date = new Date
       name: asText(business.name) || asText(provider.name_ar) || 'نشاط',
       slug: asText(business.slug) || asText(provider.slug) || asText(business.code),
       category: asText(business.category) || asText(profile.category) || 'خدمات',
+      activityClassificationType: asText(business.activityClassificationType).toLowerCase() === 'profession' ? 'profession' : 'activity',
+      activitySpecialty: asText(business.activitySpecialty, 180),
       description: asText(profile.bio) || asText(provider.description),
       governorate: asText(profile.governorate, 100),
       markaz: asText(profile.markaz, 100),
