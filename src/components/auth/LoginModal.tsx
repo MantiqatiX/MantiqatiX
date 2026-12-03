@@ -50,7 +50,7 @@ export const LoginModal: React.FC = () => {
   if (!isLoginModalOpen) return null;
 
   const isAuthenticated = Boolean(authSession.supabaseUserId);
-  const isPlatformAdmin = authSession.role === 'super_admin';
+  const isPlatformAdmin = authSession.supabasePlatformAdminVerified === true;
   const activeRoles = authSession.supabaseMembershipRoles || [];
   const membershipStatus = authSession.supabaseMembershipStatus;
 
