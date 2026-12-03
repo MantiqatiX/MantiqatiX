@@ -23,7 +23,7 @@ begin
   returning id into v_id;
   return v_id;
 end;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.admin_create_global_ad(character varying,text,text,timestamp with time zone,timestamp with time zone) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_create_global_ad(character varying,text,text,timestamp with time zone,timestamp with time zone) FROM anon;
@@ -63,7 +63,7 @@ begin
   values(gen_random_uuid()::text,'MNTY-PLATFORM',p_actor_user_id,'DIGITAL_PAGE_PUBLISHED','digital_page_order',v_order.id::text,jsonb_build_object('page_id',v_page.id,'page_type',v_page.page_type),'SUCCESS',now());
   return jsonb_build_object('page_id',v_page.id,'order_id',v_order.id,'status','PUBLISHED','replayed',false);
 end;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.fulfill_digital_page_publish(uuid,uuid,uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.fulfill_digital_page_publish(uuid,uuid,uuid) FROM anon;
@@ -114,7 +114,7 @@ begin
 
   return jsonb_build_object('captain_id',p_captain_id,'status',v_status,'verification_status',v_verification);
 end
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.review_mantigo_captain_application(uuid,uuid,text,text,text,text,jsonb) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.review_mantigo_captain_application(uuid,uuid,text,text,text,text,jsonb) FROM anon;
@@ -140,7 +140,7 @@ begin
     jsonb_build_object('commission_rate',p_commission_rate,'currency',upper(coalesce(nullif(trim(p_currency),''),'EGP'))),'SUCCESS');
   return jsonb_build_object('commission_rate',p_commission_rate,'currency',upper(coalesce(nullif(trim(p_currency),''),'EGP')));
 end
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.set_mantigo_financial_config_backend(uuid,numeric,text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.set_mantigo_financial_config_backend(uuid,numeric,text) FROM anon;
