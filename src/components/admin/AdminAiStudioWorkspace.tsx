@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabaseClient';
 import {
   ArrowUp,
   CircleDot,
@@ -44,6 +45,7 @@ const isBrowsableRepositoryPath = (path: string, size: number) => {
 
 type WorkspaceSurface = 'preview' | 'code' | 'changes';
 type PreviewSize = 'desktop' | 'tablet' | 'mobile';
+type AssistantMessage = { role: 'user' | 'model'; text: string };
 
 const surfaceLabels: Record<WorkspaceSurface, string> = {
   preview: 'المعاينة',
@@ -75,6 +77,65 @@ export const AdminAiStudioWorkspace: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState('');
   const [fileContent, setFileContent] = useState('');
   const [fileReadStatus, setFileReadStatus] = useState<FileReadStatus>('idle');
+  const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([]);
+  const [assistantDraft, setAssistantDraft] = useState('');
+  const [assistantSending, setAssistantSending] = useState(false);
+  const [assistantError, setAssistantError] = useState('');
+  const assistantEnabled = import.meta.env.VITE_AI_STUDIO_ENABLED === 'true' && Boolean(supabase);
+
+  const handleSendAssistantMessage = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const prompt = assistantDraft.trim();
+    if (!prompt || !assistantEnabled || !supabase || assistantSending) return;
+
+    const history = assistantMessages.slice(-8).map((message) => ({
+      role: message.role,
+      text: message.text,
+    }));
+    const context = fileReadStatus === 'loaded' && selectedFile
+      ? { path: selectedFile, content: fileContent.slice(0, 16000) }
+      : undefined;
+
+    setAssistantMessages((messages) => [...messages, { role: 'user', text: prompt }]);
+    setAssistantDraft('');
+    setAssistantError('');
+    setAssistantSending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('ai-studio-assist', {
+        body: { prompt, history, context },
+      });
+      if (error) {
+        let providerReason = '';
+        const response = (error as any).context;
+        if (response && typeof response.json === 'function') {
+          try {
+            const payload = await response.json();
+            providerReason = String(payload?.error || '');
+          } catch {
+            providerReason = '';
+          }
+        }
+        const messages: Record<string, string> = {
+          gemini_not_configured: 'مفتاح Gemini غير مضبوط في أسرار Supabase.',
+          platform_admin_required: 'هذه الأداة متاحة لحساب Super Admin بصلاحية المنصة فقط.',
+          confirmed_auth_required: 'سجّل الدخول بحساب موثّق ثم أعد المحاولة.',
+          authorization_check_unavailable: 'تعذر التحقق من صلاحية Super Admin حالياً.',
+          origin_not_allowed: 'عنوان التطبيق غير مضاف إلى AI_STUDIO_ALLOWED_ORIGINS.',
+          gemini_rate_limited: 'تم الوصول إلى حد طلبات Gemini. حاول لاحقاً.',
+          gemini_provider_error: 'تعذر على Gemini معالجة الطلب. راجع إعدادات مزود الخدمة.',
+        };
+        throw new Error(messages[providerReason] || 'تعذر الاتصال بخدمة مساعد التطوير. تحقق من نشر Edge Function وإعداداتها.');
+      }
+      if (!data?.success || typeof data.text !== 'string' || !data.text.trim()) {
+        throw new Error('لم تصل إجابة صالحة من Gemini.');
+      }
+      setAssistantMessages((messages) => [...messages, { role: 'model', text: data.text }]);
+    } catch (error) {
+      setAssistantError(error instanceof Error ? error.message : 'حدث خطأ غير متوقع أثناء إرسال الطلب.');
+    } finally {
+      setAssistantSending(false);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -451,7 +512,7 @@ export const AdminAiStudioWorkspace: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-xs font-black text-white">مساعد Gemini</h3>
-                  <p className="text-[9px] text-slate-500">محادثة وتعديل المشروع</p>
+                  <p className="text-[9px] text-slate-500">مساعدة تطوير مرتبطة بالكود المحدد</p>
                 </div>
               </div>
               <button
@@ -464,41 +525,72 @@ export const AdminAiStudioWorkspace: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex flex-1 flex-col items-center justify-center px-5 py-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-300/15 bg-indigo-400/10 text-indigo-200">
-                <MessageSquare className="h-6 w-6" />
-              </div>
-              <h4 className="mt-4 text-xs font-black text-slate-200">ابدأ بوصف التعديل المطلوب</h4>
-              <p className="mt-2 text-[10px] leading-6 text-slate-500">
-                سيتم ربط المحادثة بسياق المشروع والملفات بعد تجهيز بوابة Gemini الآمنة.
-              </p>
-              <div className="mt-4 flex items-center gap-2 rounded-full border border-amber-300/20 bg-amber-300/10 px-3 py-1.5 text-[9px] font-bold text-amber-200">
-                <CircleDot className="h-3 w-3" />
-                Gemini غير متصل
-              </div>
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-4">
+              {assistantMessages.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center px-2 py-8 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-300/15 bg-indigo-400/10 text-indigo-200">
+                    <MessageSquare className="h-6 w-6" />
+                  </div>
+                  <h4 className="mt-4 text-xs font-black text-slate-200">مساعد تطوير MantiqatiX</h4>
+                  <p className="mt-2 text-[10px] leading-6 text-slate-500">
+                    اسأل عن الملفات أو اطلب شرحاً أو اقتراحاً لتعديل. عند تحديد ملف، يمكن إرساله كسياق للمحادثة.
+                  </p>
+                  <div className={`mt-4 flex items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-bold ${assistantEnabled ? 'border-emerald-300/20 bg-emerald-300/10 text-emerald-200' : 'border-amber-300/20 bg-amber-300/10 text-amber-200'}`}>
+                    <CircleDot className="h-3 w-3" />
+                    {assistantEnabled ? 'بوابة Gemini مفعّلة في إعدادات التطبيق' : 'Gemini متوقف حتى اكتمال إعدادات النشر'}
+                  </div>
+                </div>
+              ) : assistantMessages.map((message, index) => (
+                <div key={index} className={`max-w-full rounded-xl px-3 py-2.5 text-[11px] leading-6 ${message.role === 'user' ? 'ml-4 border border-indigo-400/20 bg-indigo-500/15 text-indigo-50' : 'mr-2 border border-white/10 bg-[#101217] text-slate-200'}`}>
+                  <div className="mb-1 text-[9px] font-black text-slate-500">{message.role === 'user' ? 'أنت' : 'Gemini'}</div>
+                  <pre className="whitespace-pre-wrap break-words font-sans">{message.text}</pre>
+                </div>
+              ))}
+              {assistantSending && (
+                <div className="mr-2 rounded-xl border border-white/10 bg-[#101217] px-3 py-3 text-[10px] text-indigo-200">
+                  جاري إرسال الطلب إلى Gemini...
+                </div>
+              )}
+              {assistantError && (
+                <div role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 px-3 py-2 text-[10px] leading-5 text-rose-200">
+                  {assistantError}
+                </div>
+              )}
             </div>
 
-            <div className="space-y-3 border-t border-white/10 p-3">
+            <form onSubmit={handleSendAssistantMessage} className="space-y-3 border-t border-white/10 p-3">
+              {selectedFile && fileReadStatus === 'loaded' && (
+                <div className="flex items-center gap-2 rounded-lg border border-indigo-300/15 bg-indigo-400/5 px-2.5 py-2 text-[9px] text-indigo-200">
+                  <FileCode2 className="h-3 w-3 shrink-0" />
+                  <span className="truncate" dir="ltr">{selectedFile}</span>
+                  <span className="mr-auto shrink-0">مرفق للسياق</span>
+                </div>
+              )}
               <label htmlFor="ai-studio-prompt" className="sr-only">اكتب طلب تطوير</label>
               <textarea
                 id="ai-studio-prompt"
                 rows={3}
-                disabled
-                placeholder="اكتب التعديل الذي تريد تنفيذه..."
-                className="w-full resize-none rounded-xl border border-white/10 bg-[#101217] p-3 text-xs text-slate-300 outline-none placeholder:text-slate-600 disabled:cursor-not-allowed"
+                value={assistantDraft}
+                onChange={(event) => setAssistantDraft(event.target.value)}
+                disabled={!assistantEnabled || assistantSending}
+                maxLength={8000}
+                placeholder={assistantEnabled ? 'اسأل عن الكود أو اكتب طلب تطوير...' : 'يتطلب تفعيل بوابة Gemini بعد نشر الدالة وضبط الإعدادات...'}
+                className="w-full resize-none rounded-xl border border-white/10 bg-[#101217] p-3 text-xs text-slate-300 outline-none placeholder:text-slate-600 focus:border-indigo-400/60 disabled:cursor-not-allowed disabled:opacity-60"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[9px] leading-4 text-slate-500">الإرسال متوقف حتى ربط المصادقة ومفتاح Gemini من الخادم.</span>
+                <span className="text-[9px] leading-4 text-slate-500">
+                  {assistantEnabled ? 'الرد استشاري فقط؛ لا يتم تعديل الملفات أو تشغيلها.' : 'يلزم نشر ai-studio-assist وضبط GEMINI_API_KEY وVITE_AI_STUDIO_ENABLED.'}
+                </span>
                 <button
-                  type="button"
-                  disabled
-                  className="flex h-9 w-9 shrink-0 cursor-not-allowed items-center justify-center rounded-xl bg-indigo-500/30 text-indigo-200 opacity-60"
-                  aria-label="إرسال الطلب غير متاح"
+                  type="submit"
+                  disabled={!assistantEnabled || assistantSending || !assistantDraft.trim()}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="إرسال الطلب إلى Gemini"
                 >
-                  <ArrowUp className="h-4 w-4" />
+                  {assistantSending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
                 </button>
               </div>
-            </div>
+            </form>
           </aside>
         )}
       </div>
