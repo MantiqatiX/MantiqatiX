@@ -437,9 +437,9 @@ export const DirectoryView: React.FC = () => {
       },
       (error) => {
         setIsLocatingUser(false);
-        if (error.code === error.PERMISSION_DENIED) {
+        if (error.code === 1) {
           setLocationMessage('لم تسمح بمشاركة موقعك. يمكنك تفعيلها من إعدادات المتصفح أو البحث حسب المحافظة.');
-        } else if (error.code === error.TIMEOUT) {
+        } else if (error.code === 3) {
           setLocationMessage('استغرق تحديد الموقع وقتاً طويلاً. حاول مرة أخرى أو اختر المحافظة يدوياً.');
         } else {
           setLocationMessage('تعذر تحديد موقعك حالياً. اختر المحافظة يدوياً أو حاول مرة أخرى.');
