@@ -126,9 +126,13 @@ assert.match(workspace, /VITE_AI_STUDIO_ENABLED === 'true'/);
 
 const localProjectsPath = 'src/lib/aiStudioLocalProjects.ts';
 const localProjectsTestsPath = 'src/lib/aiStudioLocalProjects.test.ts';
-const [localProjects, localProjectsTests] = await Promise.all([
+const conversationsPath = 'src/lib/aiStudioConversations.ts';
+const conversationsTestsPath = 'src/lib/aiStudioConversations.test.ts';
+const [localProjects, localProjectsTests, conversations, conversationsTests] = await Promise.all([
   readFile(localProjectsPath, 'utf8'),
   readFile(localProjectsTestsPath, 'utf8'),
+  readFile(conversationsPath, 'utf8'),
+  readFile(conversationsTestsPath, 'utf8'),
 ]);
 assert.match(workspace, /مشاريعي المحلية/);
 assert.match(workspace, /createLocalProject/);
@@ -176,6 +180,15 @@ assert.match(localProjects, /mantiqatix\.studio-project/);
 assert.match(localProjectsTests, /exports and imports a local project archive/);
 assert.match(localProjectsTests, /rejects invalid archives and unsafe imported file paths/);
 assert.match(localProjectsTests, /deletes one local project and enforces project capacity/);
+assert.match(workspace, /conversationScopeProjectId/);
+assert.match(workspace, /readStudioAssistantConversations/);
+assert.match(workspace, /writeStudioAssistantConversations/);
+assert.match(conversations, /studioConversationsStorageKey/);
+assert.match(conversations, /LEGACY_STUDIO_CONVERSATIONS_KEY/);
+assert.match(conversations, /removeItem\(LEGACY_STUDIO_CONVERSATIONS_KEY\)/);
+assert.match(conversationsTests, /migrates legacy global chats into the first project/);
+assert.match(conversationsTests, /scoped conversations override legacy history/);
+
 
 
 const syntaxPath = 'src/lib/aiStudioSyntax.ts';
