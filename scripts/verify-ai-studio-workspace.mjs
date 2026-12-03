@@ -172,6 +172,17 @@ assert.match(localProjects, /renameOrMoveLocalStudioFile/);
 assert.match(localProjects, /deleteLocalStudioFile/);
 assert.match(localProjectsTests, /creates, saves, renames, moves and deletes project files/);
 assert.match(localProjectsTests, /rejects unsafe paths and duplicate files/);
+assert.match(localProjects, /buildLocalStudioProjectTree/);
+assert.match(localProjects, /filterLocalStudioProjectTree/);
+assert.match(localProjects, /\.keep/);
+assert.match(localProjectsTests, /builds a nested local project tree and hides empty-folder markers/);
+assert.match(localProjectsTests, /filters the project tree while retaining matching parent folders/);
+assert.match(workspace, /renderLocalProjectTreeNode/);
+assert.match(workspace, /createLocalProjectFolder/);
+assert.match(workspace, /deleteLocalProjectFolder/);
+assert.match(workspace, /localProjectSearch/);
+assert.match(workspace, /بحث داخل ملفات المشروع/);
+
 assert.match(workspace, /duplicateActiveLocalProject/);
 assert.match(workspace, /exportActiveLocalProject/);
 assert.match(workspace, /importLocalProjectFile/);
