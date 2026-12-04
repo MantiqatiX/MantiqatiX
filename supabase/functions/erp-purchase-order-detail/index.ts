@@ -26,7 +26,7 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await client.rpc("get_purchase_order_detail_backend", { p_tenant_id: tenantId, p_business_id: businessId, p_purchase_order_id: purchaseOrderId });
     if (error) {
       const code = String(error.message ?? "").split(":")[0].trim();
-      const status = code === "UNAUTHENTICATED" ? 401 : code === "PURCHASE_ORDER_READ_FORBIDDEN" ? 403 : ["INVALID_PURCHASE_ORDER_QUERY", "PURCHASE_ORDER_NOT_FOUND", "BUSINESS_INVALID"].includes(code) ? 400 : 500;
+      const status = code === "UNAUTHENTICATED" ? 401 : code === "PURCHASE_ORDER_READ_FORBIDDEN" ? 403 : code === "PURCHASE_ORDER_NOT_FOUND" ? 404 : ["INVALID_PURCHASE_ORDER_QUERY", "BUSINESS_INVALID"].includes(code) ? 400 : 500;
       return reply(origin, requestId, { error: code || "PURCHASE_ORDER_DETAIL_FAILED", requestId }, status);
     }
     return reply(origin, requestId, { ...(data && typeof data === "object" ? data as Record<string, unknown> : { result: data }), requestId });
