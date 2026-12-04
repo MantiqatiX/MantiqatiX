@@ -7,21 +7,26 @@
   - Source verification: success.
   - Owner catalogue mutation guard unit tests: success.
   - TypeScript validation and static build: success.
-- Existing source-verification workflow also type-checks the production catalogue Edge Function and runs platform-root, branch-scope, catalogue version-lock and authorization contract tests.
-- Production database schema, RLS and advisor inventories were read without changing data or schema.
+- Existing source-verification workflow type-checks the current catalogue Edge Function and runs platform-root, branch-scope, catalogue version-lock and authorization contract tests.
+- Production database schema, RLS, trigger, function and advisor inventories were read without changing data or schema.
 
-## Added proposal test
+## Added proposal tests
 
-`node --test supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.test.mjs`
+```sh
+node --test supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.test.mjs
+node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
+```
 
-This is a source-level contract test. It verifies the helper security mode, grants, restrictive policy coverage, branch/global-row rules, public showcase preservation and proposal-only status.
+These are source-level contract tests only. They do not prove database policy behavior.
 
 ## Not yet tested
 
-- The new SQL has not been executed against a staging database.
+- Neither SQL proposal has been executed against a staging database.
 - No cross-business or cross-branch authenticated integration tests have run.
 - No direct PostgREST negative/positive test matrix has run.
-- No live Edge Function RPC authorization regression test has run for stale SUPER_ADMIN membership cases.
+- No staging registration test has proved pending businesses remain unowned until approval.
+- No staging provider-onboarding test has proved provider owner receives BUSINESS_OWNER membership without a fixed-account membership.
+- No live RPC regression test has run for stale SUPER_ADMIN membership cases.
 - No anonymous/public directory browser regression has run against the proposed policies.
 
 ## Required staging matrix
@@ -37,4 +42,10 @@ This is a source-level contract test. It verifies the helper security mode, gran
 | Unrelated tenant user | Denied | Denied |
 | Anonymous Auth user | Denied for owner/admin data | Denied |
 
-Public official-showcase visibility must continue for both anon and authenticated public visitors.
+Business-flow tests:
+1. Pending `business-register`: no temporary fixed-account owner; requester becomes BUSINESS_OWNER only after approval.
+2. Provider onboarding: provider `owner_user_id` receives BUSINESS_OWNER membership in the same transaction.
+3. Active business with no explicit owner and no provider owner: transaction fails closed.
+4. Existing active owner membership: trigger leaves it unchanged.
+
+Public official-showcase visibility must continue for anon and authenticated public visitors.
