@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership, validateBranchLocationCoordinates } from "./authorization.mjs";
+import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isTrustedPlatformAdminRegistryResult, validateBranchLocationCoordinates } from "./authorization.mjs";
 
 const scope = { tenantId: "tenant-main", businessId: "11111111-1111-1111-1111-111111111111" };
 const businessOwner = {
@@ -80,68 +80,21 @@ test("branch creation is denied for string read-only branch module modes", () =>
   }
 });
 
-test("registered platform root requires exact SUPER_ADMIN and explicit global scope", () => {
-  const root = {
-    tenant_id: scope.tenantId,
-    business_id: null,
-    branch_id: null,
-    role: "SUPER_ADMIN",
-    status: "ACTIVE",
-    permissions: { scope: "PLATFORM", full_control: true },
-  };
-  assert.equal(isPlatformRootMembership(root), true);
+test("registered platform admin accepts a successful registry RPC result, including no custom roles", () => {
+  assert.equal(isTrustedPlatformAdminRegistryResult([], null), true);
+  assert.equal(isTrustedPlatformAdminRegistryResult([{ role_id: "role-1" }], null), true);
 });
 
-test("platform root is denied for business-scoped membership", () => {
-  assert.equal(isPlatformRootMembership({
-    tenant_id: scope.tenantId,
-    business_id: scope.businessId,
-    branch_id: null,
-    role: "SUPER_ADMIN",
-    status: "ACTIVE",
-    permissions: { scope: "PLATFORM", full_control: true },
-  }), false);
+test("platform admin registry errors fail closed", () => {
+  assert.equal(isTrustedPlatformAdminRegistryResult(null, new Error("RPC unavailable")), false);
+  assert.equal(isTrustedPlatformAdminRegistryResult([], new Error("permission denied")), false);
 });
 
-test("platform root is not inferred from OWNER, ADMIN, or a user-controlled flag", () => {
-  for (const role of ["OWNER", "BUSINESS_OWNER", "ADMIN"]) {
-    assert.equal(isPlatformRootMembership({
-      tenant_id: scope.tenantId,
-      business_id: null,
-      branch_id: null,
-      role,
-      status: "ACTIVE",
-      permissions: { scope: "PLATFORM", full_control: true, admin: true },
-    }), false);
+test("non-array registry responses fail closed", () => {
+  for (const result of [null, undefined, {}, "true", true]) {
+    assert.equal(isTrustedPlatformAdminRegistryResult(result, null), false);
   }
 });
-
-test("platform root from MNTY-PLATFORM remains global for businesses in other tenants", () => {
-  const root = {
-    tenant_id: "MNTY-PLATFORM",
-    business_id: null,
-    branch_id: null,
-    role: "SUPER_ADMIN",
-    status: "ACTIVE",
-    permissions: { scope: "PLATFORM", full_control: true },
-  };
-  assert.equal(isPlatformRootMembership(root), true);
-  assert.notEqual(root.tenant_id, scope.tenantId);
-});
-
-test("platform root still requires an active membership and a tenant assignment", () => {
-  const root = {
-    tenant_id: "MNTY-PLATFORM",
-    business_id: null,
-    branch_id: null,
-    role: "SUPER_ADMIN",
-    status: "ACTIVE",
-    permissions: { scope: "PLATFORM", full_control: true },
-  };
-  assert.equal(isPlatformRootMembership({ ...root, status: "SUSPENDED" }), false);
-  assert.equal(isPlatformRootMembership({ ...root, tenant_id: null }), false);
-});
-
 
 test("branch coordinate validation accepts bounded numeric and string pairs", () => {
   assert.deepEqual(validateBranchLocationCoordinates("30.0444", "31.2357"), {
