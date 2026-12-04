@@ -29,7 +29,8 @@ The wallet tables currently contain no rows and do not have a verified owner_id-
 
 ## Release gates
 
-1. Review all six SQL proposals against the current schema, policies, triggers and migration history.
+1. Review the six P0 SQL proposals in PR #167 against the current schema, policies, triggers and migration history.
+2. Review the catalogue RPC registry proposal in PR #169 and the shared `mnty_can` / `mnty_active_membership` hardening in PR #170.
 2. Run staging database tests with separate business and branch identities.
 3. Verify public showcase and directory behavior remains intact.
 4. Resolve remaining catalogue RPC platform-root checks and direct RPC release gates.
