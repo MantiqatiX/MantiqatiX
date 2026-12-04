@@ -28,7 +28,8 @@ testRunner("platform admin console prevents cross-origin use and caching", () =>
   assert.match(source, /TENANT_ALLOWLIST_NOT_CONFIGURED/);
   assert.match(source, /TENANT_ALLOWLIST_INVALID/);
   assert.match(source, /TEST_TENANT_ALLOWLIST_BLOCKED/);
-  assert.match(source, /TEST\|ISOLATION\|DEMO\|SANDBOX\|STAGING\|PREVIEW/);
+  assert.match(source, /isNonProductionTenant\(tenant\)/);
+  assert.match(source, /action==="OVERVIEW"\|\|action==="LIST_SUBSCRIPTIONS"/);
 });
 
 testRunner("platform admin tenant allowlist is enforced before business mutations", () => {
