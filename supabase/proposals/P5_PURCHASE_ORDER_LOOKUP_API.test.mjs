@@ -22,7 +22,7 @@ test("lookup RPC validates active business, branch and exact active membership",
   assert.match(body, /m\.business_id = p_business_id/);
   assert.match(body, /m\.branch_id IS NOT DISTINCT FROM p_branch_id/);
   assert.match(body, /ci\.branch_id IS NULL OR ci\.branch_id = p_branch_id/);
-  assert.match(body, /wh\.branch_id IS NULL OR wh\.branch_id = p_branch_id/);
+  assert.match(body, /wh\.branch_id IS NOT DISTINCT FROM p_branch_id/);
 });
 test("lookup rows are constrained to tenant, business, branch and active status", () => {
   assert.match(body, /ci\.tenant_id = p_tenant_id/);
