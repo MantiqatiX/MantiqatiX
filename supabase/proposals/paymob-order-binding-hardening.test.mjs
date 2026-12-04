@@ -35,6 +35,7 @@ test("failed ordinary Paymob callbacks persist the event and intent state atomic
   assert.ok(sql.includes("CANNOT_DOWNGRADE_SUCCEEDED_PAYMENT"));
   assert.ok(sql.includes("ON CONFLICT (provider, external_event_id) DO NOTHING"));
   assert.ok(sql.includes("SET status = 'FAILED'"));
+  assert.ok(sql.includes("v_intent.status NOT IN ('CREATED', 'PENDING')"));
   assert.ok(sql.includes("FOR UPDATE"));
 });
 
