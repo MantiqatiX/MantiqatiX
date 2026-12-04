@@ -104,28 +104,28 @@ jobs:
           cache: true
 
       - name: Type-check public directory Edge Function
-        run: deno check --no-lock supabase/functions/public-catalog-directory/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/public-catalog-directory/index.ts
 
       - name: Type-check authenticated catalog administration Edge Function
-        run: deno check --no-lock supabase/functions/catalog-admin/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/catalog-admin/index.ts
 
       - name: Type-check catalog platform administration Edge Function
-        run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/catalog-platform-admin/index.ts
 
       - name: Type-check business registration Edge Function
-        run: deno check --no-lock supabase/functions/business-register/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/business-register/index.ts
 
       - name: Type-check approval list Edge Function
-        run: deno check --no-lock supabase/functions/approval-list/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/approval-list/index.ts
 
       - name: Type-check business approval Edge Function
-        run: deno check --no-lock supabase/functions/business-approval/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/business-approval/index.ts
 
       - name: Type-check legal CMS Edge Function
-        run: deno check --no-lock supabase/functions/legal-cms/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/legal-cms/index.ts
 
       - name: Type-check authenticated AI Studio Gemini Edge Function
-        run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/ai-studio-assist/index.ts
 
       - name: Test AI Studio prompt validation and change proposals
         run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
@@ -176,7 +176,7 @@ jobs:
         run: npm run test:business-branch-location
 
       - name: Type-check business branch administration Edge Function
-        run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/business-branch-admin/index.ts
 
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
@@ -221,10 +221,10 @@ jobs:
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
       - name: Type-check immutable Production API v19 baseline
-        run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/api/baselines/v19/index.ts
 
       - name: Type-check integrated Production API Edge Function candidate
-        run: deno check --no-lock supabase/functions/api/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/api/index.ts
 
       - name: TypeScript validation
         run: npm run lint
