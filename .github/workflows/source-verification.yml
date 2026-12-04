@@ -67,6 +67,8 @@ jobs:
 
       - name: Test business employee RPC response normalization
         run: npm run test:business-employees
+      - name: Test business employee legal error guidance
+        run: npm run test:business-employee-errors
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
