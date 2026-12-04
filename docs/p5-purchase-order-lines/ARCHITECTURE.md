@@ -11,3 +11,8 @@ Data flow: `auth.uid()` → membership → PO → PO line → receipt → stock 
 Add-line API fields: `id, tenantId, businessId, purchaseOrderId, lineNumber, productId, orderedQuantity, unitCost`.
 
 Receive API fields: `id, tenant_id, business_id, purchase_order_id, purchase_order_item_id, receipt_number, warehouse_id, product_id, received_quantity`. Receiving deliberately accepts no caller-supplied unit cost.
+
+
+Header APIs:
+- `POST /functions/v1/erp-purchase-order-create` creates a zero-total DRAFT header.
+- `POST /functions/v1/erp-purchase-order-status` submits or approves a PO; both transitions require persisted lines and recalculate the total. Approval is restricted to OWNER/BUSINESS_OWNER/ADMIN.
