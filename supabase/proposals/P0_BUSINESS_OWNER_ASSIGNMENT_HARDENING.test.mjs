@@ -13,7 +13,8 @@ test("replacement trigger pins an empty search_path and remains SECURITY DEFINER
 test("pending business registrations are not assigned a temporary fixed owner", () => {
   assert.match(sql, /upper\(coalesce\(NEW\.status, ''\)\) <> 'ACTIVE'/);
   assert.match(sql, /NEW\.settings ->> 'approval_status'/);
-  assert.match(sql, /= 'PENDING'/);
+  assert.match(sql, /IN \('PENDING', 'REJECTED'\)/);
+  assert.match(sql, /BUSINESS_APPROVAL_STATUS_NOT_FINAL/);
   assert.doesNotMatch(sql, /FROM auth\.users/i);
   assert.doesNotMatch(sql, /@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
 });
@@ -32,8 +33,18 @@ test("active business without explicit or provider owner fails closed", () => {
   assert.match(sql, /membership\.status = 'ACTIVE'/);
 });
 
-test("proposal is not an automatic migration and contains no destructive DDL", () => {
+test("deferred trigger validates both insert and activation updates", () => {
+  assert.match(sql, /CREATE CONSTRAINT TRIGGER trg_assign_default_owner_to_unowned_business/);
+  assert.match(sql, /AFTER INSERT OR UPDATE ON public\.businesses/);
+  assert.match(sql, /DEFERRABLE INITIALLY DEFERRED/);
+  assert.match(sql, /BUSINESS_OWNER_GUARD_TRIGGER_CONTRACT_MISMATCH/);
+});
+
+test("proposal is rollback-scoped and does not mutate existing memberships", () => {
   assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
   assert.match(sql, /before promoting this SQL/);
-  assert.doesNotMatch(sql, /DROP TRIGGER|DROP TABLE|TRUNCATE|DELETE FROM/i);
+  assert.doesNotMatch(sql, /INSERT INTO public\.user_memberships|UPDATE public\.user_memberships|DELETE FROM public\.user_memberships/i);
+  assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+  assert.doesNotMatch(sql, /COMMIT;/);
 });
