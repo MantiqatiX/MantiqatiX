@@ -85,7 +85,7 @@ BEGIN
      AND um.tenant_id::text=v_tenant
      AND um.status='ACTIVE'
      AND pg_catalog.upper(um.role)=ANY(ARRAY[
-       'OWNER','BUSINESS_OWNER','ADMIN','MANAGER','ACCOUNTANT','FINANCE','FINANCE_MANAGER'
+       'OWNER','BUSINESS_OWNER','ADMIN','ACCOUNTANT','FINANCE','FINANCE_MANAGER'
      ]::text[])
      AND (um.business_id IS NULL OR um.business_id=v_business_id)
      AND (um.branch_id IS NULL OR (v_branch_id IS NOT NULL AND um.branch_id=v_branch_id))
