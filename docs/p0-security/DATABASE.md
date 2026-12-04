@@ -42,6 +42,12 @@ Current policies found to use tenant membership checks without consistently matc
 
 Additional tenant-wide DML policy predicates exist on `businesses`, `branches`, `warehouses` and `inventory_transactions`.
 
+## Financial scope findings
+
+- `credit_accounts_finance_read` and `credit_periods_finance_read` match tenant/business and finance roles but do not exclude branch-scoped memberships from business-level credit records. The RLS proposal adds restrictive business-wide scope guards.
+- `wallet_accounts_finance_read` and `wallet_transactions_finance_read` currently match tenant and finance roles without binding to business or owner scope.
+- Both wallet tables currently contain 0 rows. `wallet_accounts.owner_type` is constrained to CUSTOMER, MERCHANT, PARTNER or SYSTEM, but the current owner_id mapping and expected visibility for each owner type have not been verified. Do not launch/populate wallet accounts until this mapping is specified and owner-type RLS is tested.
+
 ## Business ownership trigger
 
 An active deferred constraint trigger, `trg_assign_default_owner_to_unowned_business`, runs after INSERT on `public.businesses`. Its current SECURITY DEFINER function uses `search_path=public,auth`, looks up one fixed confirmed account in `auth.users`, and inserts a `BUSINESS_OWNER` membership for that account if no active owner membership exists.
@@ -52,6 +58,10 @@ The current registration paths were inspected:
 - `private.review_provider_onboarding_atomic` inserts an ACTIVE business, a provider profile containing `owner_user_id`, and a SERVICE_PROVIDER membership in the same transaction. The deferred trigger does not see a BUSINESS_OWNER membership and therefore uses the fixed-account fallback.
 
 The proposal changes the trigger to skip inactive/pending registrations, derive provider ownership from the provider profile, and reject other active unowned business inserts.
+
+## Legacy platform helper
+
+The current `public.is_platform_admin()` function returns true for any ACTIVE membership with role ADMIN or SUPER_ADMIN, regardless of tenant/business/branch scope. It is called by several SECURITY DEFINER functions, including platform feature flags, legacy scope resolution, notifications, credit status and Indrive authorization helpers. A proposal makes it delegate to the registry-only helper.
 
 ## Existing supporting schema
 
@@ -64,4 +74,4 @@ The proposal changes the trigger to skip inactive/pending registrations, derive 
 
 ## Migration status
 
-The database reports 328 applied migrations, latest version `20261203195847`. Both proposals are not recorded in Production migration history. They must not be applied until staging tests and migration-history reconciliation are complete.
+The database reports 328 applied migrations, latest version `20261203195847`. All five SQL proposals are not recorded in Production migration history. They must not be applied until staging tests and migration-history reconciliation are complete.
