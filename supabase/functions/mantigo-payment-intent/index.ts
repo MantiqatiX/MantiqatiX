@@ -8,7 +8,7 @@ const PAYMOB_PUBLIC_KEY=Deno.env.get("PAYMOB_PUBLIC_KEY")??"";
 const PAYMOB_INTEGRATION_ID=Deno.env.get("PAYMOB_INTEGRATION_ID")??"";
 const PAYMOB_CALLBACK_URL=Deno.env.get("PAYMOB_CALLBACK_URL")??`${SUPABASE_URL}/functions/v1/paymob-webhook`;
 const admin=createClient(SUPABASE_URL,SERVICE_ROLE,{auth:{persistSession:false,autoRefreshToken:false}});
-const allowedOrigin="https://islamnagy2022-eng.github.io";
+const allowedOrigin="https://mantiqatix.github.io";
 const headers={"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const json=(body:unknown,status=200,id?:string)=>new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json","Cache-Control":"no-store",...(id?{"X-Request-Id":id}:{})}});
 Deno.serve(async req=>{
