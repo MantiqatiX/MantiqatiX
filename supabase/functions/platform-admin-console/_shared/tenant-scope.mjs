@@ -7,7 +7,8 @@ export function isNonProductionTenant(tenant) {
   if (!tenant || typeof tenant !== "object" || Array.isArray(tenant)) return true;
   const record = /** @type {Record<string, unknown>} */ (tenant);
   const settingsValue = record.settings;
-  const settings = settingsValue && typeof settingsValue === "object" && !Array.isArray(settingsValue)
+  if (settingsValue !== null && settingsValue !== undefined && (typeof settingsValue !== "object" || Array.isArray(settingsValue))) return true;
+  const settings = settingsValue && typeof settingsValue === "object"
     ? /** @type {Record<string, unknown>} */ (settingsValue)
     : {};
   if (
