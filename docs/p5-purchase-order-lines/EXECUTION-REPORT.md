@@ -2,8 +2,8 @@
 
 - Branch: `feat/p5-purchase-order-final-20261204`
 - PR: [#173](https://github.com/MantiqaTix/mantiqatiX/pull/173)
-- Reviewed PR head: `2cf1a4df2faa8b003398c91b40b10195230bec77`
-- PR state at review: open, not merged. GitHub reported `mergeable=false`; no review approvals or CI runs were present at the time of inspection.
+- Latest functional code commit reviewed: `94442faac60d03f2910c535e46d4a0826610de04` (later commits refreshed documentation only).
+- PR state at last review: open, not merged. GitHub's mergeability result changed between reads; the latest read returned `mergeable=false`. No review approvals or CI runs were present at the time of inspection.
 
 ## Delivered in source
 
@@ -16,6 +16,7 @@
 - Connected `PurchaseOrdersWorkspace` in the merchant dashboard: list/detail, draft creation, line entry, submit, role-aware approval, and receiving. The workspace calls Edge Functions rather than directly selecting or mutating purchase-order, inventory, catalog, or warehouse tables.
 - Membership selection fails closed for missing or ambiguous business membership; scope changes clear prior data; line and receipt retries retain stable request IDs until success.
 - Approval UI recognizes both `SUBMITTED` and `PENDING_APPROVAL`, matching the backend's threshold-based approval routing.
+- Line and receipt idempotency keys are now retained until the post-mutation detail refresh succeeds, so a successful write followed by a failed refresh can be retried with the same request identity.
 
 ## Live database evidence
 
@@ -28,7 +29,7 @@
 
 - Historical source-contract baseline: 55 passed.
 - The later lookup/scope regression checks were added after that baseline and were explicitly not yet run in the PR description.
-- The current client test file includes coverage for tenant/membership selection, approver roles, threshold-routed approval state, caller-JWT forwarding, fail-closed behavior, direct-table-write avoidance, stale-scope clearing, stable idempotency IDs, and dashboard remounting. Presence of tests is not evidence that they passed.
+- The current client test file includes coverage for tenant/membership selection, approver roles, threshold-routed approval state, caller-JWT forwarding, fail-closed behavior, direct-table-write avoidance, stale-scope clearing, stable idempotency IDs, retry-key rotation ordering, and dashboard remounting. Presence of tests is not evidence that they passed.
 - The syntax verification script covers seven Edge Functions, but no current GitHub Actions run was returned for the reviewed PR head.
 - No verified current run exists for the complete client/Edge/SQL source-contract suite.
 - PostgreSQL proposal compilation/application, staging RLS identity tests, cross-tenant and wrong-branch tests, concurrency/fault injection, full app build/typecheck, browser/mobile/accessibility E2E, and backup/restore remain unverified.
