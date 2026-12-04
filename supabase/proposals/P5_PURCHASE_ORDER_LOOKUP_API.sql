@@ -88,7 +88,7 @@ BEGIN
      WHERE wh.tenant_id = p_tenant_id
        AND wh.business_id = p_business_id
        AND wh.status = 'ACTIVE'
-       AND (wh.branch_id IS NULL OR wh.branch_id = p_branch_id)
+       AND wh.branch_id IS NOT DISTINCT FROM p_branch_id
      ORDER BY wh.name, wh.id
      LIMIT 100
   ) w;
