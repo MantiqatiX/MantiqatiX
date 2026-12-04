@@ -155,6 +155,12 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test legal CMS platform-root authorization
+        run: node --test supabase/proposals/legal-cms-platform-root-hardening.test.mjs
+
+      - name: Type-check legal CMS Edge Function
+        run: deno check --no-lock supabase/functions/legal-cms/index.ts
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
