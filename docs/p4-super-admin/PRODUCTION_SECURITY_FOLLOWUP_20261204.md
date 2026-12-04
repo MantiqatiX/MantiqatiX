@@ -68,7 +68,23 @@ Current-state qualification: the Production snapshot contains **one distinct use
 4. Inventory all 24 policy relations and direct table grants; test SELECT/INSERT/UPDATE/DELETE per table before rollout.
 5. Reconcile the change against migration history and stage it before Production. Do not bulk-rewrite policies or revoke grants without isolated tests.
 
-## 4. Additional scoped-function review
+## 4. Business provisioning authorization gaps — P0 review required
+
+Read-only inspection of the currently deployed Production code found three additional authorization mismatches:
+
+1. **`catalog-platform-admin` Edge Function v25:** its `isPlatformAdmin` predicate accepts an ACTIVE membership whose role is `SUPER_ADMIN`, business and branch are NULL, and permission JSON contains `scope=PLATFORM` plus `full_control=true`. The function uses this membership-derived result to authorize all platform catalog actions and derive tenant scope. It does not call the private platform-admin registry. The current Production snapshot has one such user and that user is registered, so no current non-registry account was identified; the authorization contract is still weaker than the P4 registry-only model.
+2. **`business-register` Edge Function v10:** it similarly treats a tenant membership with `SUPER_ADMIN` plus the same permission flags as a platform bypass, without consulting `private.platform_admins`. Its ordinary creation roles are `SERVICE_PROVIDER`, `BUSINESS_OWNER`, `OWNER` and `ADMIN`; the legacy SUPER_ADMIN branch is a separate bypass.
+3. **`private.review_business_approval_atomic(uuid,varchar,varchar)`:** the live SECURITY DEFINER function uses `search_path=public,pg_temp` and authorizes any ACTIVE `OWNER`, `ADMIN` or `SUPER_ADMIN` membership in the approval's tenant. It does not require `business_id IS NULL` and `branch_id IS NULL`, and does not consult the private registry. The Edge Function verifies the bearer token and passes the verified `user.id`, but the database function can still let a business-scoped owner/admin approve a different business's creation request in the same tenant. This is a tenant-internal cross-business approval-scope gap.
+
+The current membership table does not grant authenticated users direct INSERT/UPDATE/DELETE, and the inspected current SUPER_ADMIN/PLATFORM/full_control account is registered. This reduces immediate self-service escalation evidence, but does not make the Edge Function or RPC authorization contracts safe for future role provisioning.
+
+**Required remediation design (not applied):**
+- Require registry proof for platform-wide Edge Function actions; keep membership metadata for display only.
+- Restrict business-creation approval to tenant-wide OWNER/ADMIN memberships with NULL business and branch scope, or the private platform-admin registry.
+- Pin the approval RPC to an empty search path, fully qualify objects, preserve its row lock/idempotency, and verify requester-owner creation and temporary-owner retirement.
+- Add negative tests for business-scoped OWNER/ADMIN, branch-scoped ADMIN, tenant SUPER_ADMIN metadata without registry, anonymous sessions and cross-tenant/cross-business approval attempts.
+
+## 5. Additional scoped-function review
 
 ### Order status transition
 
@@ -82,7 +98,7 @@ The reviewed employee list/upsert/position-upsert functions bind the actor to `a
 
 No concrete exploit was established from the inspected definitions. However, the permission-ceiling helper contains a legacy tenant-wide `SUPER_ADMIN` path gated by `permissions.scope='PLATFORM'` and `full_control=true`, in addition to the private registry and business-owner/admin paths. This is not the same as the registry-only root-admin policy used by the new P4 console. Confirm that this is an intentional tenant/business delegation model and that no untrusted write path can assign those membership flags.
 
-## 5. Release implications
+## 6. Release implications
 
 - The exact PR #157 head `5cb3b3a4c34dfcd5c3c5bfa53cd940c8a3cfefd8` passed Source Verification and GitHub Pages Build on 2026-12-04.
 - PR #157 remains Draft and unmerged.
@@ -90,12 +106,12 @@ No concrete exploit was established from the inspected definitions. However, the
 - No Production changes were made.
 - P4 is not release-approved. The MantiGO global authorization mismatch and business ownership trigger require isolated remediation and verification before launch.
 
-## 6. Related remediation work already in separate Draft PRs
+## 7. Related remediation work already in separate Draft PRs
 
 To avoid duplicate changes, the following existing branches contain review-only proposals related to findings in this report:
 
 - **PR #186 — retire the default business-owner trigger:** proposes dropping only `trg_assign_default_owner_to_unowned_business` and its trigger function. This matches the verified live flow: `business-register` inserts the business as INACTIVE/PENDING without an owner membership; the deferred trigger adds the fixed account; on approval, `private.review_business_approval_atomic` separately creates the requester's ACTIVE BUSINESS_OWNER membership and activates the business. The trigger therefore creates an unrelated extra owner before approval and leaves it after approval. The proposal deliberately does not rewrite the four existing memberships; those require per-business verification and a separately approved repair.
-- **PR #176 — P0 business/branch RLS hardening:** includes `P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`, which changes the legacy `public.is_platform_admin()` compatibility helper to delegate to `public.mnty_is_registered_platform_admin()`, preserving the helper signature and grants. This is the direct remediation for the 24-policy fan-out described above. The PR also contains separate business/branch RLS and ownership proposals; each must be reviewed and tested independently.
+- **PR #176 — P0 business/branch RLS hardening:** includes `P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`, which changes the legacy `public.is_platform_admin()` compatibility helper to delegate to `public.mnty_is_registered_platform_admin()`, preserving the helper signature and grants. It also updates the deployed catalog-platform-admin and business-register authorization contracts, and includes `P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.sql` to restrict approval to tenant-wide OWNER/ADMIN or the private registry. This is the direct remediation path for the 24-policy fan-out and the business-provisioning gaps above. Each proposal and Edge Function change still requires separate review and staging tests.
 - **PR #170 — shared permission helper alignment:** separately hardens `mnty_can` and `mnty_active_membership`; it does not replace the legacy `is_platform_admin()` helper by itself.
 
 All three PRs are Draft/review work and must not be treated as Production fixes until their exact-head checks, migration reconciliation, staging role-matrix tests and release approvals are complete. No proposal from those branches has been applied to Production as part of this review.
