@@ -22,8 +22,20 @@ for (const snapshot of manifest.snapshots) {
     assert.ok(!file.startsWith("/") && !file.includes(".."), "unsafe snapshot path");
     const content = await readFile(new URL(snapshot.slug + "/" + file, root));
     assert.ok(content.length > 0, "empty snapshot file: " + snapshot.slug + "/" + file);
+    const source = content.toString("utf8");
+    const secretPatterns = [
+      /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
+      /sb_secret_[A-Za-z0-9_-]{20,}/,
+      /sk_live_[A-Za-z0-9]{16,}/,
+      /whsec_[A-Za-z0-9_-]{16,}/,
+      /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/,
+      /SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["'][^"']{24,}["']/
+    ];
+    for (const pattern of secretPatterns) {
+      assert.doesNotMatch(source, pattern, "possible embedded secret in " + snapshot.slug + "/" + file);
+    }
     fileCount += 1;
-    if (file === "deno.json") JSON.parse(content.toString("utf8"));
+    if (file === "deno.json") JSON.parse(source);
   }
 }
 assert.equal(fileCount, 55);
