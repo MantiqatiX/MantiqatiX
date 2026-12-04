@@ -274,6 +274,9 @@ jobs:
       - name: Test shared permission registry hardening proposal
         run: node --test supabase/proposals/shared-permission-registry-hardening.test.mjs
 
+      - name: Test commission preview business-scope proposal
+        run: node --test supabase/proposals/commission-preview-business-scope-hardening.test.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
