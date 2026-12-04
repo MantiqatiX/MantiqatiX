@@ -106,6 +106,7 @@ COMMIT;
 
      OR p_provider_confirmed_amount IS NULL
      OR p_provider_confirmed_amount <= 0
+     OR NULLIF(pg_catalog.btrim(p_provider_confirmed_currency), '') IS NULL
      OR pg_catalog.char_length(pg_catalog.btrim(p_provider_confirmed_currency)) <> 3 THEN
     RAISE EXCEPTION 'INVALID_FAILED_PAYMENT_EVENT';
   END IF;
@@ -141,6 +142,9 @@ COMMIT;
     IF v_existing_event.payment_intent_id IS DISTINCT FROM p_payment_intent_id
        OR v_existing_event.signature_verified IS NOT TRUE THEN
       RAISE EXCEPTION 'PAYMOB_EVENT_ID_REUSED';
+    END IF;
+    IF v_existing_event.status NOT IN ('RECEIVED', 'FAILED') THEN
+      RAISE EXCEPTION 'PAYMOB_EVENT_STATE_NOT_FAILABLE';
     END IF;
     v_event_exists := true;
   ELSE
@@ -183,6 +187,17 @@ COMMIT;
 
   IF v_intent.status = 'SUCCEEDED' THEN
     RAISE EXCEPTION 'CANNOT_DOWNGRADE_SUCCEEDED_PAYMENT';
+  END IF;
+
+  IF v_event_exists THEN
+    UPDATE public.payment_provider_events
+    SET status = 'FAILED',
+        signature_verified = true,
+        raw_payload = COALESCE(p_raw_payload, '{}'::jsonb),
+        processed_at = pg_catalog.now()
+    WHERE provider = 'PAYMOB'
+      AND external_event_id = p_event_id
+      AND payment_intent_id = p_payment_intent_id;
   END IF;
 
   IF v_intent.status = 'FAILED' THEN
