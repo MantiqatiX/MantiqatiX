@@ -9,6 +9,8 @@ Fifteen user-facing MantiGO SECURITY DEFINER RPCs are executable by `authenticat
 
 The targeted functions cover ride creation, bidding, acceptance, cash-payment confirmation, captain earnings, ride listing, fare locking, matching, captain presence, trip status, rating and captain application submission.
 
+The same read-only audit found a separate runtime defect in `get_mantigo_captain_earnings_backend`: it references `mantigo_financial_ledger.amount` and `captain_amount`, but the live table has `gross_amount` and `captain_net_amount`. The proposal therefore includes an explicit corrected definition using the live ledger columns while adding the confirmed-user guard.
+
 A read-only Production count currently reports zero anonymous user rows. This is not proof that anonymous sign-in is disabled and does not remove the need for an explicit server-side guard.
 
 ## Proposed implementation
