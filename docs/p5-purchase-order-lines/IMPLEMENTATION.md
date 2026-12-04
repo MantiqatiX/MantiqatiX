@@ -10,3 +10,6 @@ This proposal adds:
 - Two authenticated Edge Functions that use caller JWT and no service-role key.
 
 Lines are immutable after creation in this iteration. No files under `external-vendor` were copied or modified.
+
+
+The live header RPCs were inspected. The original create RPC trusted a caller-supplied total and allowed employee roles; the status RPC did not require PO lines. The companion proposal replaces them with actor-bound versions, zero-total draft creation, idempotency, line-required submit/approve, and server-derived totals. Authenticated Edge Functions expose these RPCs without service-role credentials.
