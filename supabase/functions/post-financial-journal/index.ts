@@ -16,7 +16,8 @@ Deno.serve(async(req)=>{
  const {data:auth,error:authError}=await userClient.auth.getUser();
  if(authError||!auth.user||auth.user.is_anonymous)return out({error:"UNAUTHORIZED"},401);
  let body:any;try{body=await req.json()}catch{return out({error:"INVALID_JSON"},400)}
- if(!body.tenantId||!body.entry||!Array.isArray(body.lines)||body.lines.length===0)return out({error:"MISSING_FIELD"},400);\n if(!body.entry.id)return out({error:"JOURNAL_ID_REQUIRED"},400);
+ if(!body.tenantId||!body.entry||!Array.isArray(body.lines)||body.lines.length===0)return out({error:"MISSING_FIELD"},400);
+ if(!body.entry.id)return out({error:"JOURNAL_ID_REQUIRED"},400);
  const entry={...body.entry,tenant_id:String(body.tenantId)};
  const {data:result,error}=await userClient.rpc("post_financial_journal_backend",{p_user_id:auth.user.id,p_entry:entry,p_lines:body.lines});
  if(error){console.error("JOURNAL_POST_FAILED",error.code);return out({error:"JOURNAL_POST_FAILED"},400);}
