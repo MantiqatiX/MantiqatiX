@@ -7,7 +7,7 @@
 3. Private registry RPC called in the Pages entry point and again on every Edge Function request.
 4. Browser role labels, user metadata, caller-supplied actor IDs and membership role labels are not trusted for platform-root authorization.
 5. Tenant access is constrained by a server-side allowlist and active tenant lookup.
-6. Non-production detection blocks DEV/DEVELOPMENT/TEST/TESTING/QA/UAT/ISOLATION/DEMO/SANDBOX/STAGING/PREVIEW markers and explicit synthetic/demo/test flags.
+6. Non-production detection blocks DEV/DEVELOPMENT/TEST/TESTING/QA/UAT/ISOLATION/DEMO/SANDBOX/STAGING/PREVIEW markers, explicit synthetic/demo/test flags, and malformed tenant settings metadata.
 7. Business mutations pass through the audited RPC; no direct table mutation is present in the Edge Function.
 
 ## Request hardening
