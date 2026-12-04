@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const sql=await readFile(new URL("./MANTIGO_CUSTOMER_FINANCIAL_METADATA_REDACTION.sql",import.meta.url),"utf8");
+assert.match(sql,/CREATE OR REPLACE FUNCTION public\.list_mantigo_customer_rides_backend/);
+assert.match(sql,/SECURITY DEFINER[\s\S]*SET search_path TO ''/);
+assert.match(sql,/v_user uuid := auth\.uid\(\)/);
+assert.match(sql,/v_user <> p_user_id/);
+assert.match(sql,/SELECT \(to_jsonb\(f\) - 'metadata'\)/);
+assert.doesNotMatch(sql,/SELECT to_jsonb\(f\)/);
+assert.match(sql,/'financial',[\s\S]*SELECT \(to_jsonb\(f\) - 'metadata'\)/);
+assert.match(sql,/BEGIN;[\s\S]*COMMIT;/);
+console.log("MANTIGO_CUSTOMER_FINANCIAL_METADATA_REDACTION=PASS");
