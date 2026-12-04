@@ -50,12 +50,12 @@ AND (
       -- Business-wide memberships can act on any branch. Managers are allowed
       -- only when the caller supplies an allowed branch and p_allow_manager=true.
       AND (
-        (membership.branch_id IS NULL AND upper(membership.role::text)<>'MANAGER')
+        (membership.branch_id IS NULL AND upper(membership.role::text) NOT IN ('MANAGER','BRANCH_MANAGER'))
         OR (
           membership.branch_id IS NOT NULL
           AND p_branch_id IS NOT NULL
           AND membership.branch_id=p_branch_id
-          AND (upper(membership.role::text)<>'MANAGER' OR p_allow_manager)
+          AND (upper(membership.role::text) NOT IN ('MANAGER','BRANCH_MANAGER') OR p_allow_manager)
         )
       )
   )
