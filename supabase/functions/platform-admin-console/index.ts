@@ -71,6 +71,7 @@ Deno.serve(async (req:Request)=>{
     let body:any;try{body=JSON.parse(boundedBody.text);}catch{return json(origin,{error:"INVALID_JSON"},400);}
     if(!body||typeof body!=="object"||Array.isArray(body))return json(origin,{error:"INVALID_BODY"},400);
     const action=clean((body as any).action,40).toUpperCase();
+    // Scope every directory read and business mutation to explicitly allowlisted, non-test tenants.
     const configuredTenantIds=[...new Set((Deno.env.get("PLATFORM_ADMIN_TENANT_ALLOWLIST")||"").split(",").map(value=>value.trim()).filter(Boolean))];
     if(!configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_NOT_CONFIGURED"},503);
     const {data:tenantRows,error:tenantError}=await service.from("tenants").select("id,name,code,status,settings")
