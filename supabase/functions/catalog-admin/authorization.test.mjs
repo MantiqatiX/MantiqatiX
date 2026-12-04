@@ -7,7 +7,7 @@ const source = await readFile(new URL("./index.ts", import.meta.url), "utf8");
 test("ITEM_PRICE_UPSERT remains blocked before the legacy combined RPC call", () => {
   const actionGuard = source.indexOf('if (action === "ITEM_PRICE_UPSERT")');
   const disabledError = source.indexOf("CATALOG_ITEM_AND_PRICE_UPSERT_DISABLED", actionGuard);
-  const legacyRpcCall = source.indexOf('userClient.rpc("upsert_catalog_item_and_price_backend")');
+  const legacyRpcCall = source.indexOf('userClient.rpc("upsert_catalog_item_and_price_backend"');
 
   assert.ok(actionGuard >= 0, "missing ITEM_PRICE_UPSERT guard");
   assert.ok(disabledError > actionGuard, "missing disabled-action error");
