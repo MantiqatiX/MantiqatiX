@@ -453,8 +453,7 @@ const MainContent: React.FC = () => {
 
 
       {EMPLOYEE_LEGAL_CONSENT_ENABLED && authSession.supabaseUserId &&
-        authSession.supabaseMembershipStatus === 'loaded' &&
-        (authSession.supabaseMembershipRoles || []).some((role) => role === 'EMPLOYEE' || role === 'STAFF') && (
+        authSession.supabaseMembershipStatus === 'loaded' && (
           <EmployeeLegalConsentGate userId={authSession.supabaseUserId} onSignOut={logout} />
         )}
       <LiveOperationsAndOrdersModal />
