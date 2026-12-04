@@ -8,12 +8,19 @@ Deno.serve(async req=>{
   try{
     const a=req.headers.get("Authorization");
     if(!a?.startsWith("Bearer "))return json({error:"AUTH_REQUIRED"},401);
-    const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if(!url||!serviceKey)return json({error:"SERVER_MISCONFIGURED"},500);
+    const db=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
+    const userClient=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{Authorization:a}}});
     const {data:{user},error:ue}=await db.auth.getUser(a.slice(7));
     if(ue||!user||user.is_anonymous)return json({error:"AUTH_REQUIRED"},401);
-    const {data:m,error:me}=await db.from("user_memberships").select("role,status").eq("user_id",user.id).eq("status","ACTIVE").in("role",["SUPER_ADMIN","ADMIN","LEGAL_ADMIN"]).limit(1).maybeSingle();
+    const [{data:legalAdmin,error:me},{data:registryRoles,error:registryError}]=await Promise.all([
+      db.from("user_memberships").select("id").eq("user_id",user.id).eq("tenant_id","MNTY-PLATFORM").eq("status","ACTIVE").eq("role","LEGAL_ADMIN").is("business_id",null).is("branch_id",null).limit(1).maybeSingle(),
+      userClient.rpc("mnty_platform_admin_list_custom_roles"),
+    ]);
     if(me)throw me;
-    if(!m)return json({error:"LEGAL_ADMIN_REQUIRED"},403);
+    const registeredPlatformAdmin=!registryError&&Array.isArray(registryRoles);
+    if(!legalAdmin&&!registeredPlatformAdmin)return json({error:"LEGAL_ADMIN_REQUIRED"},403);
     const b=await req.json();
     const action=String(b.action??"").toLowerCase();
     const audit=async(eventType:string,documentId:string|null,versionId:string|null,metadata:Record<string,unknown>={})=>{
