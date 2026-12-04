@@ -14,17 +14,43 @@ AND (auth.jwt()->>'is_anonymous') = 'false'
 AND (
   public.mnty_is_registered_platform_admin()
   OR EXISTS (
-    SELECT 1 FROM public.user_memberships AS membership
+    SELECT 1
+    FROM public.user_memberships AS membership
+    JOIN public.businesses AS business
+      ON business.id = p_business_id
+     AND business.tenant_id = p_tenant_id
     WHERE membership.user_id=(SELECT auth.uid())
       AND membership.tenant_id=p_tenant_id
       AND COALESCE(membership.status,'ACTIVE')='ACTIVE'
-      AND upper(membership.role::text) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER')
+      AND upper(membership.role::text) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER','PROVIDER_OWNER','PROVIDER_ADMIN','BRANCH_MANAGER')
       AND (
         membership.business_id=p_business_id
         OR (upper(membership.role::text)='OWNER' AND membership.business_id IS NULL AND membership.branch_id IS NULL)
       )
+      -- Match catalog-admin's server-side canUseCatalog(write=true) checks.
+      AND COALESCE(membership.permissions->'account_restricted','false'::jsonb) <> 'true'::jsonb
+      AND COALESCE(membership.permissions->'catalog','true'::jsonb) <> 'false'::jsonb
+      AND COALESCE(membership.permissions->'catalog_write','true'::jsonb) <> 'false'::jsonb
+      AND COALESCE(membership.permissions->'catalog_read_only','false'::jsonb) <> 'true'::jsonb
+      AND COALESCE(membership.permissions->'modules'->'CATALOG','true'::jsonb) <> 'false'::jsonb
+      AND COALESCE(membership.permissions->'modules'->'CATALOG'->'view','true'::jsonb) <> 'false'::jsonb
+      AND COALESCE(membership.permissions->'modules'->'CATALOG'->'write','true'::jsonb) <> 'false'::jsonb
       AND (
-        (upper(membership.role::text)<>'MANAGER' AND membership.branch_id IS NULL)
+        COALESCE(pg_catalog.jsonb_typeof(membership.permissions->'modules'->'CATALOG'),'object') <> 'array'
+        OR (membership.permissions->'modules'->'CATALOG') ? 'view'
+      )
+      AND (
+        COALESCE(pg_catalog.jsonb_typeof(membership.permissions->'modules'->'CATALOG'),'object') <> 'array'
+        OR (membership.permissions->'modules'->'CATALOG') ?| ARRAY['create','update','approve','manage']
+      )
+      -- Tenant mutations are unavailable for inactive or frozen catalogues.
+      AND upper(COALESCE(business.status,''))='ACTIVE'
+      AND COALESCE(business.settings->'bizcatalog'->'isFrozen','false'::jsonb) <> 'true'::jsonb
+      AND pg_catalog.lower(COALESCE(business.settings->'bizcatalog'->>'paymentStatus','')) <> 'frozen'
+      -- Business-wide memberships can act on any branch. Managers are allowed
+      -- only when the caller supplies an allowed branch and p_allow_manager=true.
+      AND (
+        (membership.branch_id IS NULL AND (upper(membership.role::text)<>'MANAGER' OR p_allow_manager))
         OR (
           membership.branch_id IS NOT NULL
           AND p_branch_id IS NOT NULL
@@ -38,7 +64,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM anon;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM authenticated;
-COMMENT ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) IS 'Internal caller-scope helper for catalogue SECURITY DEFINER RPCs. Requires a non-anonymous authenticated identity; platform-root access is registry-only; tenant roles remain business/branch scoped.';
+COMMENT ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) IS 'Internal catalogue mutation scope helper. Requires a non-anonymous identity, registry-only platform root, active/unfrozen business and the same permission matrix enforced by catalog-admin.';
 
 CREATE OR REPLACE FUNCTION public.mnty_catalog_business_write_role(p_tenant_id character varying,p_business_id uuid)
 RETURNS text LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
@@ -46,7 +72,7 @@ AS $function$
 SELECT CASE
   WHEN auth.uid() IS NULL OR (auth.jwt()->>'is_anonymous') IS DISTINCT FROM 'false' THEN NULL
   WHEN public.mnty_is_registered_platform_admin() THEN 'SUPER_ADMIN'::text
-  ELSE (
+  WHEN public.mnty_catalog_business_write_scope(p_tenant_id,p_business_id,NULL,false) THEN (
     SELECT upper(membership.role::text)
     FROM public.user_memberships AS membership
     WHERE membership.user_id=(SELECT auth.uid())
@@ -61,12 +87,13 @@ SELECT CASE
     ORDER BY CASE upper(membership.role::text) WHEN 'OWNER' THEN 1 WHEN 'BUSINESS_OWNER' THEN 2 WHEN 'ADMIN' THEN 3 ELSE 99 END
     LIMIT 1
   )
+  ELSE NULL
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) FROM anon;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) FROM authenticated;
-COMMENT ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) IS 'Internal business-wide catalogue role resolver. Requires a non-anonymous authenticated identity; platform-root authority comes only from the private registry.';
+COMMENT ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) IS 'Internal business-wide catalogue role resolver; requires a non-anonymous identity, registry-only platform root, active/unfrozen business and catalog write permissions.';
 
 -- Live signature: adjust_catalog_stock_backend(character varying,uuid,character varying,character varying,uuid,numeric,numeric,character varying,text)
 CREATE OR REPLACE FUNCTION public.adjust_catalog_stock_backend(p_tenant_id character varying, p_business_id uuid, p_branch_id character varying, p_warehouse_id character varying, p_catalog_item_id uuid, p_target_quantity numeric, p_unit_cost numeric, p_request_id character varying, p_reason text)
