@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
   const orderId = String(body.orderId ?? "");
   const idempotencyKey = String(body.idempotencyKey ?? "");
-  if (!orderId || !idempotencyKey || idempotencyKey.length > 200) return json({ error: "orderId and idempotencyKey are required" }, 400, requestId);
+  if (!orderId || !idempotencyKey || idempotencyKey.length > 128) return json({ error: "orderId and idempotencyKey are required" }, 400, requestId);
 
   const { data: order, error: orderError } = await admin.from("orders")
     .select("id,tenant_id,business_id,customer_id,total,total_amount,currency,pricing_version,pricing_hash,pricing_authority,customer_name,customer_phone,delivery_address,status")
