@@ -7,7 +7,7 @@ const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8
 assert.equal(manifest.project_ref, "moyhiluyhjsujhwlyeuu");
 assert.equal(manifest.deployment_performed, false);
 assert.equal(manifest.production_mutations, false);
-assert.equal(manifest.snapshots.length, 40);
+assert.equal(manifest.snapshots.length, 42);
 
 let fileCount = 0;
 const slugs = new Set();
@@ -38,5 +38,5 @@ for (const snapshot of manifest.snapshots) {
     if (file === "deno.json") JSON.parse(source);
   }
 }
-assert.equal(fileCount, 55);
-console.log("RECOVERED_PRODUCTION_EDGE_SNAPSHOTS=40_FUNCTIONS_55_FILES_PASS");
+assert.equal(fileCount, 61);
+console.log("RECOVERED_PRODUCTION_EDGE_SNAPSHOTS=42_FUNCTIONS_61_FILES_PASS");
