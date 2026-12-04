@@ -225,6 +225,47 @@ CREATE POLICY mnty_credit_periods_scope_select
     )
   );
 
+-- Wallet rows have owner_type/owner_id but no business_id, branch_id or
+-- enforced owner relation. Until owner_id is mapped to a canonical business,
+-- customer or partner record, do not expose tenant-wide wallet balances to
+-- business- or branch-scoped finance memberships.
+DROP POLICY IF EXISTS mnty_wallet_accounts_scope_select ON public.wallet_accounts;
+CREATE POLICY mnty_wallet_accounts_scope_select
+  ON public.wallet_accounts AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    public.mnty_is_registered_platform_admin()
+    OR EXISTS (
+      SELECT 1
+        FROM public.user_memberships AS membership
+       WHERE membership.user_id = (SELECT auth.uid())
+         AND membership.tenant_id = wallet_accounts.tenant_id
+         AND membership.status = 'ACTIVE'
+         AND membership.business_id IS NULL
+         AND membership.branch_id IS NULL
+         AND upper(membership.role::text) IN ('OWNER', 'ADMIN', 'FINANCE', 'ACCOUNTANT', 'FINANCE_MANAGER')
+    )
+  );
+
+DROP POLICY IF EXISTS mnty_wallet_transactions_scope_select ON public.wallet_transactions;
+CREATE POLICY mnty_wallet_transactions_scope_select
+  ON public.wallet_transactions AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    public.mnty_is_registered_platform_admin()
+    OR EXISTS (
+      SELECT 1
+        FROM public.wallet_accounts AS account
+        JOIN public.user_memberships AS membership
+          ON membership.tenant_id = account.tenant_id
+       WHERE account.id = wallet_transactions.wallet_id
+         AND account.tenant_id = wallet_transactions.tenant_id
+         AND membership.user_id = (SELECT auth.uid())
+         AND membership.status = 'ACTIVE'
+         AND membership.business_id IS NULL
+         AND membership.branch_id IS NULL
+         AND upper(membership.role::text) IN ('OWNER', 'ADMIN', 'FINANCE', 'ACCOUNTANT', 'FINANCE_MANAGER')
+    )
+  );
+
 -- Deliberately unchanged: no policies are removed, no rows are updated/deleted,
 -- no grants are widened, no Service Role credential is exposed, and no payment
 -- or financial-ledger policy is modified.
