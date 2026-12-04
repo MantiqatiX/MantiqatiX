@@ -172,3 +172,82 @@ PR #118 keeps proposed MantiGO authorization/search-path SQL outside production 
 ## Safety boundary
 
 This audit and PR #128 did not change Production SQL, RLS, grants, Auth settings, secrets, Edge Function versions, payments, orders, wallets, subscriptions, or user records. No live payment test was initiated. Keep the full commercial launch blocked until all mandatory P6 and upstream security/data-integrity gates have direct evidence.
+
+
+---
+
+## Latest revalidation addendum — 2026-12-04
+
+This addendum supersedes the historical candidate statuses above where later exact-head evidence is available. The full commercial release decision remains **BLOCKED**.
+
+### Source recovery — 40/40
+
+A read-only Production inventory was repeated against project `moyhiluyhjsujhwlyeuu`:
+
+- 45 active Production Edge Functions.
+- Five tracked Production function directories on `main`.
+- 40 active functions without a matching deployable source directory.
+- All 40 missing function sources were recovered with their deployed versions, `verify_jwt` flags, bundle hashes, and file lists into Draft PR #185, comprising 55 source/config files.
+- Recovered files are under `supabase/recovered-production-functions/`, outside `supabase/functions/`; they are archival only and must not be deployed as-is.
+- Live slug reconciliation: 40 expected, 40 recovered, zero missing, zero extra.
+- Pattern scan found no obvious embedded secret tokens. This is not a guarantee that no secret exists.
+- PR #185 is Draft and unmerged. The 40 functions still require caller discovery, classification, security review, tests, and promotion into deployable source only after approval.
+
+### Confirmed financial Edge Function/RPC mismatches
+
+Read-only Production source and ACL inspection found three integration mismatches:
+
+1. `financial-journal` calls `public.post_financial_journal(jsonb,jsonb)`, but `service_role`, `authenticated`, and `anon` have no EXECUTE.
+2. `post-financial-journal` calls `public.post_financial_journal_backend(uuid,jsonb,jsonb)` from a service-role client without the caller Authorization context. The RPC has no EXECUTE grant for `service_role` and requires `p_user_id = auth.uid()`.
+3. `settlement-create` calls `public.create_settlement_backend(...)` through a user-scoped client, while the RPC is executable by `service_role` only.
+
+The three route names did not appear in the repository code search performed during this revalidation. Their live caller status is therefore unresolved; do not widen grants as a workaround. PR #185 preserves the exact source and the evidence.
+
+### Paymob callback candidate — PR #146
+
+- Exact PR head: `4bc955bd189f6e7927b987cfe35c290fc719d540`.
+- Source Verification run `47221703002`: **SUCCESS**.
+- Pages PR build run `47221702795`: **SUCCESS**.
+- The deploy job was skipped for the PR; Production `paymob-webhook` remains v11.
+- The source workflow completed the Paymob callback disposition tests, JWT configuration check, MantiGO atomic persistence contract tests, Deno type-check, TypeScript validation, and static build.
+- Still not verified: disposable PostgreSQL transaction/concurrency/failure-injection tests, Paymob Test Mode end-to-end, independent capture amount inquiry, and refund/void compensating ledger. PR #146 remains Draft/unmerged.
+
+### Browser acceptance candidate — PR #159
+
+- Exact PR head: `31086d00262891f98838070183a658954467a10c`.
+- Source Verification run `47224625272`: **SUCCESS**.
+- Pages PR build run `47224625234`: **SUCCESS**; the deploy job was skipped.
+- Chromium browser suite: **1 passed** on the locally built Pages artifact, using the canonical Pages origin and live read-only Production directory API.
+- The test covered desktop and emulated 390px mobile layout, public directory data, search, expansion, pagination, keyboard reachability, horizontal overflow, LCP/CLS/navigation thresholds, and axe WCAG 2.x checks. The test passed its configured critical/serious violation gates.
+- A real post-deployment run is wired into the Pages deployment workflow but has not yet run on a merged main deployment. The detailed report and manual screen-reader/device acceptance remain outstanding.
+- PR #159 remains Draft/unmerged.
+
+### Updated P6 gate matrix
+
+| P6 gate | Current status | Evidence / missing proof |
+|---|---|---|
+| Build | PARTIAL PASS | Exact-head PR #159 Pages build and PR #146 static build passed; neither is a full transactional Production release. |
+| TypeScript | PARTIAL PASS | Exact-head CI passed on both candidate PRs; does not type-check every recovered function as a deployable tree. |
+| Lint | NOT SEPARATE | `npm run lint` is `tsc --noEmit`; no independent ESLint ruleset is invoked. |
+| Unit/contract tests | PARTIAL PASS | Selected suites and Paymob contracts pass; recovered source snapshots still need function-specific tests. |
+| Integration tests | PARTIAL / BLOCKED | No disposable PostgreSQL replay, payment callback transaction, or complete real-user role-flow acceptance. |
+| Browser E2E | PARTIAL PASS | PR #159 local candidate passed; deployed post-deploy browser run has not occurred. |
+| Mobile | PARTIAL PASS | Emulated 390px viewport passed; no physical Android/iOS device matrix or signed release. |
+| Accessibility | PARTIAL PASS | Axe checks passed configured critical/serious gates; detailed report review, moderate/minor remediation, keyboard walkthrough, and screen-reader acceptance remain. |
+| Performance | PARTIAL PASS | Candidate met configured local LCP/CLS/navigation thresholds; no deployed measurement or production-like load test. |
+| Backup/Restore | NOT VERIFIED | No current restore-point proof, isolated restore rehearsal, or RPO/RTO evidence. |
+| Production deployment | LIMITED | Static/read-only Pages release is verified; transactional app and all 45 active function routes are not certified as a whole. |
+
+### Updated release blockers
+
+1. **P0 — backend authorization and source classification:** classify all 40 recovered functions; review their callers, actor identity, tenant/business/branch scope, CORS, JWT mode, RPC grants, and secret handling. Resolve the three financial RPC mismatches only after proving whether the routes are still used.
+2. **P0/P1 — financial integrity:** complete PostgreSQL tests for payment callbacks, idempotency, concurrency, replay, amount/currency binding, and compensating refund/void ledger.
+3. **P1 — migration reproducibility:** reconcile all 328 Production migration ledger rows with exact tracked source; no reset/replay or deployment before this is solved.
+4. **P1 — Security Advisor:** review warnings by exact object; enable leaked-password protection only through an approved Auth configuration change.
+5. **P2 — deployed acceptance:** run PR #159 post-deploy browser acceptance after a future approved Pages deployment; complete physical-device, screen-reader, and manual user-role checks.
+6. **P2 — disaster recovery:** verify backup inventory, retention, restore permissions, restore RPO/RTO, and isolated restore rehearsal.
+7. **Release acceptance:** complete a Production-equivalent isolated validation path, rollback rehearsal, and explicit release authorization.
+
+### Safety boundary reaffirmed
+
+No Production or DEMO SQL, Auth, RLS, grants, Edge Function versions, secrets, payments, orders, wallets, settlements, or user data were changed during this revalidation. No paid staging branch/project was created. Candidate PRs #146, #159, and #185 remain Draft/unmerged.
