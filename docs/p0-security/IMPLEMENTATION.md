@@ -48,7 +48,7 @@ The platform helper proposal makes the legacy `public.is_platform_admin()` helpe
 
 The catalogue ACL proposal revokes PUBLIC, anon and authenticated execution on the combined item+price SECURITY DEFINER RPC while its Edge Function action remains release-gated.
 
-All six SQL files are under `supabase/proposals/`, not the migration directory. None has been persistently applied. The RLS scope and provider activation-order proposals have been tested only inside rolled-back DEMO transactions; no Production DDL was executed.
+All eight SQL files are under `supabase/proposals/`, not the migration directory. None has been persistently applied. The business/branch RLS, tenant-wide table scope and provider activation-order proposals have been tested only inside rolled-back DEMO transactions; no Production DDL was executed.
 
 ## Deliberately not changed
 
