@@ -18,10 +18,10 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
  const suppliedHmac=extractPaymobHmac(req.url,raw,obj);
  if(!(await verify(obj,order,source,suppliedHmac)))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
  if(!validatePaymobTransaction(obj,order))return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)
+ const auditPayload=buildPaymobAuditPayload(raw,obj,order);
  const disposition=classifyPaymobTransaction(obj);
- if(disposition==="INVALID"||disposition==="UNCONFIRMED")return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)
- if(disposition!=="SUCCEEDED"&&disposition!=="FAILED")return json({ok:true,ignored:true,status:disposition,requestId},200,requestId)
- const auditPayload=buildPaymobAuditPayload(raw,obj,order)
+ if(disposition==="INVALID"||disposition==="UNCONFIRMED"){console.error(JSON.stringify({requestId,stage:"paymob_disposition_rejected",disposition,auditPayload}));return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)}
+ if(disposition!=="SUCCEEDED"&&disposition!=="FAILED"){console.warn(JSON.stringify({requestId,stage:"paymob_reconciliation_required",disposition,auditPayload}));return json({ok:true,ignored:true,status:disposition,requestId},200,requestId)}
  const eventId=`paymob:${value(obj.id)}`;const merchantRef=value(order.merchant_order_id);const paymobOrderId=value(order.id);const amount=Number(obj.amount_cents??0)/100;const currency=value(obj.currency).toUpperCase();const success=disposition==="SUCCEEDED"
  if(!value(obj.id)||!paymobOrderId||amount<=0||!currency)return json({error:"INVALID_PROVIDER_EVENT",requestId},400,requestId)
  const {data:sub}=await admin.from("subscription_payment_intents").select("id,business_id,amount,currency,status,provider_order_id").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId).maybeSingle()
