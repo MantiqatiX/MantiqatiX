@@ -1,3 +1,4 @@
+// Final P5 source-contract suite; database integration is a separate release gate.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
