@@ -330,6 +330,25 @@
       "files": [
         "index.ts"
       ]
+    },
+    {
+      "slug": "mnty-registration-review",
+      "version": 6,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "35f1a8d3e9ec37de2a4bb795aba1902c4481a76fb4ac15bb1312f2e8eeae8fbc",
+      "files": [
+        "index.ts",
+        "deno.json"
+      ]
+    },
+    {
+      "slug": "legal-center",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "e99a5aa38e6c2a800fd0ad1f53c59d21dfa065d8f933820dbab865c6ea2141ea",
+      "files": [
+        "index.ts"
+      ]
     }
   ]
 }
