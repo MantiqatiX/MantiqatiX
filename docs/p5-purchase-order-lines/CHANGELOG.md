@@ -1,0 +1,9 @@
+# Changelog
+
+## 2026-12-04
+- Added proposal for purchase-order line items and line-bound receiving.
+- Added append-only draft PO line RPC and derived PO header totals.
+- Added row-lock-based over-receipt prevention and receipt idempotency.
+- Added atomic stock/receipt/transaction posting and authenticated Edge Functions.
+- Added contract tests and CI checks.
+- No Production schema, data, grants, or Edge Functions changed.
