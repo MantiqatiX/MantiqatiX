@@ -66,6 +66,18 @@ The PR #235 record reports a transaction-scoped DEMO role matrix covering owner,
 
 Production has 45 ACTIVE Edge Functions. Main currently has 22 active function source directories. PR #185 archives exact deployed snapshots for 42 functions/61 source and config files, while the remaining three are byte-for-byte tracked matches. That snapshot PR remains Draft and is a provenance archive, not a deployment candidate. Do not deploy archived snapshots directly; reconcile each active function's source, version, config, authorization, and database dependencies before promoting it.
 
+### Settlement beneficiary authorization — explicit deployment block
+
+Read-only Production inspection confirms:
+- `create_settlement_backend(...)` is SECURITY DEFINER and its ACL grants EXECUTE to `postgres` and `service_role`, not `authenticated`.
+- Its first authorization step calls `assert_financial_membership(p_tenant_id)`, which requires `auth.uid()` and an active finance-role membership.
+- The deployed `settlement-create` v6 Edge Function uses a service-role client for the RPC call; that context does not carry the caller's user JWT required by `auth.uid()`. The source now on main uses caller-JWT context, but the live ACL does not grant `authenticated` execution. Neither path is currently safe to deploy as-is.
+- The function does not verify that `beneficiary_id` exists in, or belongs to, the supplied tenant; it does not whitelist beneficiary types; and its idempotent return path does not compare beneficiary type, channel, or reference ID.
+- `settlement_transactions` has no beneficiary foreign key. `payout_destinations` has no owner foreign key or owner-type check constraint. Production currently has zero settlement rows, zero payout destinations, and zero financial obligations.
+- Historical atomic settlement migrations only defined PARTNER and MERCHANT paths; the legacy atomic RPC signature was later removed. The available source does not establish an authoritative CAPTAIN-to-tenant mapping.
+
+Do not grant `authenticated` EXECUTE, deploy `settlement-create`, or create payout rows until the product's authoritative MERCHANT/PARTNER/CAPTAIN identity mapping and payout-destination verification rules are defined and tested. The current service-role ACL must not be treated as a substitute for caller identity or beneficiary ownership.
+
 ### Anonymous/public policy classification
 
 The Supabase advisor reports 92 anonymous-access policy findings. This count is not equivalent to 92 anonymously readable tables.
