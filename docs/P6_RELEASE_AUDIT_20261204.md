@@ -288,3 +288,38 @@ This is an additional P1 release blocker. Full commercial Production remains **B
 
 
 Draft PR #200 now contains a source-only candidate repair for the business-deactivation auth-context mismatch: forward the user's JWT through an anon-key client, derive actor identity with `auth.uid()`, use registry-backed platform-admin authorization, and grant EXECUTE only to authenticated. Static contract assertions passed 12/12; PostgreSQL and role-flow tests remain outstanding. No Production grant or business status was changed.
+
+
+---
+
+## P6 continuation checkpoint — latest reviewed candidates (2026-12-04)
+
+### Candidate CI status at the time of this checkpoint
+
+| PR | Exact-head evidence | Current disposition |
+|---|---|---|
+| #185 | Source Verification + Pages build passed on snapshot/manifest commit; later documentation-only commits used `[skip ci]`. | Draft archive; all 45 Production function slugs represented, 42 exact deployed snapshots archived and 3 exact tracked-source matches. |
+| #188 | Latest pre-fix Source Verification failed one static test because the SQL `regexp_replace` expression was truncated. Corrected on head `e6a3192bbd0dd516c6c04d4b0f5fc2b93aa535d7`; static source inspection confirms the complete regex/replacement, 12 guard calls, and terminal ROLLBACK. | Post-fix CI intentionally not run to preserve zero-cost constraint. PostgreSQL validation still absent. |
+| #189 | Exact-head Source Verification: success; Pages build: success. | Registry-backed platform admin source candidate; Draft. |
+| #192 | Exact-head Source Verification and Pages build: success. | Paymob webhook atomicity candidate; SQL proposal still lacks PostgreSQL concurrency/failure-injection and provider sandbox validation. |
+| #196 | Earlier exact-head Source Verification failed Deno type-check on an unresolved `updatedLedger` symbol. A newer head `8f13f117572a8370bab1df73b2cf7e74468c0ebb` has a Source Verification run in progress at checkpoint time. | Do not mark passed until that exact run completes. |
+| #195 | No exact-head workflow run found at checkpoint time. | Subscription trial owner-only hardening; static checks only. |
+| #199 | Exact-head Source Verification and Pages workflow in progress at checkpoint time. | Finance RPC caller-context candidate; wait for exact-head result. |
+| #200 | No exact-head workflow run found at checkpoint time. | Business deactivation RPC caller-context candidate; static contract checks only. |
+| #202 | Exact-head Source Verification: success; Pages build: success. | MantiGO customer ride-list projection no longer returns the internal metadata/client secret; Draft. |
+
+### New inventory integrity blocker — purchase receiving
+
+Production `erp-purchase-receive` v4 is not safe for transactional inventory use:
+
+- It performs stock balance update/insert, receipt insert, and inventory transaction insert as separate REST operations.
+- It does not validate the supplied purchase order, its tenant/business/supplier/status, or the quantity remaining to receive.
+- It does not bind the caller's branch membership to the warehouse branch.
+- Its read-before-write duplicate check is race-prone; Production's unique stock key `(warehouse_id, product_id)` is not handled with an atomic upsert.
+- Production has no `erp_purchase_order_items` table, so ordered product/quantity validation cannot be implemented against an existing line-item contract.
+
+Required solution: establish the purchase-order line-item data contract first, then implement one transaction-backed RPC that locks the order and stock row, validates actor/tenant/business/branch/supplier/status/remaining quantity, applies an idempotency key, and atomically writes receipt, balance, and inventory transaction. Do not invent order quantities or retrofit a line-item schema into Production without a reconciled migration and approved design.
+
+### Release decision
+
+Full Production release remains **BLOCKED**. No PR listed above is merged or deployed as part of this checkpoint. No Production/DEMO database, Auth, RLS, grants, Edge Function, secret, payment, wallet, settlement, inventory, or business record was changed. No paid staging resources were created. Candidate CI status is recorded only for the exact heads/runs stated above; no PostgreSQL integration or Paymob sandbox success is implied.
