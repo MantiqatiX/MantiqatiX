@@ -10,7 +10,7 @@
 | Backend | Partial | Read endpoints and one audited business lifecycle RPC path implemented in source |
 | Frontend | Partial | Core responsive RTL console; browser E2E and accessibility not yet verified |
 | Integration | Partial | Pages route and Supabase Auth integrated; Edge Function not deployed |
-| Testing | Partial | Static tests and local tenant helper 6/6; isolated positive/negative tests pending |
+| Testing | Partial | Static tests and local tenant-scope tests 9/9; latest code-head CI and isolated positive/negative tests pending |
 | Security | Partial | Registry, tenant allowlist and request guards; direct RPC and broader write surfaces need review |
 | Deployment/operations | Blocked | Edge Function and allowlist secret not deployed/configured |
 
