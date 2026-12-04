@@ -11,3 +11,6 @@
 - Conflicting idempotency payloads and over-receipt fail closed.
 
 Not verified yet: live PostgreSQL RLS behavior, grants after migration, staging concurrency, penetration tests, and browser permissions.
+
+
+PO header creation is limited to management/finance roles in the correct tenant/business/branch. Client totals are ignored. Submit and approve require at least one persisted line; approval is limited to owner/business-owner/admin.
