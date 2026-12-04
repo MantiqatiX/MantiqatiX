@@ -30,7 +30,8 @@ test("purchase-order list is scoped by active business and branch membership", (
   assert.match(list, /m\.user_id = v_user/);
   assert.match(list, /m\.tenant_id = p_tenant_id/);
   assert.match(list, /m\.business_id = p_business_id/);
-  assert.match(list, /m\.branch_id IS NULL OR m\.branch_id = p_branch_id/);
+  assert.match(list, /m\.branch_id IS NOT DISTINCT FROM p_branch_id/);
+  assert.match(list, /po\.branch_id IS NOT DISTINCT FROM p_branch_id/);
   assert.match(list, /PURCHASE_ORDER_READ_FORBIDDEN/);
 });
 
@@ -45,7 +46,7 @@ test("purchase-order detail checks exact PO tenant/business and membership branc
   assert.match(detail, /po\.tenant_id = p_tenant_id/);
   assert.match(detail, /po\.business_id = p_business_id/);
   assert.match(detail, /m\.user_id = v_user/);
-  assert.match(detail, /m\.branch_id IS NULL OR m\.branch_id = v_po\.branch_id/);
+  assert.match(detail, /m\.branch_id IS NOT DISTINCT FROM v_po\.branch_id/);
 });
 
 test("purchase-order detail returns header, line items, and receipt history", () => {
