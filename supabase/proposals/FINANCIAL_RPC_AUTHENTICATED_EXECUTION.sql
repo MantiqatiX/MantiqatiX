@@ -9,4 +9,6 @@ GRANT EXECUTE ON FUNCTION public.post_financial_journal(jsonb,jsonb) TO authenti
 
 REVOKE ALL ON FUNCTION public.create_settlement_backend(character varying,character varying,character varying,character varying,numeric,numeric,numeric,numeric,character varying,character varying) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.create_settlement_backend(character varying,character varying,character varying,character varying,numeric,numeric,numeric,numeric,character varying,character varying) TO authenticated;
+REVOKE ALL ON FUNCTION public.post_financial_journal_backend(uuid,jsonb,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.post_financial_journal_backend(uuid,jsonb,jsonb) TO authenticated;
 COMMIT;
