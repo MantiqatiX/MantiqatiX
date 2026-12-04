@@ -11,7 +11,7 @@ function functionSection(name) {
   assert.notEqual(end, -1, "missing function body " + name);
   const terminator = sql.indexOf("$function$", end + "$function$".length);
   assert.notEqual(terminator, -1, "missing function terminator " + name);
-  return sql.slice(start, terminator + "$function$".length);
+  return sql.slice(start, terminator + "$function$;".length);
 }
 
 test("proposal is review-only and non-destructive", () => {
