@@ -78,6 +78,16 @@ BEGIN
     RAISE EXCEPTION 'EMPLOYEE_INVITATION_NOT_ELIGIBLE';
   END IF;
 
+  -- Keep business sector configuration stable while resolving the effective
+  -- agreement for this acceptance transaction.
+  PERFORM 1
+  FROM public.businesses AS b
+  WHERE b.id = p_business_id
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'EMPLOYEE_BUSINESS_SCOPE_UNAVAILABLE';
+  END IF;
+
   -- Serialize same-user/same-version attempts. Hash collisions only serialize
   -- unrelated requests; they cannot weaken correctness.
   PERFORM pg_catalog.pg_advisory_xact_lock(
@@ -93,6 +103,7 @@ BEGIN
     WHERE r.action_key = 'EMPLOYEE_ACTIVATION'
       AND r.enabled IS TRUE
       AND r.required IS TRUE
+    FOR SHARE
   LOOP
     IF upper(coalesce(v_req.target_audience, '')) NOT IN ('EMPLOYEE', 'ALL') THEN
       RAISE EXCEPTION 'LEGAL_REQUIREMENT_AUDIENCE_MISMATCH';
