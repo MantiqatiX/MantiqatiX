@@ -188,11 +188,11 @@ test('search text includes published product and service names and descriptions'
     prices: [],
   }]));
   const searchable = buildPublicDirectorySearchText(business);
-  assert.match(searchable, /تجارة البن والمشروبات/);
-  assert.match(searchable, /قهوة تركي/);
+  assert.match(searchable, /تجاره البن والمشروبات/);
+  assert.match(searchable, /قهوه تركي/);
   assert.match(searchable, /بن محوج مطحون/);
   assert.match(searchable, /توصيل للمنازل/);
-  assert.match(searchable, /خدمة خدمات/);
+  assert.match(searchable, /خدمه خدمات/);
   assert.match(searchable, /الفرع الرئيسي/);
 });
 
