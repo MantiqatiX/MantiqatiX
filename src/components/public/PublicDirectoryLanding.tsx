@@ -36,6 +36,7 @@ import {
   buildPublicActivityShareUrl,
   buildPublicBranchShareUrl,
   buildPublicDirectorySearchText,
+  normalizePublicDirectorySearchText,
   fetchPublicDirectory,
   getPublicActivityDistanceKm,
   sortPublicDirectoryByDistance,
@@ -278,7 +279,7 @@ export const PublicDirectoryLanding: React.FC = () => {
     [activities, category],
   );
   const filtered = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('ar');
+    const query = normalizePublicDirectorySearchText(search);
     const sector = SECTORS.find((entry) => entry.id === activeSector);
     const matches = activities.filter((activity) => {
       if (category !== 'all' && activity.category !== category) return false;
