@@ -155,6 +155,21 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test financial journal authenticated RPC context
+        run: node --test supabase/functions/financial-journal/authorization.test.mjs
+
+      - name: Test settlement create authenticated RPC context
+        run: node --test supabase/functions/settlement-create/authorization.test.mjs
+
+      - name: Test financial RPC authenticated execution ACL proposal
+        run: node --test supabase/proposals/financial-rpc-authenticated-execution.test.mjs
+
+      - name: Type-check financial journal Edge Function
+        run: deno check --no-lock supabase/functions/financial-journal/index.ts
+
+      - name: Type-check settlement create Edge Function
+        run: deno check --no-lock supabase/functions/settlement-create/index.ts
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
