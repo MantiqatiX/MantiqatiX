@@ -17,7 +17,8 @@ The repository source-verification workflow includes:
 - Focused local Node.js tests of tenant rejection, malformed settings and global/tenant PostgREST scope composition: **9/9 passed**.
 - Previous exact-head PR #157 source-verification workflow run for commit `e641dca7c344a974cf97f104743782cd0896ff6e`: **success**.
 - Latest successful P4 source-verification run `47236092245` for commit `f7ff3477820e415404a1c79a90ba9e5556660dfe`: **success** (includes TypeScript validation and frontend build).
-- Subsequent global legal-document scope hardening is on code commit `5ddb4022d5723ca6908c89035c640d858abaf6da`; exact-head source verification run `47236336131` is **queued**, so this later change is not yet CI-verified.
+- Source-verification run `47236386392` on commit `632dcd3d2b14d2b5fff64b9a87d158376811fb31` completed the substantive tests, Deno type-checks, TypeScript validation and frontend build successfully; final post-job cleanup was still running at the last check.
+- Latest source code commit `fa542855454999ae5a3971f8c15d5643639462a1` adds fail-closed handling for malformed tenant settings and a scope comment; no completed exact-head run for that commit was visible at the last check.
 - Previous exact-head GitHub Pages PR workflow: build **success**, deployment job **skipped** as intended for pull requests.
 - After subsequent P4 commits, exact-head checks must be re-read for the latest SHA before claiming CI success.
 
