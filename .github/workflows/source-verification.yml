@@ -101,6 +101,21 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Type-check catalog platform administration Edge Function
+        run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
+
+      - name: Type-check business registration Edge Function
+        run: deno check --no-lock supabase/functions/business-register/index.ts
+
+      - name: Type-check approval list Edge Function
+        run: deno check --no-lock supabase/functions/approval-list/index.ts
+
+      - name: Type-check business approval Edge Function
+        run: deno check --no-lock supabase/functions/business-approval/index.ts
+
+      - name: Type-check legal CMS Edge Function
+        run: deno check --no-lock supabase/functions/legal-cms/index.ts
+
       - name: Type-check authenticated AI Studio Gemini Edge Function
         run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
 
@@ -166,11 +181,34 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
+
       - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+
+      - name: Test P0 business and branch RLS scope proposal
+        run: node --test supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.test.mjs
+
+      - name: Test P0 business owner assignment proposal
+        run: node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
+
+      - name: Test P0 provider onboarding activation order
+        run: node --test supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.test.mjs
+
+      - name: Test P0 business approval registry proposal
+        run: node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
+
+      - name: Test deployed platform-admin registry authorization contracts
+        run: node --test supabase/functions/platform-admin-registry-contract.test.mjs
+
+      - name: Test P0 legal CMS registry proposal
+        run: node --test supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.test.mjs
+
+      - name: Test P0 platform admin helper registry proposal
+        run: node --test supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.test.mjs
+
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
