@@ -46,6 +46,8 @@ for (const table of ["matrimony_profiles", "matrimony_requests", "matrimony_cont
   }
 }
 assert.doesNotMatch(sql, /COALESCE\(\(auth\.jwt\(\) ->> 'is_anonymous'\)::boolean, false\) = false/);
+assert.equal((sql.match(/CREATE POLICY "matrimony_confirmed_auth_only"/g) || []).length, 3);
+assert.equal((sql.match(/IS NOT DISTINCT FROM 'false'/g) || []).length, 6);
 
 assert.match(sql, /BEGIN;[\s\S]*COMMIT;/);
 
