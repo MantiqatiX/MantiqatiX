@@ -7,6 +7,8 @@ const files = [
   "supabase/functions/erp-purchase-order-status/index.ts",
   "supabase/functions/erp-purchase-order-item/index.ts",
   "supabase/functions/erp-purchase-receive/index.ts",
+  "supabase/functions/erp-purchase-orders/index.ts",
+  "supabase/functions/erp-purchase-order-detail/index.ts",
 ];
 let failed = false;
 for (const file of files) {
