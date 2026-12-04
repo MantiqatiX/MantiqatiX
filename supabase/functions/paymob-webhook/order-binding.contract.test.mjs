@@ -61,7 +61,15 @@ test("payment intent retries cannot create a second unbound Paymob intention", (
   assert.ok(paymentIntent.includes('.is("provider_order_id", null)'));
   assert.ok(paymentIntent.includes('.is("provider_intent_id", null)'));
   assert.ok(subscriptionIntent.includes("SUBSCRIPTION_PAYMENT_RECONCILIATION_REQUIRED"));
-  assert.ok(mantigoIntent.includes("PAYMENT_ORDER_BINDING_RECONCILIATION_REQUIRED"));
+  assert.ok(mantigoIntent.includes("PAYMENT_INTENT_RECONCILIATION_REQUIRED"));
+  assert.ok(mantigoIntent.includes("extractPaymobOrderId(providerPayload)"));
+  assert.ok(mantigoIntent.includes("paymob_intent_request_id: requestId"));
+  assert.ok(mantigoIntent.includes("if (completionError || !completed)"));
+  const reservation = mantigoIntent.indexOf('payment_status: "PENDING"');
+  const providerCall = mantigoIntent.indexOf('fetch("https://accept.paymob.com/v1/intention/"');
+  const persistence = mantigoIntent.indexOf("paymob_client_secret: clientSecret");
+  assert.ok(reservation >= 0 && providerCall > reservation, "MantiGO must reserve before calling Paymob");
+  assert.ok(persistence > providerCall, "MantiGO must persist the provider response before returning a client secret");
 });
 
 test("browser-facing recovered payment functions use the canonical Pages origin", () => {
