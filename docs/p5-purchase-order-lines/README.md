@@ -19,3 +19,6 @@ Source-only module addressing the missing purchase-order line-item control found
 
 ## Boundary
 No Production SQL, grants, Edge Functions, data, or deployment changed. No purchasing UI is connected by this change; frontend integration remains outstanding.
+
+
+This module also exposes authenticated PO header create and status endpoints. New headers start with a zero total; submit and approve require persisted lines and recalculate the total.
