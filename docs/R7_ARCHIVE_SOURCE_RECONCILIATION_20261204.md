@@ -34,6 +34,7 @@ The R7 continuation report describes a dual-engine architecture with a local JSO
 - Business rename/deactivate/restore is routed through the existing `mnty_platform_admin_manage_business` SECURITY DEFINER RPC; the Edge Function itself does not perform direct table writes.
 - Membership changes remain blocked because the live membership ID column is text and contains legacy non-UUID identifiers, while the existing mutation RPC accepts UUID.
 - Subscription, legal-content and taxonomy writes remain blocked until verified server-side admin contracts are available.
+- R7 commission and backup screens are not imported as working production controls: their source uses the legacy AppContext/Express/local-JSON model. The live `mnty_commission_rule_drafts` RPC also authorizes using membership `SUPER_ADMIN`/tenant-role labels rather than the private platform-admin registry, so it is not accepted as a platform-root commission write contract. Subscription payment-intent creation is a checkout flow, not an admin subscription-management contract.
 - No Production database, Auth, RLS, grants, secrets, Edge Functions or records were changed.
 
 ## Next source-driven work
