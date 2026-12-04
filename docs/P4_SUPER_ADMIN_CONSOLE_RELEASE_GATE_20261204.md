@@ -1,7 +1,7 @@
 # P4 Super Admin Console — Release Gate
 Date: 2026-12-04
 Repository: `MantiqatiX/mantiqatiX`
-Pull request: #157 — registry-gated read-only Super Admin console
+Pull request: #157 — registry-gated Super Admin console
 
 ## Current verified state
 
@@ -18,10 +18,13 @@ Pull request: #157 — registry-gated read-only Super Admin console
 - Adds a separate `PlatformAdminConsole` route reachable only when the session flag `supabasePlatformAdminVerified === true`.
 - Integrates the verified entry button and session listener into `PublicDirectoryLanding`, the actual GitHub Pages entrypoint (`src/public-pages.tsx`), rather than relying only on the legacy `App.tsx` application.
 - Adds `platform-admin-console` Edge Function source with a fresh private-registry RPC check on every request.
-- Provides read-only overview, business list, user/membership list, business subscription list, legal-document list, taxonomy list, and a 30-day audit event list.
+- Provides overview, business list, user/membership list, business subscription list, legal-document list, taxonomy list, and a 30-day audit event list.
+- Adds business rename, deactivate and restore actions through the existing `mnty_platform_admin_manage_business` SECURITY DEFINER RPC. The RPC independently verifies the private platform-admin registry and writes an audit event; the Edge Function does not directly mutate tables.
+- Membership writes remain disabled: Production `user_memberships.id` is `varchar` and includes legacy values such as `AUTO-BIZ-OWNER-…`, while the existing `mnty_platform_admin_manage_membership` RPC accepts `uuid`. A text-safe replacement requires a reviewed migration and migration-history reconciliation.
+- Subscription, legal-content and taxonomy mutation remains disabled because no verified platform-root write RPC was confirmed for those surfaces.
 - Adds request-size and page bounds, no-store responses, origin allowlist, minimal data projections, and a Node source-contract test plus Deno type-check in CI.
 - Keeps legacy merchant/admin state and mutation handlers separate.
-- Adds no database migration and performs no writes to production data.
+- Adds no database migration and performs no writes to production data. The new business RPC path is source-only and not deployed.
 
 ## Release boundary
 
@@ -36,9 +39,9 @@ Pull request: #157 — registry-gated read-only Super Admin console
 1. Complete and pass exact-head CI, then review the Edge Function and UI against the live schema.
 2. Deploy the read-only function to an isolated test project only after checking schema/RPC parity and test identities.
 3. Verify registered-root positive access and non-root/anonymous negative access, including revocation during an active session.
-4. Add separately scoped and audited server contracts for business lifecycle, user/membership administration, subscription administration, content publishing, and taxonomy changes. No browser-direct privileged table writes.
+4. Complete isolated tests for the business lifecycle RPC wrapper. Design a text-ID membership RPC migration only after migration provenance is reconciled; then add separate reviewed contracts for subscriptions, content publishing and taxonomy changes. No browser-direct privileged table writes.
 5. Build reporting beyond the initial counts and recent audit projection; verify totals against source queries.
 6. Complete browser E2E, accessibility, pagination, empty/error states, and mobile checks.
 7. Request explicit production release approval before any production function deployment or mutating operation.
 
-**P4 is not complete.** PR #157 is only the initial read-only foundation. Orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks remain separate P4/P5 integration work and must not be represented as delivered by this PR.
+**P4 is not complete.** PR #157 now includes the first audited business lifecycle actions, but the rest of the management modules remain read-only or blocked pending safe server contracts. Orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks remain separate P4/P5 integration work and must not be represented as delivered by this PR.
