@@ -180,6 +180,12 @@ jobs:
       - name: Type-check integrated Production API Edge Function candidate
         run: deno check --no-lock supabase/functions/api/index.ts
 
+      - name: Test subscription trial authorization contract
+        run: npm run test:subscription-trial-auth
+
+      - name: Type-check subscription trial Edge Function
+        run: deno check --no-lock supabase/functions/subscription-start-trial/index.ts
+
       - name: TypeScript validation
         run: npm run lint
 
