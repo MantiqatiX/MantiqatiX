@@ -39,3 +39,12 @@ No Production SQL, grants, Edge Functions, secrets, data, or deployments were ch
 - Production has 328 migration-ledger entries, while this branch tracks only four migration files. The 324-entry source-history gap must be reconciled before generating or applying any migration. Do not infer missing migration contents from the live schema or ledger names.
 - A Supabase development branch creation was blocked pending explicit cost confirmation. The current quote returned by Supabase is **$0.01344 per hour** for a branch. No branch was created.
 
+
+
+## Latest verification and remaining platform gates — 2026-12-04
+
+- Source-verification run `47272200101` on `ebb73ade89f5716fa6db76ceda163adff63d5d99` passed: 76/76 source-contract tests, seven P5 esbuild syntax checks, seven P5 Deno type checks, repository TypeScript validation, and production frontend build.
+- This does not replace PostgreSQL staging, RLS identity tests, concurrency/fault injection, supplier/payables validation, GL posting, or backup/restore drills.
+- Project-wide Supabase advisors reported 69 authenticated-executable SECURITY DEFINER functions, one anon-executable SECURITY DEFINER ad-targeting function, and disabled leaked-password protection. These require a separate authorization/configuration audit; do not attribute them to P5.
+- Live migration ledger/source mismatch remains 328 live entries versus four tracked migration files (324 source-history entries absent).
+- A development branch has not been created. Supabase quoted **$0.01344/hour** for a branch; creation requires explicit cost confirmation.
