@@ -34,7 +34,7 @@ These Edge Function source changes are not deployed.
 7. `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
 8. `supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.sql`
 
-The RLS proposal adds restrictive business/branch policies without removing existing base policies, preserves public official-showcase reads, scopes business credit records, and limits wallet visibility to platform admins or tenant-wide financial administrators. Wallet business/customer/partner ownership remains a separate release gate because the live schema has no verified owner_id mapping.
+The RLS proposals add restrictive business/branch policies without removing existing base policies. They cover businesses, branches, catalogue, warehouses, stock, inventory, business credit, advertisements, approvals, audit logs, departments, commission, ledger, journal, orders, order history, refunds and platform feature flags. Customer/assigned-partner order visibility and public official-showcase/ad delivery are preserved. Wallet visibility is limited to registered platform admins or tenant-wide financial administrators; wallet business/customer/partner ownership remains a separate release gate because the live schema has no verified owner_id mapping. The scope helper permits tenant-wide OWNER/ADMIN memberships while excluding tenant-wide MANAGER from cross-business access.
 
 The owner-assignment proposal removes the fixed-account fallback, skips inactive pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, and fails closed for other active businesses lacking an explicit owner.
 
