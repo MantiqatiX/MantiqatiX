@@ -9,7 +9,7 @@ for (const name of ["mnty_is_matrimony_request_party", "mnty_can_unlock_matrimon
   const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
-  assert.ok(body.includes("(auth.jwt() ->> 'is_anonymous') = 'false'"), name + " must reject anonymous Auth sessions");
+  assert.ok(body.includes("COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false"), name + " must reject anonymous Auth sessions");
 }
 
 assert.match(sql, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
