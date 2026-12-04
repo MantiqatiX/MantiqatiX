@@ -163,6 +163,8 @@ jobs:
 
       - name: Test business approval authorization contract
         run: node --test supabase/functions/business-approval/authorization.test.mjs
+      - name: Test business approval registry-backed database authorization proposal
+        run: node --test supabase/proposals/business-approval-registry-authorization.test.mjs
 
       - name: Type-check catalog platform admin Edge Function
         run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
