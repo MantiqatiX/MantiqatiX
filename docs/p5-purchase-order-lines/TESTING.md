@@ -13,3 +13,6 @@ Contract tests also cover header idempotency, zero-total creation, role/scope ch
 
 
 `P5_PURCHASE_ORDER_READ_API.test.mjs` adds source-contract checks for pagination, tenant/business/branch scope, header/line/receipt aggregation, grants, and caller-JWT Edge behavior. The read Edge Functions are included in TypeScript syntax verification.
+
+
+`P5_PURCHASE_ORDER_AUDIT_EVENTS.test.mjs` checks event table tenant/actor scope, RLS/privilege denial, event writes for all lifecycle transitions, and event inclusion in PO detail. It is included in `verify:source`.
