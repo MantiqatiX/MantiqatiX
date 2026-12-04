@@ -48,3 +48,11 @@ test("proposal is explicitly not a deployable migration",()=>{
  assert.match(sql,/REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
  assert.match(sql,/328-row production migration history is reconciled/);
 });
+
+test("financial report uses the deployed ledger columns and rejects invalid date ranges",()=>{
+ const f=body("get_mantigo_admin_financial_report_backend");
+ assert.match(f,/sum\(l\.gross_amount\)/);
+ assert.match(f,/sum\(l\.captain_net_amount\)/);
+ assert.doesNotMatch(f,/sum\(l\.amount\)|sum\(l\.captain_amount\)/);
+ assert.match(f,/INVALID_FINANCIAL_REPORT_RANGE/);
+});
