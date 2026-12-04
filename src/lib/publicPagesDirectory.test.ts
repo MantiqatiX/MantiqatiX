@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, normalizePublicDirectorySearchText, sortPublicDirectoryByDistance } from './publicPagesDirectory';
+import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, matchesPublicDirectorySearch, normalizePublicDirectorySearchText, sortPublicDirectoryByDistance } from './publicPagesDirectory';
 import { selectPublicBranch } from '../../supabase/functions/public-catalog-directory/_shared/public-branch-selection.mjs';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
@@ -193,6 +193,21 @@ test('search text includes published product and service names and descriptions'
   assert.match(searchable, /بن محوج مطحون/);
   assert.match(searchable, /توصيل للمنازل/);
   assert.match(searchable, /خدمة خدمات/);
+  assert.match(searchable, /الفرع الرئيسي/);
+});
+
+test('matches all normalized search tokens in any order, including branch names', () => {
+  const [business] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    items: [
+      { id: 'coffee', status: 'ACTIVE', name_ar: 'قهوة تركي', description: 'بن محوج مطحون', item_type: 'PRODUCT', metadata: { catalog_public: { is_available: true, show_price: false } } },
+    ],
+    prices: [],
+  }]));
+  assert.equal(matchesPublicDirectorySearch(business, 'الفرع الرئيسي قهوة'), true);
+  assert.equal(matchesPublicDirectorySearch(business, 'قهوه الرئيسي الفرع'), true);
+  assert.equal(matchesPublicDirectorySearch(business, 'صيدليه'), false);
+  assert.equal(matchesPublicDirectorySearch(business, '   '), true);
 });
 
 test('normalizes Arabic spelling variants, diacritics, tatweel and Arabic-Indic digits for search', () => {
