@@ -31,7 +31,6 @@ These Edge Function source changes are not deployed.
 4. `supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.sql`
 5. `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
 6. `supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.sql`
-6. `supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.sql`
 
 The RLS proposal adds restrictive business/branch policies without removing existing base policies, preserves public official-showcase reads, scopes business credit records, and limits wallet visibility to platform admins or tenant-wide financial administrators. Wallet business/customer/partner ownership remains a separate release gate because the live schema has no verified owner_id mapping.
 
@@ -45,7 +44,9 @@ The legal CMS proposal restricts database-level legal administration to the priv
 
 The platform helper proposal makes the legacy `public.is_platform_admin()` helper delegate only to `public.mnty_is_registered_platform_admin()`.
 
-The catalogue ACL proposal revokes PUBLIC, anon and authenticated execution on the combined item+price SECURITY DEFINER RPC while its Edge Function action remains release-gated.
+The canonical catalogue RPC authorization proposal is tracked separately in PR #169. It replaces platform-root membership metadata checks in seven active SECURITY DEFINER RPCs, pins their search_path, preserves active signatures/ACLs, and revokes PUBLIC/anon/authenticated execution from the disabled combined item+price RPC. Its exact-head Source Verification and Pages Build succeeded on `f28bd9be76766a71fbca1e1bfdba0d621de8a778`; staging validation remains pending.
+
+The shared permission-helper proposal is tracked separately in PR #170. It hardens `mnty_can` and `mnty_active_membership` with registry-only platform-root checks, explicit anonymous rejection and an empty search_path. Its Pages Build succeeded; Source Verification was still in progress at the last check.
 
 All six SQL files are under `supabase/proposals/`, not the migration directory. None has been persistently applied. The RLS scope and provider activation-order proposals have been tested only inside rolled-back DEMO transactions; no Production DDL was executed.
 
@@ -59,8 +60,8 @@ All six SQL files are under `supabase/proposals/`, not the migration directory. 
 ## Remaining implementation
 
 - Reconcile Production (328 migrations) with DEMO (17 migrations) and complete staging tests for all six SQL proposals.
-- Resolve remaining catalogue RPC platform-root checks.
-- Confirm callers and service-role grants for the combined item+price RPC before applying its revoke proposal.
+- Review and staging-test the canonical catalogue RPC proposal in PR #169, including direct-call denial for the disabled combined item+price RPC.
+- Review and staging-test the shared permission helper proposal in PR #170.
 - Define wallet owner-type scope before wallet accounts/transactions are populated; business-scoped finance is intentionally denied pending that contract.
 - Review remaining tenant-scoped tables and SECURITY DEFINER functions.
 - Promote SQL to versioned migrations and deploy Edge Functions only after exact-head CI, staging validation, rollback planning and explicit approval.
