@@ -36,7 +36,15 @@ test("revalidates current effective employee agreement and content hash", () => 
   assert.match(sql, /EMPLOYEE_ACTIVATION/);
   assert.match(sql, /target_audience/);
   assert.match(sql, /content_hash/);
-  assert.match(sql, /FOR SHARE OF d, v/);
+  const versionLockStart = sql.indexOf("FROM public.legal_document_versions AS v");
+  const versionLockEnd = sql.indexOf("FOR SHARE;", versionLockStart);
+  const documentLockStart = sql.indexOf("FROM public.legal_documents AS d", versionLockEnd);
+  const documentLockEnd = sql.indexOf("FOR SHARE;", documentLockStart);
+  assert.ok(versionLockStart >= 0 && versionLockEnd > versionLockStart);
+  assert.ok(documentLockStart > versionLockEnd && documentLockEnd > documentLockStart);
+  assert.match(sql.slice(versionLockStart, versionLockEnd + "FOR SHARE;".length), /p_document_version_id[\\s\\S]*FOR SHARE/);
+  assert.match(sql.slice(documentLockStart, documentLockEnd + "FOR SHARE;".length), /p_document_id[\\s\\S]*FOR SHARE/);
+  assert.doesNotMatch(sql, /FOR SHARE OF d, v/);
   assert.match(sql, /LEGAL_VERSION_NOT_CURRENT/);
 });
 
