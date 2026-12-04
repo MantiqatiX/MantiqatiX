@@ -90,18 +90,18 @@ CREATE POLICY mnty_businesses_scope_select
 DROP POLICY IF EXISTS mnty_businesses_scope_insert ON public.businesses;
 CREATE POLICY mnty_businesses_scope_insert
   ON public.businesses AS RESTRICTIVE FOR INSERT TO authenticated
-  WITH CHECK (public.mnty_has_business_scope(tenant_id, id, NULL, true, true));
+  WITH CHECK (public.mnty_has_business_scope(tenant_id, id, NULL, false, true));
 
 DROP POLICY IF EXISTS mnty_businesses_scope_update ON public.businesses;
 CREATE POLICY mnty_businesses_scope_update
   ON public.businesses AS RESTRICTIVE FOR UPDATE TO authenticated
-  USING (public.mnty_has_business_scope(tenant_id, id, NULL, true, true))
-  WITH CHECK (public.mnty_has_business_scope(tenant_id, id, NULL, true, true));
+  USING (public.mnty_has_business_scope(tenant_id, id, NULL, false, true))
+  WITH CHECK (public.mnty_has_business_scope(tenant_id, id, NULL, false, true));
 
 DROP POLICY IF EXISTS mnty_businesses_scope_delete ON public.businesses;
 CREATE POLICY mnty_businesses_scope_delete
   ON public.businesses AS RESTRICTIVE FOR DELETE TO authenticated
-  USING (public.mnty_has_business_scope(tenant_id, id, NULL, true, true));
+  USING (public.mnty_has_business_scope(tenant_id, id, NULL, false, true));
 
 -- Branches: a branch-scoped membership can only see/change its own branch.
 DROP POLICY IF EXISTS mnty_branches_scope_select ON public.branches;
