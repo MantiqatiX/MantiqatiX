@@ -87,3 +87,15 @@ Before this branch, the five deployed payment functions above were absent from t
 ## Release disposition
 
 **Payment launch is blocked** until order binding and MantiGO event/ledger atomicity are implemented and verified. This branch contains only the deployed source snapshots and this review document; no runtime behavior has been changed.
+
+## Additional MantiGO settlement invariant — online payments do not become settleable
+
+Live Production definitions show:
+- `lock_mantigo_fare_backend` creates a ledger row with `commission_rate=NULL`, `commission_amount=0`, `captain_net_amount=gross_amount`, and `settlement_status='NOT_READY'`.
+- `confirm_mantigo_cash_payment_backend` is the inspected path that reads `mantigo_financial_config.commission_rate`, computes commission/net, writes `commission_rate`, `commission_amount`, `captain_net_amount`, and sets `settlement_status='READY'`.
+- The deployed Paymob webhook only updates `payment_status` and payment references for MantiGO. The atomic proposal in PR #192 currently does the same and does not compute commission or set READY.
+- `settle_mantigo_captain_backend` raises `COMMISSION_NOT_LOCKED` when `commission_rate IS NULL`.
+- `get_mantigo_admin_dashboard_backend` includes only READY/HELD ledger rows in its unsettled total.
+
+Therefore a successful online payment can remain impossible to settle and absent from the dashboard's unsettled total. The atomic online-payment transition must calculate and persist the commission snapshot and set the correct settlement state, or the system must lock the commission at fare-lock time for both cash and online flows. Add transaction tests proving exact commission/net amounts, READY state, successful authorized settlement, and no READY state on failed payment.
+
