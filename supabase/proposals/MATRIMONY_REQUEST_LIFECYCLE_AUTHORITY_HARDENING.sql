@@ -1,3 +1,4 @@
+BEGIN;
 -- REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION.
 -- Apply after the profile/request RLS policy proposal. This file is based on
 -- the RC447/RC448 lifecycle source and aligned to the live Production schema.
@@ -418,3 +419,4 @@ grant execute on function public.matrimony_unlock_contact_backend(uuid) to authe
 revoke all on function public.matrimony_get_unlocked_contact_backend(uuid) from public,anon,authenticated;
 grant execute on function public.matrimony_get_unlocked_contact_backend(uuid) to authenticated;
 
+COMMIT;
