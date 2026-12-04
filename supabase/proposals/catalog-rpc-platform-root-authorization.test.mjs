@@ -23,9 +23,9 @@ test("shared catalogue scope helper uses registry-only root authority and a non-
   assert.match(section, /auth\.jwt\(\)->>'is_anonymous'\) = 'false'/);
   assert.match(section, /SECURITY INVOKER/);
   assert.match(section, /SET search_path = ''/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope\(character varying,uuid,character varying,boolean\) FROM PUBLIC/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope\(character varying,uuid,character varying,boolean\) FROM anon/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope\(character varying,uuid,character varying,boolean\) FROM authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.mnty_catalog_business_write_scope\\(character varying,uuid,character varying,boolean\\) FROM PUBLIC/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.mnty_catalog_business_write_scope\\(character varying,uuid,character varying,boolean\\) FROM anon/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.mnty_catalog_business_write_scope\\(character varying,uuid,character varying,boolean\\) FROM authenticated/);
   assert.doesNotMatch(section, /SUPER_ADMIN.*permissions|permissions.*SUPER_ADMIN/i);
 });
 
