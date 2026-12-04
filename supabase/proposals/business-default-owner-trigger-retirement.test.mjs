@@ -9,6 +9,6 @@ assert.ok(sql.indexOf("DROP TRIGGER") < sql.indexOf("DROP FUNCTION"), "trigger m
 assert.match(sql, /BEGIN;[\s\S]*COMMIT;/);
 assert.doesNotMatch(sql, /INSERT INTO public\.user_memberships|UPDATE public\.user_memberships|DELETE FROM public\.user_memberships/i);
 assert.match(sql, /business-register Edge Function intentionally creates PENDING businesses/);
-assert.match(sql, /atomic approval function later creates the requester's BUSINESS_OWNER membership/);
+assert.match(sql, /atomic approval function later creates the requester's[\s\S]*BUSINESS_OWNER membership/);
 
 console.log("BUSINESS_DEFAULT_OWNER_TRIGGER_RETIREMENT=PASS");
