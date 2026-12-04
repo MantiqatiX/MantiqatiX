@@ -59,3 +59,8 @@ Do not merge or deploy on the basis of source inspection alone. Before release:
 8. Complete backup/restore, monitoring, rollback, and deployment drills; obtain independent review and explicit release approval.
 
 No Production SQL, grants, Edge Functions, data, secrets, or deployment were changed during this review.
+
+
+## Branch isolation correction — 2026-12-04
+
+A source review found that `branch_id IS NULL OR branch_id = requested_branch` treated a branch-null membership as access to every branch. The P5 proposals now require exact membership-to-scope matching with `IS NOT DISTINCT FROM` for create/status/line/receive/list/detail/lookups. Global-scope lookups include only global products/warehouses; branch lookups include global products plus products in the selected branch, and global warehouses plus warehouses in the selected branch. Receiving requires the warehouse branch to match the PO branch exactly. Regression assertions were updated in the SQL/Edge source-contract suites. These remain source-level changes and still require PostgreSQL integration tests before rollout.
