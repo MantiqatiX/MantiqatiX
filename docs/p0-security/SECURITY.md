@@ -29,7 +29,9 @@ This is reached by two real flows:
 - `business-register` inserts an INACTIVE/PENDING business without an owner membership. The later atomic approval flow creates the requester's BUSINESS_OWNER membership, so the pending business does not need a temporary fixed owner.
 - `private.review_provider_onboarding_atomic` creates an ACTIVE business, a provider profile with `owner_user_id`, and a SERVICE_PROVIDER membership in the same transaction. The trigger currently fails to use that provider owner and assigns the fixed account instead.
 
-The proposed trigger replacement preserves explicit owners, skips pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, pins `search_path` to empty, and fails closed for other active businesses without an explicit owner. The replacement is proposal-only and has not been applied.
+The proposed trigger replacement preserves explicit owners, skips pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, pins `search_path` to empty, and fails closed for other active businesses without an explicit owner.
+
+A read-only inspection found a BEFORE-trigger ordering conflict: `legal_gate_business_activation()` checks owner membership during business INSERT/UPDATE, while the current provider RPC inserts ACTIVE before profile/membership. The deferred owner trigger cannot satisfy that earlier check. The new provider-onboarding proposal creates the business INACTIVE, then provider profile and one BUSINESS_OWNER membership carrying provider permission flags, and only then activates the business through the unchanged legal gate. DEMO also has a stricter null-safe membership unique index, so a second SERVICE_PROVIDER row is deliberately not created. The proposal remains review-only.
 
 ## P0 platform-admin authority
 
