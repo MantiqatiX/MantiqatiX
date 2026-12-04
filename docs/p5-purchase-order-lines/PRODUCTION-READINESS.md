@@ -1,0 +1,19 @@
+# Production readiness
+
+**BLOCKED — source proposal only.**
+
+Before rollout:
+1. Reconcile all 328 Production migration-ledger entries with source-controlled migrations.
+2. Approve an isolated Supabase staging branch and cost.
+3. Generate a CLI migration from reconciled history.
+4. Apply only in staging.
+5. Verify function owner, grants, RLS, and SECURITY DEFINER behavior.
+6. Test duplicate/concurrent receipts, over-receipt, cross-tenant and wrong-branch attempts, unapproved PO, and injected failures.
+7. Reconcile stock balances, inventory transactions, PO line received quantities, and receipt sums.
+8. Build and test purchasing UI and responsive/accessibility states.
+9. Obtain review and explicit release approval.
+
+No Production deployment, migration, grant, or write was performed.
+
+
+Staging must also test duplicate PO IDs, duplicate order numbers, branch-scoped create/submit, submission of an empty PO, and attempted approval by a non-admin role.
