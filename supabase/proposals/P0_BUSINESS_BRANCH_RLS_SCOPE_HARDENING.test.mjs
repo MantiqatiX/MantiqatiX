@@ -58,7 +58,11 @@ for (const [table, policy, command] of requiredPolicies) {
     const end = sql.indexOf(";", start);
     const statement = sql.slice(start, end + 1);
     assert.match(statement, new RegExp(`ON public\\.${table} AS RESTRICTIVE ${command}`));
-    assert.match(statement, /public\.mnty_has_business_scope\(/);
+    if (table.startsWith("wallet_")) {
+      assert.match(statement, /public\.mnty_is_registered_platform_admin\(|public\.user_memberships/);
+    } else {
+      assert.match(statement, /public\.mnty_has_business_scope\(/);
+    }
   });
 }
 
