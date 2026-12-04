@@ -8,6 +8,7 @@ The repository source-verification workflow includes:
 - Business lifecycle command validation tests.
 - Membership RPC proposal static contract tests.
 - Tenant-scope helper tests.
+- Global legal-document scope and tenant-ID syntax contract assertions.
 - Deno type-check for the new Edge Function.
 - TypeScript validation and frontend build.
 
