@@ -24,7 +24,10 @@ testRunner("platform admin console exposes explicit read actions and one audited
 testRunner("platform admin console prevents cross-origin use and caching", () => {
   assert.match(source, /ORIGIN_NOT_ALLOWED/);
   assert.match(source, /Cache-Control":"no-store"/);
-  assert.match(source, /PRODUCTION_TENANT_REQUIRED/);
+  assert.match(source, /PLATFORM_ADMIN_TENANT_ALLOWLIST/);
+  assert.match(source, /TENANT_ALLOWLIST_NOT_CONFIGURED/);
+  assert.match(source, /TENANT_ALLOWLIST_INVALID/);
+  assert.match(source, /TEST_TENANT_ALLOWLIST_BLOCKED/);
 });
 
 testRunner("platform admin console bounds request bytes before parsing and requires JSON", () => {
