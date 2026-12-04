@@ -17,7 +17,8 @@ testRunner("platform admin console exposes explicit read actions and one audited
   for (const action of ["OVERVIEW", "LIST_BUSINESSES", "LIST_USERS", "LIST_SUBSCRIPTIONS", "LIST_CONTENT", "LIST_CATEGORIES", "REPORTS", "MANAGE_BUSINESS"]) {
     assert.ok(new RegExp(`action\\s*===\\s*["']${action}["']`).test(source), "missing action " + action);
   }
-  assert.match(source, /actorClient\.rpc\("mnty_platform_admin_manage_business"/);\n  assert.doesNotMatch(source, /\.from\([^)]*\)\.(insert|update|delete)\s*\(/);
+  assert.match(source, /actorClient\.rpc\("mnty_platform_admin_manage_business"/);
+  assert.doesNotMatch(source, /\.from\([^)]*\)\.(insert|update|delete)\s*\(/);
 });
 
 testRunner("platform admin console prevents cross-origin use and caching", () => {
