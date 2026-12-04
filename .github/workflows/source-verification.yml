@@ -2,7 +2,7 @@ name: MantiqatiX source verification
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/p5-atomic-purchase-receipt-20261204]
     paths:
       - 'server.ts'
       - 'src/lib/supabaseClient.ts'
@@ -153,6 +153,12 @@ jobs:
 
       - name: Test atomic ERP purchase receipt contract
         run: node --test supabase/functions/erp-purchase-receive/contract.test.mjs
+
+      - name: Type-check ERP purchase-order item Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-item/index.ts
+
+      - name: Test ERP purchase-order line and receiving contracts
+        run: node --test supabase/functions/erp-purchase-order-item/contract.test.mjs
 
 
       - name: Test Production API resource authorization
