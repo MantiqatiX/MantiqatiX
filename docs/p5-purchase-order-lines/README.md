@@ -22,3 +22,6 @@ No Production SQL, grants, Edge Functions, data, or deployment changed. No purch
 
 
 This module also exposes authenticated PO header create and status endpoints. New headers start with a zero total; submit and approve require persisted lines and recalculate the total.
+
+
+Added scoped read endpoints for paginated PO lists and a PO detail view containing header, line items, and receipt history. This is necessary because Production currently denies direct client reads from the PO header and receipt tables.
