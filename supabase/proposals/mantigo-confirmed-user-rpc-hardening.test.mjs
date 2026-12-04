@@ -55,6 +55,18 @@ test("guard is injected before existing business logic without changing signatur
   assert.match(sql, /accept_mantigo_bid_backend -> lock_mantigo_fare_backend/);
 });
 
+test("captain earnings uses the live Production ledger column names", () => {
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.get_mantigo_captain_earnings_backend(");
+  const end = sql.indexOf("$function$;", start);
+  const body = sql.slice(start, end);
+  assert.ok(start >= 0);
+  assert.match(body, /PERFORM private\\.mnty_assert_confirmed_user\\(\\)/);
+  assert.match(body, /sum\\(l\\.gross_amount\\)/);
+  assert.match(body, /sum\\(l\\.commission_amount\\)/);
+  assert.match(body, /sum\\(l\\.captain_net_amount\\)/);
+  assert.doesNotMatch(body, /l\\.(?:amount|captain_amount)/);
+});
+
 test("proposal is rollback-scoped, review-only and non-destructive", () => {
   assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
   assert.match(sql, /BEGIN;[\s\S]*ROLLBACK;/);
