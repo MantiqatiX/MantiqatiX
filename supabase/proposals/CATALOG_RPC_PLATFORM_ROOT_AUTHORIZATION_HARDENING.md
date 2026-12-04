@@ -18,7 +18,7 @@ Seven SECURITY DEFINER catalogue RPCs have authenticated EXECUTE and use tenant 
 
 All seven currently use `search_path=public`. The legacy `upsert_catalog_item_and_price_backend` is also directly executable by `authenticated`, although the deployed `catalog-admin` Edge Function returns a disabled response before its old ITEM_PRICE_UPSERT RPC call. An Edge Function gate does not disable direct PostgREST RPC invocation.
 
-The live `catalog-admin` Edge Function checks the private platform-admin registry. The database RPCs must enforce the same root-of-trust independently. The proposal also requires an explicit `is_anonymous=false` JWT claim for every authenticated path, matching the stricter guard already present in DEMO.
+The live `catalog-admin` Edge Function checks the private platform-admin registry. The database RPCs must enforce the same root-of-trust independently. The proposal also requires an explicit `is_anonymous=false` JWT claim for every authenticated path, matching the stricter guard already present in DEMO. The shared scope helper now mirrors `catalog-admin`'s server-side write checks: account restriction, catalog/module write flags, read-only state, active business status, catalogue freeze and frozen payment status.
 
 ## Proposed changes
 
@@ -34,11 +34,13 @@ The live `catalog-admin` Edge Function checks the private platform-admin registr
 - A registered platform admin without a membership in the requested tenant passed the registry-only path.
 - A forged `SUPER_ADMIN` membership without a private registry row was denied.
 - A MANAGER was allowed only in the assigned branch; another branch and global warehouse scope were denied.
+- Permission denials passed for `account_restricted`, `catalog=false`, `catalog_write=false`, `catalog_read_only=true`, `modules.CATALOG=false`, `view=false`, `write=false`, and a module action array without a write action. A `view+manage` array was allowed.
+- Inactive business, `bizcatalog.isFrozen=true`, and `bizcatalog.paymentStatus='frozen'` were denied for tenant roles.
 - Direct EXECUTE on both internal helpers was denied to `authenticated`; the seven active RPC ACLs remained available to `authenticated` and all seven had an empty `search_path`.
 - The combined item+price RPC is absent in DEMO, so the guarded revoke is a no-op there. Production has the function and the proposal revokes PUBLIC/anon/authenticated execution, matching the Edge Function's existing early HTTP 503 guard.
 - The transaction was rolled back; no test registry rows or forged memberships remain.
 
-The DEMO function bodies are not identical to Production (the schema histories also differ). The proposal deliberately uses the inspected Production function bodies and adds strict non-anonymous and permission/state checks; this transactional check validates DDL compatibility and the new helper/ACL behavior, not full behavioral equivalence of every catalogue RPC. The combined item+price RPC is intentionally not created or re-enabled in DEMO. A Production-equivalent staging clone is still required before persistent application.
+The DEMO function bodies are not identical to Production (the schema histories also differ). The proposal deliberately uses the inspected Production function bodies and adds strict non-anonymous and permission/state checks; this transactional check validates DDL compatibility and the new helper/ACL behavior, not full behavioral equivalence of every catalogue RPC. The combined item+price RPC is intentionally not created or re-enabled in DEMO; its database ACL is revoked in Production to match the existing Edge Function HTTP 503 guard. A Production-equivalent staging clone is still required before persistent application.
 
 ## Required staging validation
 
