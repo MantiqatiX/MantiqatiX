@@ -25,8 +25,8 @@ test("scope helper trusts the private platform registry and active business/bran
   assert.match(sql, /membership\.tenant_id=p_tenant_id/);
   assert.match(sql, /membership\.business_id=p_business_id/);
   assert.match(sql, /membership\.branch_id=p_branch_id/);
-  assert.match(sql, /upper\\(membership\\.role::text\\)<>'MANAGER' AND membership\\.branch_id IS NULL/);
-  assert.match(sql, /membership\\.branch_id IS NOT NULL AND p_branch_id IS NOT NULL AND membership\\.branch_id=p_branch_id/);
+  assert.match(sql, /upper\(membership\.role::text\)<>'MANAGER' AND membership\.branch_id IS NULL/);
+  assert.match(sql, /membership\.branch_id IS NOT NULL AND p_branch_id IS NOT NULL AND membership\.branch_id=p_branch_id/);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope[\s\S]*FROM authenticated/);
 });
 
@@ -48,7 +48,7 @@ for (const name of activeFunctions) {
     assert.match(section, /SET search_path TO ''/);
     assert.match(section, /public\.mnty_catalog_business_write_(?:scope|role)\(/);
     assert.doesNotMatch(section, /permissions->>'scope'|full_control/i);
-    assert.doesNotMatch(section, /upper\(m\.role(?:\:\:text)?\)\s*=\s*'SUPER_ADMIN'/i);
+    assert.doesNotMatch(section, /upper\(m\.role(?::text)?\)\s*=\s*'SUPER_ADMIN'/i);
     assert.match(section, /\$function\$;\s*$/);
   });
 }
