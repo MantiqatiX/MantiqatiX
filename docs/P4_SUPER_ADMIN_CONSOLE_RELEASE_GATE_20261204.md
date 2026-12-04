@@ -31,6 +31,7 @@ Pull request: #157 — registry-gated Super Admin console
 
 - PR #157 is a draft and is not merged.
 - The new Edge Function is source-only and is not deployed to Production or DEMO. Before isolated deployment, configure the tenant allowlist secret with only explicitly approved tenant IDs; do not derive this list from browser input or a name heuristic.
+- DEMO read-only inspection confirms the registry and business-management RPC signatures plus the P4 tables are present, and its only tenant is `MNTY-PLATFORM` with `synthetic_data_only=true`; however, `private.platform_admins` currently has zero rows in DEMO. No positive root test identity exists there, so the function is not deployed to DEMO until a synthetic test identity and cleanup plan are approved.
 - The GitHub Pages pull-request workflow is build-only; its deployment job is guarded to run only on non-PR pushes to `main`.
 - At the latest check, PR #157 Source Verification was queued. No CI pass is claimed until the exact current head completes.
 - No Production SQL, migration, Auth setting, RLS policy, grant, secret, Edge Function, account, business, subscription, payment, wallet, or other record was changed.
