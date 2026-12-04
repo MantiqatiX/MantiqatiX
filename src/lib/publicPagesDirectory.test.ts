@@ -318,3 +318,17 @@ test('public GET works without a caller credential and uses a publishable key on
   });
   assert.equal('Authorization' in buildPublicDirectoryRequestHeaders('sb_publishable_example'), false);
 });
+
+
+test('matches normalized query tokens against a pre-normalized corpus', () => {
+  const corpus = normalizePublicDirectorySearchText('قهوة تركي - القاهرة ١٢٣');
+  assert.equal(
+    matchesNormalizedPublicDirectorySearchText(corpus, normalizePublicDirectorySearchText('القاهره 123 قهوه')),
+    true,
+  );
+  assert.equal(
+    matchesNormalizedPublicDirectorySearchText(corpus, normalizePublicDirectorySearchText('القاهره 456')),
+    false,
+  );
+  assert.equal(matchesNormalizedPublicDirectorySearchText(corpus, ''), true);
+});
