@@ -9,6 +9,33 @@
 -- without requiring the caller to SELECT another user's private profile row.
 BEGIN;
 
+-- Replace historical restrictive policies that accepted a missing claim.
+-- Only an explicit JWT is_anonymous=false claim is treated as a confirmed user.
+DO $policy_cleanup$
+DECLARE
+  v_table text;
+  v_policy text;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY['matrimony_profiles','matrimony_requests','matrimony_contact_unlocks']
+  LOOP
+    FOREACH v_policy IN ARRAY ARRAY[
+      'authenticated_sessions_only',
+      'mnt_non_anonymous_boundary',
+      'non_anonymous_authenticated_guard',
+      'matrimony_confirmed_auth_only'
+    ]
+    LOOP
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', v_policy, v_table);
+    END LOOP;
+    EXECUTE format(
+      'CREATE POLICY matrimony_confirmed_auth_only ON public.%I AS RESTRICTIVE FOR ALL TO authenticated USING ((auth.jwt() ->> %L) IS NOT DISTINCT FROM %L) WITH CHECK ((auth.jwt() ->> %L) IS NOT DISTINCT FROM %L)',
+      v_table, 'is_anonymous', 'false', 'is_anonymous', 'false'
+    );
+  END LOOP;
+END;
+$policy_cleanup$;
+
+
 CREATE OR REPLACE FUNCTION public.mnty_is_matrimony_request_party(p_request_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -17,7 +44,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT auth.uid() IS NOT NULL
-     AND COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false
+     AND (auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false'
      AND EXISTS (
        SELECT 1
        FROM public.matrimony_requests r
@@ -37,7 +64,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT auth.uid() IS NOT NULL
-     AND COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false
+     AND (auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false'
      AND EXISTS (
        SELECT 1
        FROM public.matrimony_requests r
