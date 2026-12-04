@@ -82,6 +82,10 @@ BEGIN
     RAISE EXCEPTION 'INVALID_IDEMPOTENCY_KEY';
   END IF;
 
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_tenant_id || ':' || trim(p_idempotency_key), 0)
+  );
+
   SELECT * INTO v_existing
   FROM public.payment_intents
   WHERE tenant_id = p_tenant_id AND idempotency_key = trim(p_idempotency_key)
@@ -99,6 +103,17 @@ BEGIN
       'currency', v_existing.currency, 'pricing_version', v_existing.pricing_version,
       'pricing_hash', v_existing.pricing_hash, 'idempotent', true
     );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.tenant_payment_methods tpm
+    WHERE tpm.tenant_id = p_tenant_id
+      AND tpm.provider = p_provider
+      AND tpm.payment_method = p_payment_method
+      AND tpm.is_enabled IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'PAYMENT_METHOD_NOT_ENABLED';
   END IF;
 
   INSERT INTO public.payment_intents(
