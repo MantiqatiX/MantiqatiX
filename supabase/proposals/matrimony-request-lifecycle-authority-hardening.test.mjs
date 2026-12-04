@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const sql = await readFile(new URL("./MATRIMONY_REQUEST_LIFECYCLE_AUTHORITY_HARDENING.sql", import.meta.url), "utf8");
+const sql = (await readFile(new URL("./MATRIMONY_REQUEST_LIFECYCLE_AUTHORITY_HARDENING.sql", import.meta.url), "utf8")).toLowerCase();
 
 const functions = [
   "matrimony_discover_profiles_backend",
@@ -12,18 +12,18 @@ const functions = [
 ];
 
 for (const name of functions) {
-  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
+  const start = sql.indexOf("create or replace function public." + name + "(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
   assert.ok(start >= 0, "missing " + name);
   assert.ok(body.includes("auth.uid() is null"), name + " must bind an authenticated actor");
   assert.ok(body.includes("(auth.jwt() ->> 'is_anonymous') is distinct from 'false'"), name + " must reject anonymous Auth sessions");
-  assert.ok(body.includes("SECURITY DEFINER"), name + " must retain SECURITY DEFINER");
+  assert.ok(body.includes("security definer"), name + " must retain security definer");
   assert.ok(body.includes("search_path = ''"), name + " must pin an empty search_path");
 }
 
 test("public discovery excludes all direct contact fields", () => {
-  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.matrimony_discover_profiles_backend(");
+  const start = sql.indexOf("create or replace function public.matrimony_discover_profiles_backend(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
   assert.ok(body.includes("p.is_verified is true"));
@@ -35,7 +35,7 @@ test("public discovery excludes all direct contact fields", () => {
 });
 
 test("request acceptance is controlled by the target profile owner", () => {
-  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.matrimony_respond_request_backend(");
+  const start = sql.indexOf("create or replace function public.matrimony_respond_request_backend(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
   assert.ok(body.includes("v_target_owner is distinct from auth.uid()"));
@@ -45,14 +45,14 @@ test("request acceptance is controlled by the target profile owner", () => {
 });
 
 test("contact unlock is party-only, mutual, verified, and idempotent", () => {
-  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.matrimony_unlock_contact_backend(");
+  const start = sql.indexOf("create or replace function public.matrimony_unlock_contact_backend(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
   assert.ok(body.includes("v_request.status is distinct from 'ACCEPTED_MUTUAL'"));
   assert.ok(body.includes("auth.uid() is distinct from v_request.from_user_id"));
   assert.ok(body.includes("auth.uid() is distinct from v_target_owner"));
   assert.ok(body.includes("if found then"));
-  assert.ok(body.includes("INSERT INTO public.matrimony_contact_unlocks"));
+  assert.ok(body.includes("insert into public.matrimony_contact_unlocks"));
 });
 
 test("direct request/unlock DML is revoked and only RPC execution is granted", () => {
