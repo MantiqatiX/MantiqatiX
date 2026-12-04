@@ -73,6 +73,17 @@ const rules = read('src/utils/rules.ts');
 assert.ok(rules.includes('if (passwordInput && found.password && found.password === passwordInput)'),
   'Empty demo customer passwords must never authenticate');
 
+const catalogClient = read('src/lib/catalogAdminClient.ts');
+assert.ok(catalogClient.includes("import { assertCatalogMutationScope } from './catalogAdminPolicy'"),
+  'Owner catalog mutations must share the fail-closed client-side scope guard');
+for (const action of ['ITEM_UPSERT', 'ITEM_DETAILS_UPDATE', 'PRICE_UPSERT', 'ITEM_STATUS_UPDATE']) {
+  const actionIndex = catalogClient.indexOf(`action: '${action}'`);
+  assert.notEqual(actionIndex, -1, `Missing owner catalog mutation action ${action}`);
+  const guardIndex = catalogClient.lastIndexOf('assertCatalogMutationScope(', actionIndex);
+  const functionBoundary = catalogClient.lastIndexOf('export async function ', actionIndex);
+  assert.ok(guardIndex > functionBoundary, `${action} must be guarded before the request is sent`);
+}
+
 const appContext = read('src/context/AppContext.tsx');
 assert.ok(appContext.includes("useState<AuthSession>({ role: 'guest' })"),
   'Client auth must initialize as guest');
