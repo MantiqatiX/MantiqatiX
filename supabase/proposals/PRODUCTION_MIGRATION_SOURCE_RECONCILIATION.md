@@ -1,0 +1,39 @@
+# Production migration source reconciliation — P0 release blocker
+
+**Status:** Open. Read-only audit only. No database changes have been made.
+
+## Evidence captured on 2026-12-04
+
+- Supabase Production migration history contains **328 applied migration records**.
+- The latest applied versions are:
+  - `20261203035112` — `require_explicit_order_module_write_permission`
+  - `20261203035132` — `restrict_customer_order_cancellation_to_pending`
+  - `20261203040253` — `harden_authenticated_order_rpc_public_catalog_guards`
+  - `20261203195838` — `platform_admin_registry_boolean_guard`
+  - `20261203195847` — `platform_admin_helper_registry_only`
+- The repository's `supabase/migrations/` directory currently contains only three timestamped migration files plus `20261110_mantiqatix_master_production_schema.sql`.
+- The 8-digit `20261110` file is not a 14-digit Supabase migration version and is not present in the Production migration history.
+- That file describes a different legacy schema: for example, `businesses.id` is TEXT and the file does not define the current matrimony tables or the current private platform-admin registry. It is not a valid reconstruction baseline for the current Production project.
+- The production migration `20261028112112` (`auto_assign_unowned_businesses_to_catalog_owner`) is present in Production history, but its expected source file is not present in the repository directory.
+
+## Impact
+
+A clean environment cannot be assumed to reproduce the current Production schema and behavior from the checked-in migration directory. The absence of migration source also blocks safe review of historical DDL, rollback dependencies, trigger introduction/removal, and schema provenance.
+
+This is a **release blocker**, not a cosmetic repository issue. Do not create replacement migrations with guessed contents or fabricate historical migration versions.
+
+## Required recovery sequence
+
+1. Recover the missing migration source files from the authoritative original repository, release artifacts, or trusted backups.
+2. Verify each recovered file against its deployed version and ordering; retain original version/name pairs.
+3. Reconcile the complete 328-version history against the recovered source tree and identify intentionally squashed/archived migrations explicitly.
+4. Reconstruct a clean disposable database from the recovered migration chain and compare its schema, functions, policies, grants, triggers, extensions, and storage policies with Production.
+5. Only after parity is demonstrated, establish a canonical baseline for future clean installs. Keep the historical chain and baseline provenance documented.
+6. Add CI that fails when an applied Production migration has no corresponding source or documented archival disposition.
+
+## Safety boundary
+
+- This document performs no SQL writes and changes no Supabase settings.
+- Do not apply the legacy `20261110` schema file to current Production or use it as a new-project baseline.
+- Do not apply any pending security proposal until migration provenance and rollback dependencies are reconciled.
+- Production/DEMO remain unchanged.
