@@ -3,5 +3,6 @@
 - Added purchase-order workspace to the existing merchant dashboard.
 - Added exact business membership resolution and caller-JWT Edge Function adapter.
 - Added list/detail, draft creation, item lines, submit/approve and item-level receiving UI.
-- Added client/access source-contract tests and included them in `verify:source`.
+- Added a caller-scoped lookup RPC and Edge Function for product and warehouse projections; the browser no longer queries those tables directly.
+- Added client/access/lookup source-contract tests and included them in `verify:source`.
 - Documented DB dependencies, access boundaries, residual tests and production blockers.
