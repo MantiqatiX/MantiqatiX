@@ -1,3 +1,14 @@
+## New Product source integration checkpoint — 2026-12-04
+
+- Uploaded AI Studio R7 archive `bizcatalog-manager (11).zip` was inventoried and compared with current main.
+- Byte-identical shared files are already integrated; evolved files must not be overwritten by the older archive.
+- Archive SQL, browser service-role fallback, legacy admin password and dual local-JSON/Supabase sync design are historical only and are not approved for Production.
+- Reconciliation and exact Git blob hashes: [New Product Source Reconciliation](docs/NEW_PRODUCT_SOURCE_RECONCILIATION_20261204.md).
+- P0 follow-up: PR #164 removes the helper-level default session-signing secret and requires explicit >=32-byte secrets; CI is pending.
+- No archive build/test pass is claimed because dependency installation could not complete in this environment.
+
+---
+
 ## Latest verified production checkpoint — 2026-12-04
 
 - **P2 PUBLIC DIRECTORY — LIVE:** latest Pages run `47216241521` passed. Public directory preflight/GET returned HTTP 200 and exposed 10 businesses, 47 products/services and 12 prices. Public contact consent is 0/10, so direct contact details and branch coordinates remain hidden.
