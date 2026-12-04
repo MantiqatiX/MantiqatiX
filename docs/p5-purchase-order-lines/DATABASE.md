@@ -11,3 +11,6 @@ Constraints: tenant/business/PO/catalog foreign keys; unique PO line number; pos
 Access: RLS enabled and forced on new table; direct privileges revoked from PUBLIC, anon, authenticated, and service_role; only actor-bound RPCs are granted to authenticated.
 
 This SQL remains a proposal and was not applied to Production.
+
+
+`supabase/proposals/P5_PURCHASE_ORDER_HEADER_AUTHORITY.sql` replaces the existing header RPCs with actor-bound SECURITY DEFINER versions and authenticated-only execution grants. The legacy total argument is retained for signature compatibility but ignored.
