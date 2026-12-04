@@ -25,6 +25,10 @@ test("blocks non-production identifiers and environment labels", () => {
   }
 });
 
+test("blocks whitespace-delimited non-production purpose markers", () => {
+  assert.equal(isNonProductionTenant({ id: "tenant-1", settings: { purpose: "internal staging preview" } }), true);
+});
+
 test("allows the observed Production tenant when its explicit environment flags are not set", () => {
   assert.equal(isNonProductionTenant({
     id: "MNTY-PLATFORM",
