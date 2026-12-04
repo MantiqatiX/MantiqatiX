@@ -438,11 +438,10 @@ Deno.serve(async (req: Request) => {
         message: "هذه بيانات النشاط مسجلة بالفعل؛ لم يتم إنشاء سجل جديد.",
         businessId: duplicate.id,
       }, 409);
-      const platformMembership = platformMemberships.find((m: any) => String(m.tenant_id) === tenantId);
       const { data: orgs, error: orgError } = await service.from("organizations").select("id")
-        .eq("tenant_id", tenantId).eq("status", "ACTIVE").limit(1);
+        .eq("tenant_id", tenantId).eq("status", "ACTIVE").order("id", { ascending: true }).limit(1);
       if (orgError) throw orgError;
-      const organizationId = platformMembership?.organization_id || orgs?.[0]?.id || null;
+      const organizationId = orgs?.[0]?.id || null;
       const randomCode = crypto.randomUUID().slice(0, 8).toUpperCase();
       const slug = slugify(String(input.slug || name)) || `business-${randomCode.toLowerCase()}`;
       let createdBusinessId = "";
