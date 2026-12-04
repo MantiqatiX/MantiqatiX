@@ -5,6 +5,13 @@ const sql = await readFile(new URL("./MATRIMONY_PROFILE_PRIVACY_HARDENING.sql", 
 
 assert.match(sql, /CREATE OR REPLACE FUNCTION public\.mnty_is_matrimony_request_party\(p_request_id uuid\)/);
 assert.match(sql, /CREATE OR REPLACE FUNCTION public\.mnty_can_unlock_matrimony_request\(p_request_id uuid\)/);
+for (const name of ["mnty_is_matrimony_request_party", "mnty_can_unlock_matrimony_request"]) {
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
+  const end = sql.indexOf("$function$;", start);
+  const body = sql.slice(start, end);
+  assert.ok(body.includes("(auth.jwt() ->> 'is_anonymous') = 'false'"), name + " must reject anonymous Auth sessions");
+}
+
 assert.match(sql, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
 assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_is_matrimony_request_party\(uuid\) FROM PUBLIC, anon/);
 assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.mnty_is_matrimony_request_party\(uuid\) TO authenticated/);
