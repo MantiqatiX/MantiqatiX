@@ -5,4 +5,5 @@
 - Added list/detail, draft creation, item lines, submit/approve and item-level receiving UI.
 - Added a caller-scoped lookup RPC and Edge Function for product and warehouse projections; the browser no longer queries those tables directly.
 - Added client/access/lookup source-contract tests and included them in `verify:source`.
+- Added tenant-scope state reset, cancellation of stale async lookup results and stable line/receipt retry IDs.
 - Documented DB dependencies, access boundaries, residual tests and production blockers.
