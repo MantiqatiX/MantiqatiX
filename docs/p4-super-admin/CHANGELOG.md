@@ -10,5 +10,6 @@
 - Avoided unnecessary full business-ID scans for actions that do not need subscription resolution.
 - Added race-safe tab request handling and corrected pagination when multiple memberships belong to one user.
 - Exposed membership IDs and tenant/business/branch scope in the read-only user view.
+- Corrected legal-document reads to include platform-global rows with NULL tenant_id while retaining allowlisted tenant scoping; tenant IDs are validated before building the PostgREST filter.
 - Kept membership, subscription, legal-content, taxonomy and commission writes disabled pending verified server contracts.
 - No production database, Auth, RLS, grants, secrets, Edge Functions or records changed.
