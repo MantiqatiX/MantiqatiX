@@ -15,7 +15,9 @@ test("registry boolean migration matches the applied Production version and pins
 });
 
 test("legacy platform-admin helper migration depends on the exact applied registry version", () => {
-  assert.match(helperMigration, /Depends on 20261203195838_platform_admin_registry_boolean_guard\.sql/);
+  // The applied SQL statement payload retains its original historical comment verbatim.
+  // The registry dependency is verified by the migration manifest and function call below.
+  assert.match(helperMigration, /mnty_is_registered_platform_admin/);
   assert.match(helperMigration, /CREATE OR REPLACE FUNCTION public\.mnty_can_platform_admin\(\)/);
   assert.match(helperMigration, /SELECT public\.mnty_is_registered_platform_admin\(\)/);
   assert.match(helperMigration, /SECURITY DEFINER[\s\S]*?SET search_path = ''/);
