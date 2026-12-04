@@ -10,8 +10,10 @@ Read-only inspection confirms:
 - Deployed `financial-journal` is ACTIVE v4 and uses service-role credentials to call the legacy RPC; the live ACL denies that call.
 - Deployed `post-financial-journal` is ACTIVE v4 and uses service-role credentials to call the backend RPC; the live ACL denies that call.
 - Deployed finance Edge Function versions differ from the caller-JWT source on main; the deployed `post-financial-journal` also uses the legacy Pages origin.
-- The legacy `post_financial_journal` function does not validate account tenant ownership or balanced line totals.
-- The newer backend validates account tenant and totals, but lacks business/branch/organization tenant validation and business/branch membership scope; it also has a broken default line-number expression and silently ignores primary-key conflicts.
+- Both RPCs validate that chart accounts belong to the tenant and that debit/credit line totals balance. The legacy RPC delegates membership validation to `assert_financial_membership`; the newer backend checks `p_user_id = auth.uid()` and an active finance role.
+- Neither RPC validates that the supplied business, branch, and organization references belong to the same tenant, and the newer backend does not enforce business-/branch-scoped memberships.
+- Both RPCs use `search_path = public`, default omitted line numbers to `v_line_count+1` (the same value for every line), and silently ignore primary-key conflicts with `ON CONFLICT(id) DO NOTHING` rather than verifying idempotent retries.
+- Neither RPC explicitly rejects anonymous or missing `is_anonymous` JWT claims.
 - The journal tables do not have composite tenant foreign keys for these business/branch/organization references.
 
 ## Corrected source proposal
