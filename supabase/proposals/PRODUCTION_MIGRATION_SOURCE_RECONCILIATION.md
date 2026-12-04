@@ -22,6 +22,18 @@ A separate read-only inventory found **45 deployed Production Edge Functions** b
 
 This includes important live functions such as `catalog-platform-admin`, `business-register`, and `business-approval`. The first two currently use tenant membership metadata as a platform-root fallback, while the repository's `catalog-admin` already uses the private registry-backed `mnty_can_platform_admin()` helper. This source/deployment gap has a separate remediation proposal to synchronize and harden those three onboarding/admin functions; it does not deploy them.
 
+
+### Source synchronization work now opened
+
+The following Draft PRs recover seven additional live function sources and add security/authorization corrections without deploying them:
+- #189: `catalog-platform-admin`, `business-register`, `business-approval`
+- #190: `financial-journal`
+- #191: `settlement-create`
+- #192: `paymob-webhook`
+- #193: `payment-intent`
+
+If all seven source directories are merged, the initial 39-function gap would reduce to 32 remaining deployed functions without matching top-level source directories. This does not replace the need for full version/hash/import-map reconciliation.
+
 The release source-of-truth recovery must cover both database migrations and Edge Functions: record each deployed function's version/hash, recover its exact source and import map, compare it with the repository, and gate future deployment on a reviewed source-to-deployed hash match.
 
 ## Impact
