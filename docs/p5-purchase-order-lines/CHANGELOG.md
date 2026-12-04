@@ -15,3 +15,5 @@
 
 - Added tenant/business/branch-scoped paginated PO list and PO detail (header, lines, receipts) APIs.
 - Kept direct table reads denied; exposed reads through authenticated RPCs only.
+
+- Added append-only PO lifecycle events for create, line add, submit, approve, and receipt; exposed them through scoped PO detail.
