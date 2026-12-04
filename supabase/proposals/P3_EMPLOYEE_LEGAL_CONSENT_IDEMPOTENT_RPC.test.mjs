@@ -21,9 +21,9 @@ test("revalidates confirmed identity and eligible employee roster", () => {
   assert.match(sql, /business_id = p_business_id/);
   assert.match(sql, /public\.businesses AS b[\s\S]*?FOR SHARE/);
   const requirementRead = sql.slice(sql.indexOf("FOR v_req IN"), sql.indexOf("LOOP", sql.indexOf("FOR v_req IN")));
-  assert.match(requirementRead, /public\\.legal_requirements AS r/);
+  assert.match(requirementRead, /public\.legal_requirements AS r/);
   assert.doesNotMatch(requirementRead, /FOR SHARE/);
-  assert.match(sql, /activation trigger remains the[\\s\\S]*?final authority/);
+  assert.match(sql, /activation trigger remains the[\s\S]*?final authority/);
   assert.match(sql, /upper\(e\.status\) IN \('INVITED', 'ACTIVE'\)/);
   assert.match(sql, /e\.user_id IS NULL OR e\.user_id = p_user_id/);
   assert.match(sql, /FOR SHARE/);
@@ -42,8 +42,8 @@ test("revalidates current effective employee agreement and content hash", () => 
   const documentLockEnd = sql.indexOf("FOR SHARE;", documentLockStart);
   assert.ok(versionLockStart >= 0 && versionLockEnd > versionLockStart);
   assert.ok(documentLockStart > versionLockEnd && documentLockEnd > documentLockStart);
-  assert.match(sql.slice(versionLockStart, versionLockEnd + "FOR SHARE;".length), /p_document_version_id[\\s\\S]*FOR SHARE/);
-  assert.match(sql.slice(documentLockStart, documentLockEnd + "FOR SHARE;".length), /p_document_id[\\s\\S]*FOR SHARE/);
+  assert.match(sql.slice(versionLockStart, versionLockEnd + "FOR SHARE;".length), /p_document_version_id[\s\S]*FOR SHARE/);
+  assert.match(sql.slice(documentLockStart, documentLockEnd + "FOR SHARE;".length), /p_document_id[\s\S]*FOR SHARE/);
   assert.doesNotMatch(sql, /FOR SHARE OF d, v/);
   assert.match(sql, /LEGAL_VERSION_NOT_CURRENT/);
 });
