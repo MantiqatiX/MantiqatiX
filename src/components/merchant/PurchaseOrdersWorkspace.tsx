@@ -94,7 +94,7 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
 
   const mutate = async (action: () => Promise<void>, success: string) => {
     setWorking(true); setMessage(null);
-    try { await action(); setMessage({ type: 'success', text: success }); await refresh(); }
+    try { await action(); await refresh(); setMessage({ type: 'success', text: success }); }
     catch (error) { setMessage({ type: 'error', text: purchaseOrderErrorMessage(error) }); }
     finally { setWorking(false); }
   };
@@ -115,7 +115,7 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     await mutate(async () => {
       const result = await call('erp-purchase-order-create',{id:createKey,tenantId:member.tenantId,businessId:business.id,branchId:member.branchId??null,orderNumber:poNo.trim(),supplierId:supplierId.trim(),taxAmount:Number(tax),discountAmount:Number(discount),reason:reason.trim()||null});
       const created = record(result.order ?? result.purchase_order ?? result);
-      if (created.id) setSelected(String(created.id));
+      if (created.id) { setSelected(String(created.id)); await readDetail(String(created.id)); }
       setCreateKey(uid()); setPoNo(orderNumber()); setSupplierId(''); setReason(''); setTax('0'); setDiscount('0'); setShowCreate(false);
     },'تم إنشاء مسودة أمر الشراء على الخادم.');
   };
