@@ -194,6 +194,9 @@ jobs:
       - name: Test P0 business owner assignment proposal
         run: node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
 
+      - name: Test P0 provider onboarding activation order
+        run: node --test supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.test.mjs
+
       - name: Test P0 business approval registry proposal
         run: node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
 
