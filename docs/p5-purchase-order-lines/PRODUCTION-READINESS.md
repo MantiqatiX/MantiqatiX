@@ -17,3 +17,6 @@ No Production deployment, migration, grant, or write was performed.
 
 
 Staging must also test duplicate PO IDs, duplicate order numbers, branch-scoped create/submit, submission of an empty PO, and attempted approval by a non-admin role.
+
+
+Before enabling the read APIs, staging tests must confirm branch-scoped users cannot list other branches, branch-null users can access only global scope unless explicitly authorized, and no direct SELECT grant/policy was accidentally opened on PO or receipt tables.
