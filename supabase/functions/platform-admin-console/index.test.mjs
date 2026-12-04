@@ -13,11 +13,11 @@ testRunner("platform admin console requires the private platform-admin registry"
   assert.match(source, /user\?\.phone_confirmed_at\?user\.phone:null/);
 });
 
-testRunner("platform admin console exposes only explicit read actions", () => {
-  for (const action of ["OVERVIEW", "LIST_BUSINESSES", "LIST_USERS", "LIST_SUBSCRIPTIONS", "LIST_CONTENT", "LIST_CATEGORIES", "REPORTS"]) {
+testRunner("platform admin console exposes explicit read actions and one audited business RPC action", () => {
+  for (const action of ["OVERVIEW", "LIST_BUSINESSES", "LIST_USERS", "LIST_SUBSCRIPTIONS", "LIST_CONTENT", "LIST_CATEGORIES", "REPORTS", "MANAGE_BUSINESS"]) {
     assert.ok(new RegExp(`action\\s*===\\s*["']${action}["']`).test(source), "missing action " + action);
   }
-  assert.doesNotMatch(source, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
+  assert.match(source, /actorClient\.rpc\("mnty_platform_admin_manage_business"/);\n  assert.doesNotMatch(source, /\.from\([^)]*\)\.(insert|update|delete)\s*\(/);
 });
 
 testRunner("platform admin console prevents cross-origin use and caching", () => {
