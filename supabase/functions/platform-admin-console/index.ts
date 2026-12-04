@@ -10,6 +10,7 @@ const headers = (origin: string | null) => ({
 });
 const json = (origin: string | null, body: unknown, status=200) => new Response(JSON.stringify(body),{status,headers:headers(origin)});
 const clean = (value: unknown, max=120) => typeof value === "string" ? value.trim().slice(0,max) : "";
+const SAFE_SERVER_ERRORS=new Set(["TENANT_DIRECTORY_UNAVAILABLE","BUSINESS_DIRECTORY_UNAVAILABLE","OVERVIEW_QUERY_FAILED","BUSINESS_LIST_FAILED","MEMBERSHIP_LIST_FAILED","AUTH_USER_DIRECTORY_FAILED","SUBSCRIPTION_LIST_FAILED","CONTENT_LIST_FAILED","TAXONOMY_LIST_FAILED","AUDIT_REPORT_FAILED"]);
 const isTestTenant = (tenant: any) => {
   const id=clean(tenant.id).toUpperCase(), code=clean(tenant.code).toUpperCase();
   const purpose=clean(tenant.settings?.purpose,80).toLowerCase(), name=clean(tenant.name,160).toLowerCase();
@@ -161,7 +162,8 @@ Deno.serve(async (req:Request)=>{
     return json(origin,{error:"UNSUPPORTED_ACTION"},400);
   }catch(error){
     const message=error instanceof Error?error.message:"PLATFORM_ADMIN_CONSOLE_FAILED";
-    console.error("platform-admin-console",{code:message,actorId:"redacted"});
-    return json(origin,{error:message},500);
+    const publicCode=SAFE_SERVER_ERRORS.has(message)?message:"PLATFORM_ADMIN_CONSOLE_FAILED";
+    console.error("platform-admin-console",{code:publicCode,actorId:"redacted"});
+    return json(origin,{error:publicCode},500);
   }
 });
