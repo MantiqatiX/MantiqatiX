@@ -285,3 +285,6 @@ Production `smm-gateway` v14 inserts and queries `smm_orders.idempotency_key`, b
 The live `smm_debit_wallet` RPC locks the wallet row but does not check for an existing debit with the same reference. The wallet transaction table has no unique debit-reference index. Draft PR #198 tracks all seven deployed function source files and proposes the missing idempotency column/index plus an idempotent debit RPC. Static source contracts passed 12/12; no PostgreSQL tests or Production writes occurred.
 
 This is an additional P1 release blocker. Full commercial Production remains **BLOCKED**.
+
+
+Draft PR #200 now contains a source-only candidate repair for the business-deactivation auth-context mismatch: forward the user's JWT through an anon-key client, derive actor identity with `auth.uid()`, use registry-backed platform-admin authorization, and grant EXECUTE only to authenticated. Static contract assertions passed 12/12; PostgreSQL and role-flow tests remain outstanding. No Production grant or business status was changed.
