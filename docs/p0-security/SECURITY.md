@@ -10,7 +10,7 @@
 
 ## Deployed Edge Function source recovery
 
-The active deployed sources for `catalog-platform-admin` v25, `business-register` v10, `approval-list` v4, `business-approval` v7 and `legal-cms` v7 were not present in the GitHub repository. Their exact deployed source snapshots are now tracked under `supabase/functions/` on this branch.
+The active deployed sources for `catalog-platform-admin` v25, `business-register` v10, `approval-list` v4, `business-approval` v7 and `legal-cms` v7 were missing from the GitHub repository. Their exact deployed source snapshots are now tracked under `supabase/functions/` on this branch.
 
 The following source paths now use the private registry contract:
 - `catalog-platform-admin`: registry RPC is the authority gate; SUPER_ADMIN membership metadata remains only for display and preventing edits to protected legacy accounts.
@@ -37,7 +37,7 @@ The current `public.is_platform_admin()` helper returns true for any ACTIVE `ADM
 
 The SQL proposal changes this compatibility helper to delegate only to `public.mnty_is_registered_platform_admin()`. It preserves the signature and grants while making platform-root authority registry-only. This proposal is not applied.
 
-## Catalogue RPC registry mismatch
+## Catalogue RPC registry mismatch and release gate
 
 Several catalogue SECURITY DEFINER RPCs still infer platform-root scope from a `user_memberships` row with role `SUPER_ADMIN`, `scope=PLATFORM` and `full_control=true`:
 
@@ -51,7 +51,7 @@ Several catalogue SECURITY DEFINER RPCs still infer platform-root scope from a `
 
 Direct authenticated execution is enabled on these functions. Authenticated users cannot directly insert/update/delete `user_memberships`, but the registry contract still needs to be made consistent across all privileged paths.
 
-The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is directly executable by authenticated users although the corresponding Edge Function action is blocked at a release gate. Its body calls separately guarded item and price RPCs, so this is not an unauthenticated bypass; however, an otherwise authorized caller can bypass the Edge Function's intentional combined-operation release gate. Verify all callers and close direct execution until the feature is formally released.
+The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is directly executable by authenticated users although the corresponding Edge Function action is blocked at a release gate. Its body calls separately guarded item and price RPCs, so this is not an unauthenticated bypass; however, an otherwise authorized caller can bypass the Edge Function's intentional combined-operation release gate. A separate SQL proposal revokes PUBLIC, anon and authenticated execution on this combined RPC. Caller inventory and exact grant review remain required before applying it.
 
 ## Business approval authority
 
@@ -67,8 +67,9 @@ The source patch now accepts only the private platform registry or a LEGAL_ADMIN
 
 ## Financial scope
 
-- Business-level credit accounts and billing periods have no branch_id. Existing RLS policies allow business roles including branch-scoped memberships. The RLS proposal adds a business-wide scope guard so branch-only users cannot read the whole business credit account.
-- Wallet account and transaction policies currently authorize by tenant and finance role only. There are currently no wallet rows, and `owner_type` values are CUSTOMER, MERCHANT, PARTNER and SYSTEM. The owner_id mapping and correct visibility for each type are not yet verified; wallet launch/population is blocked until that contract and its RLS tests are defined.
+- Business-level credit accounts and billing periods have no branch_id. Existing RLS policies allow branch-scoped memberships to read them. The RLS proposal adds a business-wide scope guard.
+- Wallet account and transaction policies currently authorize by tenant and finance role only. There are currently no wallet rows; `owner_type` is CUSTOMER, MERCHANT, PARTNER or SYSTEM, but the owner_id mapping is not verified.
+- The RLS proposal now restricts wallet reads to registered platform admins or tenant-wide OWNER/ADMIN/FINANCE/ACCOUNTANT/FINANCE_MANAGER memberships with no business/branch scope. Business- and branch-scoped finance users are denied tenant-wide wallet visibility until a canonical owner mapping exists. No wallet data has been created or altered.
 
 ## Legacy business-deactivation endpoint
 
