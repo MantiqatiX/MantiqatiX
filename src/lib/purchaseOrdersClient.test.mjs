@@ -43,6 +43,14 @@ test('provider errors never become a false success', async () => {
   const r = await invokePurchaseOrderFunction({ auth: { getSession: async () => ({ data: { session: { access_token: 'token' } }, error: null }) }, functions: { invoke: async () => ({ data: null, error }) } }, 'erp-purchase-order-create', {});
   assert.equal(r.success, false); assert.equal(r.error, error);
 });
+test('all P5 Edge Functions bound caller-controlled request IDs', async () => {
+  const functions = ['erp-purchase-order-create','erp-purchase-order-detail','erp-purchase-order-item','erp-purchase-order-lookups','erp-purchase-order-status','erp-purchase-orders','erp-purchase-receive'];
+  for (const name of functions) {
+    const source = await readFile(new URL(`../../supabase/functions/${name}/index.ts`, root), 'utf8');
+    assert.ok(source.includes('const candidateRequestId = req.headers.get("x-request-id")?.trim() ?? "";'), name);
+    assert.ok(source.includes('/^[A-Za-z0-9._:-]{1,64}$/.test(candidateRequestId)'), name);
+  }
+});
 test('workspace uses P5 Edge Functions and does not write directly to operational tables', async () => {
   const source = await readFile(new URL('../components/merchant/PurchaseOrdersWorkspace.tsx', root), 'utf8');
   for (const name of ['erp-purchase-orders','erp-purchase-order-detail','erp-purchase-order-create','erp-purchase-order-item','erp-purchase-order-status','erp-purchase-receive','erp-purchase-order-lookups']) assert.ok(source.includes(name), name);
