@@ -1,6 +1,14 @@
 name: MantiqatiX source verification
 
 on:
+  push:
+    branches: ['fix/**']
+    paths:
+      - 'supabase/**'
+      - 'src/components/auth/**'
+      - 'src/lib/supabaseMemberships*'
+      - '.github/workflows/source-verification.yml'
+      - 'docs/p0-security/**'
   pull_request:
     branches: [main]
     paths:
