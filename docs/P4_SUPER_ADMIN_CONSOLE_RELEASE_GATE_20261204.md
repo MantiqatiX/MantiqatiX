@@ -37,7 +37,7 @@ Pull request: #157 — registry-gated Super Admin console
 ## Remaining P4 work
 
 1. Complete and pass exact-head CI, then review the Edge Function and UI against the live schema.
-2. Deploy the read-only function to an isolated test project only after checking schema/RPC parity and test identities.
+2. Deploy the Edge Function to an isolated test project only after checking schema/RPC parity and test identities; exercise business actions against synthetic businesses only.
 3. Verify registered-root positive access and non-root/anonymous negative access, including revocation during an active session.
 4. Complete isolated tests for the business lifecycle RPC wrapper. Review the text-ID membership RPC proposal and convert it to a migration only after migration provenance is reconciled; then add separate reviewed contracts for subscriptions, content publishing and taxonomy changes. No browser-direct privileged table writes.
 5. Build reporting beyond the initial counts and recent audit projection; verify totals against source queries.
