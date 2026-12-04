@@ -17,7 +17,7 @@ for (const name of functions) {
   const body = sql.slice(start, end);
   assert.ok(start >= 0, "missing " + name);
   assert.ok(body.includes("auth.uid() is null"), name + " must bind an authenticated actor");
-  assert.ok(body.includes("(auth.jwt() ->> 'is_anonymous') is distinct from 'false'"), name + " must reject anonymous Auth sessions");
+  assert.ok(body.includes("coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false"), name + " must reject anonymous Auth sessions");
   assert.ok(body.includes("security definer"), name + " must retain security definer");
   assert.ok(body.includes("search_path = ''"), name + " must pin an empty search_path");
 }
