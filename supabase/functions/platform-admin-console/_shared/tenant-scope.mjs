@@ -1,10 +1,14 @@
 const NON_PRODUCTION_MARKER = /(^|[-_\s])(DEV|DEVELOPMENT|TEST|TESTING|QA|UAT|ISOLATION|DEMO|SANDBOX|STAGING|PREVIEW)([-_\s]|$)/i;
+/** @param {unknown} value */
 const asText = (value) => typeof value === "string" ? value.trim() : "";
 
+/** @param {unknown} tenant */
 export function isNonProductionTenant(tenant) {
   if (!tenant || typeof tenant !== "object" || Array.isArray(tenant)) return true;
-  const settings = tenant.settings && typeof tenant.settings === "object" && !Array.isArray(tenant.settings)
-    ? tenant.settings
+  const record = /** @type {Record<string, unknown>} */ (tenant);
+  const settingsValue = record.settings;
+  const settings = settingsValue && typeof settingsValue === "object" && !Array.isArray(settingsValue)
+    ? /** @type {Record<string, unknown>} */ (settingsValue)
     : {};
   if (
     settings.synthetic_data_only === true ||
@@ -14,7 +18,7 @@ export function isNonProductionTenant(tenant) {
     settings.is_sandbox === true
   ) return true;
   const markers = [
-    tenant.id, tenant.code, tenant.name, tenant.environment,
+    record.id, record.code, record.name, record.environment,
     settings.environment, settings.purpose,
   ].map(asText).filter(Boolean);
   return markers.some((value) =>
