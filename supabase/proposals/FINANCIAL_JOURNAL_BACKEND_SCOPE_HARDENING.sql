@@ -32,6 +32,7 @@ DECLARE
  v_existing_line_count integer := 0;
  v_matching_line_count integer := 0;
  v_existing_ledger_count integer := 0;
+ v_matching_ledger_count integer := 0;
  v_posted_count integer := 0;
 BEGIN
  IF p_user_id IS NULL OR p_user_id IS DISTINCT FROM auth.uid()
@@ -162,8 +163,17 @@ BEGIN
     AND COALESCE(jel.description,'')=COALESCE(x.value->>'description','');
    SELECT pg_catalog.count(*) INTO v_existing_ledger_count
    FROM public.general_ledger gl WHERE gl.journal_entry_id=v_id;
+   SELECT pg_catalog.count(*) INTO v_matching_ledger_count
+   FROM public.journal_entry_lines jel
+   JOIN public.general_ledger gl
+     ON gl.journal_entry_id=jel.journal_entry_id
+    AND gl.journal_line_id=jel.id
+    AND gl.account_id=jel.account_id
+    AND gl.debit=jel.debit
+    AND gl.credit=jel.credit
+   WHERE jel.journal_entry_id=v_id;
    IF v_existing_line_count<>v_line_count OR v_matching_line_count<>v_line_count
-      OR v_existing_ledger_count<>v_line_count THEN
+      OR v_existing_ledger_count<>v_line_count OR v_matching_ledger_count<>v_line_count THEN
      RAISE EXCEPTION 'JOURNAL_IDEMPOTENCY_CONFLICT';
    END IF;
    RETURN pg_catalog.jsonb_build_object('id',v_id,'status','POSTED','line_count',v_line_count,'idempotent',true);
@@ -201,7 +211,18 @@ BEGIN
 
  SELECT pg_catalog.count(*) INTO v_existing_ledger_count
  FROM public.general_ledger gl WHERE gl.journal_entry_id=v_id;
- IF v_existing_ledger_count<>v_line_count THEN RAISE EXCEPTION 'GENERAL_LEDGER_POST_FAILED'; END IF;
+ SELECT pg_catalog.count(*) INTO v_matching_ledger_count
+ FROM public.journal_entry_lines jel
+ JOIN public.general_ledger gl
+   ON gl.journal_entry_id=jel.journal_entry_id
+  AND gl.journal_line_id=jel.id
+  AND gl.account_id=jel.account_id
+  AND gl.debit=jel.debit
+  AND gl.credit=jel.credit
+ WHERE jel.journal_entry_id=v_id;
+ IF v_existing_ledger_count<>v_line_count OR v_matching_ledger_count<>v_line_count THEN
+   RAISE EXCEPTION 'GENERAL_LEDGER_POST_FAILED';
+ END IF;
 
  RETURN pg_catalog.jsonb_build_object('id',v_id,'status','POSTED','line_count',v_line_count,'idempotent',false);
 END;
