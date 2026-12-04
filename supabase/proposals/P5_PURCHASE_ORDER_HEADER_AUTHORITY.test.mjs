@@ -31,6 +31,7 @@ test("PO create validates active business, branch, and actor membership scope", 
   assert.match(create, /m\.user_id = v_user/);
   assert.match(create, /m\.tenant_id = p_tenant_id/);
   assert.match(create, /m\.business_id = p_business_id/);
+  assert.match(create, /m\.branch_id IS NOT DISTINCT FROM p_branch_id/);
   assert.match(create, /PURCHASE_ORDER_ROLE_REQUIRED/);
 });
 
@@ -43,6 +44,7 @@ test("PO create supports idempotent replay and detects unique order-number races
 test("PO submit locks the header and requires persisted lines", () => {
   assert.match(status, /FROM public\.erp_purchase_orders po[\s\S]*?FOR UPDATE/);
   assert.match(status, /PURCHASE_ORDER_LINES_REQUIRED/);
+  assert.match(status, /m\.branch_id IS NOT DISTINCT FROM v_po\.branch_id/);
   assert.match(status, /sum\(poi\.ordered_quantity \* poi\.unit_cost\)/);
 });
 
