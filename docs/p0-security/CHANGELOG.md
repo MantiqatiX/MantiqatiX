@@ -6,7 +6,10 @@
 - Confirmed RLS is enabled across the inspected public table inventory.
 - Identified tenant-only policy predicates across business/branch-sensitive tables; verified 10 businesses share one tenant.
 - Added restrictive RLS scope proposals for business, branch, catalogue, warehouse, stock, inventory, business credit and wallet reads.
-- Inspected the deferred business owner trigger and both business registration paths.
+- Inspected the deferred business owner trigger, the BEFORE legal activation trigger and both business registration paths.
+- Identified and documented the provider-onboarding trigger-order defect: active business insertion occurs before owner membership and is rejected by the BEFORE legal gate.
+- Added a provider activation-order proposal using one canonical BUSINESS_OWNER membership with provider capability permissions, avoiding the stricter DEMO null-safe membership uniqueness constraint.
+- Added UI display mapping so a provider-capable BUSINESS_OWNER workspace is labeled as both business owner and service provider without synthesizing authorization.
 - Added a proposal to remove fixed-account owner assignment, preserve pending registration, and derive provider ownership from provider profile data.
 - Recovered five deployed Edge Function source snapshots missing from Git.
 - Updated catalog platform admin, business registration, approval listing, branch admin and legal CMS source to use private-registry platform-root authority.
