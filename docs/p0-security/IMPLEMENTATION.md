@@ -59,7 +59,7 @@ All eight SQL files are under `supabase/proposals/`, not the migration directory
 
 ## Remaining implementation
 
-- Reconcile Production (328 migrations) with DEMO (17 migrations) and complete staging tests for all six SQL proposals.
+- Reconcile Production (328 migrations) with DEMO (17 migrations) and complete staging tests for all eight SQL proposals.
 - Resolve remaining catalogue RPC platform-root checks.
 - Confirm callers and service-role grants for the combined item+price RPC before applying its revoke proposal.
 - Define wallet owner-type scope before wallet accounts/transactions are populated; business-scoped finance is intentionally denied pending that contract.
