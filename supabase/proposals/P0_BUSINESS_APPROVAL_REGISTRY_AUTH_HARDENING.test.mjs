@@ -20,7 +20,10 @@ test("only tenant-wide OWNER/ADMIN or private platform registry can approve", ()
 
 test("approval creates owner membership and does not let any active role suppress it", () => {
   assert.match(sql, /upper\(membership\.role::text\) IN \('OWNER', 'BUSINESS_OWNER'\)/);
+  assert.match(sql, /membership\.organization_id IS NOT DISTINCT FROM r\.organization_id/);
+  assert.match(sql, /membership\.branch_id IS NULL/);
   assert.match(sql, /'BUSINESS_OWNER', '\{\}'::jsonb, 'ACTIVE'/);
+  assert.match(sql, /r\.business_id, NULL,/);
 });
 
 test("legacy temporary owner assignments are retired on both decisions", () => {
