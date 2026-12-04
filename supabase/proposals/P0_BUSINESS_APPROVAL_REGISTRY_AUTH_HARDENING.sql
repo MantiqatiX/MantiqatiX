@@ -136,7 +136,7 @@ BEGIN
   ELSE
     UPDATE public.businesses
        SET status = CASE
-             WHEN pg_catalog.upper(pg_catalog.coalesce(status, '')) = 'ACTIVE' THEN 'INACTIVE'
+             WHEN pg_catalog.upper(coalesce(status, '')) = 'ACTIVE' THEN 'INACTIVE'
              ELSE status
            END,
            settings = coalesce(settings, '{}'::jsonb) || pg_catalog.jsonb_build_object('approval_status', 'REJECTED'),
