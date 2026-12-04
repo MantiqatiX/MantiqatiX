@@ -20,7 +20,10 @@ test("revalidates confirmed identity and eligible employee roster", () => {
   assert.match(sql, /email/);
   assert.match(sql, /business_id = p_business_id/);
   assert.match(sql, /public\.businesses AS b[\s\S]*?FOR SHARE/);
-  assert.match(sql, /public\.legal_requirements AS r[\s\S]*?FOR SHARE/);
+  const requirementRead = sql.slice(sql.indexOf("FOR v_req IN"), sql.indexOf("LOOP", sql.indexOf("FOR v_req IN")));
+  assert.match(requirementRead, /public\\.legal_requirements AS r/);
+  assert.doesNotMatch(requirementRead, /FOR SHARE/);
+  assert.match(sql, /activation trigger remains the[\\s\\S]*?final authority/);
   assert.match(sql, /upper\(e\.status\) IN \('INVITED', 'ACTIVE'\)/);
   assert.match(sql, /e\.user_id IS NULL OR e\.user_id = p_user_id/);
   assert.match(sql, /FOR SHARE/);
