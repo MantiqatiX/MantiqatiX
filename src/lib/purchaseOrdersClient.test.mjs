@@ -8,7 +8,7 @@ async function loadTs(file) {
   const js = ts.transpile(source, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
   return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 }
-const [{ resolvePurchaseOrderAccess, isPurchaseOrderApprover }, { invokePurchaseOrderFunction }] = await Promise.all([loadTs('purchaseOrderAccess.ts'), loadTs('purchaseOrdersClient.ts')]);
+const [{ resolvePurchaseOrderAccess, isPurchaseOrderApprover, isPurchaseOrderApprovalPending }, { invokePurchaseOrderFunction }] = await Promise.all([loadTs('purchaseOrderAccess.ts'), loadTs('purchaseOrdersClient.ts')]);
 test('platform-only role cannot pass business-scoped PO access', () => {
   assert.deepEqual(resolvePurchaseOrderAccess({ supabaseMembershipStatus: 'loaded', supabaseMemberships: [{ membershipId: 'p', tenantId: 't', role: 'SUPER_ADMIN' }] }, 'b'), { ok: false, reason: 'missing_business_membership' });
 });
@@ -21,6 +21,12 @@ test('ambiguous memberships are denied without an active choice', () => {
 });
 test('only owner, business owner and admin can see approval action', () => {
   assert.equal(isPurchaseOrderApprover('owner'), true); assert.equal(isPurchaseOrderApprover('BUSINESS_OWNER'), true); assert.equal(isPurchaseOrderApprover('ADMIN'), true); assert.equal(isPurchaseOrderApprover('MANAGER'), false);
+});
+test('approval UI recognizes submitted and threshold-routed pending approval states', () => {
+  assert.equal(isPurchaseOrderApprovalPending('SUBMITTED'), true);
+  assert.equal(isPurchaseOrderApprovalPending('pending_approval'), true);
+  assert.equal(isPurchaseOrderApprovalPending('APPROVED'), false);
+  assert.equal(isPurchaseOrderApprovalPending('DRAFT'), false);
 });
 test('function invocation fails closed without a session', async () => {
   let invoked = false;
