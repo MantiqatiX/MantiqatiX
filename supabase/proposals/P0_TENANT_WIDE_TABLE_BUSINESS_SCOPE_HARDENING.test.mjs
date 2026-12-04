@@ -73,7 +73,7 @@ test("financial read paths enforce business scope and finance role where require
 });
 
 test("platform feature-flag writes require the private platform registry", () => {
-  assert.match(sql, /mnty_platform_feature_flags_registry_write[\s\S]*?mnty_is_registered_platform_admin\(\)/);
+  assert.match(sql, /mnty_platform_feature_flags_registry_update[\s\S]*?mnty_is_registered_platform_admin\(\)/);
   assert.doesNotMatch(sql, /SUPER_ADMIN|full_control|scope.?=.?.?PLATFORM/);
 });
 
