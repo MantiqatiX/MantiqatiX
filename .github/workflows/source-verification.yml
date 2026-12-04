@@ -164,6 +164,9 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test authenticated SECURITY DEFINER trusted search paths
+        run: node --test supabase/proposals/security-definer-trusted-search-paths.test.mjs
+
       - name: Test public business showcase policy hardening
         run: node --test supabase/proposals/businesses-showcase-policy-hardening.test.mjs
 
