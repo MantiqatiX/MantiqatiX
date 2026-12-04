@@ -10,3 +10,6 @@ Not executed: Deno check locally (Deno unavailable), PostgreSQL migration compil
 
 
 Contract tests also cover header idempotency, zero-total creation, role/scope checks, line-required submission and approval, and server-derived totals. CI type-checks both header Edge Functions.
+
+
+`P5_PURCHASE_ORDER_READ_API.test.mjs` adds source-contract checks for pagination, tenant/business/branch scope, header/line/receipt aggregation, grants, and caller-JWT Edge behavior. The read Edge Functions are included in TypeScript syntax verification.
