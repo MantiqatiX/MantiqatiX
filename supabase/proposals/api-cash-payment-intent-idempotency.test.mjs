@@ -29,4 +29,6 @@ assert.match(cashSql, /GRANT EXECUTE ON FUNCTION public\.confirm_cash_payment[\s
 assert.ok(cashSql.indexOf("IF NOT v_is_authorized") < cashSql.indexOf("IF v_intent.status = 'SUCCEEDED'"),
   "cash confirmation must authorize the actor before returning an already-confirmed payment");
 
+assert.match(cashSql, /BEGIN;[\s\S]*COMMIT;/);
+
 console.log("API_CASH_PAYMENT_INTENT_IDEMPOTENCY=PASS");
