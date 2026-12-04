@@ -117,3 +117,40 @@ The generic `payment-webhook` does have a 5-minute timestamp window and raw-body
 - Provider/method allowlist: hardening gate before exposing more direct RPC consumers.
 - Digital-page provider intent ID finalization: review and preferably retire or move behind trusted server-side provider creation.
 - No Production change performed.
+
+## Finding 4 — Paymob callback trusts unsigned merchant_order_id without binding it to signed order.id
+
+**Severity: High / P0 payment-attribution integrity risk. No exploit was executed against Production.**
+
+The deployed Paymob callback verifier concatenates the documented HMAC fields, including `order.id`, but not `order.merchant_order_id`. The handler then reads `order.merchant_order_id` as `merchantRef` and uses it as the primary lookup key for subscription, digital-page, MantiGO and ordinary payment intents. It falls back to `order.id` only when the merchant-reference lookup returns no row; it does not reject a mismatch when the unsigned merchant reference resolves to a different valid intent.
+
+Production evidence:
+- Paymob's transaction callback documentation identifies `order.id` as the Paymob order ID used to correlate the callback to the internal order bound during intention creation. The intention API documents `special_reference` as a merchant reference returned in the callback as `merchant_order_id`.
+- The deployed HMAC field concatenation includes `order.id`, but not `order.merchant_order_id`.
+- `payment-intent` v10 sends `special_reference=paymentIntentId` but persists only `provider_intent_id`; the Production `payment_intents` table has a `provider_order_id` column, but this flow does not populate it.
+- `subscription-payment-intent` v5 persists `provider_order_id`, but the webhook prefers a successful `merchantRef` lookup and does not compare the stored order ID when that lookup succeeds.
+- `mantigo-payment-intent` v6 stores `metadata.paymob_intention_order_id`, but the MantiGO webhook branch does not select or compare that value.
+- `digital-page-payment-intent` v6 finalizes only `provider_intent_id`; `finalize_digital_page_payment_intent_backend` has no provider-order-ID parameter. The later processing RPC stores the callback's `order.id` but does not compare it to a previously persisted expected order ID.
+- `process_verified_provider_payment` and `process_verified_subscription_payment` do not accept a provider order ID, so they cannot independently bind the signed order ID to the selected intent.
+- The MantiGO branch also inserts the provider event and updates the ledger in separate requests, as described in Finding 1.
+
+**Risk scenario:** if a valid signed callback's unsigned `merchant_order_id` is changed to reference another existing intent with the same amount and currency, the current lookup path can select that other intent while the HMAC still authenticates the original signed `order.id`. This creates a potential cross-intent payment attribution and fulfillment risk. Actual exploitability depends on the availability/guessability of target references and provider callback behavior; no live manipulation test was performed.
+
+**Required correction before payment launch:**
+1. Persist Paymob's returned `intention_order_id` / order ID for every payment flow at intention creation. Fail closed if the provider does not return it; verify the update affected exactly one row.
+2. Resolve the payment record by the HMAC-signed `order.id` first. Treat `merchant_order_id` only as a secondary reference and require it to equal the expected `special_reference` for the resolved intent.
+3. Pass `p_provider_order_id` into every atomic processing RPC and compare it to the persisted value under the same row lock/transaction. Do not rely on the Edge Function check alone.
+4. For MantiGO, replace the separate event insert and ledger update with one transactional RPC that binds signed order ID, ledger ID, event ID, amount and currency; handle old partial events by reconciling their persisted outcome rather than blindly returning idempotent success.
+5. Add tests for a valid HMAC with a mismatched merchant reference, two intents with identical amount/currency, missing or stale provider order ID, duplicate and concurrent callbacks, event replay across different intents, and no ledger/fulfillment mutation on mismatch.
+
+Paymob references:
+- [Transaction callbacks](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/transaction-callbacks)
+- [HMAC](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac)
+- [Create intention](https://developers.paymob.com/paymob-docs/developers/intention-apis/create-intention)
+
+## Finding 5 — Deployed payment Edge Function source is not tracked in the repository
+
+Production has active versions of `paymob-webhook` v11, `payment-intent` v10, `mantigo-payment-intent` v6, `subscription-payment-intent` v5 and `digital-page-payment-intent` v6. Their live source was read through Supabase, but no corresponding directories for these functions exist under the repository's tracked `supabase/functions/` tree on `main`.
+
+This means the current Production payment implementation cannot be reproduced, reviewed, tested, or safely promoted through the checked-in source pipeline. Export the exact deployed versions into version control first, record their active versions and checksums, then make the order-binding and atomicity fixes against that baseline. Do not deploy an untracked hotfix.
+
