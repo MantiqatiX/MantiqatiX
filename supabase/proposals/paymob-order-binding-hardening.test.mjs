@@ -31,6 +31,8 @@ test("failed ordinary Paymob callbacks persist the event and intent state atomic
   assert.ok(sql.includes("provider_order_id IS DISTINCT FROM p_provider_order_id"));
   assert.ok(sql.includes("p_provider_confirmed_amount"));
   assert.ok(sql.includes("p_provider_confirmed_currency"));
+  assert.ok(sql.includes("NULLIF(pg_catalog.btrim(p_provider_confirmed_currency), '') IS NULL"));
+  assert.ok(sql.includes("CANNOT_DOWNGRADE_SUCCEEDED_PAYMENT"));
   assert.ok(sql.includes("ON CONFLICT (provider, external_event_id) DO NOTHING"));
   assert.ok(sql.includes("SET status = 'FAILED'"));
   assert.ok(sql.includes("FOR UPDATE"));
