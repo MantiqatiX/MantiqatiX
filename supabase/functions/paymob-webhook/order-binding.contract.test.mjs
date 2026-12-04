@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const webhook = await readFile(new URL("./index.ts", import.meta.url), "utf8");
+const paymentIntent = await readFile(new URL("../payment-intent/index.ts", import.meta.url), "utf8");
+const subscriptionIntent = await readFile(new URL("../subscription-payment-intent/index.ts", import.meta.url), "utf8");
+const digitalPageIntent = await readFile(new URL("../digital-page-payment-intent/index.ts", import.meta.url), "utf8");
+const mantigoIntent = await readFile(new URL("../mantigo-payment-intent/index.ts", import.meta.url), "utf8");
+
+test("webhook requires the signed order ID before any payment lookup", () => {
+  assert.match(webhook, /if\(!eventId\|\|!paymobOrderId\|\|amount<=0\|\|!currency\)/);
+  assert.ok(webhook.includes('eq("provider_order_id",paymobOrderId)'));
+  assert.equal((webhook.match(/validatePaymobOrderBinding\(/g) || []).length, 4);
+});
+
+test("subscription, digital-page, and payment-intent lookups are order-ID first", () => {
+  assert.ok(webhook.includes('from("subscription_payment_intents").select("id,business_id,amount,currency,status,provider_order_id").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId)'));
+  assert.ok(webhook.includes('from("digital_page_orders").select("id,user_id,amount,currency,payment_status,provider_order_id").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId)'));
+  assert.ok(webhook.includes('from("payment_intents").select("id,tenant_id,order_id,amount,currency,status,pricing_version,pricing_hash,provider_order_id").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId)'));
+  assert.doesNotMatch(webhook, /subByRef|digitalByRef|intentByRef/);
+});
+
+test("MantiGO callback cross-checks the ledger's persisted Paymob order ID", () => {
+  assert.ok(webhook.includes('settlement_status,metadata).eq("id",merchantRef)'));
+  assert.ok(webhook.includes("mantigoMetadata.paymob_intention_order_id"));
+  assert.ok(webhook.includes("expectedMerchantReference:mantigo.id"));
+});
+
+test("every intention-creation path persists the Paymob order ID", () => {
+  assert.ok(paymentIntent.includes("provider_order_id: providerOrderId"));
+  assert.ok(subscriptionIntent.includes("provider_order_id:providerOrderId"));
+  assert.ok(digitalPageIntent.includes("p_provider_order_id:providerOrderId"));
+  assert.ok(mantigoIntent.includes("paymob_intention_order_id:providerOrderId"));
+});
+
+test("browser-facing recovered payment functions use the canonical Pages origin", () => {
+  assert.ok(digitalPageIntent.includes('const origin="https://mantiqatix.github.io"'));
+  assert.doesNotMatch(digitalPageIntent, /islamnagy2022-eng\.github\.io/);
+  assert.ok(subscriptionIntent.includes('const origin="https://mantiqatix.github.io"'));
+});
