@@ -9,7 +9,7 @@ test("legacy platform admin helper delegates only to the registry helper", () =>
   assert.match(sql, /SELECT public\.mnty_is_registered_platform_admin\(\)/);
   assert.match(sql, /SECURITY INVOKER/);
   assert.match(sql, /SET search_path = ''/);
-  assert.doesNotMatch(sql, /user_memberships|SUPER_ADMIN|full_control|scope.?=.?.?PLATFORM/);
+  const executableSql = sql.replace(/^\\s*--.*$/gm, "");\n  assert.doesNotMatch(executableSql, /user_memberships|SUPER_ADMIN|full_control|scope.?=.?.?PLATFORM/);
 });
 
 test("helper signature is preserved and proposal does not alter grants", () => {
