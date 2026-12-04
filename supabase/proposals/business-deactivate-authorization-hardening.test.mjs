@@ -14,6 +14,7 @@ assert.match(sql, /REVOKE ALL ON FUNCTION public\.deactivate_business\(uuid, tex
 assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.deactivate_business\(uuid, text\)[\s\S]*TO authenticated/);
 
 assert.match(edge, /SUPABASE_ANON_KEY/);
+assert.ok(edge.includes('const allowedOrigin = "https://mantiqatix.github.io"'));
 assert.match(edge, /global: \{ headers: \{ Authorization: authorization \} \}/);
 assert.match(edge, /userClient\.auth\.getUser\(\)/);
 assert.match(edge, /userClient\.rpc\("deactivate_business"/);
