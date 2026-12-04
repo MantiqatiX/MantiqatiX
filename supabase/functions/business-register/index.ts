@@ -18,7 +18,7 @@ Deno.serve(async(req)=>{
   const organizationId=body.organizationId?String(body.organizationId):null;
   if(!tenantId||!name)return response({error:"TENANT_AND_NAME_REQUIRED"},400);
   if(name.length>200||phone.length>64||address.length>500||city.length>120||district.length>120||sector.length>80)return response({error:"FIELD_TOO_LONG"},400);
-  const {data:memberships,error:membershipError}=await supabase.from("user_memberships").select("id,role,business_id,organization_id,permissions").eq("user_id",user.id).eq("tenant_id",tenantId).eq("status","ACTIVE").limit(20);
+  const {data:memberships,error:membershipError}=await supabase.from("user_memberships").select("id,role,business_id,branch_id,organization_id,permissions").eq("user_id",user.id).eq("tenant_id",tenantId).eq("status","ACTIVE").limit(20);
   if(membershipError)throw membershipError;
   const allowedRoles=new Set(["SERVICE_PROVIDER","BUSINESS_OWNER","OWNER","ADMIN"]);
   const membership=(memberships||[]).find((m)=>allowedRoles.has(String(m.role||"").toUpperCase()));
@@ -53,6 +53,17 @@ Deno.serve(async(req)=>{
   });
   if(candidate)return response({error:"DUPLICATE_BUSINESS",message:"هذه بيانات نشاط مسجلة بالفعل؛ لم يتم إنشاء سجل جديد.",businessId:candidate.id},409);
   const code=safeCode(name),resolvedOrganizationId=organizationId||membership?.organization_id||null;
+  if(resolvedOrganizationId){
+    const {data:organization,error:organizationError}=await supabase.from("organizations")
+      .select("id,tenant_id,status").eq("id",resolvedOrganizationId).eq("tenant_id",tenantId).eq("status","ACTIVE").maybeSingle();
+    if(organizationError)throw organizationError;
+    if(!organization)return response({error:"ORGANIZATION_INVALID"},400);
+    const role=String(membership?.role||"").toUpperCase();
+    const tenantWideOwner=!!membership&&!membership.business_id&&!membership.branch_id&&["OWNER","ADMIN"].includes(role);
+    if(!superAdmin&&!tenantWideOwner&&membership?.organization_id!==resolvedOrganizationId){
+      return response({error:"ORGANIZATION_SCOPE_FORBIDDEN"},403);
+    }
+  }
   const {data:business,error}=await supabase.from("businesses").insert({tenant_id:tenantId,organization_id:resolvedOrganizationId,name,code,status:"INACTIVE",settings:{sector,address,phone,city,district,registration_source:"web",approval_status:"PENDING"}}).select("id,name,code,status,tenant_id,organization_id").single();
   if(error)throw error;
   const requestId="APR-"+crypto.randomUUID();
