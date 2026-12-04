@@ -347,3 +347,24 @@ PR #146 contains useful callback-side checks comparing signed `order.id` with pe
 ### Edge Function provenance inventory correction — latest PR #185 head
 
 The latest recovered-source manifest now contains **42 exact deployed snapshots across 61 source/config files**, not 40/55 as stated in the earlier checkpoint. The remaining three of 45 active Production functions are byte-for-byte matches to tracked source: `api` v20, `business-branch-admin` v8, and `public-catalog-directory` v26. Two previously tracked functions, `catalog-admin` v34 and `ai-studio-assist` v1, were also archived because their live deployed versions differed from the tracked source. Combined archive plus exact-source comparison represents all 45 active Production function slugs with zero missing and zero extra. This latest count supersedes the earlier 40/40 snapshot checkpoint. PR #185 remains Draft/unmerged.
+
+
+### Live Supabase Advisor recheck — Production (2026-12-04)
+
+Read-only `get_issues` returned the following warning-level inventory:
+
+**Security**
+- 1 `SECURITY DEFINER` function callable by `anon`: `public.get_mnty_targeted_advertisements(...)`. Its current definition uses an empty search_path and returns only ACTIVE + APPROVED ads within the supplied geo/ad-space filter. This appears to be an intentional public ad-serving endpoint, but its output projection and abuse/rate-limit controls still require product/security sign-off; do not revoke blindly.
+- 92 objects/policies reported under `auth_allow_anonymous_sign_ins`. This is a policy-role warning, not proof that 92 tables are readable by anon. The affected policies must be inspected for actual predicates and grants before classifying them as exposure.
+- Auth leaked-password protection is disabled. This is a real Auth hardening gap; enablement is a Production Auth configuration change and remains pending explicit release approval and account-impact review.
+- 69 authenticated-callable `SECURITY DEFINER` functions. A read-only function-body inventory found 63 with a direct `auth.uid()` reference and 26 with explicit anonymous-session/confirmed-user guards. These numbers overlap and are not a vulnerability count. Several functions delegate to actor-checking helpers; each exposed RPC still needs call-graph review. PR #188 proposes explicit confirmed-user checks for 15 MantiGO RPCs, but its post-fix CI has not been rerun.
+
+**Performance**
+- 377 RLS policies trigger `auth_rls_initplan` warnings because `auth.*`/current_setting expressions may be re-evaluated per row.
+- 28 tables/actions have multiple permissive policies.
+- These are performance/maintainability items, not evidence by themselves of a tenant-isolation bypass. Consolidate and wrap stable auth calls in scalar SELECT subqueries only after preserving exact policy semantics and testing the role matrix.
+
+**Health**
+- No warning-level health issues were returned in this check. This is not a substitute for restore rehearsal, backup retention/RPO/RTO proof, or production load tests.
+
+No advisor remediation was applied. All findings remain read-only and are classified for follow-up; no Production settings or policies were changed.
