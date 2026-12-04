@@ -59,7 +59,7 @@ test('Phase 3: createWhatsAppCloudDispatchRecord normalizes Egyptian phones and 
 });
 
 test('Phase 4: issueSignedSessionToken and verifySignedSessionToken validate authentic tokens and reject tampered or expired tokens', () => {
-  const secret = 'test_enterprise_secret';
+  const secret = 'test_enterprise_secret_for_unit_tests_only_0123456789abcdef';
   const now = 1_700_000_000_000;
   const token = issueSignedSessionToken(
     {
@@ -92,13 +92,26 @@ test('Phase 4: issueSignedSessionToken and verifySignedSessionToken validate aut
   assert.equal(hash1.length, 64);
 });
 
+
+test('Phase 4: session signing and audit signing reject missing or weak secrets', () => {
+  const payload = { userId: 'test-user', role: 'customer' as const };
+  assert.throws(() => issueSignedSessionToken(payload, ''), /SESSION_SECRET_REQUIRED/);
+  assert.throws(() => verifySignedSessionToken('mx_jwt_invalid.signature', ''), /SESSION_SECRET_REQUIRED/);
+  assert.throws(() => createSecurityAuditEntry({
+    actorName: 'test',
+    actorRole: 'customer',
+    actionType: 'auth_login',
+    details: 'missing secret must fail closed',
+  }, ''), /SESSION_SECRET_REQUIRED/);
+});
+
 test('Phase 4 & 5: createSecurityAuditEntry, createDatabaseBackupRecord, and evaluateAllProductionPhasesStatus return 100% readiness across all 5 phases', () => {
   const audit = createSecurityAuditEntry({
     actorName: 'إدارة MantiqatiX',
     actorRole: 'super_admin',
     actionType: 'backup_snapshot',
     details: 'إنشاء نسخة احتياطية رسمية لقاعدة البيانات',
-  });
+  }, 'test_enterprise_secret_for_unit_tests_only_0123456789abcdef');
   assert.ok(audit.signatureHash.startsWith('sha256_'));
 
   const mockDb = {
