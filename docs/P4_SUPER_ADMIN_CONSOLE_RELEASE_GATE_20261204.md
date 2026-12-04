@@ -72,3 +72,16 @@ Pull request: #157 — registry-gated Super Admin console
 - Source-verification run `47236386392` on code snapshot `632dcd3d2b14d2b5fff64b9a87d158376811fb31` completed substantive tests, Deno checks, TypeScript and frontend build successfully; job finalization was still in progress at the last poll.
 - The latest source code commit is `fa542855454999ae5a3971f8c15d5643639462a1`; no completed exact-head CI run for this commit was visible at the last poll.
 - Branch comparison: 103 commits ahead and 1 behind `main`; PR remains Draft and mergeable. Do not force-push or merge without review.
+
+
+## Production security follow-up — 2026-12-04
+
+A new read-only Production review is recorded in [Production Security Follow-up](p4-super-admin/PRODUCTION_SECURITY_FOLLOWUP_20261204.md). It adds three release blockers / high-priority checks:
+
+1. Four MantiGO SECURITY DEFINER RPCs still use broad ACTIVE membership-role checks for platform-wide dashboard, financial reporting, ride expiry and captain settlement. Their registry-only proposal remains unapplied.
+2. A deferred business-insert trigger assigns one fixed Auth account as ACTIVE BUSINESS_OWNER when no OWNER/BUSINESS_OWNER membership exists. Four active businesses currently depend exclusively on the generated membership pattern. The trigger is absent from all four tracked SQL migration files. Its effect differs across business registration, provider onboarding and platform-catalog creation flows; the owner-trigger retirement proposal must test all three before any application.
+3. The legacy `public.is_platform_admin()` helper still treats any ACTIVE ADMIN/SUPER_ADMIN membership as platform root and is referenced by RLS policies on 24 relations. Current Production snapshot has one eligible user and that user is already in the private root registry, so no current non-registry eligible user was identified; the helper remains a latent privilege-escalation path if tenant admin memberships are added without registry registration.
+
+Related remediation work exists as separate Draft proposals: PR #186 (business-owner trigger retirement), PR #176 (business/branch RLS and legacy helper registry-only), and PR #170 (shared permission-helper alignment). These are not Production fixes until exact-head checks, migration reconciliation, isolated role-matrix tests and release approval pass.
+
+The latest P4 branch head is `19e66c5232a2f8686823b3b21fc124d56e522dab`; the documentation-only commits do not alter the P4 application code. Source Verification and Pages Build for the latest documentation head are queued. The latest application-code checkpoint remains `5cb3b3a4c34dfcd5c3c5bfa53cd940c8a3cfefd8`, whose Source Verification and Pages Build passed earlier. PR #157 remains Draft, unmerged and undeployed. No Production or DEMO changes were made.
