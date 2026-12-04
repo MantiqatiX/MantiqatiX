@@ -7,8 +7,11 @@ export function businessEmployeeErrorMessage(error: unknown): string {
   if (/LEGAL_DOCUMENT_NOT_PUBLISHED/.test(raw)) {
     return 'تعذر التفعيل: اتفاقية الموظف المطلوبة غير منشورة أو لا توجد لها نسخة سارية. راجع مسؤول الاتفاقيات القانونية.';
   }
-  if (/LEGAL_AUTH_REQUIRED|LEGAL_AUTH_MISMATCH/.test(raw)) {
-    return 'تعذر التحقق من الموافقة القانونية. أعد تسجيل الدخول وتأكد من أن الموظف يقبل الاتفاقية من حسابه الشخصي.';
+  if (/LEGAL_AUTH_MISMATCH/.test(raw)) {
+    return 'تعذر التفعيل بسبب تعارض في هوية طلب التحقق القانوني. أوقف المحاولة واطلب مراجعة مسؤول النظام؛ لا تعِد طلب موافقة الموظف قبل إصلاح المشكلة.';
+  }
+  if (/LEGAL_AUTH_REQUIRED/.test(raw)) {
+    return 'تعذر التحقق من الموافقة القانونية بسبب انتهاء جلسة المصادقة. سجّل الدخول مجدداً ثم أعد المحاولة.';
   }
   if (/BUSINESS_HR_FORBIDDEN/.test(raw)) return 'الحساب الحالي لا يملك صلاحية إدارة فريق العمل لهذا النشاط أو الفرع.';
   if (/AUTH_REQUIRED|AUTH_SESSION_CHANGED/.test(raw)) return 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى.';
@@ -20,5 +23,5 @@ export function businessEmployeeErrorMessage(error: unknown): string {
   if (/INVALID_EMPLOYEE|INVALID_EMPLOYEE_INPUT/.test(raw)) return 'راجع اسم الموظف والبريد والهاتف والوظيفة المحددة.';
   if (/EMPLOYEE_NOT_FOUND/.test(raw)) return 'سجل الموظف غير موجود في مساحة العمل الحالية.';
   if (/SUPABASE_CLIENT_NOT_CONFIGURED/.test(raw)) return 'اتصال Supabase غير مهيأ على هذا الموقع.';
-  return raw || 'تعذر إكمال العملية. حاول مرة أخرى.';
+  return 'تعذر إكمال العملية بسبب خطأ غير متوقع. حاول لاحقاً، وإذا استمرت المشكلة تواصل مع الدعم.';
 }
