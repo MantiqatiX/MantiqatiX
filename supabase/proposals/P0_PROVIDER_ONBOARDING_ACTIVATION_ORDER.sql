@@ -274,3 +274,5 @@ REVOKE ALL ON FUNCTION private.review_provider_onboarding_atomic(uuid, uuid, tex
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.review_provider_onboarding_atomic(uuid, uuid, text, text)
   TO service_role;
+
+ROLLBACK;
