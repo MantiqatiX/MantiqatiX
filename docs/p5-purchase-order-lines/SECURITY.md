@@ -1,0 +1,16 @@
+# Security
+
+- Edge Functions require Bearer JWT and verify it with Supabase Auth.
+- Anonymous sessions are rejected.
+- Edge Functions use publishable/anon key plus caller JWT; no service-role key is read.
+- SECURITY DEFINER functions use an empty search_path and schema-qualified objects.
+- Actor scope is derived from auth.uid() and checked against active tenant/business/branch membership.
+- PO lines can be added only on DRAFT POs by management/finance roles.
+- Receiving requires APPROVED/POSTED PO and receiver membership in the warehouse branch.
+- PO, line, warehouse, product, receipt, and stock scopes are checked.
+- Conflicting idempotency payloads and over-receipt fail closed.
+
+Not verified yet: live PostgreSQL RLS behavior, grants after migration, staging concurrency, penetration tests, and browser permissions.
+
+
+PO header creation is limited to management/finance roles in the correct tenant/business/branch. Client totals are ignored. Submit and approve require at least one persisted line; approval is limited to owner/business-owner/admin.
