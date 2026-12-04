@@ -10,7 +10,7 @@ No Production database, Auth configuration, RLS policy, trigger, grant, Edge Fun
 |---|---|---|
 | Architecture | Partial | Business/branch model, ownership trigger and authorization layers inspected |
 | Source & dependencies | Partial | Five deployed Edge Functions recovered; exact-head CI pending |
-| Database | Partial | RLS and trigger inventory complete; five SQL proposals not staging-tested |
+| Database | Partial | RLS and trigger inventory complete; six SQL proposals not staging-tested |
 | Backend | Partial | Registry checks patched in four legacy Edge Functions plus branch admin; catalogue RPC and private approval/legal RPC changes remain proposals |
 | Frontend | Partial | Existing owner client guard is CI-green; no new UI changes in this cycle |
 | Integration | Blocked | Proposals not applied to staging; direct PostgREST and onboarding tests pending |
@@ -20,9 +20,9 @@ No Production database, Auth configuration, RLS policy, trigger, grant, Edge Fun
 
 ## Explicit release blockers
 
-1. Run all five SQL proposals on staging and test every identity in TESTING.md.
+1. Run all six SQL proposals on staging and test every identity in TESTING.md.
 2. Resolve catalogue SECURITY DEFINER platform-root checks against the private registry.
-3. Verify the combined item+price RPC cannot bypass the Edge Function release gate.
+3. Verify callers and grants for the disabled combined item+price RPC before applying its revoke proposal.
 4. Define and test wallet owner-type RLS before wallet accounts/transactions are populated.
 5. Deploy only the reviewed source versions of recovered Edge Functions after exact-head CI and staging tests.
 6. Review all 69 authenticated SECURITY DEFINER findings by function and caller.
