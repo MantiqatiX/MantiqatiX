@@ -1,6 +1,14 @@
 name: MantiqatiX source verification
 
 on:
+  push:
+    branches: ['fix/**']
+    paths:
+      - 'supabase/**'
+      - 'src/components/auth/**'
+      - 'src/lib/supabaseMemberships*'
+      - '.github/workflows/source-verification.yml'
+      - 'docs/p0-security/**'
   pull_request:
     branches: [main]
     paths:
@@ -96,13 +104,28 @@ jobs:
           cache: true
 
       - name: Type-check public directory Edge Function
-        run: deno check --no-lock supabase/functions/public-catalog-directory/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/public-catalog-directory/index.ts
 
       - name: Type-check authenticated catalog administration Edge Function
-        run: deno check --no-lock supabase/functions/catalog-admin/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/catalog-admin/index.ts
+
+      - name: Type-check catalog platform administration Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/catalog-platform-admin/index.ts
+
+      - name: Type-check business registration Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/business-register/index.ts
+
+      - name: Type-check approval list Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/approval-list/index.ts
+
+      - name: Type-check business approval Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/business-approval/index.ts
+
+      - name: Type-check legal CMS Edge Function
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/legal-cms/index.ts
 
       - name: Type-check authenticated AI Studio Gemini Edge Function
-        run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/ai-studio-assist/index.ts
 
       - name: Test AI Studio prompt validation and change proposals
         run: node --test supabase/functions/ai-studio-assist/_shared/request.test.mjs
@@ -153,7 +176,7 @@ jobs:
         run: npm run test:business-branch-location
 
       - name: Type-check business branch administration Edge Function
-        run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/business-branch-admin/index.ts
 
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
@@ -166,19 +189,45 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
+
       - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+
+      - name: Test P0 business and branch RLS scope proposal
+        run: node --test supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.test.mjs
+
+      - name: Test P0 tenant-wide table business scope proposal
+        run: node --test supabase/proposals/P0_TENANT_WIDE_TABLE_BUSINESS_SCOPE_HARDENING.test.mjs
+
+      - name: Test P0 business owner assignment proposal
+        run: node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
+
+      - name: Test P0 provider onboarding activation order
+        run: node --test supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.test.mjs
+
+      - name: Test P0 business approval registry proposal
+        run: node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
+
+      - name: Test deployed platform-admin registry authorization contracts
+        run: node --test supabase/functions/platform-admin-registry-contract.test.mjs
+
+      - name: Test P0 legal CMS registry proposal
+        run: node --test supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.test.mjs
+
+      - name: Test P0 platform admin helper registry proposal
+        run: node --test supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.test.mjs
+
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
       - name: Type-check immutable Production API v19 baseline
-        run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/api/baselines/v19/index.ts
 
       - name: Type-check integrated Production API Edge Function candidate
-        run: deno check --no-lock supabase/functions/api/index.ts
+        run: deno check --node-modules-dir=auto --no-lock supabase/functions/api/index.ts
 
       - name: TypeScript validation
         run: npm run lint

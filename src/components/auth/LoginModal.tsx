@@ -10,6 +10,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabaseClient';
+import {
+  getSupabaseMembershipDisplayRoles,
+  isSupabaseProviderOwnerMembership,
+} from '../../lib/supabaseMemberships';
 
 const ROLE_LABELS: Record<string, string> = {
   CUSTOMER: 'عميل',
@@ -52,8 +56,14 @@ export const LoginModal: React.FC = () => {
 
   const isAuthenticated = Boolean(authSession.supabaseUserId);
   const isPlatformAdmin = authSession.supabasePlatformAdminVerified === true;
-  const activeRoles = authSession.supabaseMembershipRoles || [];
   const memberships = authSession.supabaseMemberships || [];
+  const activeRoles = memberships.length > 0
+    ? getSupabaseMembershipDisplayRoles(memberships)
+    : authSession.supabaseMembershipRoles || [];
+  const getMembershipRoleLabel = (membership: (typeof memberships)[number]) =>
+    isSupabaseProviderOwnerMembership(membership)
+      ? 'صاحب نشاط / مقدم خدمة'
+      : ROLE_LABELS[membership.role] || membership.role;
   const selectedMembership = memberships.find((membership) => membership.membershipId === authSession.supabaseActiveMembershipId);
   const membershipStatus = authSession.supabaseMembershipStatus;
 
@@ -261,7 +271,7 @@ export const LoginModal: React.FC = () => {
                         className={`w-full rounded-xl border p-3 text-right transition-colors ${selected ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-slate-50 hover:border-slate-300'}`}
                       >
                         <span className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-black text-slate-900">{ROLE_LABELS[membership.role] || membership.role}</span>
+                          <span className="text-xs font-black text-slate-900">{getMembershipRoleLabel(membership)}</span>
                           <span className={`text-[10px] font-black ${selected ? 'text-emerald-700' : 'text-slate-500'}`}>{selected ? 'محددة حاليًا' : 'اختيار مساحة العمل'}</span>
                         </span>
                         <span className="mt-1 block break-all text-[10px] leading-5 text-slate-600" dir="ltr">{scope}</span>
@@ -271,7 +281,7 @@ export const LoginModal: React.FC = () => {
                 </div>
                 {selectedMembership && (
                   <p className="text-[10px] font-bold text-emerald-800">
-                    المساحة المختارة: {ROLE_LABELS[selectedMembership.role] || selectedMembership.role} — {selectedMembership.tenantId}
+                    المساحة المختارة: {getMembershipRoleLabel(selectedMembership)} — {selectedMembership.tenantId}
                   </p>
                 )}
               </section>

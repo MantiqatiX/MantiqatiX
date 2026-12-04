@@ -56,3 +56,22 @@ export function getSupabaseMembershipRoles(
 ): string[] {
   return Array.from(new Set(memberships.map((membership) => membership.role))).sort();
 }
+
+/**
+ * Returns display-only role labels. Provider capability is derived from the
+ * verified server-returned permission object; it is never used to authorize writes.
+ */
+export function getSupabaseMembershipDisplayRoles(
+  memberships: SupabaseWorkspaceMembership[]
+): string[] {
+  const roles = new Set(getSupabaseMembershipRoles(memberships));
+  if (memberships.some(isSupabaseProviderOwnerMembership)) roles.add('SERVICE_PROVIDER');
+  return Array.from(roles).sort();
+}
+
+export function isSupabaseProviderOwnerMembership(
+  membership: SupabaseWorkspaceMembership
+): boolean {
+  return membership.role.toUpperCase() === 'BUSINESS_OWNER'
+    && membership.permissions.service_provider === true;
+}

@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isPlatformRootMembership, validateBranchLocationCoordinates } from "./authorization.mjs";
+import { canCreateBusinessBranch, canUpdateBusinessBranchLocation, isTrustedPlatformAdminRegistryResult, validateBranchLocationCoordinates } from "./authorization.mjs";
 
 const allowedOrigins = new Set([
   "https://mantiqatix.github.io",
@@ -44,6 +44,10 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return out(origin, { error: "SERVER_MISCONFIGURED" }, 500);
 
   const db = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const userClient = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { Authorization: authorization } },
+  });
   const { data: userData, error: userError } = await db.auth.getUser(token);
   const user = userData?.user;
   if (userError || !user || user.is_anonymous) return out(origin, { error: "UNAUTHORIZED" }, 401);
@@ -215,7 +219,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const [{ data: businessMemberships, error: businessMembershipError }, { data: platformMemberships, error: platformMembershipError }] =
+    const [{ data: businessMemberships, error: businessMembershipError }, { data: registryRoles, error: registryError }] =
       await Promise.all([
         db.from("user_memberships")
           .select("id,tenant_id,business_id,branch_id,role,status,permissions")
@@ -226,28 +230,17 @@ Deno.serve(async (req: Request) => {
           .eq("status", "ACTIVE")
           .in("role", ["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"])
           .limit(100),
-        // Platform-root membership belongs to MNTY-PLATFORM and must be
-        // evaluated independently of the tenant of the target business.
-        db.from("user_memberships")
-          .select("id,tenant_id,business_id,branch_id,role,status,permissions")
-          .eq("user_id", user.id)
-          .is("business_id", null)
-          .is("branch_id", null)
-          .eq("role", "SUPER_ADMIN")
-          .eq("status", "ACTIVE")
-          .limit(50),
+        userClient.rpc("mnty_platform_admin_list_custom_roles"),
       ]);
 
-    if (businessMembershipError || platformMembershipError) {
+    if (businessMembershipError) {
       return out(origin, { error: "MEMBERSHIP_READ_FAILED" }, 500);
     }
 
     const hasBusinessWideAccess = (businessMemberships || []).some((membership: any) =>
       canCreateBusinessBranch(membership, { tenantId, businessId })
     );
-    const hasPlatformRootAccess = (platformMemberships || []).some((membership: any) =>
-      isPlatformRootMembership(membership)
-    );
+    const hasPlatformRootAccess = isTrustedPlatformAdminRegistryResult(registryRoles, registryError);
     if (!hasBusinessWideAccess && !hasPlatformRootAccess) {
       return out(origin, { error: "BUSINESS_BRANCH_MANAGEMENT_REQUIRED" }, 403);
     }

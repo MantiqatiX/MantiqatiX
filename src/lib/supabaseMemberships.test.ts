@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getSupabaseMembershipDisplayRoles,
   getSupabaseMembershipRoles,
   normalizeSupabaseMemberships,
 } from './supabaseMemberships';
@@ -61,4 +62,37 @@ test('returns unique, normalized role labels for display only', () => {
 
   assert.deepEqual(getSupabaseMembershipRoles(memberships), ['MANAGER', 'OWNER']);
   assert.deepEqual(normalizeSupabaseMemberships(null), []);
+});
+
+test('displays provider capability for a single canonical business-owner membership', () => {
+  const memberships = normalizeSupabaseMemberships([
+    {
+      membership_id: 'provider-owner',
+      tenant_id: 'tenant-1',
+      business_id: 'business-1',
+      role: 'BUSINESS_OWNER',
+      permissions: {
+        owner: true,
+        service_provider: true,
+        provider: true,
+        provider_orders: true,
+      },
+    },
+  ]);
+
+  assert.deepEqual(getSupabaseMembershipDisplayRoles(memberships), ['BUSINESS_OWNER', 'SERVICE_PROVIDER']);
+});
+
+test('does not infer provider capability from a normal business-owner membership', () => {
+  const memberships = normalizeSupabaseMemberships([
+    {
+      membership_id: 'business-owner',
+      tenant_id: 'tenant-1',
+      business_id: 'business-1',
+      role: 'BUSINESS_OWNER',
+      permissions: { owner: true },
+    },
+  ]);
+
+  assert.deepEqual(getSupabaseMembershipDisplayRoles(memberships), ['BUSINESS_OWNER']);
 });
