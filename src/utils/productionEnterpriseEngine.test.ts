@@ -105,6 +105,20 @@ test('Phase 4: session signing and audit signing reject missing or weak secrets'
   }, ''), /SESSION_SECRET_REQUIRED/);
 });
 
+test('Phase 4: session signing enforces the 32-byte UTF-8 boundary', () => {
+  const payload = { userId: 'test-user', role: 'customer' as const };
+  const secret31Bytes = 'a'.repeat(31);
+  const secret32Bytes = 'a'.repeat(32);
+
+  assert.throws(
+    () => issueSignedSessionToken(payload, secret31Bytes),
+    /SESSION_SECRET_REQUIRED/
+  );
+
+  const token = issueSignedSessionToken(payload, secret32Bytes);
+  assert.equal(verifySignedSessionToken(token, secret32Bytes).valid, true);
+});
+
 test('Phase 4 & 5: createSecurityAuditEntry, createDatabaseBackupRecord, and evaluateAllProductionPhasesStatus return 100% readiness across all 5 phases', () => {
   const audit = createSecurityAuditEntry({
     actorName: 'إدارة MantiqatiX',
