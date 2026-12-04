@@ -6,89 +6,6 @@
   "production_mutations": false,
   "snapshots": [
     {
-      "slug": "financial-journal",
-      "version": 4,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "79ee18d0544e7cab8fe33fe84c27a5017d1163f411eb5b9e07b99fd79e16e366",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "post-financial-journal",
-      "version": 4,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "9496c2311aa48e916ea884b3dc458f21c90763baf4551e0dd16db52214cae987",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "settlement-create",
-      "version": 6,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "a2fd2e6a0692b58c054dc659ba128f640a6b46700246f8bc8645ae6850d7fe18",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "settlement-financial-atomic",
-      "version": 5,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "f9afab1108159f8aba3631e6aeab7395bd0225e6cf7ffc840e5af7c5a008b11d",
-      "files": [
-        "index.ts",
-        "deno.json"
-      ]
-    },
-    {
-      "slug": "payment-webhook",
-      "version": 4,
-      "verify_jwt": false,
-      "deployed_bundle_sha256": "1a415557f2fccaec6704fcc01a4b71dbaedc95b5f9c611fef23781c4b18d8642",
-      "files": [
-        "index.ts",
-        "deno.json"
-      ]
-    },
-    {
-      "slug": "payment-intent",
-      "version": 10,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "d0ad08d9a87bb4dc3740c24aa3986453863012af1774f5f85a6cd38350262638",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "order-create",
-      "version": 12,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "621789411afaa2e4d71e0880cdb13b416c1118a2cd17960f61804d3b1302ec20",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "order-status-update",
-      "version": 7,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "457465aa24b82e11c9df28572334c1c828da546c8d8a2e93e5b3c8a56b082bad",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "cleanup-catalog-media",
-      "version": 4,
-      "verify_jwt": false,
-      "deployed_bundle_sha256": "db7156bc209fe912c030090150b4ea531b6ebcee3f8f3c16a9f20fdf6ddd4f00",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
       "slug": "ai-gemini-proxy",
       "version": 12,
       "verify_jwt": true,
@@ -98,83 +15,30 @@
       ]
     },
     {
-      "slug": "business-onboarding-status",
-      "version": 4,
+      "slug": "ai-studio-assist",
+      "version": 1,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "51e0696d822e9ab4b9d86d03512f9fdf05d2c4c0e62540ff0a9ab3c761c48d6c",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "marketing-lead-create",
-      "version": 9,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "42cea83abcf144ba39abe698456b270649e781d575cdbf6739c100f4c0af328d",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "subscription-start-trial",
-      "version": 4,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "12dac53139f194e614047cb2bbd548232db612cd46676f930e42016ae155f5ff",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "paymob-webhook",
-      "version": 11,
-      "verify_jwt": false,
-      "deployed_bundle_sha256": "f26fe1580e66c7f8cb9b885d5bccf4a44e49aa74874b3fe28dd7f9c5ed181cca",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "erp-product-create",
-      "version": 5,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "e8aa5790fd0fd679814c5bb808021ba123245685dbf2c1110720b09b47a73eb0",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "mnty-provider-onboarding-submit",
-      "version": 7,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "2b0158ae7a0d835ee1e5b10d993647c88a7040895ce37e2fb949b4671e7c2c18",
+      "deployed_bundle_sha256": "769b484f80797b6ac02950b133512703af8f8efafd6f938f34a05a6b4a1e090d",
       "files": [
         "index.ts",
-        "deno.json"
+        "_shared/platform-root.mjs",
+        "_shared/request.mjs"
       ]
     },
     {
-      "slug": "legal-cms",
-      "version": 7,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "d354fb5078e6a8779ebe2a08aaa588b02b71609a9a5de2c53a7830ab22cc0ae9",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "erp-purchase-receive",
+      "slug": "approval-list",
       "version": 4,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "b9c47d6a2d5a23404a41725e40bf3f2876384c4ced0aba814c24a5e395029804",
+      "deployed_bundle_sha256": "8bcb28eb0abb857bfd94f23617e43e47b0f0402a985b84b2efdc223801e49bf9",
       "files": [
         "index.ts"
       ]
     },
     {
-      "slug": "catalog-platform-admin",
-      "version": 25,
+      "slug": "business-approval",
+      "version": 7,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "b9ad8d7e2f0f92566ee0ffdfa8fb51b4fe4e47e8ba8e822f341ebdf37ec430cf",
+      "deployed_bundle_sha256": "be75efff81c137403768c4d9985641fd59dd18370f251ccc21319db8f8d7a01a",
       "files": [
         "index.ts"
       ]
@@ -189,43 +53,57 @@
       ]
     },
     {
-      "slug": "mantigo-payment-intent",
-      "version": 6,
-      "verify_jwt": false,
-      "deployed_bundle_sha256": "e011da9e9ec073084fc1dc68da0502936405869a50268dfe9f4fef3606d7ac23",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "legal-consent",
+      "slug": "business-onboarding-status",
       "version": 4,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "8ff6dbdc7005b4f4506d5afb7340d094fd43c6787e460c1879b38cb3bf64e6d7",
+      "deployed_bundle_sha256": "51e0696d822e9ab4b9d86d03512f9fdf05d2c4c0e62540ff0a9ab3c761c48d6c",
       "files": [
         "index.ts"
       ]
     },
     {
-      "slug": "smm-gateway",
-      "version": 14,
+      "slug": "business-register",
+      "version": 10,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "a45cee9f5c90beba2c2409ba4fe2927f5be3df4965fb3929f5b7d467b3121b72",
+      "deployed_bundle_sha256": "21a87964716c54043f3d8f2c00b0a75dd4b6d7aec084041b06eb53bca982b54e",
       "files": [
-        "index.ts",
-        "launch-gate.ts",
-        "provider-transport.ts",
-        "order-status.ts",
-        "catalog-normalization.ts",
-        "order-validation.ts",
-        "request-validation.ts"
+        "index.ts"
       ]
     },
     {
-      "slug": "legal-gate",
+      "slug": "catalog-admin",
+      "version": 34,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "74ba366c6402658fc3421a21994b9280af3791959b161b5ea4c573b1b2f97150",
+      "files": [
+        "index.ts",
+        "_shared/promotional-images.mjs",
+        "_shared/catalog-item-details.mjs"
+      ]
+    },
+    {
+      "slug": "catalog-platform-admin",
+      "version": 25,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "b9ad8d7e2f0f92566ee0ffdfa8fb51b4fe4e47e8ba8e822f341ebdf37ec430cf",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "cleanup-catalog-media",
+      "version": 4,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "db7156bc209fe912c030090150b4ea531b6ebcee3f8f3c16a9f20fdf6ddd4f00",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "digital-page-order-create",
       "version": 5,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "517e2714bc452a1a9b9cfcadfd51e9bbf84a59faef9f61c92e800fc4fe343e6f",
+      "deployed_bundle_sha256": "80ff89f304934791b3fd7fa8f26bcc0489d689b818cac2a28dcf24e282d65fbe",
       "files": [
         "index.ts"
       ]
@@ -249,38 +127,100 @@
       ]
     },
     {
-      "slug": "mnty-provider-onboarding-review",
+      "slug": "erp-product-create",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "e8aa5790fd0fd679814c5bb808021ba123245685dbf2c1110720b09b47a73eb0",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "erp-purchase-receive",
       "version": 4,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "6bc453b3fad63d82590db1e26fe466256917b15178bad2936e78c69e5591615c",
-      "files": [
-        "index.ts",
-        "deno.json"
-      ]
-    },
-    {
-      "slug": "owner-orders",
-      "version": 2,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "cca33c3c8d3c76cc74e9e3c9c1e26ff8151f32bcb20ee0cb835ba753859f4561",
+      "deployed_bundle_sha256": "b9c47d6a2d5a23404a41725e40bf3f2876384c4ced0aba814c24a5e395029804",
       "files": [
         "index.ts"
       ]
     },
     {
-      "slug": "subscription-payment-intent",
-      "version": 5,
+      "slug": "facebook-page-import",
+      "version": 3,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "4466345787ea6b10a29b1dd63e9f0ab3cae640e9bb4d8ecb6d09445809e077e5",
+      "deployed_bundle_sha256": "12b4bd55a5590b30c23b784667f291600efb611dc8f471dd8af76aa82f53dfe9",
       "files": [
         "index.ts"
       ]
     },
     {
-      "slug": "digital-page-order-create",
+      "slug": "financial-journal",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "79ee18d0544e7cab8fe33fe84c27a5017d1163f411eb5b9e07b99fd79e16e366",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "health",
+      "version": 5,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "eb858c83041a3237147de87dc1a2bc4acf0999c6d7ba9aa9dbefba65132e38d0",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "legal-center",
       "version": 5,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "80ff89f304934791b3fd7fa8f26bcc0489d689b818cac2a28dcf24e282d65fbe",
+      "deployed_bundle_sha256": "e99a5aa38e6c2a800fd0ad1f53c59d21dfa065d8f933820dbab865c6ea2141ea",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "legal-cms",
+      "version": 7,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "d354fb5078e6a8779ebe2a08aaa588b02b71609a9a5de2c53a7830ab22cc0ae9",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "legal-consent",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "8ff6dbdc7005b4f4506d5afb7340d094fd43c6787e460c1879b38cb3bf64e6d7",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "legal-gate",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "517e2714bc452a1a9b9cfcadfd51e9bbf84a59faef9f61c92e800fc4fe343e6f",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "mantigo-payment-intent",
+      "version": 6,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "e011da9e9ec073084fc1dc68da0502936405869a50268dfe9f4fef3606d7ac23",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "marketing-lead-create",
+      "version": 9,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "42cea83abcf144ba39abe698456b270649e781d575cdbf6739c100f4c0af328d",
       "files": [
         "index.ts"
       ]
@@ -296,37 +236,30 @@
       ]
     },
     {
-      "slug": "business-register",
-      "version": 10,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "21a87964716c54043f3d8f2c00b0a75dd4b6d7aec084041b06eb53bca982b54e",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "facebook-page-import",
-      "version": 3,
-      "verify_jwt": true,
-      "deployed_bundle_sha256": "12b4bd55a5590b30c23b784667f291600efb611dc8f471dd8af76aa82f53dfe9",
-      "files": [
-        "index.ts"
-      ]
-    },
-    {
-      "slug": "approval-list",
+      "slug": "mnty-provider-onboarding-review",
       "version": 4,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "8bcb28eb0abb857bfd94f23617e43e47b0f0402a985b84b2efdc223801e49bf9",
+      "deployed_bundle_sha256": "6bc453b3fad63d82590db1e26fe466256917b15178bad2936e78c69e5591615c",
       "files": [
-        "index.ts"
+        "index.ts",
+        "deno.json"
       ]
     },
     {
-      "slug": "business-approval",
+      "slug": "mnty-provider-onboarding-submit",
       "version": 7,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "be75efff81c137403768c4d9985641fd59dd18370f251ccc21319db8f8d7a01a",
+      "deployed_bundle_sha256": "2b0158ae7a0d835ee1e5b10d993647c88a7040895ce37e2fb949b4671e7c2c18",
+      "files": [
+        "index.ts",
+        "deno.json"
+      ]
+    },
+    {
+      "slug": "mnty-push-dispatch",
+      "version": 5,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "3a3cb93a869e11bce2ab12eca2171434e6809cc63babcdf4ff8a5864d2c4aaa9",
       "files": [
         "index.ts"
       ]
@@ -342,28 +275,65 @@
       ]
     },
     {
-      "slug": "legal-center",
-      "version": 5,
+      "slug": "order-create",
+      "version": 12,
       "verify_jwt": true,
-      "deployed_bundle_sha256": "e99a5aa38e6c2a800fd0ad1f53c59d21dfa065d8f933820dbab865c6ea2141ea",
+      "deployed_bundle_sha256": "621789411afaa2e4d71e0880cdb13b416c1118a2cd17960f61804d3b1302ec20",
       "files": [
         "index.ts"
       ]
     },
     {
-      "slug": "health",
-      "version": 5,
-      "verify_jwt": false,
-      "deployed_bundle_sha256": "eb858c83041a3237147de87dc1a2bc4acf0999c6d7ba9aa9dbefba65132e38d0",
+      "slug": "order-status-update",
+      "version": 7,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "457465aa24b82e11c9df28572334c1c828da546c8d8a2e93e5b3c8a56b082bad",
       "files": [
         "index.ts"
       ]
     },
     {
-      "slug": "mnty-push-dispatch",
-      "version": 5,
+      "slug": "owner-orders",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "cca33c3c8d3c76cc74e9e3c9c1e26ff8151f32bcb20ee0cb835ba753859f4561",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "payment-intent",
+      "version": 10,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "d0ad08d9a87bb4dc3740c24aa3986453863012af1774f5f85a6cd38350262638",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "payment-webhook",
+      "version": 4,
       "verify_jwt": false,
-      "deployed_bundle_sha256": "3a3cb93a869e11bce2ab12eca2171434e6809cc63babcdf4ff8a5864d2c4aaa9",
+      "deployed_bundle_sha256": "1a415557f2fccaec6704fcc01a4b71dbaedc95b5f9c611fef23781c4b18d8642",
+      "files": [
+        "index.ts",
+        "deno.json"
+      ]
+    },
+    {
+      "slug": "paymob-webhook",
+      "version": 11,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "f26fe1580e66c7f8cb9b885d5bccf4a44e49aa74874b3fe28dd7f9c5ed181cca",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "post-financial-journal",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "9496c2311aa48e916ea884b3dc458f21c90763baf4551e0dd16db52214cae987",
       "files": [
         "index.ts"
       ]
@@ -378,6 +348,58 @@
         "_shared/public-price-visibility.mjs",
         "_shared/public-contact-visibility.mjs",
         "_shared/promotional-images.mjs"
+      ]
+    },
+    {
+      "slug": "settlement-create",
+      "version": 6,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "a2fd2e6a0692b58c054dc659ba128f640a6b46700246f8bc8645ae6850d7fe18",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "settlement-financial-atomic",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "f9afab1108159f8aba3631e6aeab7395bd0225e6cf7ffc840e5af7c5a008b11d",
+      "files": [
+        "index.ts",
+        "deno.json"
+      ]
+    },
+    {
+      "slug": "smm-gateway",
+      "version": 14,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "a45cee9f5c90beba2c2409ba4fe2927f5be3df4965fb3929f5b7d467b3121b72",
+      "files": [
+        "index.ts",
+        "launch-gate.ts",
+        "provider-transport.ts",
+        "order-status.ts",
+        "catalog-normalization.ts",
+        "order-validation.ts",
+        "request-validation.ts"
+      ]
+    },
+    {
+      "slug": "subscription-payment-intent",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "4466345787ea6b10a29b1dd63e9f0ab3cae640e9bb4d8ecb6d09445809e077e5",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "subscription-start-trial",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "12dac53139f194e614047cb2bbd548232db612cd46676f930e42016ae155f5ff",
+      "files": [
+        "index.ts"
       ]
     }
   ]
