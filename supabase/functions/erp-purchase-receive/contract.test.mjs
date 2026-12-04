@@ -22,7 +22,8 @@ test("receiving binds active business, PO, warehouse, membership, line and produ
   assert.match(body, /w\.tenant_id = p_tenant_id/);
   assert.match(body, /w\.business_id = p_business_id/);
   assert.match(body, /m\.user_id = v_user/);
-  assert.match(body, /m\.branch_id IS NULL OR m\.branch_id = v_branch/);
+  assert.match(body, /m\.branch_id IS NOT DISTINCT FROM v_branch/);
+  assert.match(body, /w\.branch_id IS NOT DISTINCT FROM v_po\.branch_id/);
   assert.match(body, /poi\.purchase_order_id = p_purchase_order_id/);
   assert.match(body, /poi\.product_id = p_product_id/);
 });
