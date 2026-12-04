@@ -22,6 +22,8 @@ test("revalidates confirmed identity and eligible employee roster", () => {
   assert.match(sql, /upper\(e\.status\) IN \('INVITED', 'ACTIVE'\)/);
   assert.match(sql, /e\.user_id IS NULL OR e\.user_id = p_user_id/);
   assert.match(sql, /FOR SHARE/);
+  assert.match(sql, /octet_length\(coalesce\(p_device_info/);
+  assert.match(sql, /length\(coalesce\(p_session_id/);
 });
 
 test("revalidates current effective employee agreement and content hash", () => {
@@ -34,6 +36,7 @@ test("revalidates current effective employee agreement and content hash", () => 
 });
 
 test("returns existing acceptance without writing duplicate consent or audit rows", () => {
+  assert.match(sql, /upper\(c\.account_type\) = 'EMPLOYEE'/);
   assert.match(sql, /already_accepted/);
   assert.match(sql, /SELECT c\.id, c\.content_hash, c\.consented_at/);
   const existingBranch = sql.slice(sql.indexOf("IF FOUND THEN"), sql.indexOf("INSERT INTO public.user_consents"));
