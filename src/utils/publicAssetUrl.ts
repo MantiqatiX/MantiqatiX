@@ -8,7 +8,7 @@ export function publicAssetUrl(path: string): string {
   if (!cleanPath) return '';
   if (/^(?:https?:|data:|blob:)/i.test(cleanPath)) return cleanPath;
 
-  const base = import.meta.env.BASE_URL || '/';
+  const base = import.meta.env?.BASE_URL || '/';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   const normalizedPath = cleanPath.replace(/^\/+/, '');
   return `${normalizedBase}${normalizedPath}`;

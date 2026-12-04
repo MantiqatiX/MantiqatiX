@@ -59,7 +59,7 @@ test('Phase 3: createWhatsAppCloudDispatchRecord normalizes Egyptian phones and 
 });
 
 test('Phase 4: issueSignedSessionToken and verifySignedSessionToken validate authentic tokens and reject tampered or expired tokens', () => {
-  const secret = 'test_enterprise_secret';
+  const secret = 'test_enterprise_secret_for_unit_tests_only_0123456789abcdef';
   const now = 1_700_000_000_000;
   const token = issueSignedSessionToken(
     {
@@ -83,7 +83,7 @@ test('Phase 4: issueSignedSessionToken and verifySignedSessionToken validate aut
   assert.equal(expiredCheck.expired, true);
 
   // Tampered secret
-  assert.equal(verifySignedSessionToken(token, 'wrong_secret', now).valid, false);
+  assert.equal(verifySignedSessionToken(token, 'wrong_enterprise_secret_for_unit_tests_only_0123456789abcdef', now).valid, false);
 
   // Deterministic SHA-256 credential hash
   const hash1 = hashCredentialSha256('admin123');
@@ -92,13 +92,40 @@ test('Phase 4: issueSignedSessionToken and verifySignedSessionToken validate aut
   assert.equal(hash1.length, 64);
 });
 
+
+test('Phase 4: session signing and audit signing reject missing or weak secrets', () => {
+  const payload = { userId: 'test-user', role: 'customer' as const };
+  assert.throws(() => issueSignedSessionToken(payload, ''), /SESSION_SECRET_REQUIRED/);
+  assert.throws(() => verifySignedSessionToken('mx_jwt_invalid.signature', ''), /SESSION_SECRET_REQUIRED/);
+  assert.throws(() => createSecurityAuditEntry({
+    actorName: 'test',
+    actorRole: 'customer',
+    actionType: 'auth_login',
+    details: 'missing secret must fail closed',
+  }, ''), /SESSION_SECRET_REQUIRED/);
+});
+
+test('Phase 4: session signing enforces the 32-byte UTF-8 boundary', () => {
+  const payload = { userId: 'test-user', role: 'customer' as const };
+  const secret31Bytes = 'a'.repeat(31);
+  const secret32Bytes = 'a'.repeat(32);
+
+  assert.throws(
+    () => issueSignedSessionToken(payload, secret31Bytes),
+    /SESSION_SECRET_REQUIRED/
+  );
+
+  const token = issueSignedSessionToken(payload, secret32Bytes);
+  assert.equal(verifySignedSessionToken(token, secret32Bytes).valid, true);
+});
+
 test('Phase 4 & 5: createSecurityAuditEntry, createDatabaseBackupRecord, and evaluateAllProductionPhasesStatus return 100% readiness across all 5 phases', () => {
   const audit = createSecurityAuditEntry({
     actorName: 'إدارة MantiqatiX',
     actorRole: 'super_admin',
     actionType: 'backup_snapshot',
     details: 'إنشاء نسخة احتياطية رسمية لقاعدة البيانات',
-  });
+  }, 'test_enterprise_secret_for_unit_tests_only_0123456789abcdef');
   assert.ok(audit.signatureHash.startsWith('sha256_'));
 
   const mockDb = {

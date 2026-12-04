@@ -23,6 +23,7 @@
     "test:supabase-memberships": "node --import tsx --test src/lib/supabaseMemberships.test.ts",
     "test:supabase-user-profile": "node --import tsx --test src/lib/supabaseUserProfile.test.ts",
     "test:business-employees": "node --import tsx --test src/lib/businessEmployeesClient.test.ts",
+    "test:production-enterprise-engine": "node --import tsx --test src/utils/productionEnterpriseEngine.test.ts",
     "test:business-branch-location": "node --import tsx --test src/lib/businessBranchAdminClient.test.ts"
   },
   "dependencies": {

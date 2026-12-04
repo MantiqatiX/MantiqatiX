@@ -29,6 +29,9 @@ on:
       - 'src/lib/aiStudioSyntax*'
       - 'src/components/admin/SyntaxHighlightedEditor.tsx'
       - 'src/lib/publicPagesDirectory*'
+      - 'src/utils/productionEnterpriseEngine*'
+      - 'src/data/seedData*'
+      - 'src/utils/rules*'
   workflow_dispatch:
 
 permissions:
@@ -67,6 +70,9 @@ jobs:
 
       - name: Test business employee RPC response normalization
         run: npm run test:business-employees
+
+      - name: Test production enterprise signing, backup and readiness helpers
+        run: npm run test:production-enterprise-engine
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
