@@ -16,6 +16,16 @@
 - 25 public tables with RLS enabled but without FORCE RLS.
 - The absence of FORCE RLS is not by itself a confirmed vulnerability; it must be reviewed against table ownership, grants, service-role usage and the intended access path.
 
+## Confirmed multi-business scope exposure
+
+The active database contains:
+- 10 businesses under 1 tenant.
+- 34 active memberships.
+- Memberships span 10 distinct business IDs and 2 distinct branch IDs.
+- 1 active tenant-wide OWNER membership (business_id and branch_id both null).
+
+This confirms that tenant scope is broader than business scope in the live data model. A membership policy that checks only tenant_id can include rows belonging to other businesses within the same tenant.
+
 ## Confirmed scope gaps in current policy predicates
 
 The following current policies were found to use tenant membership checks without consistently matching the row's business or branch:
