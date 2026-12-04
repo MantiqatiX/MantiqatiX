@@ -22,7 +22,7 @@ test("subscription, digital-page, and payment-intent lookups are order-ID first"
 });
 
 test("MantiGO callback cross-checks the ledger's persisted Paymob order ID", () => {
-  assert.ok(webhook.includes('settlement_status,metadata).eq("id",merchantRef)'));
+  assert.ok(webhook.includes('settlement_status,metadata").eq("id",merchantRef)'));
   assert.ok(webhook.includes("mantigoMetadata.paymob_intention_order_id"));
   assert.ok(webhook.includes("expectedMerchantReference:mantigo.id"));
 });
