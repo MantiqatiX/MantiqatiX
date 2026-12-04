@@ -26,12 +26,13 @@ These Edge Function source changes are not deployed.
 ## SQL review proposals
 
 1. `supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.sql`
-2. `supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.sql`
-3. `supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.sql`
-4. `supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.sql`
-5. `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
-6. `supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.sql`
-6. `supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.sql`
+2. `supabase/proposals/P0_TENANT_WIDE_TABLE_BUSINESS_SCOPE_HARDENING.sql`
+3. `supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.sql`
+4. `supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.sql`
+5. `supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.sql`
+6. `supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.sql`
+7. `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
+8. `supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.sql`
 
 The RLS proposal adds restrictive business/branch policies without removing existing base policies, preserves public official-showcase reads, scopes business credit records, and limits wallet visibility to platform admins or tenant-wide financial administrators. Wallet business/customer/partner ownership remains a separate release gate because the live schema has no verified owner_id mapping.
 
