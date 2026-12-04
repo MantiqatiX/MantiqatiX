@@ -28,6 +28,12 @@ Run: `node --test supabase/proposals/mantigo-global-admin-guards.test.mjs`.
 
 Static tests do not replace runtime authorization testing.
 
+## Schema reconciliation findings
+
+The live Production and DEMO `mantigo_financial_ledger` schemas use `gross_amount`, `commission_amount`, and `captain_net_amount`. The financial-report proposal was corrected to use those exact columns and now rejects `p_to <= p_from`; the previous draft referenced nonexistent `amount` and `captain_amount` columns.
+
+DEMO is not a Production clone: it has the dashboard and financial-report functions already using the registry helper and empty search_path, plus the captain availability guard; it does not currently contain the Production expiry/settlement RPCs. Do not overwrite DEMO's newer function bodies merely to test the Production proposal. Use a Production-equivalent isolated staging database after migration-history reconciliation.
+
 ## Required staging tests
 
 1. Registered platform-admin: four administrative RPCs succeed.
@@ -37,6 +43,12 @@ Static tests do not replace runtime authorization testing.
 5. Captain without ACTIVE, VERIFIED, AVAILABLE state: open ride RPC fails.
 6. ACTIVE + VERIFIED + AVAILABLE captain: open ride RPC returns open rides only; no customer phone number.
 7. Regression: customer ride creation, customer-only cash confirmation, captain bidding and status transitions remain actor-bound.
+
+## Separate financial-settlement blocker
+
+The current `settle_mantigo_captain_backend` delegates to `create_settlement_and_post_journal` with beneficiary type `PARTNER`, `gross_amount`, `commission_amount`, and `captain_net_amount`. The generic settlement function validates both `gross = platform_fee + net + voucher` and, for PARTNER, `net + voucher = gross`. Those conditions cannot both hold when commission is nonzero. Production currently has zero MantiGO ledger rows, so this is a static logic finding, not an observed live settlement failure. Do not change settlement amounts or accounting entries without finance-owner approval. Track and resolve this separately before any real settlement.
+
+The generic `create_settlement_and_post_journal` helper also uses `search_path=pg_catalog,public` and a tenant-role allowlist; it needs a separate security review. The one current registry admin has an active finance membership in `MNTY-PLATFORM`, which satisfies the helper's additional tenant membership check; this is an operational dependency for future platform admins.
 
 ## Release blocker
 
