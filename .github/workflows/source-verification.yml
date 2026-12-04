@@ -173,6 +173,8 @@ jobs:
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
       - name: Test matrimony profile privacy hardening proposal
         run: node --test supabase/proposals/matrimony-profile-privacy-hardening.test.mjs
+      - name: Test matrimony request lifecycle authority proposal
+        run: node --test supabase/proposals/matrimony-request-lifecycle-authority-hardening.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
