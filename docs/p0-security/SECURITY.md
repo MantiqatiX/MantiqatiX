@@ -53,7 +53,7 @@ Several catalogue SECURITY DEFINER RPCs still infer platform-root scope from a `
 
 Direct authenticated execution is enabled on these functions. Authenticated users cannot directly insert/update/delete `user_memberships`, but the registry contract still needs to be made consistent across all privileged paths.
 
-The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is directly executable by authenticated users although the corresponding Edge Function action is blocked at a release gate. Its body calls separately guarded item and price RPCs, so this is not an unauthenticated bypass; however, an otherwise authorized caller can bypass the Edge Function's intentional combined-operation release gate. A separate SQL proposal revokes PUBLIC, anon and authenticated execution on this combined RPC. Caller inventory and exact grant review remain required before applying it.
+The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is directly executable by authenticated users although the corresponding Edge Function action is blocked at a release gate. Its body calls separately guarded item and price RPCs, so this is not an unauthenticated bypass; however, an otherwise authorized caller can bypass the Edge Function's intentional combined-operation release gate. The live Production grant inventory confirms authenticated EXECUTE and no anon EXECUTE on this combined RPC. No ACL revocation proposal is currently present in this branch; caller inventory and exact grant review remain required before authoring/applying a revoke.
 
 ## Business approval authority
 
