@@ -86,7 +86,7 @@ The 69 authenticated-executable SECURITY DEFINER findings remain a review queue,
 Current relevant candidate PRs:
 - **PR #233** MantiGO confirmed-user guards: exact-head Source Verification and Pages build passed; Draft pending isolated PostgreSQL execution/read-back and confirmed/anonymous/missing-claim role tests.
 - **PR #234** authenticated SECURITY DEFINER search_path hardening: exact-head Source Verification and Pages build passed; Draft pending isolated execution/read-back of all targeted function definitions and ACL-preservation checks.
-- **PR #238** commission preview business-scope proposal: current-mainline draft adds explicit confirmed-user, registered platform-root, tenant/business/branch scope checks to `preview_commission_backend`; exact-head CI is pending. Three other authenticated-callable commission RPCs remain separately exposed to tenant-wide cross-business access and legacy SUPER_ADMIN membership checks.
+- **PR #238** commission preview business-scope proposal: current-mainline draft adds explicit confirmed-user, registered platform-root, tenant/business/branch scope checks to `preview_commission_backend`; exact-head Source Verification and Pages build passed. Three other authenticated-callable commission RPCs remain separately exposed to tenant-wide cross-business access and legacy SUPER_ADMIN membership checks.
 - **PR #228** merged the review-only proposal to remove the public showcase base-table policy. The SQL remains under `supabase/proposals/`; it has not been applied to Production.
 - Do not revoke all authenticated EXECUTE grants as a blanket fix; preserve valid product flows while correcting specific authorization defects.
 
@@ -109,7 +109,7 @@ Current relevant candidate PRs:
 ## Deployment state
 
 - Main commit 9af7f24ddfe41a3161f6efcd7361988958653c8f (R7 archive reconciliation) passed Pages build and deploy, including canonical URL HTTP 200, 404 fallback, and deployed asset verification.
-- Current main `ea43dcfb304f94093bec2920ef72f6c58d383c45` merges migration source recovery. Its push-triggered Pages build/deploy was queued at this checkpoint; verify completion before calling that exact commit deployed.
+- Current main `ea43dcfb304f94093bec2920ef72f6c58d383c45` merges migration source recovery. Push-triggered Pages build and deploy both succeeded (workflow run #47294320040; dynamic Pages run #47294320222), including the canonical URL HTTP 200/404 smoke test and deployed asset verification.
 - A PR Pages build is not a Production Supabase deployment. No live Supabase schema, Auth, Edge Function, secret, or payment deployment was performed.
 
 ## Release decision
