@@ -33,7 +33,7 @@ testRunner("platform admin console prevents cross-origin use and caching", () =>
 });
 
 testRunner("platform admin content includes global legal documents and validates tenant IDs", () => {
-  assert.match(source, /tenant_id\.is\.null,tenant_id\.in\.\(/);
+  assert.match(source, /buildGlobalOrTenantScope\(tenantIds\)/);
   assert.match(source, /\.or\(legalDocumentScope\)/);
   assert.match(source, /A-Za-z0-9_-\]\{1,80\}/);
 });
