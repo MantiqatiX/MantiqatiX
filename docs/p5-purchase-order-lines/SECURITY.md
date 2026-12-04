@@ -20,3 +20,6 @@ Read access remains behind SECURITY DEFINER RPCs. List queries require active bu
 
 
 Lifecycle audit events are append-only from the application surface: no direct table grants or policies are provided. Trusted SECURITY DEFINER RPCs write events; authenticated business members read them only through the tenant-scoped PO detail RPC.
+
+
+- Branch scope is exact: a membership with `branch_id IS NULL` is limited to global-scope records; it does not implicitly authorize access to every branch. Branch-scoped purchase orders, lookup rows, warehouses, and receiving require matching branch scope. Catalog products may be global (`branch_id IS NULL`) or belong to the selected branch.
