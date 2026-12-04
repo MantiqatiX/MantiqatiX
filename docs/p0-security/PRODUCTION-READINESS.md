@@ -20,8 +20,8 @@ No Production database, Auth configuration, RLS policy, trigger, grant, Edge Fun
 
 ## Explicit release blockers
 
-1. Reconcile Production (328 migrations) and DEMO (17 migrations), then complete the remaining staging checks for all six SQL proposals and every identity in TESTING.md.
-2. Resolve catalogue SECURITY DEFINER platform-root checks against the private registry.
+1. Reconcile Production (328 migrations) and DEMO (17 migrations), then stage-test the six P0 SQL proposals in PR #167 and the separate proposals in PR #169 and PR #170 against every identity in TESTING.md.
+2. Complete staging review of the catalogue SECURITY DEFINER platform-root proposal in PR #169 and shared permission-helper proposal in PR #170.
 3. Verify provider onboarding uses the single BUSINESS_OWNER membership with provider permission flags and passes the legal activation gate; confirm no duplicate membership is created.
 3. Verify callers and grants for the disabled combined item+price RPC before applying its revoke proposal.
 4. Define and test wallet owner-type RLS before wallet accounts/transactions are populated.
