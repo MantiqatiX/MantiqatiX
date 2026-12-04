@@ -17,3 +17,6 @@ This SQL remains a proposal and was not applied to Production.
 
 
 `P5_PURCHASE_ORDER_READ_API.sql` adds `list_purchase_orders_backend` and `get_purchase_order_detail_backend`, with authenticated-only grants. These RPCs are the read boundary for PO headers, PO lines, and receipt history.
+
+
+Apply `P5_PURCHASE_ORDER_AUDIT_EVENTS.sql` before the header, line/receiving, and read API proposals. It creates the append-only event table and indexes; the lifecycle RPCs then write events in the same transaction.
