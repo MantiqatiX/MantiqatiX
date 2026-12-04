@@ -239,3 +239,8 @@ The proposal has now been changed to take two explicit locks in the observed pub
 The business row remains locked before the legal rows; requirement rows remain read without locks. The static contract test now asserts version-before-document order and rejects the prior combined `FOR SHARE OF d, v` query. The seven focused source assertions were independently evaluated against the current SQL/test source and passed **7/7**.
 
 This is stronger evidence than the earlier source-only lock-order claim, because it uses the actual Production query plans. It is still not a concurrency proof: PostgreSQL transaction tests with simultaneous acceptance and publication are required before this RPC can become a migration. No Production/DEMO write or paid staging resource was used.
+
+
+## Static-test regex correction — 2026-12-04
+
+Reviewing the newly added lock-order assertions found that several regex literals had been over-escaped, which would make the source-contract test look for literal backslashes rather than the intended SQL tokens. Those assertions now use standard JavaScript regex escapes for literal dots and cross-line matching. The exact test file passed local `node --check`. The seven lock-order/ACL source assertions were separately evaluated against the latest SQL and test contents and passed **7/7**. The Node test runner has not been run against the complete repository because no local PostgreSQL/repo checkout is available; do not report a full suite pass.
