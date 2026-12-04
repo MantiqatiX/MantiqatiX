@@ -63,10 +63,9 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     try {
       const payload = await call('erp-purchase-orders', { tenantId: scopedMembership.tenantId, businessId: business.id, branchId: scopedMembership.branchId ?? null, limit: 50, offset: 0 });
       setOrders(list<Row>(payload.orders));
-      if (selected) await readDetail(selected);
     } catch (error) { setMessage({ type: 'error', text: purchaseOrderErrorMessage(error) }); }
     finally { setLoading(false); }
-  }, [call, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, selected, readDetail]);
+  }, [call, scopedMembership?.tenantId, scopedMembership?.branchId, business.id]);
 
   useEffect(() => {
     if (!supabase || !scopedMembership) return;
@@ -90,7 +89,7 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     };
     void load(); void refresh();
     return () => { cancelled = true; };
-  }, [scopedMembership?.membershipId, scopedMembership?.tenantId, scopedMembership?.branchId, business.id]);
+  }, [scopedMembership?.membershipId, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, refresh, warehouseId]);
 
   const mutate = async (action: () => Promise<void>, success: string) => {
     setWorking(true); setMessage(null);
@@ -126,17 +125,19 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     await mutate(async () => {
       const lineNumber = Math.max(0,...lines.map((x) => number(x.line_number))) + 1;
       await call('erp-purchase-order-item',{id:uid(),tenantId:member.tenantId,businessId:business.id,purchaseOrderId:String(order.id),lineNumber,productId:product.id,orderedQuantity:Number(quantity),unitCost:Number(unitCost)});
+      await readDetail(String(order.id));
       setProductId(''); setQuantity('1'); setUnitCost('0');
     },'تمت إضافة بند أمر الشراء.');
   };
   const status = String(order.status ?? '').toUpperCase();
-  const setStatus = async (targetStatus: 'SUBMITTED'|'APPROVED') => mutate(async () => { await call('erp-purchase-order-status',{orderId:String(order.id),targetStatus}); }, targetStatus==='SUBMITTED'?'تم إرسال الأمر للمراجعة.':'تم اعتماد الأمر.');
+  const setStatus = async (targetStatus: 'SUBMITTED'|'APPROVED') => mutate(async () => { await call('erp-purchase-order-status',{orderId:String(order.id),targetStatus}); await readDetail(String(order.id)); }, targetStatus==='SUBMITTED'?'تم إرسال الأمر للمراجعة.':'تم اعتماد الأمر.');
   const receive = async (e: React.FormEvent, line: Row) => {
     e.preventDefault();
     const remaining = Math.max(0,number(line.ordered_quantity)-number(line.received_quantity));
     if (!warehouseId || !receiptNo.trim() || !Number.isFinite(Number(receiptQty)) || Number(receiptQty)<=0 || Number(receiptQty)>remaining) { setMessage({type:'error',text:'اختر مخزناً وأدخل رقم إيصال وكمية ضمن المتبقي.'}); return; }
     await mutate(async () => {
       await call('erp-purchase-receive',{id:uid(),tenant_id:member.tenantId,business_id:business.id,purchase_order_id:String(order.id),purchase_order_item_id:String(line.id),receipt_number:receiptNo.trim(),warehouse_id:warehouseId,product_id:String(line.product_id),received_quantity:Number(receiptQty)});
+      await readDetail(String(order.id));
       setReceiptLine(''); setReceiptNo(receiptNumber()); setReceiptQty('1');
     },'تم تسجيل الاستلام وتحديث المخزون على الخادم.');
   };
