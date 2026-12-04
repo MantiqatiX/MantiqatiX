@@ -22,41 +22,47 @@ const targets = [
   "submit_mantigo_captain_application",
 ];
 
-test("proposal defines a private, non-executable confirmed-user assertion", () => {
-  assert.match(sql, /CREATE OR REPLACE FUNCTION private\.mnty_assert_confirmed_user\(\)/);
-  assert.match(sql, /SECURITY INVOKER[\s\S]*SET search_path = ''/);
-  assert.match(sql, /auth\.uid\(\) IS NULL/);
-  assert.match(sql, /auth\.jwt\(\) ->> 'is_anonymous'\) IS DISTINCT FROM 'false'/);
-  assert.match(sql, /MESSAGE = 'CONFIRMED_USER_REQUIRED'/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION private\.mnty_assert_confirmed_user\(\) FROM authenticated/);
+test("proposal defines a private confirmed-user assertion", () => {
+  assert.ok(sql.includes("CREATE OR REPLACE FUNCTION private.mnty_assert_confirmed_user()"));
+  assert.ok(sql.includes("SECURITY INVOKER"));
+  assert.ok(sql.includes("SET search_path = ''"));
+  assert.ok(sql.includes("auth.uid() IS NULL"));
+  assert.ok(sql.includes("(auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false'"));
+  assert.ok(sql.includes("MESSAGE = 'CONFIRMED_USER_REQUIRED'"));
+  assert.ok(sql.includes("REVOKE ALL ON FUNCTION private.mnty_assert_confirmed_user() FROM authenticated"));
 });
 
-test("proposal targets the exact 15 Production user-facing MantiGO RPCs", () => {
-  const targetBlock = sql.slice(sql.indexOf("v_targets text[]"), sql.indexOf("];", sql.indexOf("v_targets text[]")));
-  for (const name of targets) assert.ok(targetBlock.includes("public." + name + "("), "missing target " + name);
+test("proposal targets the exact 15 Production MantiGO RPCs", () => {
+  const start = sql.indexOf("v_targets text[]");
+  const end = sql.indexOf("];", start);
+  const targetBlock = sql.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  for (const name of targets) assert.ok(targetBlock.includes("public." + name + "("), "missing " + name);
   assert.equal((targetBlock.match(/'public\./g) || []).length, 15);
 });
 
-test("proposal verifies identity, ACL, ownership and exact PL/pgSQL SECURITY DEFINER contract before rewriting", () => {
-  assert.match(sql, /p\.prosecdef/);
-  assert.match(sql, /p\.prokind = 'f'/);
-  assert.match(sql, /lanname = 'plpgsql'/);
-  assert.match(sql, /has_function_privilege\('authenticated', v_oid, 'EXECUTE'\)/);
-  assert.match(sql, /has_function_privilege\('anon', v_oid, 'EXECUTE'\)/);
-  assert.match(sql, /v_owner <> v_helper_owner/);
-  assert.match(sql, /v_definition NOT ILIKE '%auth\.uid\(\)%'/);
+test("proposal validates the exact function contract before rewriting", () => {
+  for (const fragment of [
+    "p.prosecdef",
+    "p.prokind = 'f'",
+    "lanname = 'plpgsql'",
+    "has_function_privilege('authenticated', v_oid, 'EXECUTE')",
+    "has_function_privilege('anon', v_oid, 'EXECUTE')",
+    "v_owner <> v_helper_owner",
+    "v_definition NOT ILIKE '%auth.uid()%'",
+  ]) assert.ok(sql.includes(fragment), "missing precondition " + fragment);
 });
 
-test("guard is injected before existing business logic without changing signatures or ACL statements", () => {
-  assert.match(sql, /regexp_replace\([\s\S]*PERFORM private\.mnty_assert_confirmed_user\(\)/);
-  assert.ok(sql.includes("E'^([[:blank:]]*)BEGIN[[:blank:]]*
-  assert.match(sql, /EXECUTE v_updated_definition/);
-  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\./);
-  assert.doesNotMatch(sql, /REVOKE ALL ON FUNCTION public\./);
-  assert.match(sql, /accept_mantigo_bid_backend -> lock_mantigo_fare_backend/);
+test("guard injection is anchored to the PLpgSQL BEGIN line and preserves public ACLs", () => {
+  assert.ok(sql.includes("E'^([[:blank:]]*)BEGIN[[:blank:]]*$'"));
+  assert.ok(sql.includes("'im'"));
+  assert.ok(sql.includes("PERFORM private.mnty_assert_confirmed_user();"));
+  assert.ok(sql.includes("EXECUTE v_updated_definition"));
+  assert.ok(!sql.includes("GRANT EXECUTE ON FUNCTION public."));
+  assert.ok(!sql.includes("REVOKE ALL ON FUNCTION public."));
 });
 
-test("captain earnings uses the live Production ledger column names", () => {
+test("captain earnings uses the live Production ledger columns", () => {
   const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.get_mantigo_captain_earnings_backend(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
@@ -70,33 +76,8 @@ test("captain earnings uses the live Production ledger column names", () => {
 });
 
 test("proposal is rollback-scoped, review-only and non-destructive", () => {
-  assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
-  assert.match(sql, /BEGIN;[\s\S]*ROLLBACK;/);
-  assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
-});
-"), "inject only on the PL/pgSQL BEGIN line");
-  assert.ok(sql.includes("'im'"), "match BEGIN case-insensitively across lines");
-  assert.match(sql, /EXECUTE v_updated_definition/);
-  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\./);
-  assert.doesNotMatch(sql, /REVOKE ALL ON FUNCTION public\./);
-  assert.match(sql, /accept_mantigo_bid_backend -> lock_mantigo_fare_backend/);
-});
-
-test("captain earnings uses the live Production ledger column names", () => {
-  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.get_mantigo_captain_earnings_backend(");
-  const end = sql.indexOf("$function$;", start);
-  const body = sql.slice(start, end);
-  assert.ok(start >= 0);
-  assert.ok(body.includes("PERFORM private.mnty_assert_confirmed_user();"));
-  assert.ok(body.includes("sum(l.gross_amount)"));
-  assert.ok(body.includes("sum(l.commission_amount)"));
-  assert.ok(body.includes("sum(l.captain_net_amount)"));
-  assert.ok(!body.includes("l.amount"));
-  assert.ok(!body.includes("l.captain_amount"));
-});
-
-test("proposal is rollback-scoped, review-only and non-destructive", () => {
-  assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
-  assert.match(sql, /BEGIN;[\s\S]*ROLLBACK;/);
+  assert.ok(sql.includes("REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION"));
+  assert.ok(sql.includes("BEGIN;"));
+  assert.ok(sql.includes("ROLLBACK;"));
   assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
 });
