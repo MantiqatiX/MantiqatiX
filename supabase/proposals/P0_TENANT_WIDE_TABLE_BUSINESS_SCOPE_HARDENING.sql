@@ -41,6 +41,14 @@ CREATE POLICY mnty_approval_requests_scope_select
     OR public.mnty_has_business_scope(tenant_id, business_id, branch_id, false, false)
   );
 
+DROP POLICY IF EXISTS mnty_approval_requests_scope_insert ON public.approval_requests;
+CREATE POLICY mnty_approval_requests_scope_insert
+  ON public.approval_requests AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    requested_by = (SELECT auth.uid())
+    AND public.mnty_has_business_scope(tenant_id, business_id, branch_id, false, false)
+  );
+
 DROP POLICY IF EXISTS mnty_approval_requests_scope_update ON public.approval_requests;
 CREATE POLICY mnty_approval_requests_scope_update
   ON public.approval_requests AS RESTRICTIVE FOR UPDATE TO authenticated
