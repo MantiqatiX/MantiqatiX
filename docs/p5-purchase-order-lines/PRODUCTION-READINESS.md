@@ -48,3 +48,11 @@ No Production SQL, grants, Edge Functions, secrets, data, or deployments were ch
 - Project-wide Supabase advisors reported 69 authenticated-executable SECURITY DEFINER functions, one anon-executable SECURITY DEFINER ad-targeting function, and disabled leaked-password protection. These require a separate authorization/configuration audit; do not attribute them to P5.
 - Live migration ledger/source mismatch remains 328 live entries versus four tracked migration files (324 source-history entries absent).
 - A development branch has not been created. Supabase quoted **$0.01344/hour** for a branch; creation requires explicit cost confirmation.
+
+
+## Commercial correctness blockers
+
+- `erp_purchase_orders` has no currency column. `businesses.settings` has no currency key in the inspected live rows. The UI formats totals using the current dashboard currency setting, which is not snapshotted on the PO.
+- The approval threshold is hard-coded at 5000 with no currency dimension or configurable business policy.
+- No supplier/vendor master exists in the inspected schema; `supplier_id` is an unvalidated varchar.
+- Before production, establish and persist an authoritative currency policy (including historical PO currency), align the approval threshold with that currency, and implement or explicitly defer supplier-master/payables integration. Do not claim financial or purchasing accounting completion until resolved.
