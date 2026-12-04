@@ -180,6 +180,10 @@ jobs:
       - name: Type-check integrated Production API Edge Function candidate
         run: deno check --no-lock supabase/functions/api/index.ts
 
+
+      - name: Test legacy API routes fail closed
+        run: node --test scripts/p0-legacy-route-guards.test.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
