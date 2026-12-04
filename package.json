@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "verify:source": "node scripts/verify-source-safety.mjs && node --test supabase/functions/erp-purchase-order-item/contract.test.mjs supabase/functions/erp-purchase-receive/contract.test.mjs supabase/proposals/P5_PURCHASE_ORDER_HEADER_AUTHORITY.test.mjs supabase/proposals/P5_PURCHASE_ORDER_READ_API.test.mjs supabase/proposals/P5_PURCHASE_ORDER_AUDIT_EVENTS.test.mjs src/lib/purchaseOrdersClient.test.mjs && node scripts/verify-p5-edge-syntax.mjs",
+    "verify:source": "node scripts/verify-source-safety.mjs && node --test supabase/functions/erp-purchase-order-item/contract.test.mjs supabase/functions/erp-purchase-receive/contract.test.mjs supabase/proposals/P5_PURCHASE_ORDER_HEADER_AUTHORITY.test.mjs supabase/proposals/P5_PURCHASE_ORDER_READ_API.test.mjs supabase/proposals/P5_PURCHASE_ORDER_AUDIT_EVENTS.test.mjs supabase/proposals/P5_PURCHASE_ORDER_LOOKUP_API.test.mjs src/lib/purchaseOrdersClient.test.mjs && node scripts/verify-p5-edge-syntax.mjs",
     "verify:pages-public": "node scripts/verify-pages-public-build.mjs",
     "verify:pages-seo": "node scripts/verify-pages-seo.mjs",
     "verify:public-directory-paths": "node scripts/verify-public-directory-paths.mjs",
