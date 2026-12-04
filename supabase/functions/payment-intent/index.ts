@@ -83,6 +83,13 @@ Deno.serve(async (req) => {
   const paymentIntentId = String(intent.id ?? "");
   if (!paymentIntentId) return json({ error: "Payment intent creation failed", requestId }, 500, requestId);
 
+  if (intent.idempotent === true) {
+    if (String(intent.status ?? "").toUpperCase() === "SUCCEEDED") {
+      return json({ id: paymentIntentId, status: "SUCCEEDED", requestId }, 200, requestId);
+    }
+    return json({ error: "PAYMENT_INTENT_RETRY_REQUIRES_RECONCILIATION", requestId }, 409, requestId);
+  }
+
   const amount = Number(intent.amount ?? order.total);
   const pricingVersion = Number(intent.pricing_version ?? order.pricing_version);
   const pricingHash = String(intent.pricing_hash ?? order.pricing_hash);
@@ -120,11 +127,11 @@ Deno.serve(async (req) => {
     return json({ error: "Payment provider rejected the payment intent", requestId }, 502, requestId);
   }
 
-  const { error: updateError } = await admin.from("payment_intents").update({
+  const { data: persistedIntent, error: updateError } = await admin.from("payment_intents").update({
     provider_intent_id: String(provider.id), provider_order_id: providerOrderId, status: "PENDING", updated_at: new Date().toISOString()
-  }).eq("id", paymentIntentId).eq("pricing_hash", pricingHash).eq("pricing_version", pricingVersion);
+  }).eq("id", paymentIntentId).eq("pricing_hash", pricingHash).eq("pricing_version", pricingVersion).is("provider_order_id", null).select("id").maybeSingle();
 
-  if (updateError) {
+  if (updateError || !persistedIntent) {
     console.error(JSON.stringify({ requestId, stage: "persist_provider_intent", code: updateError.code }));
     return json({ error: "Payment intent persistence failed", requestId }, 500, requestId);
   }
