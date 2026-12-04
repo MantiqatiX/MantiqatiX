@@ -58,3 +58,5 @@ The current DEMO project has these 15 function signatures but does not grant `au
 ## Release boundary
 
 The proposal ends in `ROLLBACK` and is not intended to be applied to Production. Reconcile the 328-row remote migration ledger, generate a CLI migration, apply only to isolated staging, complete runtime role tests and obtain explicit Production approval.
+
+The body rewrite is anchored to a standalone PL/pgSQL `BEGIN` line (not arbitrary text in comments or string literals). The proposal is still dynamic and must be read back on a Production-equivalent staging clone before acceptance.
