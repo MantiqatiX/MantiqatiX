@@ -116,6 +116,16 @@ To avoid duplicate changes, the following existing branches contain review-only 
 
 All three PRs are Draft/review work and must not be treated as Production fixes until their exact-head checks, migration reconciliation, staging role-matrix tests and release approvals are complete. No proposal from those branches has been applied to Production as part of this review.
 
+## 8. Related Draft PRs and overlap controls
+
+- **PR #187 — Production migration source recovery:** confirms the 328-row migration ledger and the missing source for `20261028112112_auto_assign_unowned_businesses_to_catalog_owner`. Treat this as a prerequisite to any Production migration.
+- **PR #189 — registry-backed platform-admin Edge authorization:** dedicated Edge Function changes for `catalog-platform-admin`, `business-register` and the business-approval entry point. It overlaps with part of PR #176; compare exact implementations and choose one canonical change set before merging.
+- **PR #188 — MantiGO confirmed-user RPC guard:** proposal-only hardening for 15 authenticated MantiGO RPCs, including the separate ledger-column correction for captain earnings. It complements, but does not replace, the four global-admin authorization guards in this P4 branch.
+- **PR #169 — catalogue RPC platform-root authorization:** addresses seven catalogue SECURITY DEFINER RPCs, the disabled combined item/price RPC ACL, and branch-scope enforcement. This is distinct from the public Edge Function registry check.
+- **PR #170 — shared permission helper alignment:** aligns shared membership/permission helpers with the private platform registry; it does not replace every legacy RLS policy by itself.
+
+All these PRs remain review work. Overlapping changes must be reconciled before merge; no Production SQL or Edge Function was changed by this P4 review.
+
 ## Evidence and limitations
 
 Evidence consists of live PostgreSQL catalog/function-definition reads and repository source/test reads performed on 2026-12-04. The database migration ledger count alone is not a complete migration-source reconciliation. No live data was exported into this report. The hard-coded Auth account identifier is intentionally omitted from this document.
