@@ -43,6 +43,8 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
   const [warehouseId, setWarehouseId] = useState('');
   const [query, setQuery] = useState('');
   const [createKey, setCreateKey] = useState(uid());
+  const [lineRequestId, setLineRequestId] = useState(uid());
+  const [receiptRequestId, setReceiptRequestId] = useState(uid());
 
   const call = useCallback(async (name: string, body: Row) => {
     if (!supabase) throw new Error('SUPABASE_UNAVAILABLE');
@@ -63,29 +65,60 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     try {
       const payload = await call('erp-purchase-orders', { tenantId: scopedMembership.tenantId, businessId: business.id, branchId: scopedMembership.branchId ?? null, limit: 50, offset: 0 });
       setOrders(list<Row>(payload.orders));
+      if (selected) await readDetail(selected);
     } catch (error) { setMessage({ type: 'error', text: purchaseOrderErrorMessage(error) }); }
     finally { setLoading(false); }
-  }, [call, scopedMembership?.tenantId, scopedMembership?.branchId, business.id]);
+  }, [call, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, selected, readDetail]);
 
   useEffect(() => {
-    if (!supabase || !scopedMembership) return;
     let cancelled = false;
+    setOrders([]);
+    setProducts([]);
+    setWarehouses([]);
+    setDetail(null);
+    setSelected('');
+    setWarehouseId('');
+    setLoading(Boolean(supabase && scopedMembership));
+    setMessage(null);
+
+    if (!supabase || !scopedMembership) {
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
+
     const load = async () => {
       try {
-        const payload = await call('erp-purchase-order-lookups', {
-          tenantId: scopedMembership.tenantId,
-          businessId: business.id,
-          branchId: scopedMembership.branchId ?? null,
-        });
+        const [lookupPayload, orderPayload] = await Promise.all([
+          call('erp-purchase-order-lookups', {
+            tenantId: scopedMembership.tenantId,
+            businessId: business.id,
+            branchId: scopedMembership.branchId ?? null,
+          }),
+          call('erp-purchase-orders', {
+            tenantId: scopedMembership.tenantId,
+            businessId: business.id,
+            branchId: scopedMembership.branchId ?? null,
+            limit: 50,
+            offset: 0,
+          }),
+        ]);
         if (cancelled) return;
-        setProducts(list<Item>(payload.products));
-        setWarehouses(list<Warehouse>(payload.warehouses));
-        if (!warehouseId && list<Warehouse>(payload.warehouses)[0]) setWarehouseId(String(list<Warehouse>(payload.warehouses)[0].id));
-      } catch (error) { if (!cancelled) setMessage({ type: 'error', text: purchaseOrderErrorMessage(error) }); }
+        const nextProducts = list<Item>(lookupPayload.products);
+        const nextWarehouses = list<Warehouse>(lookupPayload.warehouses);
+        setProducts(nextProducts);
+        setWarehouses(nextWarehouses);
+        setOrders(list<Row>(orderPayload.orders));
+        setWarehouseId(nextWarehouses[0] ? String(nextWarehouses[0].id) : '');
+      } catch (error) {
+        if (!cancelled) setMessage({ type: 'error', text: purchaseOrderErrorMessage(error) });
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     };
-    void load(); void refresh();
+
+    void load();
     return () => { cancelled = true; };
-  }, [scopedMembership?.membershipId, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, call, refresh, warehouseId]);
+  }, [scopedMembership?.membershipId, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, call]);
 
   const mutate = async (action: () => Promise<void>, success: string) => {
     setWorking(true); setMessage(null);
@@ -120,7 +153,8 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     if (!product || !Number.isFinite(Number(quantity)) || Number(quantity)<=0 || !Number.isFinite(Number(unitCost)) || Number(unitCost)<0) { setMessage({type:'error',text:'اختر صنفاً وأدخل كمية وتكلفة صحيحتين.'}); return; }
     await mutate(async () => {
       const lineNumber = Math.max(0,...lines.map((x) => number(x.line_number))) + 1;
-      await call('erp-purchase-order-item',{id:uid(),tenantId:member.tenantId,businessId:business.id,purchaseOrderId:String(order.id),lineNumber,productId:product.id,orderedQuantity:Number(quantity),unitCost:Number(unitCost)});
+      await call('erp-purchase-order-item',{id:lineRequestId,tenantId:member.tenantId,businessId:business.id,purchaseOrderId:String(order.id),lineNumber,productId:product.id,orderedQuantity:Number(quantity),unitCost:Number(unitCost)});
+      setLineRequestId(uid());
       await readDetail(String(order.id));
       setProductId(''); setQuantity('1'); setUnitCost('0');
     },'تمت إضافة بند أمر الشراء.');
@@ -132,7 +166,8 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     const remaining = Math.max(0,number(line.ordered_quantity)-number(line.received_quantity));
     if (!warehouseId || !receiptNo.trim() || !Number.isFinite(Number(receiptQty)) || Number(receiptQty)<=0 || Number(receiptQty)>remaining) { setMessage({type:'error',text:'اختر مخزناً وأدخل رقم إيصال وكمية ضمن المتبقي.'}); return; }
     await mutate(async () => {
-      await call('erp-purchase-receive',{id:uid(),tenant_id:member.tenantId,business_id:business.id,purchase_order_id:String(order.id),purchase_order_item_id:String(line.id),receipt_number:receiptNo.trim(),warehouse_id:warehouseId,product_id:String(line.product_id),received_quantity:Number(receiptQty)});
+      await call('erp-purchase-receive',{id:receiptRequestId,tenant_id:member.tenantId,business_id:business.id,purchase_order_id:String(order.id),purchase_order_item_id:String(line.id),receipt_number:receiptNo.trim(),warehouse_id:warehouseId,product_id:String(line.product_id),received_quantity:Number(receiptQty)});
+      setReceiptRequestId(uid());
       await readDetail(String(order.id));
       setReceiptLine(''); setReceiptNo(receiptNumber()); setReceiptQty('1');
     },'تم تسجيل الاستلام وتحديث المخزون على الخادم.');
