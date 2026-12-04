@@ -19,7 +19,7 @@ const receiptNumber = () => 'GRN-' + new Date().toISOString().slice(0,10).replac
 
 export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' }: { business: Business; session: AuthSession; currency?: string }) {
   const access = useMemo(() => resolvePurchaseOrderAccess(session, business.id), [session.supabaseMembershipStatus, session.supabaseMemberships, session.supabaseActiveMembershipId, business.id]);
-  const member = access.ok ? access.membership : null;
+  const scopedMembership = access.ok ? access.membership : null;
   const [orders, setOrders] = useState<Row[]>([]);
   const [detail, setDetail] = useState<Row | null>(null);
   const [selected, setSelected] = useState('');
@@ -52,33 +52,33 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
   }, []);
 
   const readDetail = useCallback(async (id: string) => {
-    if (!member) return;
-    const payload = await call('erp-purchase-order-detail', { tenantId: member.tenantId, businessId: business.id, purchaseOrderId: id });
+    if (!scopedMembership) return;
+    const payload = await call('erp-purchase-order-detail', { tenantId: scopedMembership.tenantId, businessId: business.id, purchaseOrderId: id });
     setDetail({ order: record(payload.order), items: list(payload.items), receipts: list(payload.receipts), events: list(payload.events) });
-  }, [call, member?.tenantId, business.id]);
+  }, [call, scopedMembership?.tenantId, business.id]);
 
   const refresh = useCallback(async () => {
-    if (!member) return;
+    if (!scopedMembership) return;
     setLoading(true); setMessage(null);
     try {
-      const payload = await call('erp-purchase-orders', { tenantId: member.tenantId, businessId: business.id, branchId: member.branchId ?? null, limit: 50, offset: 0 });
+      const payload = await call('erp-purchase-orders', { tenantId: scopedMembership.tenantId, businessId: business.id, branchId: scopedMembership.branchId ?? null, limit: 50, offset: 0 });
       setOrders(list<Row>(payload.orders));
       if (selected) await readDetail(selected);
     } catch (error) { setMessage({ type: 'error', text: purchaseOrderErrorMessage(error) }); }
     finally { setLoading(false); }
-  }, [call, member?.tenantId, member?.branchId, business.id, selected, readDetail]);
+  }, [call, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, selected, readDetail]);
 
   useEffect(() => {
-    if (!supabase || !member) return;
+    if (!supabase || !scopedMembership) return;
     let cancelled = false;
     const load = async () => {
       try {
-        let p = supabase.from('catalog_items').select('id,name_ar,sku,branch_id').eq('tenant_id', member.tenantId).eq('business_id', business.id).eq('status','ACTIVE').order('name_ar').limit(300);
-        let w = supabase.from('warehouses').select('id,name,code,branch_id').eq('tenant_id', member.tenantId).eq('business_id', business.id).eq('status','ACTIVE').order('name').limit(100);
-        if (member.branchId) {
-          if (!/^[A-Za-z0-9_-]{1,120}$/.test(member.branchId)) throw new Error('INVALID_BRANCH_SCOPE');
-          p = p.or('branch_id.is.null,branch_id.eq.' + member.branchId);
-          w = w.eq('branch_id', member.branchId);
+        let p = supabase.from('catalog_items').select('id,name_ar,sku,branch_id').eq('tenant_id', scopedMembership.tenantId).eq('business_id', business.id).eq('status','ACTIVE').order('name_ar').limit(300);
+        let w = supabase.from('warehouses').select('id,name,code,branch_id').eq('tenant_id', scopedMembership.tenantId).eq('business_id', business.id).eq('status','ACTIVE').order('name').limit(100);
+        if (scopedMembership.branchId) {
+          if (!/^[A-Za-z0-9_-]{1,120}$/.test(scopedMembership.branchId)) throw new Error('INVALID_BRANCH_SCOPE');
+          p = p.or('branch_id.is.null,branch_id.eq.' + scopedMembership.branchId);
+          w = w.eq('branch_id', scopedMembership.branchId);
         }
         const [pr, wr] = await Promise.all([p,w]);
         if (pr.error) throw pr.error;
@@ -90,7 +90,7 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     };
     void load(); void refresh();
     return () => { cancelled = true; };
-  }, [member?.membershipId, member?.tenantId, member?.branchId, business.id]);
+  }, [scopedMembership?.membershipId, scopedMembership?.tenantId, scopedMembership?.branchId, business.id]);
 
   const mutate = async (action: () => Promise<void>, success: string) => {
     setWorking(true); setMessage(null);
@@ -103,6 +103,7 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     const labels: Record<string,string> = { loading: 'جارٍ التحقق من عضوية النشاط...', unavailable: 'تعذر تحميل عضويات Supabase؛ لا يمكن فتح أوامر الشراء دون سياق موثوق.', missing_business_membership: 'لا توجد عضوية نشطة لهذا النشاط. صلاحية إدارة المنصة وحدها لا تمنح صلاحية على نشاط بعينه.', ambiguous_membership: 'توجد عضويات متعددة لهذا النشاط؛ اختر العضوية النشطة أولاً.' };
     return <section dir="rtl" className="rounded-3xl border border-amber-200 bg-white p-6" data-testid="purchase-orders-access-blocked"><ShieldAlert className="mb-2 h-6 w-6 text-amber-600"/><h2 className="font-black">أوامر الشراء والاستلام</h2><p className="mt-2 text-sm text-slate-600">{labels[access.reason]}</p></section>;
   }
+  const member = access.membership;
   if (!supabase) return <div dir="rtl" className="rounded-2xl border border-rose-200 bg-white p-5 text-sm text-rose-800">اتصال Supabase غير متاح؛ لا توجد بيانات تجريبية بديلة.</div>;
 
   const filtered = orders.filter((o) => (String(o.order_number ?? '') + ' ' + String(o.supplier_id ?? '') + ' ' + String(o.status ?? '')).toLowerCase().includes(query.toLowerCase()));
