@@ -8,6 +8,19 @@ const subscriptionIntent = await readFile(new URL("../subscription-payment-inten
 const digitalPageIntent = await readFile(new URL("../digital-page-payment-intent/index.ts", import.meta.url), "utf8");
 const mantigoIntent = await readFile(new URL("../mantigo-payment-intent/index.ts", import.meta.url), "utf8");
 
+test("webhook bounds input, verifies query/body HMAC, and classifies before mutation", () => {
+  assert.ok(webhook.includes("readBoundedPaymobJson(req)"));
+  assert.ok(webhook.includes("extractPaymobHmac(req.url,raw,obj)"));
+  assert.ok(webhook.includes("validatePaymobTransaction(obj,order)"));
+  assert.ok(webhook.includes("classifyPaymobTransaction(obj)"));
+  assert.ok(webhook.includes("buildPaymobAuditPayload(raw,obj,order)"));
+  assert.ok(webhook.includes("status:disposition"));
+  assert.ok(webhook.includes("p_raw_payload:auditPayload"));
+  assert.ok(webhook.includes("raw_payload:auditPayload"));
+  assert.ok(!webhook.includes("p_raw_payload:raw"));
+  assert.ok(!webhook.includes("raw_payload:raw"));
+});
+
 test("webhook requires the signed order ID before any payment lookup", () => {
   assert.match(webhook, /if\(!eventId\|\|!paymobOrderId\|\|amount<=0\|\|!currency\)/);
   assert.ok(webhook.includes('eq("provider_order_id",paymobOrderId)'));
