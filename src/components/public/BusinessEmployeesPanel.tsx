@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { AlertCircle, CheckCircle2, LoaderCircle, RefreshCw, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import type { OwnerCatalogWorkspace } from '../../lib/catalogAdminClient';
+import { businessEmployeeErrorMessage } from '../../lib/businessEmployeeErrors';
 import {
   createBusinessJobPosition, loadBusinessEmployees, upsertBusinessEmployee,
   type BusinessEmployee, type BusinessEmployeeSnapshot, type BusinessEmployeeStatus, type BusinessEmploymentType,
@@ -16,20 +17,7 @@ const EMPLOYMENT_LABELS: Record<BusinessEmploymentType, string> = {
   FULL_TIME: 'دوام كامل', PART_TIME: 'دوام جزئي', CONTRACT: 'تعاقد', TEMPORARY: 'مؤقت', INTERN: 'تدريب',
 };
 
-function friendlyEmployeeError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : '';
-  if (/BUSINESS_HR_FORBIDDEN/.test(raw)) return 'الحساب الحالي لا يملك صلاحية إدارة فريق العمل لهذا النشاط أو الفرع.';
-  if (/AUTH_REQUIRED|AUTH_SESSION_CHANGED/.test(raw)) return 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى.';
-  if (/BUSINESS_TENANT_MISMATCH|BRANCH_BUSINESS_MISMATCH/.test(raw)) return 'نطاق النشاط أو الفرع غير صحيح. حدّث مساحة العمل ثم حاول مجددًا.';
-  if (/ACTIVE_EMPLOYEE_REQUIRES_CONFIRMED_AUTH_USER|AUTH_USER_EMAIL_MISMATCH_OR_UNCONFIRMED/.test(raw)) return 'لا يمكن تفعيل الموظف قبل إنشاء حسابه وتأكيد البريد نفسه عبر تسجيل الدخول بالرمز.';
-  if (/ACTIVE_POSITION_REQUIRED|POSITION_NOT_FOUND/.test(raw)) return 'الوظيفة المحددة غير نشطة أو لم تعد متاحة. حدّث قائمة الوظائف.';
-  if (/EMPLOYEE_PERMISSION_ESCALATION/.test(raw)) return 'رفض الخادم الصلاحيات المطلوبة لأنها تتجاوز الحد المسموح للوظيفة.';
-  if (/INVALID_POSITION|INVALID_POSITION_INPUT/.test(raw)) return 'راجع اسم الوظيفة ونوع التعاقد والبيانات المدخلة.';
-  if (/INVALID_EMPLOYEE|INVALID_EMPLOYEE_INPUT/.test(raw)) return 'راجع اسم الموظف والبريد والهاتف والوظيفة المحددة.';
-  if (/EMPLOYEE_NOT_FOUND/.test(raw)) return 'سجل الموظف غير موجود في مساحة العمل الحالية.';
-  if (/SUPABASE_CLIENT_NOT_CONFIGURED/.test(raw)) return 'اتصال Supabase غير مهيأ على هذا الموقع.';
-  return raw || 'تعذر إكمال العملية. حاول مرة أخرى.';
-}
+const friendlyEmployeeError = businessEmployeeErrorMessage;
 const statusClass = (status: BusinessEmployeeStatus): string =>
   status === 'ACTIVE' ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
     : status === 'INVITED' ? 'border-amber-200 bg-amber-50 text-amber-800'
