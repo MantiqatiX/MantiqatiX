@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBusinessAdminCommand } from "./_shared/commands.mjs";
-import { isNonProductionTenant } from "./_shared/tenant-scope.mjs";
+import { buildGlobalOrTenantScope, isNonProductionTenant } from "./_shared/tenant-scope.mjs";
 
 const ALLOWED_ORIGINS = new Set(["https://mantiqatix.github.io","http://localhost:3000","http://localhost:5173","http://127.0.0.1:3000","http://127.0.0.1:5173"]);
 const headers = (origin: string | null) => ({
@@ -75,7 +75,7 @@ Deno.serve(async (req:Request)=>{
     if((tenantRows||[]).length!==configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
     if((tenantRows||[]).some((tenant:any)=>isNonProductionTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
     const tenantIds=(tenantRows||[]).map((tenant:any)=>String(tenant.id));
-    const legalDocumentScope="tenant_id.is.null,tenant_id.in.("+tenantIds.join(",")+")";
+    const legalDocumentScope=buildGlobalOrTenantScope(tenantIds);
     // Privileged writes must call registry-guarded SECURITY DEFINER RPCs; never mutate tables here.
     if(action==="MANAGE_BUSINESS"){
       const parsed=parseBusinessAdminCommand(body);
