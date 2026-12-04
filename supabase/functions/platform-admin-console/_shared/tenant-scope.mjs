@@ -25,3 +25,14 @@ export function isNonProductionTenant(tenant) {
     NON_PRODUCTION_MARKER.test(value) || value.toLowerCase().includes("اختبار العزل")
   );
 }
+
+
+/** @param {unknown} tenantIds */
+export function buildGlobalOrTenantScope(tenantIds) {
+  if (
+    !Array.isArray(tenantIds) ||
+    tenantIds.length === 0 ||
+    tenantIds.some((id) => typeof id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(id))
+  ) throw new Error("INVALID_TENANT_SCOPE");
+  return "tenant_id.is.null,tenant_id.in.(" + tenantIds.join(",") + ")";
+}
