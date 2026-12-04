@@ -23,9 +23,13 @@ const response = (origin: string | null, body: unknown, status = 200) =>
 // PostgreSQL UUID columns accept legacy UUID-shaped values even when their
 // version/variant nibbles do not follow RFC 4122.
 const isUuid = (value: unknown) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-const isPlatformAdmin = (m: any) => String(m.role || "").toUpperCase() === "SUPER_ADMIN"
+// Membership metadata is retained only for display/immutability compatibility.
+// It is never accepted as proof of platform-root authority.
+const isPlatformAdminMembership = (m: any) => String(m.role || "").toUpperCase() === "SUPER_ADMIN"
   && !m.business_id && !m.branch_id
   && m.permissions?.scope === "PLATFORM" && m.permissions?.full_control === true;
+const isTrustedPlatformAdminRegistryResult = (result: unknown, error: unknown) =>
+  !error && Array.isArray(result);
 const slugify = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 
 Deno.serve(async (req: Request) => {
@@ -55,16 +59,15 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action || "").toUpperCase();
 
   try {
-    const { data: memberships, error: membershipError } = await service.from("user_memberships")
-      .select("id,user_id,tenant_id,organization_id,business_id,branch_id,role,status,permissions,created_at")
-      .eq("user_id", user.id).eq("status", "ACTIVE").limit(250);
-    if (membershipError) throw membershipError;
-    const platformMemberships = (memberships || []).filter(isPlatformAdmin);
-    if (!platformMemberships.length) return response(origin, { error: "PLATFORM_ADMIN_REQUIRED" }, 403);
-    const tenantIds = [...new Set(platformMemberships.map((m: any) => String(m.tenant_id || "")).filter(Boolean))];
+    const { data: registryRoles, error: registryError } = await userClient.rpc("mnty_platform_admin_list_custom_roles");
+    if (!isTrustedPlatformAdminRegistryResult(registryRoles, registryError)) {
+      return response(origin, { error: "PLATFORM_ADMIN_REQUIRED" }, 403);
+    }
 
+    // Registered platform admins operate across active tenants; membership
+    // metadata is not the authority source and is not used to derive tenant scope.
     const { data: tenants, error: tenantsError } = await service.from("tenants")
-      .select("id,name,code,status,settings").in("id", tenantIds).eq("status", "ACTIVE").limit(100);
+      .select("id,name,code,status,settings").eq("status", "ACTIVE").limit(100);
     if (tenantsError) throw tenantsError;
     const productionTenants = (tenants || []).filter((t: any) => {
       const id = String(t.id || "").toUpperCase();
@@ -337,7 +340,7 @@ Deno.serve(async (req: Request) => {
           membershipStatus: String(m.status || "INACTIVE").toUpperCase(),
           permissions: m.permissions && typeof m.permissions === "object" && !Array.isArray(m.permissions) ? m.permissions : {},
           isAccountOnly: false,
-          isPlatformAccount: isPlatformAdmin(m),
+          isPlatformAccount: isPlatformAdminMembership(m),
         };
       });
       for (const u of authUsers) {
@@ -620,7 +623,7 @@ Deno.serve(async (req: Request) => {
         .select("id,user_id,tenant_id,business_id,branch_id,role,status,permissions").eq("id", membershipId).maybeSingle();
       if (findError) throw findError;
       if (!membership || !productionTenantIds.includes(String(membership.tenant_id))
-        || String(membership.role || "").toUpperCase() === "SUPER_ADMIN" || isPlatformAdmin(membership)) {
+        || String(membership.role || "").toUpperCase() === "SUPER_ADMIN" || isPlatformAdminMembership(membership)) {
         throw new Error("SUBSCRIBER_NOT_FOUND");
       }
       const role = String(membership.role || "").toUpperCase();
@@ -715,7 +718,7 @@ Deno.serve(async (req: Request) => {
         existing = data;
         if (!existing || !productionTenantIds.includes(String(existing.tenant_id))
           || String(existing.user_id) !== userId
-          || String(existing.role || "").toUpperCase() === "SUPER_ADMIN" || isPlatformAdmin(existing)) {
+          || String(existing.role || "").toUpperCase() === "SUPER_ADMIN" || isPlatformAdminMembership(existing)) {
           return response(origin, { error: "MEMBERSHIP_NOT_EDITABLE" }, 403);
         }
       } else {
@@ -726,7 +729,7 @@ Deno.serve(async (req: Request) => {
         existingQuery = branchId ? existingQuery.eq("branch_id", branchId) : existingQuery.is("branch_id", null);
         const { data, error } = await existingQuery;
         if (error) throw error;
-        existing = (data || []).find((row: any) => String(row.role || "").toUpperCase() !== "SUPER_ADMIN" && !isPlatformAdmin(row)) || null;
+        existing = (data || []).find((row: any) => String(row.role || "").toUpperCase() !== "SUPER_ADMIN" && !isPlatformAdminMembership(row)) || null;
       }
 
       const previousPermissions = existing?.permissions && typeof existing.permissions === "object" && !Array.isArray(existing.permissions)
