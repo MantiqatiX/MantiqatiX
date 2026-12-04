@@ -180,6 +180,10 @@ jobs:
 
       - name: Test Paymob order binding helper
         run: node --test supabase/functions/_shared/paymob-order-binding.test.mjs
+      - name: Test Paymob transaction disposition and audit redaction
+        run: node --test supabase/functions/paymob-webhook/_shared/transaction-disposition.test.mjs
+      - name: Test Production function JWT gateway configuration
+        run: node --test supabase/functions/paymob-webhook/paymob-config.test.mjs
       - name: Test Paymob order binding source contracts
         run: node --test supabase/functions/paymob-webhook/order-binding.contract.test.mjs
       - name: Test Paymob order binding SQL proposal
