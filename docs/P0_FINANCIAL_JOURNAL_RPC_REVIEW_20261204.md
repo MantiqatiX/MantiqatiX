@@ -11,7 +11,7 @@ Read-only inspection confirms:
 - Deployed `post-financial-journal` is ACTIVE v4 and uses service-role credentials to call the backend RPC; the live ACL denies that call.
 - Deployed finance Edge Function versions differ from the caller-JWT source on main; the deployed `post-financial-journal` also uses the legacy Pages origin.
 - Both RPCs validate that chart accounts belong to the tenant and that debit/credit line totals balance. The legacy RPC delegates membership validation to `assert_financial_membership`; the newer backend checks `p_user_id = auth.uid()` and an active finance role.
-- Neither RPC validates that the supplied business, branch, and organization references belong to the same tenant, and the newer backend does not enforce business-/branch-scoped memberships.
+- Neither RPC validates that the supplied business, branch, and organization references belong to the same tenant, and the newer backend does not enforce organization-/business-/branch-scoped memberships.
 - Both RPCs use `search_path = public`, default omitted line numbers to `v_line_count+1` (the same value for every line), and silently ignore primary-key conflicts with `ON CONFLICT(id) DO NOTHING` rather than verifying idempotent retries.
 - The live `journal_entries` BEFORE trigger validates line totals when status is POSTED, while the AFTER trigger writes general-ledger rows. Both RPCs insert the header directly as POSTED before inserting lines, so the BEFORE trigger sees zero lines and rejects the entry; their later manual ledger insert also conflicts with the trigger-owned posting path.
 - Neither RPC explicitly rejects anonymous or missing `is_anonymous` JWT claims.
