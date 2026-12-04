@@ -83,3 +83,16 @@ This verifies archival fidelity only. It does not certify the functions as secur
 - Draft PR #198 tracks all seven deployed source files and proposes the missing order idempotency column/index plus an idempotent wallet debit RPC. No SQL was applied and no wallet transaction was created.
 
 - Draft PR #200 proposes restoring `business-deactivate` through an authenticated user-scoped RPC, using the registry-backed platform-admin predicate and an authenticated-only EXECUTE grant. The SQL remains a proposal; no Production grant was changed.
+
+## Additional P1 inventory integrity finding — `erp-purchase-receive` v4
+
+Read-only review of the deployed source and Production table constraints found a critical non-atomic receiving workflow:
+
+- The function validates an active membership and checks that the role is in an allowlist, but selects no membership `branch_id`; it does not compare the selected warehouse branch against the caller's assigned branch. The request body also supplies tenant/business/warehouse/product IDs, so branch authorization must be derived and enforced server-side.
+- It validates that a warehouse and catalog item belong to the supplied tenant/business, but does not load or validate the supplied `purchase_order_id` against `erp_purchase_orders`, supplier, tenant, business, status, or ordered line quantity.
+- It increments or inserts `stock_balances`, then separately inserts `erp_purchase_receipts`, then separately inserts `inventory_transactions`. There is no single database transaction/RPC boundary. A failure after the balance write can leave inventory increased without a receipt or inventory transaction; a failure after receipt insert can leave no transaction record.
+- The Production schema has a unique `(warehouse_id, product_id)` constraint on `stock_balances`, but the function's read-then-insert path has no conflict recovery/atomic upsert; concurrent first receipts can race.
+- `erp_purchase_receipts.purchase_order_id` has no foreign-key constraint to `erp_purchase_orders`; the function's body also does not verify that relationship.
+- The receipt idempotency pre-check is a read followed by later writes. The unique `(business_id, receipt_number)` constraint prevents duplicate rows but does not make the multi-step stock mutation idempotent under concurrent retries: two requests can both pass the pre-check, both mutate stock, and one later fail on the receipt unique constraint.
+
+**Disposition:** P1/P0 release blocker for inventory correctness. Replace the multi-request write sequence with one database transaction/RPC that locks and validates the purchase order and relevant stock row, verifies caller membership including branch scope, enforces remaining receivable quantity and order status, applies a unique idempotency key, and atomically writes receipt + stock balance + inventory transaction. Add concurrent retry, mid-transaction failure, cross-branch, foreign-order, over-receipt, and invalid-status tests. Do not attempt a Production fix by widening grants or patching live data.
