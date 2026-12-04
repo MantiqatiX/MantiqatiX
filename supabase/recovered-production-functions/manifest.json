@@ -9,7 +9,7 @@
       "slug": "financial-journal",
       "version": 4,
       "verify_jwt": true,
-      "sha256": "79ee18d0544e7cab8fe33fe84c27a5017d1163f411eb5b9e07b99fd79e16e366",
+      "deployed_bundle_sha256": "79ee18d0544e7cab8fe33fe84c27a5017d1163f411eb5b9e07b99fd79e16e366",
       "files": [
         "index.ts"
       ]
@@ -18,7 +18,7 @@
       "slug": "post-financial-journal",
       "version": 4,
       "verify_jwt": true,
-      "sha256": "9496c2311aa48e916ea884b3dc458f21c90763baf4551e0dd16db52214cae987",
+      "deployed_bundle_sha256": "9496c2311aa48e916ea884b3dc458f21c90763baf4551e0dd16db52214cae987",
       "files": [
         "index.ts"
       ]
@@ -27,7 +27,7 @@
       "slug": "settlement-create",
       "version": 6,
       "verify_jwt": true,
-      "sha256": "a2fd2e6a0692b58c054dc659ba128f640a6b46700246f8bc8645ae6850d7fe18",
+      "deployed_bundle_sha256": "a2fd2e6a0692b58c054dc659ba128f640a6b46700246f8bc8645ae6850d7fe18",
       "files": [
         "index.ts"
       ]
@@ -36,7 +36,7 @@
       "slug": "settlement-financial-atomic",
       "version": 5,
       "verify_jwt": true,
-      "sha256": "f9afab1108159f8aba3631e6aeab7395bd0225e6cf7ffc840e5af7c5a008b11d",
+      "deployed_bundle_sha256": "f9afab1108159f8aba3631e6aeab7395bd0225e6cf7ffc840e5af7c5a008b11d",
       "files": [
         "index.ts",
         "deno.json"
@@ -46,7 +46,7 @@
       "slug": "payment-webhook",
       "version": 4,
       "verify_jwt": false,
-      "sha256": "1a415557f2fccaec6704fcc01a4b71dbaedc95b5f9c611fef23781c4b18d8642",
+      "deployed_bundle_sha256": "1a415557f2fccaec6704fcc01a4b71dbaedc95b5f9c611fef23781c4b18d8642",
       "files": [
         "index.ts",
         "deno.json"
@@ -56,7 +56,7 @@
       "slug": "payment-intent",
       "version": 10,
       "verify_jwt": true,
-      "sha256": "d0ad08d9a87bb4dc3740c24aa3986453863012af1774f5f85a6cd38350262638",
+      "deployed_bundle_sha256": "d0ad08d9a87bb4dc3740c24aa3986453863012af1774f5f85a6cd38350262638",
       "files": [
         "index.ts"
       ]
@@ -65,7 +65,7 @@
       "slug": "order-create",
       "version": 12,
       "verify_jwt": true,
-      "sha256": "621789411afaa2e4d71e0880cdb13b416c1118a2cd17960f61804d3b1302ec20",
+      "deployed_bundle_sha256": "621789411afaa2e4d71e0880cdb13b416c1118a2cd17960f61804d3b1302ec20",
       "files": [
         "index.ts"
       ]
@@ -74,7 +74,7 @@
       "slug": "order-status-update",
       "version": 7,
       "verify_jwt": true,
-      "sha256": "457465aa24b82e11c9df28572334c1c828da546c8d8a2e93e5b3c8a56b082bad",
+      "deployed_bundle_sha256": "457465aa24b82e11c9df28572334c1c828da546c8d8a2e93e5b3c8a56b082bad",
       "files": [
         "index.ts"
       ]
