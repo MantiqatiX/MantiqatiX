@@ -180,6 +180,27 @@ jobs:
       - name: Type-check integrated Production API Edge Function candidate
         run: deno check --no-lock supabase/functions/api/index.ts
 
+      - name: Type-check P5 purchase-order create Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-create/index.ts
+
+      - name: Type-check P5 purchase-order status Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-status/index.ts
+
+      - name: Type-check P5 purchase-order item Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-item/index.ts
+
+      - name: Type-check P5 purchase receiving Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-receive/index.ts
+
+      - name: Type-check P5 purchase-order list Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-orders/index.ts
+
+      - name: Type-check P5 purchase-order detail Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-detail/index.ts
+
+      - name: Type-check P5 purchase-order lookup Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-lookups/index.ts
+
       - name: TypeScript validation
         run: npm run lint
 
