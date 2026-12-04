@@ -104,7 +104,11 @@ BEGIN
 
     v_updated_definition := regexp_replace(
       v_definition,
-      E'^([[:blank:]]*)BEGIN[[:blank:]]*
+      E'^([[:blank:]]*)BEGIN[[:blank:]]*$',
+      E'\\1BEGIN\n  PERFORM private.mnty_assert_confirmed_user();',
+      1,
+      'im'
+    );
 
     IF v_updated_definition = v_definition
        OR v_updated_definition NOT ILIKE '%PERFORM private.mnty_assert_confirmed_user();%' THEN
