@@ -38,6 +38,7 @@ test("payment intent retries cannot create a second unbound Paymob intention", (
   assert.ok(paymentIntent.includes("intent.idempotent === true"));
   assert.ok(paymentIntent.includes("PAYMENT_INTENT_RETRY_REQUIRES_RECONCILIATION"));
   assert.ok(paymentIntent.includes('.is("provider_order_id", null)'));
+  assert.ok(paymentIntent.includes('.is("provider_intent_id", null)'));
   assert.ok(subscriptionIntent.includes("SUBSCRIPTION_PAYMENT_RECONCILIATION_REQUIRED"));
   assert.ok(mantigoIntent.includes("PAYMENT_ORDER_BINDING_RECONCILIATION_REQUIRED"));
 });
