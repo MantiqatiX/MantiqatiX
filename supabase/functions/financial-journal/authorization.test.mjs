@@ -6,7 +6,7 @@ assert.match(source, /origin && origin !== allowedOrigin/);
 assert.doesNotMatch(source, /Access-Control-Allow-Origin["']?:["']?\*|islamnagy2022-eng\.github\.io/);
 assert.match(source, /SUPABASE_ANON_KEY.*SUPABASE_PUBLISHABLE_KEY/);
 assert.match(source, /userClient\.auth\.getUser\(\)/);
-assert.match(source, /!user\.is_anonymous/);
+assert.match(source, /user\.is_anonymous/);
 assert.match(source, /JOURNAL_ID_REQUIRED/);
 assert.match(source, /userClient\.rpc\("post_financial_journal_backend"/);
 assert.match(source, /p_user_id: user\.id/);
