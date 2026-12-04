@@ -62,6 +62,10 @@ Current warning counts:
 
 A read-only Production schema check confirmed the tenant/business/branch columns referenced by the current P0 scope proposals exist on their target tables. Business IDs are UUIDs and branch IDs are varchar in the checked schema. Tables without branch columns (for example business-level credit, wallet and some commission/financial tables) must remain business-level and must not accidentally inherit branch-wide access. Wallet accounts have `owner_type` and `owner_id`, but `owner_id` has no FK to a canonical owner entity; Production currently has no wallet rows. Keep wallet visibility restricted until owner mapping is implemented and verified.
 
+Production membership aggregates also show legacy scope gaps: one active MANAGER and one active EMPLOYEE are tenant-wide (business_id and branch_id are NULL). The restrictive scope proposal intentionally does not grant those roles tenant-wide access. They must be mapped to their correct business/branch before the proposal is applied, or their access will be denied. The live inventory also contains 7 business-scoped BUSINESS_OWNER memberships and 2 branch-scoped BUSINESS_OWNER memberships; those scopes must be preserved.
+
+The separate default-owner trigger audit found 4 ACTIVE `auto_assigned_default_owner` memberships across 4 businesses, all attached to one user who is not in `private.platform_admins`. None of those businesses has another ACTIVE BUSINESS_OWNER/OWNER membership. PR #186 proposes retiring the trigger only; it deliberately does not rewrite existing membership data. Each rightful owner must be verified and mapped before those four memberships can be safely replaced or revoked.
+
 The business/branch and tenant-wide RLS SQL files remain proposals. Prior transaction testing was performed on DEMO with rollback; no equivalent Production DDL test was run. Production application still requires a reconciled migration history, isolated staging clone, positive/negative role matrix, policy read-back, and explicit release approval.
 
 ## Release disposition
