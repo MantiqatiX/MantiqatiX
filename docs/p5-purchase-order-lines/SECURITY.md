@@ -14,3 +14,6 @@ Not verified yet: live PostgreSQL RLS behavior, grants after migration, staging 
 
 
 PO header creation is limited to management/finance roles in the correct tenant/business/branch. Client totals are ignored. Submit and approve require at least one persisted line; approval is limited to owner/business-owner/admin.
+
+
+Read access remains behind SECURITY DEFINER RPCs. List queries require active business membership and constrain branch visibility; detail queries verify the exact PO tenant/business and membership branch. Direct table access to PO headers and receipts remains denied.
