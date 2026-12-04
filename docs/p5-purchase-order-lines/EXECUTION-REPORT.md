@@ -105,3 +105,16 @@ These are project-wide findings, not introduced by the P5 source changes. They r
 - The backend routes totals above **5000** to `PENDING_APPROVAL`, but the threshold has no currency or business-level configuration. It is not safe to interpret that threshold for multiple currencies or changing currency settings.
 - Before release, define the platform's supported currency policy. Either enforce one fixed currency and persist it on each PO, or add a server-owned business currency setting and snapshot its ISO currency code on each PO. The approval threshold must be defined in that same currency or configured per currency/business.
 - The live schema has no supplier/vendor master table or FK for `supplier_id`; the current UI accepts a manually entered supplier identifier. Do not describe supplier selection, validation, or payable reconciliation as complete.
+
+
+## Additional live RLS finding — cross-business read scope
+
+A read-only check of the live Production RLS policies and grants found:
+- The `MNTY-PLATFORM` tenant currently contains 10 businesses.
+- `authenticated` has SELECT privilege on `warehouses`, `stock_balances`, and `inventory_transactions`.
+- The permissive member-read policies on those three tables match an active membership by `tenant_id` only; they do not constrain `business_id` or `branch_id`. The inspected restrictive policies only exclude anonymous sessions and do not narrow business scope.
+- Therefore, any authenticated user with an active membership in this shared tenant can satisfy the read policy for rows belonging to other businesses in the same tenant. This is a confirmed cross-business read-scope weakness at the policy-definition level; verify with real identities in staging.
+- `catalog_items` has no authenticated SELECT table privilege in the inspected ACL, so its tenant-only policy is not directly exploitable through ordinary table SELECT as currently granted.
+- P5 avoids these direct reads and uses scoped SECURITY DEFINER RPCs, but this does not remediate the existing policies for other application modules.
+
+Treat the three table policies as a separate high-priority platform security blocker. Reconcile all consumers and replace tenant-only read predicates with the intended business/branch authorization in an isolated staging migration; do not apply a broad policy change directly to Production.
