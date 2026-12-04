@@ -48,6 +48,9 @@ for (const table of ["matrimony_profiles", "matrimony_requests", "matrimony_cont
 assert.doesNotMatch(sql, /COALESCE\(\(auth\.jwt\(\) ->> 'is_anonymous'\)::boolean, false\) = false/);
 assert.equal((sql.match(/CREATE POLICY "matrimony_confirmed_auth_only"/g) || []).length, 3);
 assert.equal((sql.match(/IS NOT DISTINCT FROM 'false'/g) || []).length, 8);
+for (const table of ["matrimony_profiles", "matrimony_requests", "matrimony_contact_unlocks"]) {
+  assert.ok(sql.includes("ON public." + table + " AS RESTRICTIVE FOR ALL TO authenticated"), "missing fail-closed restrictive gate for " + table);
+}
 
 assert.match(sql, /BEGIN;[\s\S]*COMMIT;/);
 
