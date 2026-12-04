@@ -58,6 +58,7 @@ DECLARE
   v_po public.erp_purchase_orders%ROWTYPE;
   v_items jsonb;
   v_receipts jsonb;
+  v_events jsonb;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'UNAUTHENTICATED'; END IF;
   IF coalesce(length(trim(p_tenant_id)), 0) = 0 OR p_business_id IS NULL
@@ -84,7 +85,11 @@ BEGIN
     INTO v_receipts FROM public.erp_purchase_receipts r
    WHERE r.tenant_id = p_tenant_id AND r.business_id = p_business_id
      AND r.purchase_order_id = p_purchase_order_id;
-  RETURN jsonb_build_object('success', true, 'order', to_jsonb(v_po), 'items', v_items, 'receipts', v_receipts);
+  SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.created_at DESC, e.event_id DESC), '[]'::jsonb)
+    INTO v_events FROM public.erp_purchase_order_events e
+   WHERE e.tenant_id = p_tenant_id AND e.business_id = p_business_id
+     AND e.purchase_order_id = p_purchase_order_id;
+  RETURN jsonb_build_object('success', true, 'order', to_jsonb(v_po), 'items', v_items, 'receipts', v_receipts, 'events', v_events);
 END;
 $function$;
 
