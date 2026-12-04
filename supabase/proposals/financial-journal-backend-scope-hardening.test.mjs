@@ -21,6 +21,8 @@ assert.match(sql, /DUPLICATE_LINE_NUMBER/);
 assert.match(sql, /pg_advisory_xact_lock/);
 assert.match(sql, /JOURNAL_IDEMPOTENCY_CONFLICT/);
 assert.match(sql, /v_existing_ledger_count<>v_line_count/);
+assert.match(sql, /v_matching_ledger_count<>v_line_count/);
+assert.match(sql, /gl\.journal_line_id=jel\.id/);
 assert.match(sql, /v_description,'DRAFT',v_total_debit,v_total_credit/);
 assert.match(sql, /UPDATE public\.journal_entries[\s\S]*SET status='POSTED'/);
 assert.match(sql, /JOURNAL_POST_STATE_TRANSITION_FAILED/);
