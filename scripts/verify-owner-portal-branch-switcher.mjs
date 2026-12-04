@@ -18,7 +18,10 @@ assert.match(loader, /branch_id:\s*null/, "branch switching must preserve the bu
 assert.match(loader, /workspace\.isPlatformAdmin/, "registered platform scope must be retained when reloading a branch");
 assert.match(loader, /branchId,\s*\n\s*\);/, "branch ID must be sent as the explicit server read scope");
 
-assert.match(edge, /!m\.branch_id \|\| String\(m\.branch_id\) === String\(branchId \|\| ""\)/, "server membership lookup must bind branch-scoped memberships to the requested branch");
+assert.match(edge, /catalogMembershipMatchesBranch\(m, branchId\)/, "server membership lookup must delegate to the shared branch-scope guard");
+assert.match(branchScope, /\["MANAGER", "BRANCH_MANAGER"\]\.includes\(role\)/, "manager roles must be explicitly identified by the shared branch-scope guard");
+assert.match(branchScope, /if \(\["MANAGER", "BRANCH_MANAGER"\]\.includes\(role\) && !membershipBranchId\) return false;/, "branch managers without an assigned branch must be denied");
+assert.match(branchScope, /return !membershipBranchId \|\| membershipBranchId === String\(requestedBranchId \|\| ""\);/, "assigned branch memberships must match only the requested branch");
 
 const edgeReadStart = edge.indexOf('if (action === "CATALOG_READ")');
 const edgeReadEnd = edge.indexOf('if (action === "BUSINESS_PROFILE_UPSERT")', edgeReadStart);
