@@ -59,10 +59,10 @@ for (const [table, policy, command] of requiredPolicies) {
 }
 
 test("branch-scoped catalogue reads allow global rows but reject other branches", () => {
-  assert.match(sql, /catalog_items\) AS RESTRICTIVE FOR SELECT[\s\S]*?branch_id, true, false/);
-  assert.match(sql, /catalog_item_prices\) AS RESTRICTIVE FOR SELECT[\s\S]*?catalog_item_prices\.branch_id, true, false/);
-  assert.match(sql, /catalog_item_options\) AS RESTRICTIVE FOR SELECT[\s\S]*?item\.branch_id, true, false/);
-  assert.match(sql, /warehouses\) AS RESTRICTIVE FOR SELECT[\s\S]*?branch_id, false, false/);
+  assert.match(sql, /ON public\.catalog_items AS RESTRICTIVE FOR SELECT[\s\S]*?branch_id, true, false/);
+  assert.match(sql, /ON public\.catalog_item_prices AS RESTRICTIVE FOR SELECT[\s\S]*?catalog_item_prices\.branch_id, true, false/);
+  assert.match(sql, /ON public\.catalog_item_options AS RESTRICTIVE FOR SELECT[\s\S]*?item\.branch_id, true, false/);
+  assert.match(sql, /ON public\.warehouses AS RESTRICTIVE FOR SELECT[\s\S]*?branch_id, false, false/);
 });
 
 test("authenticated public showcase visibility is preserved", () => {
