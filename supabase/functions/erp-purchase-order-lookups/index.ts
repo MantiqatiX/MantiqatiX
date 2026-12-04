@@ -18,7 +18,8 @@ const reply = (origin: string | null, requestId: string, body: unknown, status =
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req: Request) => {
-  const requestId = req.headers.get("x-request-id")?.trim() || crypto.randomUUID();
+  const candidateRequestId = req.headers.get("x-request-id")?.trim() ?? "";
+  const requestId = /^[A-Za-z0-9._:-]{1,64}$/.test(candidateRequestId) ? candidateRequestId : crypto.randomUUID();
   const origin = req.headers.get("Origin");
   if (origin && !ORIGINS.has(origin)) return reply(origin, requestId, { error: "ORIGIN_NOT_ALLOWED", requestId }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: headers(origin) });
