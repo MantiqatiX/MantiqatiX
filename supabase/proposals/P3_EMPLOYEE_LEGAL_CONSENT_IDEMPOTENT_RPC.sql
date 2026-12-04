@@ -35,6 +35,7 @@ DECLARE
   v_req record;
   v_effective record;
   v_locked_version record;
+  v_locked_document record;
   v_matches_requirement boolean := false;
   v_existing record;
   v_consent_id uuid;
@@ -129,19 +130,144 @@ BEGIN
        AND v_effective.version_id = p_document_version_id THEN
       v_matches_requirement := true;
 
-      -- Lock the exact current document and version. Publication updates these
-      -- rows, so a concurrent publish must wait until this consent transaction
-      -- completes. Re-resolve after acquiring the row locks.
-      SELECT d.id AS document_id, v.id AS version_id,
+      -- Match the live publisher's observed lock order exactly: version first,
+      -- document second. The Production EXPLAIN plan for legal_publish_version
+      -- locks legal_document_versions before legal_documents. Keep the same
+      -- order here to avoid a version/document lock cycle during publication.
+      SELECT v.id AS version_id, v.document_id,
              v.content_hash, v.content, v.version_number
         INTO v_locked_version
-      FROM public.legal_documents AS d
-      JOIN public.legal_document_versions AS v ON v.document_id = d.id
-      WHERE d.id = p_document_id
-        AND d.status = 'PUBLISHED'
-        AND v.id = p_document_version_id
+      FROM public.legal_document_versions AS v
+      WHERE v.id = p_document_version_id
+        AND v.document_id = p_document_id
         AND v.status = 'PUBLISHED'
         AND coalesce(v.effective_at, v.published_at, now()) <= now()
+      FOR SHARE;
+
+      IF NOT FOUND OR v_locked_version.content_hash IS NULL
+         OR v_locked_version.content_hash !~ '^[a-fA-F0-9]{64}
+      SELECT *
+        INTO v_effective
+      FROM public.legal_effective_version(
+        v_req.document_type,
+        v_req.target_audience,
+        p_business_id
+      );
+
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'LEGAL_VERSION_NOT_CURRENT';
+      END IF;
+      IF v_effective.document_id IS DISTINCT FROM p_document_id
+         OR v_effective.version_id IS DISTINCT FROM p_document_version_id
+         OR v_effective.content_hash IS DISTINCT FROM v_locked_version.content_hash THEN
+        RAISE EXCEPTION 'LEGAL_VERSION_NOT_CURRENT';
+      END IF;
+    END IF;
+  END LOOP;
+
+  IF NOT v_matches_requirement THEN
+    RAISE EXCEPTION 'LEGAL_VERSION_NOT_CURRENT_OR_REQUIRED';
+  END IF;
+
+  -- Reuse an existing acceptance without creating a second consent/audit event.
+  SELECT c.id, c.content_hash, c.consented_at
+    INTO v_existing
+  FROM public.user_consents AS c
+  WHERE c.user_id = p_user_id
+    AND c.document_id = p_document_id
+    AND c.document_version_id = p_document_version_id
+    AND upper(c.account_type) = 'EMPLOYEE'
+    AND c.consent_status = 'ACCEPTED'
+    AND c.content_hash = v_locked_version.content_hash
+  ORDER BY c.created_at DESC
+  LIMIT 1;
+
+  IF FOUND THEN
+    RETURN jsonb_build_object(
+      'consent_id', v_existing.id,
+      'document_id', p_document_id,
+      'document_version_id', p_document_version_id,
+      'content_hash', v_existing.content_hash,
+      'consented_at', v_existing.consented_at,
+      'already_accepted', true
+    );
+  END IF;
+
+  v_now := clock_timestamp();
+
+  INSERT INTO public.user_consents(
+    user_id, account_type, document_id, document_version_id,
+    agreement_id, consent_status, ip_address, user_agent, device_info,
+    session_id, content_hash, source
+  )
+  VALUES(
+    p_user_id, 'EMPLOYEE', p_document_id, p_document_version_id,
+    NULL, 'ACCEPTED', p_ip_address, p_user_agent,
+    coalesce(p_device_info, '{}'::jsonb), p_session_id,
+    v_locked_version.content_hash, 'EMPLOYEE_ONBOARDING'
+  )
+  RETURNING id INTO v_consent_id;
+
+  v_integrity := pg_catalog.encode(
+    extensions.digest(
+      convert_to(
+        p_user_id::text || ':' || v_consent_id::text || ':' ||
+        p_document_version_id::text || ':' ||
+        v_locked_version.content_hash || ':' || v_now::text,
+        'UTF8'
+      ),
+      'sha256'
+    ),
+    'hex'
+  );
+
+  INSERT INTO public.consent_audit_log(
+    user_id, account_type, document_id, document_version_id,
+    agreement_id, consent_id, event_type, consent_status, content_hash,
+    ip_address, user_agent, device_info, session_id, actor_user_id,
+    integrity_hash, event_at, metadata
+  )
+  VALUES(
+    p_user_id, 'EMPLOYEE', p_document_id, p_document_version_id,
+    NULL, v_consent_id, 'CONSENT_RECORDED', 'ACCEPTED',
+    v_locked_version.content_hash, p_ip_address, p_user_agent,
+    coalesce(p_device_info, '{}'::jsonb), p_session_id, p_user_id,
+    v_integrity, v_now,
+    jsonb_build_object('source', 'EMPLOYEE_ONBOARDING', 'idempotent', true)
+  );
+
+  RETURN jsonb_build_object(
+    'consent_id', v_consent_id,
+    'document_id', p_document_id,
+    'document_version_id', p_document_version_id,
+    'content_hash', v_locked_version.content_hash,
+    'consented_at', v_now,
+    'already_accepted', false
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.record_employee_legal_consent_idempotent(
+  uuid, uuid, uuid, uuid, text, text, jsonb, text
+) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.record_employee_legal_consent_idempotent(
+  uuid, uuid, uuid, uuid, text, text, jsonb, text
+) FROM anon;
+REVOKE ALL ON FUNCTION public.record_employee_legal_consent_idempotent(
+  uuid, uuid, uuid, uuid, text, text, jsonb, text
+) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.record_employee_legal_consent_idempotent(
+  uuid, uuid, uuid, uuid, text, text, jsonb, text
+) TO service_role;
+ THEN
+        RAISE EXCEPTION 'LEGAL_VERSION_NOT_CURRENT_OR_INTEGRITY_INVALID';
+      END IF;
+
+      SELECT d.id AS document_id
+        INTO v_locked_document
+      FROM public.legal_documents AS d
+      WHERE d.id = p_document_id
+        AND d.status = 'PUBLISHED'
         AND (d.target_audience @> ARRAY['ALL']::text[]
              OR d.target_audience @> ARRAY['EMPLOYEE']::text[])
         AND (
@@ -153,10 +279,9 @@ BEGIN
                   ANY(SELECT upper(x) FROM unnest(d.sector_codes) AS x)
           )
         )
-      FOR SHARE OF d, v;
+      FOR SHARE;
 
-      IF NOT FOUND OR v_locked_version.content_hash IS NULL
-         OR v_locked_version.content_hash !~ '^[a-fA-F0-9]{64}$' THEN
+      IF NOT FOUND THEN
         RAISE EXCEPTION 'LEGAL_VERSION_NOT_CURRENT_OR_INTEGRITY_INVALID';
       END IF;
 
