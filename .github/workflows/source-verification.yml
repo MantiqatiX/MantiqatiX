@@ -173,6 +173,8 @@ jobs:
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
       - name: Test catalogue RPC platform-root authorization proposal
         run: node --test supabase/proposals/catalog-rpc-platform-root-authorization.test.mjs
+      - name: Test disabled combined item-price action remains fail-closed
+        run: node --test supabase/functions/catalog-admin/authorization.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
