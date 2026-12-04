@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
     const message = rpcError.message ?? "";
     const status = /FORBIDDEN|SUBSCRIPTION_FORBIDDEN/.test(message) ? 403
       : /ALREADY_EXISTS|IDEMPOTENCY_MISMATCH/.test(message) ? 409
-      : /INVALID|UNAVAILABLE|REQUIRED|LEGAL_/.test(message) ? 400
+      : /INVALID|UNAVAILABLE|REQUIRED|NOT_FOUND|LEGAL_/.test(message) ? 400
       : 500;
     console.error(JSON.stringify({ requestId, stage: "start_business_trial_backend", code: rpcError.code }));
     return reply(origin, { error: "TRIAL_ACTIVATION_FAILED", requestId }, status, requestId);
