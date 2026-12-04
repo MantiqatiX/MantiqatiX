@@ -22,7 +22,7 @@ The active database contains:
 - 10 businesses under 1 tenant.
 - 34 active memberships.
 - Memberships span 10 distinct business IDs and 2 distinct branch IDs.
-- 1 active tenant-wide OWNER membership (business_id and branch_id both null).
+- 1 active tenant-wide OWNER and 1 active tenant-wide ADMIN membership (business_id and branch_id both null); a tenant-wide MANAGER also exists but is not granted cross-business scope by the proposed helper.
 
 Tenant scope is therefore broader than business scope in the live data model. A policy that checks only tenant_id can include rows belonging to other businesses within the same tenant.
 
