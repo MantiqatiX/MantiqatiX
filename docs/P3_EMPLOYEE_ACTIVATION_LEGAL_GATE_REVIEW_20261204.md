@@ -138,7 +138,7 @@ A second review-only SQL proposal, `supabase/proposals/P3_EMPLOYEE_LEGAL_CONSENT
 - service_role execution only; browser roles are explicitly revoked;
 - requires a confirmed, non-anonymous Auth identity and an eligible invitation/active roster row matching the Auth email and business scope;
 - serializes same-user/document/version attempts with a transaction-scoped advisory lock;
-- locks the exact legal document and version rows against concurrent publication, then re-resolves the effective version and verifies audience, business sector, and 64-character content hash;
+- locks the employee roster, business, and exact legal document/version rows; requirement configuration is read without row locks to avoid reversing the live publisher's document-before-requirement lock order; the function then re-resolves the effective version and verifies audience, business sector, and 64-character content hash;
 - returns the existing accepted EMPLOYEE consent without adding a second consent or audit row;
 - writes the consent and matching audit event in the same database transaction for first acceptance;
 - bounds device metadata and session identifier sizes in the database as well as in the Edge Function.
@@ -169,11 +169,11 @@ A direct read-only comparison was completed between the repository branch and th
 
 A source-level lock-order review found a possible deadlock between the new idempotent RPC proposal and the live `legal_publish_version` function:
 
-- The proposed consent RPC locks enabled `legal_requirements` rows with `FOR SHARE` before locking the selected `legal_documents` and `legal_document_versions` rows.
+- The first proposal version locked enabled `legal_requirements` rows with `FOR SHARE` before locking the selected `legal_documents` and `legal_document_versions` rows.
 - The live publisher locks/updates the draft version, then the document, and only afterward updates `legal_requirements` to enable enforcement.
 - If publication and employee acceptance overlap, the consent transaction can hold a requirement lock while waiting for a document lock, while the publisher holds the document lock while waiting for the requirement lock. PostgreSQL can detect and abort one transaction.
 
-This does not establish an authorization bypass, but it can cause an avoidable failed consent or publication operation under concurrency. **The proposal is not approved for migration yet.** Rework the lock order (or remove/revalidate requirement-row locking with an explicitly safe consistency model), then prove the behavior with a two-session PostgreSQL concurrency test. Do not claim the current proposal is deadlock-free.
+This does not establish an authorization bypass, but it can cause an avoidable failed consent or publication operation under concurrency. **The initial lock inversion was corrected in the source candidate:** requirement rows are now read without row locks, while the selected document/version and employee/business rows remain locked. The activation trigger remains the final enforcement authority and re-evaluates the then-current requirement state. This removes the identified requirement-before-document lock cycle in the candidate's explicit locking sequence, but the proposal is still not proven deadlock-free. Compile it and run two-session acceptance/publication concurrency tests before migration.
 
 ## Zero-cost execution boundary reaffirmed
 
@@ -181,3 +181,10 @@ This does not establish an authorization bypass, but it can cause an avoidable f
 - Production and DEMO remain read-only; no schema, data, Auth, RLS, grants, secrets, legal publication, feature flags, or Edge Function deployment was changed.
 - `EMPLOYEE_MANAGEMENT_ENABLED` and `EMPLOYEE_LEGAL_CONSENT_ENABLED` remain false.
 - The SQL proposals remain review-only. Their static tests do not substitute for PostgreSQL compilation, trigger integration, RLS verification, or concurrency testing.
+
+
+## Follow-up source adjustment after lock-order review
+
+The idempotent RPC proposal no longer takes `FOR SHARE` locks on `legal_requirements`. The live publisher's lock sequence is document/version first and requirement update afterward; the consent path now avoids acquiring requirement locks ahead of its document/version locks. The employee activation trigger remains authoritative and re-evaluates currently enabled required documents at activation time. A static source-contract assertion now guards against reintroducing requirement-row locking in that early cursor query.
+
+This is a source-level deadlock-risk reduction only. It is not PostgreSQL proof: exact lock acquisition order under the planner, trigger interactions, and concurrent publish/accept behavior still require local or staging two-session tests. No staging resource was created because the work must remain zero-cost.
