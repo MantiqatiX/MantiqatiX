@@ -167,6 +167,11 @@ jobs:
       - name: Test public business showcase policy hardening
         run: node --test supabase/proposals/businesses-showcase-policy-hardening.test.mjs
 
+      - name: Test matrimony profile privacy hardening
+        run: node --test supabase/proposals/matrimony-profile-privacy-hardening.test.mjs
+      - name: Test matrimony request lifecycle authority hardening
+        run: node --test supabase/proposals/matrimony-request-lifecycle-authority-hardening.test.mjs
+
       - name: Test MantiGO Paymob atomic payment SQL proposal
         run: node --test supabase/proposals/mantigo-paymob-atomic-payment.test.mjs
       - name: Test Paymob webhook MantiGO atomic RPC integration
