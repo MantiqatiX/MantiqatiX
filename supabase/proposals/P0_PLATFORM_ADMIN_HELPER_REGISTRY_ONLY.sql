@@ -26,3 +26,5 @@ $function$;
 
 COMMENT ON FUNCTION public.is_platform_admin() IS
   'Compatibility helper for platform-root checks. Platform authority is derived only from private.platform_admins through mnty_is_registered_platform_admin(); tenant ADMIN/SUPER_ADMIN membership labels are not platform-root proof.';
+
+ROLLBACK;
