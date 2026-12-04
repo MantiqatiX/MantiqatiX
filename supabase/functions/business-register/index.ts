@@ -24,10 +24,13 @@ Deno.serve(async(req)=>{
   const {data:tenant,error:tenantError}=await supabase.from("tenants").select("id,status").eq("id",tenantId).maybeSingle();
   if(tenantError)throw tenantError;
   if(!tenant||String(tenant.status||"").toUpperCase()!=="ACTIVE")return response({error:"ACTIVE_TENANT_REQUIRED"},404);
-  const {data:memberships,error:membershipError}=await supabase.from("user_memberships").select("id,role,business_id,organization_id").eq("user_id",user.id).eq("tenant_id",tenantId).eq("status","ACTIVE").limit(20);
+  const {data:memberships,error:membershipError}=await supabase.from("user_memberships").select("id,role,business_id,branch_id,organization_id").eq("user_id",user.id).eq("tenant_id",tenantId).eq("status","ACTIVE").limit(20);
   if(membershipError)throw membershipError;
   const allowedRoles=new Set(["SERVICE_PROVIDER","BUSINESS_OWNER","OWNER","ADMIN"]);
-  const membership=(memberships||[]).find((m)=>allowedRoles.has(String(m.role||"").toUpperCase()));
+  // Business registration is not a branch-level permission. A branch-scoped
+  // owner/admin must not use service-role registration to create a new business.
+  const membership=(memberships||[]).find((m)=>allowedRoles.has(String(m.role||"").toUpperCase())
+    && (m.branch_id==null || String(m.branch_id).trim()===""));
   const {data:registryRoles,error:registryError}=await userClient.rpc("mnty_platform_admin_list_custom_roles");
   const superAdmin=!registryError&&Array.isArray(registryRoles);
   if(!membership&&!superAdmin)return response({error:"BUSINESS_CREATE_ROLE_REQUIRED"},403);
