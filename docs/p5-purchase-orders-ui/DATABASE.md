@@ -4,7 +4,7 @@
 - `public.warehouses`: warehouse identity, tenant/business, branch, name and active status.
 - `public.user_memberships`: actor-to-tenant/business/branch membership context.
 
-These tables are read through the browser Supabase client with explicit scope filters and their existing RLS policies. The UI does not perform writes to them.
+These tables are accessed through `list_purchase_order_lookups_backend`, exposed by `erp-purchase-order-lookups`. The RPC validates `auth.uid()`, active business membership, tenant/business equality and branch scope, then returns bounded display projections. The browser does not query either table directly. This avoids widening `authenticated` SELECT privileges; live inspection found no SELECT grant on `catalog_items`.
 
 ## Proposed P5 database dependencies
 The PO workspace depends on the SQL proposal set in `supabase/proposals`:
