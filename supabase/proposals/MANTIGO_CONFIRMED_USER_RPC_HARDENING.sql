@@ -105,6 +105,239 @@ BEGIN
     v_updated_definition := regexp_replace(
       v_definition,
       E'^([[:blank:]]*)BEGIN[[:blank:]]*
+
+    IF v_updated_definition = v_definition
+       OR v_updated_definition NOT ILIKE '%PERFORM private.mnty_assert_confirmed_user();%' THEN
+      RAISE EXCEPTION 'MANTIGO_CONFIRMED_USER_INJECTION_FAILED: %', v_signature;
+    END IF;
+
+    EXECUTE v_updated_definition;
+  END LOOP;
+END;
+$confirmed_user_guard$;
+
+-- Production read-back correction: the live ledger has gross_amount and
+-- captain_net_amount, not the legacy amount/captain_amount names used by this RPC.
+-- Keep this explicit definition in the proposal so the confirmed-user guard and
+-- current ledger contract are repaired together.
+CREATE OR REPLACE FUNCTION public.get_mantigo_captain_earnings_backend(p_user_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_auth uuid := auth.uid();
+  v_total bigint;
+  v_completed bigint;
+  v_cancelled bigint;
+  v_failed bigint;
+  v_gross numeric := 0;
+  v_commission numeric := 0;
+  v_net numeric := 0;
+  v_settled numeric := 0;
+  v_unsettled numeric := 0;
+  v_paid bigint := 0;
+BEGIN
+  PERFORM private.mnty_assert_confirmed_user();
+
+  IF v_auth IS NULL OR v_auth <> p_user_id THEN
+    RAISE EXCEPTION 'AUTH_REQUIRED';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.mantigo_captain_profiles
+    WHERE captain_id = p_user_id
+  ) THEN
+    RAISE EXCEPTION 'CAPTAIN_PROFILE_REQUIRED';
+  END IF;
+
+  SELECT count(*) INTO v_total
+  FROM public.mantigo_rides r
+  WHERE EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT count(*) INTO v_completed
+  FROM public.mantigo_rides r
+  WHERE r.status = 'COMPLETED' AND EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT count(*) INTO v_cancelled
+  FROM public.mantigo_rides r
+  WHERE r.status = 'CANCELLED' AND EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT count(*) INTO v_failed
+  FROM public.mantigo_rides r
+  WHERE r.status IN ('FAILED', 'SHOW_NO') AND EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT
+    coalesce(sum(l.gross_amount), 0),
+    coalesce(sum(l.commission_amount), 0),
+    coalesce(sum(l.captain_net_amount), 0),
+    coalesce(sum(CASE WHEN l.settlement_status = 'SETTLED' THEN l.captain_net_amount ELSE 0 END), 0),
+    coalesce(sum(CASE WHEN l.settlement_status IS DISTINCT FROM 'SETTLED' THEN l.captain_net_amount ELSE 0 END), 0),
+    count(*) FILTER (WHERE l.payment_status IN ('PAID', 'CASH_CONFIRMED'))
+  INTO v_gross, v_commission, v_net, v_settled, v_unsettled, v_paid
+  FROM public.mantigo_financial_ledger l
+  WHERE l.captain_id = p_user_id;
+
+  RETURN jsonb_build_object(
+    'rides_total', v_total,
+    'completed', v_completed,
+    'cancelled', v_cancelled,
+    'failed', v_failed,
+    'gross', v_gross,
+    'commission', v_commission,
+    'net', v_net,
+    'settled', v_settled,
+    'unsettled', v_unsettled,
+    'paid_rides', v_paid
+  );
+END;
+$function$;
+
+-- Required read-back before staging acceptance:
+-- * all 15 function bodies call private.mnty_assert_confirmed_user() first;
+-- * function signatures, owner, SECURITY DEFINER, search_path and ACLs are unchanged;
+-- * authenticated confirmed users retain current behavior;
+-- * anonymous JWT with is_anonymous=true and missing claim fail with 42501;
+-- * user-id mismatch, captain/customer ownership, payment and state-machine checks
+--   remain unchanged;
+-- * nested calls (notably accept_mantigo_bid_backend -> lock_mantigo_fare_backend)
+--   remain atomic and pass the same caller JWT context.
+
+ROLLBACK;
+,
+      E'\\1BEGIN\n  PERFORM private.mnty_assert_confirmed_user();',
+      1,
+      'im'
+    );
+
+    IF v_updated_definition = v_definition
+       OR v_updated_definition NOT ILIKE '%PERFORM private.mnty_assert_confirmed_user();%' THEN
+      RAISE EXCEPTION 'MANTIGO_CONFIRMED_USER_INJECTION_FAILED: %', v_signature;
+    END IF;
+
+    EXECUTE v_updated_definition;
+  END LOOP;
+END;
+$confirmed_user_guard$;
+
+-- Production read-back correction: the live ledger has gross_amount and
+-- captain_net_amount, not the legacy amount/captain_amount names used by this RPC.
+-- Keep this explicit definition in the proposal so the confirmed-user guard and
+-- current ledger contract are repaired together.
+CREATE OR REPLACE FUNCTION public.get_mantigo_captain_earnings_backend(p_user_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_auth uuid := auth.uid();
+  v_total bigint;
+  v_completed bigint;
+  v_cancelled bigint;
+  v_failed bigint;
+  v_gross numeric := 0;
+  v_commission numeric := 0;
+  v_net numeric := 0;
+  v_settled numeric := 0;
+  v_unsettled numeric := 0;
+  v_paid bigint := 0;
+BEGIN
+  PERFORM private.mnty_assert_confirmed_user();
+
+  IF v_auth IS NULL OR v_auth <> p_user_id THEN
+    RAISE EXCEPTION 'AUTH_REQUIRED';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.mantigo_captain_profiles
+    WHERE captain_id = p_user_id
+  ) THEN
+    RAISE EXCEPTION 'CAPTAIN_PROFILE_REQUIRED';
+  END IF;
+
+  SELECT count(*) INTO v_total
+  FROM public.mantigo_rides r
+  WHERE EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT count(*) INTO v_completed
+  FROM public.mantigo_rides r
+  WHERE r.status = 'COMPLETED' AND EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT count(*) INTO v_cancelled
+  FROM public.mantigo_rides r
+  WHERE r.status = 'CANCELLED' AND EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT count(*) INTO v_failed
+  FROM public.mantigo_rides r
+  WHERE r.status IN ('FAILED', 'SHOW_NO') AND EXISTS (
+    SELECT 1 FROM public.mantigo_bids b
+    WHERE b.ride_id = r.id AND b.captain_id = p_user_id AND b.status = 'ACCEPTED'
+  );
+
+  SELECT
+    coalesce(sum(l.gross_amount), 0),
+    coalesce(sum(l.commission_amount), 0),
+    coalesce(sum(l.captain_net_amount), 0),
+    coalesce(sum(CASE WHEN l.settlement_status = 'SETTLED' THEN l.captain_net_amount ELSE 0 END), 0),
+    coalesce(sum(CASE WHEN l.settlement_status IS DISTINCT FROM 'SETTLED' THEN l.captain_net_amount ELSE 0 END), 0),
+    count(*) FILTER (WHERE l.payment_status IN ('PAID', 'CASH_CONFIRMED'))
+  INTO v_gross, v_commission, v_net, v_settled, v_unsettled, v_paid
+  FROM public.mantigo_financial_ledger l
+  WHERE l.captain_id = p_user_id;
+
+  RETURN jsonb_build_object(
+    'rides_total', v_total,
+    'completed', v_completed,
+    'cancelled', v_cancelled,
+    'failed', v_failed,
+    'gross', v_gross,
+    'commission', v_commission,
+    'net', v_net,
+    'settled', v_settled,
+    'unsettled', v_unsettled,
+    'paid_rides', v_paid
+  );
+END;
+$function$;
+
+-- Required read-back before staging acceptance:
+-- * all 15 function bodies call private.mnty_assert_confirmed_user() first;
+-- * function signatures, owner, SECURITY DEFINER, search_path and ACLs are unchanged;
+-- * authenticated confirmed users retain current behavior;
+-- * anonymous JWT with is_anonymous=true and missing claim fail with 42501;
+-- * user-id mismatch, captain/customer ownership, payment and state-machine checks
+--   remain unchanged;
+-- * nested calls (notably accept_mantigo_bid_backend -> lock_mantigo_fare_backend)
+--   remain atomic and pass the same caller JWT context.
+
+ROLLBACK;
+,
+      E'\\1BEGIN\n  PERFORM private.mnty_assert_confirmed_user();',
+      1,
+      'im'
     );
 
     IF v_updated_definition = v_definition
