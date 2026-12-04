@@ -10,3 +10,5 @@
 
 - Added secure PO header creation and submit/approve RPC proposals and authenticated Edge Functions.
 - Header totals are server-derived; submit/approve require persisted PO lines.
+
+- Hardened PO creation against concurrent duplicate order-number and idempotency-key races.
