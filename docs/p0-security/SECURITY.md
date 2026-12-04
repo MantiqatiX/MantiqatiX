@@ -2,41 +2,51 @@
 
 ## Confirmed controls
 
-- The `catalog-admin` Edge Function validates the bearer token with `auth.getUser(token)` and rejects missing or anonymous users.
-- Active memberships are loaded for the verified `auth.uid()`.
-- Business and branch identifiers are checked before catalogue operations.
-- Platform-root status in the Edge Function is derived from `mnty_platform_admin_list_custom_roles`, which checks `private.platform_admins`.
+- The current `catalog-admin` Edge Function validates the bearer token with `auth.getUser(token)`, rejects missing/anonymous users and loads active memberships for the verified `auth.uid()`.
+- The current `catalog-admin` Edge Function checks business/branch scope and obtains platform-root status from the authenticated private registry RPC.
 - The browser-importable Supabase client does not include a service-role key.
-- Existing catalogue item + price combined mutation is blocked at the Edge Function release gate.
+- The owner catalogue client mutation guard from PR #162 is CI-green.
+- `private.review_registration_request_atomic` and `private.review_provider_onboarding_atomic` verify the actor against `private.platform_admins`.
 
-## P0 mismatch requiring resolution
+## P0 business-owner assignment issue
 
-Several exposed SECURITY DEFINER catalogue RPCs still infer platform-root scope from a `user_memberships` row with role `SUPER_ADMIN`, `scope=PLATFORM` and `full_control=true`. The Edge Function instead trusts the private platform-admin registry. Direct RPC invocation does not pass through the Edge Function's registry check.
+The active deferred trigger `trg_assign_default_owner_to_unowned_business` calls a SECURITY DEFINER function with `search_path=public,auth`. If no active OWNER/BUSINESS_OWNER membership exists when the deferred trigger runs, the function looks up one fixed confirmed account by email and creates an ACTIVE BUSINESS_OWNER membership for that account.
 
-Functions confirmed in the Production catalog include:
+This is reached by two real flows:
+- `business-register` inserts an INACTIVE/PENDING business without an owner membership. The later atomic approval flow creates the requester's BUSINESS_OWNER membership, so the pending business does not need a temporary fixed owner.
+- `private.review_provider_onboarding_atomic` creates an ACTIVE business, a provider profile with `owner_user_id`, and a SERVICE_PROVIDER membership in the same transaction. The trigger currently fails to use that provider owner and assigns the fixed account instead.
 
-- `adjust_catalog_stock_backend`
-- `create_catalog_warehouse_backend`
-- `update_catalog_item_status_backend`
-- `upsert_catalog_item_backend`
-- `upsert_catalog_price_backend`
-- `upsert_catalog_settings_backend`
-- `upsert_catalog_business_profile_backend`
+The proposed trigger replacement:
+- preserves existing explicit owner memberships;
+- skips inactive/pending registrations;
+- uses `marketing_provider_profiles.owner_user_id` for provider-created businesses;
+- raises `BUSINESS_OWNER_MEMBERSHIP_REQUIRED` for other active businesses without an explicit owner;
+- pins `search_path` to empty and removes the fixed account lookup.
 
-The legacy `upsert_catalog_item_and_price_backend` RPC is also callable by authenticated users even though the Edge Function action is intentionally disabled. The database-side release gate therefore needs separate review; the Edge Function 503 response alone does not disable direct PostgREST RPC invocation.
+The replacement is proposal-only and has not been applied. Staging tests must prove both registration paths before promotion.
 
-This is not fixed by the RLS proposal. A dedicated RPC authorization proposal must replace membership-derived platform-root checks with the registry helper and close unused/disabled direct RPC entry points. Each function must be reviewed with its exact signature, grants and callers before any ACL or function-body change.
+## P0 platform-admin registry mismatches
+
+The current catalogue Edge Function uses the private platform-admin registry, but several other active surfaces still infer platform-root authority from SUPER_ADMIN membership metadata:
+- Catalogue SECURITY DEFINER RPCs: `adjust_catalog_stock_backend`, `create_catalog_warehouse_backend`, `update_catalog_item_status_backend`, `upsert_catalog_item_backend`, `upsert_catalog_price_backend`, `upsert_catalog_settings_backend`, and `upsert_catalog_business_profile_backend`.
+- Active `catalog-platform-admin` Edge Function version 25 reads active user memberships and derives platform admin from role + `permissions.scope=PLATFORM` + `full_control=true`, rather than querying the private registry.
+- `business-register` also derives its `superAdmin` path from membership metadata.
+- `approval-list` allows OWNER/ADMIN/SUPER_ADMIN tenant membership; tenant OWNER/ADMIN approval may be intentional, but SUPER_ADMIN must be reconciled with the platform registry contract.
+
+Direct authenticated execution is enabled on several catalogue RPCs. Membership rows are not directly insertable/updatable/deletable by authenticated users, but registry consistency is still required and all role-assignment paths must be reviewed.
+
+The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is directly executable by authenticated users although the corresponding Edge Function action is blocked at a release gate. Its body calls the separately guarded item and price RPCs, so it is not an unauthenticated bypass; however, it can bypass the Edge Function's intentional combined-operation release gate for an otherwise authorized caller. Verify callers, then close direct execution until the feature is formally released.
 
 ## Supabase security advisor findings
 
-Read-only Production security advisor results on 2026-12-04:
+Read-only Production results on 2026-12-04:
 
-- 1 SECURITY DEFINER function callable by `anon`: `get_mnty_targeted_advertisements(...)`. Its definition is a bounded public ad-selection query: it returns only ACTIVE + APPROVED ads in the configured time window, optionally filters by geography/ad space, and clamps the result limit to 1–50. This appears to be an intentional public surface; do not revoke access without confirming product requirements and rate-limit/abuse controls.
-- 69 SECURITY DEFINER functions callable by `authenticated`. Each requires function-body and caller review; the count is not a count of confirmed vulnerabilities.
-- 92 anonymous-access policy warnings were reported by the advisor. A direct `pg_policies` inventory showed 19 policies explicitly listing `anon`: a mixture of intentional public reads (showcase businesses, published pages/products, active marketing listings, legal docs, brand assets and geographic areas) and explicit deny policies. The advisor count must not be interpreted as 92 exposed data tables; review effective permissive/restrictive combinations.
-- Leaked password protection is disabled in Auth. This is an account-level Auth setting and requires an explicit operational decision.
-- 10 tables have RLS enabled but no policies. These are default-deny for ordinary Data API roles unless another privileged access path is used; verify intended server-only use.
+- 1 SECURITY DEFINER function callable by `anon`: `get_mnty_targeted_advertisements(...)`. It returns only ACTIVE + APPROVED ads within the configured time window, filters by geography/ad space and clamps limit to 1–50. This appears to be an intentional public surface; verify rate-limit/abuse controls before changing access.
+- 69 SECURITY DEFINER functions callable by `authenticated`; each requires function-body and caller review. This count is not a count of confirmed vulnerabilities.
+- 92 anonymous-access policy warnings were reported by the advisor. A direct `pg_policies` inventory showed 19 policies explicitly listing `anon`: intentional public reads and explicit deny policies. The advisor count is not 92 exposed data tables.
+- Leaked password protection is disabled in Auth; enabling it is an account-level change requiring owner approval.
+- 10 tables have RLS enabled but no policies; ordinary Data API roles are default-denied unless another privileged path is used.
 
 ## Secret and environment notes
 
-The browser client currently contains a publishable key and project URL fallbacks. The publishable key is not a service-role secret, but hardcoded defaults can conceal a missing environment configuration. Removing fallbacks must wait until all Pages/Vercel/preview environments have verified URL and publishable-key values.
+The browser client contains a publishable key and project URL fallbacks. The publishable key is not a service-role secret, but hardcoded defaults can conceal missing environment configuration. Removing fallbacks must wait until Pages/Vercel/preview environments have verified URL and publishable-key values.
