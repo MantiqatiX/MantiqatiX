@@ -9,18 +9,18 @@ No Production database, Auth configuration, RLS policy, trigger, grant, Edge Fun
 | Area | State | Evidence / blocker |
 |---|---|---|
 | Architecture | Partial | Business/branch model, ownership trigger and authorization layers inspected |
-| Source & dependencies | Partial | Four deployed Edge Functions recovered; exact-head CI pending |
-| Database | Partial | RLS and trigger inventory complete; three SQL proposals not staging-tested |
-| Backend | Partial | Registry checks patched in three Edge Functions; catalogue RPC and private approval RPC remain proposals |
+| Source & dependencies | Partial | Five deployed Edge Functions recovered; exact-head CI pending |
+| Database | Partial | RLS and trigger inventory complete; four SQL proposals not staging-tested |
+| Backend | Partial | Registry checks patched in four legacy Edge Functions plus branch admin; catalogue RPC and private approval/legal RPC changes remain proposals |
 | Frontend | Partial | Existing owner client guard is CI-green; no new UI changes in this cycle |
 | Integration | Blocked | Proposals not applied to staging; direct PostgREST and onboarding tests pending |
 | Testing | Partial | Source-level tests added; no database integration tests |
-| Security | Blocked | Catalogue RPC registry mismatch, trigger proposal and broad advisor findings remain |
+| Security | Blocked | Catalogue RPC registry mismatch, database proposals and broad advisor findings remain |
 | Deployment & operations | Blocked | No approved migration, staging validation, rollback rehearsal or production change |
 
 ## Explicit release blockers
 
-1. Run all three SQL proposals on staging and test every identity in TESTING.md.
+1. Run all four SQL proposals on staging and test every identity in TESTING.md.
 2. Resolve catalogue SECURITY DEFINER platform-root checks against the private registry.
 3. Verify the combined item+price RPC cannot bypass the Edge Function release gate.
 4. Deploy only the reviewed source versions of recovered Edge Functions after exact-head CI and staging tests.
