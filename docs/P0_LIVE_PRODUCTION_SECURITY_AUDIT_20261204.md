@@ -96,7 +96,7 @@ Current relevant candidate PRs:
 - Its exact-head Source Verification and Pages build passed before merge. The source-sync test was corrected to load the exact applied registry migration version `20261203195838`; the historical comment in `20261203195847` remains preserved verbatim and is documented as stale comment text.
 - The legacy 8-digit schema snapshot is preserved byte-for-byte under `supabase/archive/legacy/`, outside the active migration directory.
 - The merge is source-only. No migration was applied to Production or DEMO. Full-chain replay and schema/function/policy/grant comparison remain mandatory before any future migration deployment.
-- Required next gate: verify all 328 file hashes, replay the complete chain in a disposable Production-equivalent PostgreSQL/Supabase environment, and compare schema/functions/policies/grants before promotion.
+- Required next gate: replay the complete 328-file chain in a disposable Production-equivalent PostgreSQL/Supabase environment, and compare schema/functions/policies/grants before promotion.
 - Do not run supabase db push against Production.
 
 ## Other release controls
