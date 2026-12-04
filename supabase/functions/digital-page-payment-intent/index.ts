@@ -59,6 +59,7 @@ Deno.serve(async req=>{
    const providerOrderId=extractPaymobOrderId(p);
    if(!res.ok||!p?.id||!p?.client_secret||!providerOrderId){await release();return json({error:"PAYMENT_PROVIDER_REJECTED"},502);}
  }catch{await release();return json({error:"PAYMENT_PROVIDER_UNAVAILABLE"},502);}
+ if(!providerOrderId)return json({error:"PAYMENT_PROVIDER_REJECTED"},502);
  const {data:finalized,error:fe}=await userClient.rpc("finalize_digital_page_payment_intent_backend",{p_order_id:orderId,p_user_id:user.id,p_claim_token:claimToken,p_provider_intent_id:String(p.id),p_provider_order_id:providerOrderId});
  if(fe||finalized!==true)return json({error:"PAYMENT_PERSISTENCE_FAILED"},500);
  const clientSecret=String(p.client_secret);
