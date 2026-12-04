@@ -1,10 +1,10 @@
 # Public Directory Testing
 
 ## Automated coverage present
-`src/lib/publicPagesDirectory.test.ts` covers the public payload contract, publication eligibility, contact-consent gating, branch selection, share URL construction, coordinate consent, distance sorting, public price visibility, search corpus construction, token matching, Arabic normalization (including Quranic annotation marks), launch flags and public-text sanitization.
+`src/lib/publicPagesDirectory.test.ts` covers the public payload contract, publication eligibility, contact-consent gating, branch selection, share URL construction, coordinate consent, distance sorting, public price visibility, search corpus construction, token matching, Arabic normalization (including Quranic annotation marks), launch flags and public-text sanitization. The directory UI now reuses its already-built normalized search corpus for query matching instead of rebuilding it.
 
 ## Previous implementation CI evidence
-The same P2 implementation was executed successfully on the prior feature head `b778a05444e4fd7cc923159e0838ebc8708cdc1b`:
+The same P2 implementation passed on prior feature head `b778a05444e4fd7cc923159e0838ebc8708cdc1b`:
 - Source-verification workflow: PASS (run `47275535515`).
 - Public directory regression suite: 21/21 passed, 0 failed.
 - TypeScript validation (`tsc --noEmit` via `npm run lint`): PASS.
@@ -15,14 +15,14 @@ The same P2 implementation was executed successfully on the prior feature head `
 
 ## Replacement PR #214 validation status
 - Branch: `feat/p2-public-directory-arabic-search-normalization-20261204-finalsync`.
-- Exact head: `946dfb1d27249a5e62b5b25ca30beddc74e20033`.
+- Current code head before this documentation refresh: `4c450096d843327d9e232e50fd54154f4d109f2d`.
 - Based directly on current `main` commit `615c3755f3616f049df1bd3c999bff49b100b669`; compare reports 0 commits behind.
-- Source-verification run `47278027422`: queued at last check.
-- GitHub Pages PR workflow run `47278027322`: queued at last check.
-- The prior implementation CI is useful evidence, but does not replace exact-head CI for PR #214.
+- Latest source-verification run `47278163886`: queued at last check.
+- Latest GitHub Pages PR workflow run `47278164065`: queued at last check.
+- The prior implementation CI is useful evidence, but does not replace exact-head CI for PR #214. The current candidate also includes the normalized-corpus reuse refactor and its regression assertion.
 
 ## Not yet verified
-- Exact-head CI on PR #214 after the latest mainline security changes.
+- Exact-head CI on PR #214 after the latest mainline security changes and search-corpus reuse refactor.
 - Supabase integration and RLS tests against a live isolated test project.
 - Cross-tenant visibility tests with multiple isolated tenants and anonymous callers.
 - Browser E2E, responsive viewport and accessibility checks against the exact final PR head.
