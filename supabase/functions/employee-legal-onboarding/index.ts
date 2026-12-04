@@ -48,6 +48,10 @@ Deno.serve(async (req) => {
       return json({ error: "CONFIRMED_AUTH_EMAIL_REQUIRED" }, 401, headers);
     }
 
+    const contentLength = Number(req.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > 16384) {
+      return json({ error: "REQUEST_TOO_LARGE" }, 413, headers);
+    }
     const body = await req.json();
     const action = String(body.action ?? "list").trim().toLowerCase();
     if (!["list", "accept"].includes(action)) return json({ error: "UNKNOWN_ACTION" }, 400, headers);
@@ -139,6 +143,9 @@ Deno.serve(async (req) => {
 
     const deviceInfo = body.deviceInfo && typeof body.deviceInfo === "object" && !Array.isArray(body.deviceInfo)
       ? body.deviceInfo : {};
+    if (JSON.stringify(deviceInfo).length > 2048) {
+      return json({ error: "DEVICE_INFO_TOO_LARGE" }, 413, headers);
+    }
     const sessionId = typeof body.sessionId === "string" ? body.sessionId.slice(0, 128) : null;
     const { data: consent, error: consentError } = await db.rpc("record_legal_consent_backend", {
       p_user_id: user.id,
