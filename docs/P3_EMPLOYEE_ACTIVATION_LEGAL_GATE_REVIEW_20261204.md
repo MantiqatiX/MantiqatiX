@@ -75,3 +75,19 @@ A production-safe first-activation flow needs a dedicated authenticated onboardi
 Also, the live `legal_publish_version` function enables required legal requirements for the published document type as part of publication. Publishing the currently-DRAFT employee agreement will therefore turn on enforcement automatically. This is an intentional but high-impact release transition and must happen only after the approved agreement text, employee-side acceptance path, and staging tests are ready.
 
 The newly added React gate is consequently a re-consent gate for active employees, not proof that first activation is complete. It must remain feature-flagged off until the dedicated pre-activation endpoint is delivered and deployed.
+
+## First-activation endpoint candidate
+
+A new source-controlled Edge Function candidate now exists at `supabase/functions/employee-legal-onboarding/index.ts` with shared authorization/version-selection helpers and tests. It:
+- verifies the bearer token using Supabase Auth and requires a confirmed email;
+- matches that email against an `INVITED` or `ACTIVE` employee roster row, rejecting a row linked to a different Auth user;
+- returns only enabled, required, published and effective EMPLOYEE_AGREEMENT versions;
+- checks the exact version and SHA-256 content hash before recording acceptance through the existing service-role-only `record_legal_consent_backend` RPC;
+- restricts browser origins through the Edge Function environment variable `EMPLOYEE_LEGAL_ALLOWED_ORIGINS`;
+- bounds request and device metadata sizes.
+
+This endpoint is a **candidate only**. It has not been deployed, has not been tested against a staging database, and requires the allow-list environment variable. The UI calls it only when `VITE_EMPLOYEE_LEGAL_CONSENT_ENABLED=true`; GitHub Pages explicitly builds with this flag false.
+
+## Staging cost gate
+
+Creating a Supabase development branch from Production requires cost confirmation. The current quoted branch compute cost is **USD 0.01344 per hour**. No branch has been created. Staging integration testing is blocked until the user confirms this recurring cost.
