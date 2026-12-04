@@ -45,6 +45,8 @@ const requiredPolicies = [
   ["stock_balances", "mnty_stock_balances_scope_select", "FOR SELECT"],
   ["inventory_transactions", "mnty_inventory_transactions_scope_select", "FOR SELECT"],
   ["inventory_transactions", "mnty_inventory_transactions_scope_insert", "FOR INSERT"],
+  ["credit_accounts", "mnty_credit_accounts_scope_select", "FOR SELECT"],
+  ["credit_periods", "mnty_credit_periods_scope_select", "FOR SELECT"],
 ];
 
 for (const [table, policy, command] of requiredPolicies) {
