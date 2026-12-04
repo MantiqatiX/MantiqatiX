@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sanitizePublicPromotionalImages, validatePromotionalImages } from "./_shared/promotional-images.mjs";
 import { mergeCatalogItemDetailsMetadata } from "./_shared/catalog-item-details.mjs";
 import { isTrustedPlatformAdminRegistryResult } from "./_shared/platform-root.mjs";
+import { catalogMembershipMatchesBranch } from "./_shared/branch-scope.mjs";
 
 type DefaultImageKind = "activity" | "product" | "service" | "cover";
 interface DefaultImageInput { name?: string | null; description?: string | null; category?: string | null; kind?: DefaultImageKind; }
@@ -326,7 +327,7 @@ Deno.serve(async (req: Request) => {
         String(m.business_id || "") === businessId ||
         (String(m.role || "").toUpperCase() === "OWNER" && !m.business_id && !m.branch_id)
       ) &&
-      (!m.branch_id || String(m.branch_id) === String(branchId || ""))
+      catalogMembershipMatchesBranch(m, branchId)
     );
     const scopedPlatformMembership = hasPlatformRootMembership;
     const hasBusinessScope = businessMemberships.length > 0 || scopedPlatformMembership;
@@ -818,10 +819,8 @@ Deno.serve(async (req: Request) => {
       );
       const hasMatchingBranchRole = businessMemberships.some((membership: any) => {
         const role = String(membership.role || "").toUpperCase();
-        if (!["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER"].includes(role)) return false;
-        return membership.branch_id
-          ? String(membership.branch_id) === String(branchId || "")
-          : role !== "MANAGER";
+        if (!["OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER", "BRANCH_MANAGER"].includes(role)) return false;
+        return catalogMembershipMatchesBranch(membership, branchId);
       });
       const itemScopeAllowed = scopedPlatformMembership ||
         (itemBranchId
