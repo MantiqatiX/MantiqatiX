@@ -42,10 +42,8 @@ for (const name of activeFunctions) {
   test(name + " uses registry-backed authorization, empty search_path and terminated SQL", () => {
     const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
     assert.notEqual(start, -1);
-    const nextSignature = sql.indexOf("\n-- Live signature:", start + 10);
-    const revoke = sql.indexOf("\nREVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend", start);
-    const ends = [nextSignature, revoke].filter((value) => value >= 0);
-    const end = ends.length ? Math.min(...ends) : sql.length;
+    const functionEnd = sql.indexOf("$function$;", start) + "$function$;".length;
+    const end = functionEnd > "$function$;".length ? functionEnd : sql.length;
     const section = sql.slice(start, end);
     assert.match(section, /SET search_path TO ''/);
     assert.match(section, /IS DISTINCT FROM 'false'/);
@@ -61,8 +59,8 @@ test("stock global-warehouse scope is registry-backed", () => {
 });
 
 test("disabled combined item-price RPC is conditionally revoked when present", () => {
-  assert.match(sql, /to_regprocedure\\([\\s\\S]*upsert_catalog_item_and_price_backend/);
+  assert.match(sql, /to_regprocedure\([\s\S]*upsert_catalog_item_and_price_backend/);
   assert.match(sql, /REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /IF v_signature IS NOT NULL THEN[\\s\\S]*pg_catalog\\.format/);
+  assert.match(sql, /IF v_signature IS NOT NULL THEN[\s\S]*pg_catalog\.format/);
   assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\\.upsert_catalog_item_and_price_backend/);
 });
