@@ -16,3 +16,8 @@ Receive API fields: `id, tenant_id, business_id, purchase_order_id, purchase_ord
 Header APIs:
 - `POST /functions/v1/erp-purchase-order-create` creates a zero-total DRAFT header.
 - `POST /functions/v1/erp-purchase-order-status` submits or approves a PO; both transitions require persisted lines and recalculate the total. Approval is restricted to OWNER/BUSINESS_OWNER/ADMIN.
+
+
+Read APIs:
+- `POST /functions/v1/erp-purchase-orders` returns a paginated, tenant/business/branch-scoped PO list.
+- `POST /functions/v1/erp-purchase-order-detail` returns one PO header, its lines, and receipt history. Both use authenticated read RPCs because direct client table access is denied by Production RLS.
