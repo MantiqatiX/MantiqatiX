@@ -104,7 +104,7 @@ BEGIN
 
     v_updated_definition := regexp_replace(
       v_definition,
-      E'^[[:blank:]]*BEGIN[[:blank:]]*$'
+      E'^[[:blank:]]*BEGIN[[:blank:]]*$',
       E'BEGIN\n  PERFORM private.mnty_assert_confirmed_user();',
       1,
       'im'
