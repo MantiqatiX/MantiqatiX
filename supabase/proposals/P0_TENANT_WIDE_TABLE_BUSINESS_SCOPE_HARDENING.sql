@@ -296,15 +296,25 @@ CREATE POLICY mnty_platform_feature_flags_scope_select
     OR public.mnty_has_business_scope(tenant_id, business_id, branch_id, true, false)
   );
 
-DROP POLICY IF EXISTS mnty_platform_feature_flags_registry_write ON public.platform_feature_flags;
-CREATE POLICY mnty_platform_feature_flags_registry_write
-  ON public.platform_feature_flags AS RESTRICTIVE FOR ALL TO authenticated
+DROP POLICY IF EXISTS mnty_platform_feature_flags_registry_insert ON public.platform_feature_flags;
+CREATE POLICY mnty_platform_feature_flags_registry_insert
+  ON public.platform_feature_flags AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (public.mnty_is_registered_platform_admin());
+
+DROP POLICY IF EXISTS mnty_platform_feature_flags_registry_update ON public.platform_feature_flags;
+CREATE POLICY mnty_platform_feature_flags_registry_update
+  ON public.platform_feature_flags AS RESTRICTIVE FOR UPDATE TO authenticated
   USING (public.mnty_is_registered_platform_admin())
   WITH CHECK (public.mnty_is_registered_platform_admin());
+
+DROP POLICY IF EXISTS mnty_platform_feature_flags_registry_delete ON public.platform_feature_flags;
+CREATE POLICY mnty_platform_feature_flags_registry_delete
+  ON public.platform_feature_flags AS RESTRICTIVE FOR DELETE TO authenticated
+  USING (public.mnty_is_registered_platform_admin());
 
 COMMENT ON POLICY mnty_advertisements_scope_select ON public.advertisements IS
   'Restricts authenticated advertisement rows to the caller business; public ad delivery remains through the bounded public RPC.';
 COMMENT ON POLICY mnty_orders_scope_select ON public.orders IS
   'Preserves customer/assigned-partner access and scopes business-member access to the matching business and branch.';
-COMMENT ON POLICY mnty_platform_feature_flags_registry_write ON public.platform_feature_flags IS
+COMMENT ON POLICY mnty_platform_feature_flags_registry_update ON public.platform_feature_flags IS
   'Platform feature-flag writes require private.platform_admins registry authority; membership labels are not root authority.';
