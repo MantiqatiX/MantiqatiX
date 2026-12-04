@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabaseClient';
-import { getSupabaseMembershipDisplayRoles, isSupabaseProviderOwnerMembership } from '../../lib/supabaseMemberships';
+import {
+  getSupabaseMembershipDisplayRoles,
+  isSupabaseProviderOwnerMembership,
+} from '../../lib/supabaseMemberships';
 
 const ROLE_LABELS: Record<string, string> = {
   CUSTOMER: 'عميل',
