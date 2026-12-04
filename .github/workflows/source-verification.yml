@@ -22,6 +22,10 @@ on:
       - 'src/components/public/BusinessEmployeesPanel*'
       - 'src/lib/businessBranchAdminClient*'
       - 'src/lib/platformAdminAuth*'
+      - 'src/lib/platformAdminConsoleClient.ts'
+      - 'src/components/admin/PlatformAdminConsole.tsx'
+      - 'src/components/Navbar.tsx'
+      - 'src/App.tsx'
       - 'src/lib/catalogAdminClient.ts'
       - 'src/lib/aiStudioWorkspaceEngine*'
       - 'src/lib/aiStudioLocalProjects*'
@@ -29,6 +33,8 @@ on:
       - 'src/lib/aiStudioSyntax*'
       - 'src/components/admin/SyntaxHighlightedEditor.tsx'
       - 'src/lib/publicPagesDirectory*'
+      - 'docs/P4_SUPER_ADMIN_CONSOLE_RELEASE_GATE_20261204.md'
+      - 'docs/p4-super-admin/**'
   workflow_dispatch:
 
 permissions:
@@ -166,6 +172,21 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
+
+      - name: Test platform admin console authorization and read-only contract
+        run: node --test supabase/functions/platform-admin-console/index.test.mjs
+
+      - name: Test platform admin business command validation
+        run: node --test supabase/functions/platform-admin-console/_shared/commands.test.mjs
+
+      - name: Test platform admin tenant isolation markers
+        run: node --test supabase/functions/platform-admin-console/_shared/tenant-scope.test.mjs
+
+      - name: Test text-safe membership admin RPC proposal
+        run: node --test supabase/proposals/20261204_mnty_platform_admin_manage_membership_text.test.mjs
+
+      - name: Type-check platform admin console Edge Function
+        run: deno check --no-lock supabase/functions/platform-admin-console/index.ts
       - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 

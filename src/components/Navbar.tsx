@@ -51,6 +51,7 @@ export const Navbar: React.FC = () => {
 
   const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const { isAdmin, isMerchant, isCustomer, canViewMerchantTools } = rolePermissions;
+  const isPlatformRoot = authSession.supabasePlatformAdminVerified === true;
   const showLoginAction = shouldShowNavbarLogin(authSession.role, authSession.supabaseUserId);
   const accountDisplayName = authSession.supabaseUserProfile?.fullName || authSession.userEmail || 'المستخدم';
 
@@ -100,7 +101,7 @@ export const Navbar: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center gap-2 text-[11px]">
-                {isAdmin ? (
+                {(isAdmin || isPlatformRoot) ? (
                   <button
                     type="button"
                     onClick={() => setCurrentView('super_admin')}
@@ -151,11 +152,11 @@ export const Navbar: React.FC = () => {
             )}
 
             {/* Merchant & Admin Dashboard Quick Access */}
-            {canViewMerchantTools && (
+            {(canViewMerchantTools || isPlatformRoot) && (
               <button
                 type="button"
                 onClick={() => {
-                  if (isAdmin) {
+                  if (isAdmin || isPlatformRoot) {
                     setCurrentView('super_admin');
                   } else {
                     setCurrentView('merchant_admin');

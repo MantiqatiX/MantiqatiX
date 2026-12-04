@@ -112,8 +112,21 @@ assert.ok(appContext.includes("supabaseClient.auth.onAuthStateChange") &&
 assert.ok(appContext.includes("role: 'guest'") &&
   appContext.includes('never inherit an old browser role'),
   'Supabase identity must reset browser workspace roles to guest before server-side registry verification');
-assert.ok(read('src/App.tsx').includes('if (isDashboardView && !canViewMerchantTools)'),
-  'Unprivileged users must not retain merchant or admin dashboard routes');
+const appRoutes = read('src/App.tsx');
+assert.ok(appRoutes.includes("if (isDashboardView && !canViewMerchantTools && !hasVerifiedPlatformAdminConsole)") &&
+  appRoutes.includes("currentView === 'super_admin' && authSession.supabasePlatformAdminVerified === true") &&
+  appRoutes.includes("hasVerifiedPlatformAdminConsole ? <PlatformAdminConsole /> : <UnifiedEnterpriseDashboard />"),
+  'Only a session verified by the private platform-admin registry may open the isolated Super Admin console');
+const navbar = read('src/components/Navbar.tsx');
+assert.ok(navbar.includes('authSession.supabasePlatformAdminVerified === true') &&
+  navbar.includes('(canViewMerchantTools || isPlatformRoot)') &&
+  navbar.includes('(isAdmin || isPlatformRoot)'),
+  'The Super Admin navigation entry must require verified platform-root state');
+const publicLanding = read('src/components/public/PublicDirectoryLanding.tsx');
+assert.ok(publicLanding.includes("client.rpc('mnty_platform_admin_list_custom_roles'") &&
+  publicLanding.includes('isPlatformAdminConsoleOpen && isPlatformAdminVerified') &&
+  publicLanding.includes('{isPlatformAdminVerified && <button'),
+  'The deployed public Pages entrypoint must expose the console only after private-registry verification');
 
 const contextLogin = appContext.slice(
   appContext.indexOf('const loginAsAdmin = async'),
