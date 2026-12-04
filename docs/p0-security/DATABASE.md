@@ -44,9 +44,10 @@ Additional tenant-wide DML policy predicates exist on `businesses`, `branches`, 
 
 ## Financial scope findings
 
-- `credit_accounts_finance_read` and `credit_periods_finance_read` match tenant/business and finance roles but do not exclude branch-scoped memberships from business-level credit records. The RLS proposal adds restrictive business-wide scope guards.
-- `wallet_accounts_finance_read` and `wallet_transactions_finance_read` currently match tenant and finance roles without binding to business or owner scope.
-- Both wallet tables currently contain 0 rows. `wallet_accounts.owner_type` is constrained to CUSTOMER, MERCHANT, PARTNER or SYSTEM, but the current owner_id mapping and expected visibility for each owner type have not been verified. Do not launch/populate wallet accounts until this mapping is specified and owner-type RLS is tested.
+- `credit_accounts_finance_read` and `credit_periods_finance_read` do not exclude branch-scoped memberships from business-level credit records. The RLS proposal adds restrictive business-wide guards.
+- `wallet_accounts_finance_read` and `wallet_transactions_finance_read` currently authorize by tenant and finance role only, with no business/branch predicate.
+- Both wallet tables currently contain 0 rows. `wallet_accounts.owner_type` is constrained to CUSTOMER, MERCHANT, PARTNER or SYSTEM, but `owner_id` has no verified FK or canonical mapping to businesses, customer identities or partner records.
+- Until that owner mapping is confirmed, the proposal restricts wallet reads to registered platform admins or tenant-wide OWNER/ADMIN/FINANCE/ACCOUNTANT/FINANCE_MANAGER memberships with no business or branch scope. Business- and branch-scoped finance membership is denied rather than being given tenant-wide wallet visibility.
 
 ## Business ownership trigger
 
@@ -71,7 +72,9 @@ The current `public.is_platform_admin()` function returns true for any ACTIVE me
 - `catalog_items` contains tenant, business and branch identifiers.
 - `catalog_item_prices` and `catalog_item_options` reference catalogue items.
 - `warehouses`, `stock_balances` and `inventory_transactions` contain tenant/business/branch scope columns.
+- `credit_accounts` and `credit_periods` are business-level and have no branch identifier.
+- `wallet_accounts` and `wallet_transactions` are tenant-level; the owner mapping is not enforced by a foreign key.
 
 ## Migration status
 
-The database reports 328 applied migrations, latest version `20261203195847`. All five SQL proposals are not recorded in Production migration history. They must not be applied until staging tests and migration-history reconciliation are complete.
+The database reports 328 applied migrations, latest version `20261203195847`. All six SQL proposals are not recorded in Production migration history. They must not be applied until staging tests and migration-history reconciliation are complete.
