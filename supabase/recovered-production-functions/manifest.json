@@ -349,6 +349,36 @@
       "files": [
         "index.ts"
       ]
+    },
+    {
+      "slug": "health",
+      "version": 5,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "eb858c83041a3237147de87dc1a2bc4acf0999c6d7ba9aa9dbefba65132e38d0",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "mnty-push-dispatch",
+      "version": 5,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "3a3cb93a869e11bce2ab12eca2171434e6809cc63babcdf4ff8a5864d2c4aaa9",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "public-catalog",
+      "version": 14,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "652272d7b91a9afc012fa9eb385e327721625e0560712e4cf6d345c251d35712",
+      "files": [
+        "index.ts",
+        "_shared/public-price-visibility.mjs",
+        "_shared/public-contact-visibility.mjs",
+        "_shared/promotional-images.mjs"
+      ]
     }
   ]
 }
