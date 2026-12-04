@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { isNonProductionTenant } from "./tenant-scope.mjs";
+
+test("blocks DEMO tenants identified by environment even when names and IDs overlap production", () => {
+  assert.equal(isNonProductionTenant({
+    id: "MNTY-PLATFORM",
+    name: "MantiqatiX DEMO",
+    code: "MNTY-DEMO",
+    status: "ACTIVE",
+    settings: { environment: "DEMO", synthetic_data_only: true },
+  }), true);
+});
+
+test("blocks synthetic data and explicit non-production flags", () => {
+  for (const flag of ["synthetic_data_only", "is_demo", "is_test", "is_preview", "is_sandbox"]) {
+    assert.equal(isNonProductionTenant({ id: "tenant-1", name: "Tenant", settings: { [flag]: true } }), true, flag);
+  }
+});
+
+test("blocks non-production identifiers and environment labels", () => {
+  for (const marker of ["TEST", "ISOLATION", "DEMO", "SANDBOX", "STAGING", "PREVIEW", "DEVELOPMENT", "QA", "UAT"]) {
+    assert.equal(isNonProductionTenant({ id: "tenant-" + marker, settings: {} }), true, marker);
+    assert.equal(isNonProductionTenant({ id: "tenant-1", settings: { environment: marker } }), true, marker);
+  }
+});
+
+test("allows the observed Production tenant when its explicit environment flags are not set", () => {
+  assert.equal(isNonProductionTenant({
+    id: "MNTY-PLATFORM",
+    name: "MNTY Platform",
+    code: "MNTY",
+    status: "ACTIVE",
+    settings: { synthetic_data_only: false, environment: "production" },
+  }), false);
+});
+
+test("fails closed for malformed tenant metadata", () => {
+  assert.equal(isNonProductionTenant(null), true);
+  assert.equal(isNonProductionTenant([]), true);
+});
