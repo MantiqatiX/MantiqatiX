@@ -3,26 +3,32 @@
 ## Automated coverage present
 `src/lib/publicPagesDirectory.test.ts` covers the public payload contract, publication eligibility, contact-consent gating, branch selection, share URL construction, coordinate consent, distance sorting, public price visibility, search corpus construction, token matching, Arabic normalization (including Quranic annotation marks), launch flags and public-text sanitization.
 
-## Latest post-synchronization exact-head CI evidence — 2026-12-04
-- PR #163 post-sync head: `4d73bfbac595ac8fef7029b5132a51a83befe021`.
-- Source-verification workflow: PASS (run `47274896785`).
-- Public directory regression suite: 21/21 passed, 0 failed. The workflow executed `node --import tsx --test src/lib/publicPagesDirectory.test.ts`; coverage includes Arabic spelling variants, diacritics, tatweel, Arabic/Persian digits, Persian Kaf, branch search and order-independent token matching.
+## Previous implementation CI evidence
+The same P2 implementation was executed successfully on the prior feature head `b778a05444e4fd7cc923159e0838ebc8708cdc1b`:
+- Source-verification workflow: PASS (run `47275535515`).
+- Public directory regression suite: 21/21 passed, 0 failed.
 - TypeScript validation (`tsc --noEmit` via `npm run lint`): PASS.
 - Production Vite build: PASS.
-- GitHub Pages build workflow: PASS (run `47274896794`). The Pages configuration, artifact upload and deploy steps were skipped for this pull-request event; this is not a production deployment and does not publish the unmerged feature branch.
-- Build warning remains: main JavaScript bundle is 2,787.67 kB minified / 679.14 kB gzip, above Vite's 500 kB warning threshold. Build success does not resolve this performance concern.
-- A Vite warning also reports `node:crypto` externalized for browser compatibility from `src/utils/masterProductionDirectiveEngine.ts`; investigate its browser-runtime impact separately.
+- GitHub Pages PR workflow build job: PASS (run `47275535509`); configuration, artifact upload and deploy steps were skipped for the pull-request event.
+- Build warning: main JavaScript bundle 2,787.67 kB minified / 679.14 kB gzip, above Vite's 500 kB warning threshold.
+- Vite also reported `node:crypto` externalized for browser compatibility from `src/utils/masterProductionDirectiveEngine.ts`.
+
+## Replacement PR #214 validation status
+- Branch: `feat/p2-public-directory-arabic-search-normalization-20261204-finalsync`.
+- Exact head: `946dfb1d27249a5e62b5b25ca30beddc74e20033`.
+- Based directly on current `main` commit `615c3755f3616f049df1bd3c999bff49b100b669`; compare reports 0 commits behind.
+- Source-verification run `47278027422`: queued at last check.
+- GitHub Pages PR workflow run `47278027322`: queued at last check.
+- The prior implementation CI is useful evidence, but does not replace exact-head CI for PR #214.
 
 ## Not yet verified
+- Exact-head CI on PR #214 after the latest mainline security changes.
 - Supabase integration and RLS tests against a live isolated test project.
 - Cross-tenant visibility tests with multiple isolated tenants and anonymous callers.
-- Browser E2E, responsive viewport and accessibility checks against this exact Arabic-search PR head. A separate browser-acceptance PR is not evidence that this exact head was browser-tested.
+- Browser E2E, responsive viewport and accessibility checks against the exact final PR head.
 - Real geolocation permission/denial scenarios across supported browsers.
 - Production bundle performance budget and code-splitting remediation.
-- Live production smoke test that specifically demonstrates the Arabic-normalization change after it is merged and deployed.
+- Live production smoke test demonstrating Arabic normalization after merge and deployment.
 
 ## Acceptance gate
-The post-sync source-verification, public-directory regression suite, TypeScript check and production build have passed on the exact recorded head. Still require final human review/approval and merge before considering the feature integrated. Production deployment remains a separate explicit approval. Do not interpret a successful PR Pages build as a live deployment.
-
-## Mainline synchronization — 2026-12-04
-The feature branch was synchronized with current `main` commit `fa02325092c731844d6fbc689067a1a16853f053` using a non-destructive two-parent merge commit `c09d5a273e31324c4c96e8fa57b6e8653dc6e3f3`. The P2 change set remains limited to the public-directory implementation/tests and its module documentation; unrelated mainline MantiGO security-proposal changes were preserved. Post-sync exact-head CI completed successfully as recorded above.
+Require successful source-verification and build workflows on the exact PR #214 head, final human review/approval, and merge before considering the feature integrated. Production deployment remains a separate explicit approval. A successful PR Pages build is not a live deployment.
