@@ -53,9 +53,11 @@ serve(async (req) => {
     serviceRoleKey,
     { auth: { persistSession: false, autoRefreshToken: false } },
   )
+  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? ""
+  if (!supabaseUrl || !serviceRoleKey || !publicKey) return json({ error: "Server configuration error" }, 500)
   const supabaseUser = createClient(
     supabaseUrl,
-    serviceRoleKey,
+    publicKey,
     {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: authHeader } },
@@ -272,7 +274,7 @@ serve(async (req) => {
     if (!body) return json({ error: "Invalid JSON body" }, 400)
     const { orderId, provider, idempotencyKey } = body
     if (provider !== "CASH_ON_DELIVERY") return json({ error: "Only CASH_ON_DELIVERY is enabled in production" }, 400)
-    if (!orderId || !idempotencyKey || String(idempotencyKey).length > 200) return json({ error: "orderId and idempotencyKey are required" }, 400)
+    if (!orderId || !idempotencyKey || String(idempotencyKey).length > 128) return json({ error: "orderId and idempotencyKey are required" }, 400)
 
     const { data: order, error: orderError } = await supabaseAdmin.from("orders")
       .select("id,tenant_id,business_id,branch_id,total,currency,customer_id").eq("id", orderId).single()
@@ -292,21 +294,28 @@ serve(async (req) => {
       .eq("provider", "CASH_ON_DELIVERY").eq("is_enabled", true).limit(1).maybeSingle()
     if (!configuredMethod) return json({ error: "Cash payment is not enabled for this tenant" }, 409)
 
-    const newIntent = {
-      id: crypto.randomUUID(),
-      tenant_id: order.tenant_id,
-      order_id: order.id,
-      amount: order.total,
-      currency: order.currency,
-      status: "CREATED",
-      provider: "CASH_ON_DELIVERY",
-      payment_method: "CASH_ON_DELIVERY",
-      idempotency_key: String(idempotencyKey),
+    const { data: created, error: createError } = await supabaseUser.rpc("create_payment_intent_backend", {
+      p_tenant_id: order.tenant_id,
+      p_order_id: order.id,
+      p_amount: order.total,
+      p_currency: order.currency,
+      p_provider: "CASH_ON_DELIVERY",
+      p_payment_method: "CASH_ON_DELIVERY",
+      p_idempotency_key: String(idempotencyKey),
+    })
+    if (createError || !created?.id) {
+      const message = createError?.message ?? ""
+      const code = message.match(/(IDEMPOTENCY_CONFLICT|PAYMENT_METHOD_NOT_ENABLED|ORDER_NOT_PAYABLE|TENANT_ACCESS_DENIED|ORDER_ACCESS_DENIED|UNAUTHENTICATED)/)?.[1] ?? "PAYMENT_INTENT_CREATE_FAILED"
+      const status = code === "TENANT_ACCESS_DENIED" || code === "ORDER_ACCESS_DENIED" ? 403
+        : code === "UNAUTHENTICATED" ? 401
+        : code === "IDEMPOTENCY_CONFLICT" || code === "PAYMENT_METHOD_NOT_ENABLED" || code === "ORDER_NOT_PAYABLE" ? 409
+        : 400
+      return json({ error: code }, status)
     }
-    const { data, error } = await supabaseAdmin.from("payment_intents")
-      .upsert(newIntent, { onConflict: "tenant_id,idempotency_key" }).select().single()
-    if (error) return json({ error: "Failed to create payment intent" }, 500)
-    return json(data)
+    const { data: intent, error: intentError } = await supabaseAdmin.from("payment_intents")
+      .select("*").eq("id", created.id).single()
+    if (intentError || !intent) return json({ error: "Payment intent created but could not be loaded" }, 500)
+    return json({ ...intent, idempotent: created.idempotent === true })
   }
 
   const paymentIntentMatch = path.match(/^\/api\/v1\/payments\/intents\/([^/]+)$/)
