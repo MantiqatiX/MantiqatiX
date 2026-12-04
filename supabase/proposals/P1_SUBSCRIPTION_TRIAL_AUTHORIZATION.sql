@@ -87,8 +87,8 @@ BEGIN
        OR v_subscription.tier_code IS DISTINCT FROM v_tier_code
        OR v_subscription.billing_cycle IS DISTINCT FROM 'TRIAL'
        OR v_subscription.sector IS DISTINCT FROM v_sector
-       OR v_subscription.ends_at - v_subscription.starts_at
-          IS DISTINCT FROM pg_catalog.make_interval(days => p_trial_days) THEN
+       OR round(extract(epoch FROM (v_subscription.ends_at - v_subscription.starts_at)) / 86400)::integer
+          IS DISTINCT FROM p_trial_days THEN
       RAISE EXCEPTION 'SUBSCRIPTION_IDEMPOTENCY_MISMATCH';
     END IF;
     RETURN v_subscription;
