@@ -128,3 +128,27 @@ The new source changes are still a draft candidate. No database writes, Edge Fun
 
 
 A second read-only membership aggregate found two existing active memberships without a business scope: one `EMPLOYEE` and one `STAFF`. The candidate SQL helper will reject an activation transition for either row while the employee requirement is enabled, because a NULL business ID bypasses sector filtering in the current effective-version resolver. These two legacy memberships require an explicit ownership/business-scope decision before the requirement is enabled; do not backfill them automatically.
+
+
+## Transactional idempotent consent RPC proposal (source-only)
+
+A further read-only review of the live `record_legal_consent_backend` confirmed that every call inserts a fresh `user_consents` row and a `consent_audit_log` row. There is no unique key for (user, document, version), so client-side pre-reads cannot prevent duplicate writes under concurrency.
+
+A second review-only SQL proposal, `supabase/proposals/P3_EMPLOYEE_LEGAL_CONSENT_IDEMPOTENT_RPC.sql`, now sketches a replacement RPC:
+- service_role execution only; browser roles are explicitly revoked;
+- requires a confirmed, non-anonymous Auth identity and an eligible invitation/active roster row matching the Auth email and business scope;
+- serializes same-user/document/version attempts with a transaction-scoped advisory lock;
+- locks the exact legal document and version rows against concurrent publication, then re-resolves the effective version and verifies audience, business sector, and 64-character content hash;
+- returns the existing accepted EMPLOYEE consent without adding a second consent or audit row;
+- writes the consent and matching audit event in the same database transaction for first acceptance;
+- bounds device metadata and session identifier sizes in the database as well as in the Edge Function.
+
+The Edge Function candidate now calls this RPC with the selected business scope and the exact supported parameter list. It no longer calls the generic non-idempotent consent RPC.
+
+A static contract suite was added at `supabase/proposals/P3_EMPLOYEE_LEGAL_CONSENT_IDEMPOTENT_RPC.test.mjs` and wired into source-verification CI. This only verifies source contracts; it does not prove PL/pgSQL compilation, lock behavior, row-level authorization, or concurrency semantics. The proposal still requires PostgreSQL integration tests in isolated staging before it can become a migration.
+
+## Additional known limitations
+
+- The candidate assumes the employee roster row remains the authoritative pre-membership invitation record. This must be confirmed against the final invitation lifecycle and any invitation-expiry/revocation policy.
+- The current Production legal publisher automatically enables required requirements on publication. The agreement cannot be published as a harmless content-only action.
+- The current Production businesses have unset sector metadata; global agreements with empty sector scope work, but sector-specific agreements must remain blocked until each business sector is correctly classified.
