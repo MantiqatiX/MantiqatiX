@@ -47,3 +47,15 @@ Pull request: #157 — registry-gated Super Admin console
 7. Request explicit production release approval before any production function deployment or mutating operation.
 
 **P4 is not complete.** PR #157 now includes the first audited business lifecycle actions, but the rest of the management modules remain read-only or blocked pending safe server contracts. Orders, inventory, accounting, commissions, wallets, Paymob, settlements, and webhooks remain separate P4/P5 integration work and must not be represented as delivered by this PR.
+
+
+## Continuation checkpoint — 2026-12-04
+
+- Added a dedicated `docs/p4-super-admin/` module pack: README, architecture, implementation, database, security, testing, production-readiness and changelog.
+- Added a shared non-production tenant predicate. It fails closed for explicit `synthetic_data_only`, `is_demo`, `is_test`, `is_preview`, `is_sandbox` flags and for DEV/DEVELOPMENT/TEST/TESTING/QA/UAT/ISOLATION/DEMO/SANDBOX/STAGING/PREVIEW markers in tenant identifiers and environment metadata.
+- This closes a concrete DEMO isolation gap: the DEMO project reports the same tenant ID as Production but sets `settings.environment=DEMO` and `settings.synthetic_data_only=true`; the prior heuristic did not inspect those flags.
+- Business-ID resolution is now performed only for OVERVIEW and LIST_SUBSCRIPTIONS, not for user/content/taxonomy/audit/business list requests.
+- The admin UI now ignores stale tab responses, uses the server total for pagination (important when multiple memberships belong to one user), and exposes membership IDs plus tenant/business/branch scope in the read-only user view.
+- Production schema inspection: `user_memberships.id` is varchar; 18 of 34 current IDs are not UUID-shaped. The deployed UUID-based membership RPC is therefore not enabled by this console. The text-ID proposal remains unapplied.
+- Local focused tenant-scope helper tests: 6/6 passed. Exact-head CI for the latest code commit must complete before any verification claim. The later documentation-only commits do not alter application code.
+- The Production tenant was read-only inspected as `MNTY-PLATFORM`, active, with no synthetic-data flag. The DEMO tenant is `MNTY-PLATFORM`, active, `environment=DEMO`, `synthetic_data_only=true`. No production or DEMO writes were performed.
