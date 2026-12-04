@@ -39,6 +39,6 @@ test('provider errors never become a false success', async () => {
 });
 test('workspace uses P5 Edge Functions and does not write directly to operational tables', async () => {
   const source = await readFile(new URL('../components/merchant/PurchaseOrdersWorkspace.tsx', root), 'utf8');
-  for (const name of ['erp-purchase-orders','erp-purchase-order-detail','erp-purchase-order-create','erp-purchase-order-item','erp-purchase-order-status','erp-purchase-receive']) assert.ok(source.includes(name), name);
-  assert.doesNotMatch(source, /\.from\(['"](erp_purchase_orders|erp_purchase_order_items|erp_purchase_receipts|stock_balances|inventory_transactions)['"]\)\s*\.(insert|update|upsert|delete)/);
+  for (const name of ['erp-purchase-orders','erp-purchase-order-detail','erp-purchase-order-create','erp-purchase-order-item','erp-purchase-order-status','erp-purchase-receive','erp-purchase-order-lookups']) assert.ok(source.includes(name), name);
+  assert.doesNotMatch(source, /\.from\(['"](erp_purchase_orders|erp_purchase_order_items|erp_purchase_receipts|stock_balances|inventory_transactions|catalog_items|warehouses)['"]\)/);
 });
