@@ -33,6 +33,16 @@ A read-only comparison found **40** authenticated-callable SECURITY DEFINER func
 
 A read-only count of `auth.users` currently reports **0 anonymous users** and 9 confirmed users. This is only an observed data count; it does not prove the Auth anonymous-sign-in setting is disabled. These functions need explicit confirmed-user hardening where the product contract requires confirmed accounts, followed by staging tests and client/Edge call-site verification.
 
+## MantiGO ledger contract mismatch
+
+The live `mantigo_financial_ledger` table has `gross_amount`, `commission_amount`, and `captain_net_amount`; it does not have `amount` or `captain_amount`.
+
+Two authenticated SECURITY DEFINER RPCs still reference the absent legacy columns:
+- `get_mantigo_admin_financial_report_backend` references `l.amount` and `l.captain_amount`. PR #180 now contains the corrected source proposal, but the proposal is not applied to Production.
+- `get_mantigo_captain_earnings_backend` references the same absent legacy columns. PR #188 includes a source-only corrected definition using the live ledger columns and adds the confirmed-user guard.
+
+Calls to these functions are expected to fail at runtime until the corrected definitions are applied through a reconciled, staging-validated migration. No ledger data was modified during this audit.
+
 ## Matrimony privacy finding
 
 Production RLS currently permits every non-anonymous authenticated user to SELECT `matrimony_profiles`. The table contains direct and guardian contact phone columns. Existing `matrimony_profiles_select` is effectively a signed-in-session check, not an owner check. This is a P0 privacy exposure.
