@@ -8,6 +8,8 @@
   - Owner catalogue mutation guard unit tests: success.
   - TypeScript validation and static build: success.
 - Production database schema, RLS, trigger, function and advisor inventories were read without changing data or schema.
+- The P0 business/branch RLS proposal compiled and passed a role-scope matrix inside a DEMO transaction that was rolled back: manager assigned-branch read/write, cross-branch and cross-business denial, global-catalogue read allowance, global-warehouse denial, staff read-only behavior, nonmember denial, and direct business/branch RLS reads.
+- The P0 owner/provider activation proposal exposed two additional integration constraints during DEMO testing: the BEFORE legal gate must see the owner before activation, and DEMO's null-safe membership index requires one canonical membership row. The provider RPC proposal was revised accordingly; its end-to-end transaction test is pending rerun.
 - Five deployed Edge Function source snapshots were recovered into the repository; registry checks were added to four functions, and the existing branch-admin function was updated.
 
 ## Added source-level tests
@@ -18,6 +20,7 @@ node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
 node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
 node --test supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.test.mjs
 node --test supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.test.mjs
+node --test supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.test.mjs
 node --test supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.test.mjs
 node --test supabase/functions/platform-admin-registry-contract.test.mjs
 node --test supabase/functions/business-branch-admin/authorization.test.mjs
@@ -32,8 +35,9 @@ Source verification type-checks the recovered `catalog-platform-admin`, `busines
 ## Not yet tested
 
 - The latest PR head has no GitHub Actions check runs available; source verification previously failed because the RLS test expected a phrase different from the SQL proposal. That assertion was corrected, and wallet-scope assertions were added after the last failed run.
-- No SQL proposal has been executed against a staging database.
-- No cross-business or cross-branch authenticated integration tests have run.
+- No SQL proposal has been persistently applied to a staging database; the DEMO SQL checks used explicit BEGIN/ROLLBACK transactions.
+- No live PostgREST browser/API end-to-end test has run.
+- No cross-tenant production-like data matrix exists in DEMO; its current fixture has one business and one branch.
 - No direct PostgREST negative/positive test matrix has run.
 - No staging registration test has proved pending businesses remain unowned until approval.
 - No staging provider-onboarding test has proved provider owner receives BUSINESS_OWNER membership without a fixed-account membership.
@@ -57,7 +61,7 @@ Source verification type-checks the recovered `catalog-platform-admin`, `busines
 
 Business-flow tests:
 1. Pending `business-register`: no temporary fixed-account owner; requester becomes BUSINESS_OWNER only after approval.
-2. Provider onboarding: provider `owner_user_id` receives BUSINESS_OWNER membership in the same transaction.
+2. Provider onboarding: business is inserted INACTIVE; provider profile and a single BUSINESS_OWNER membership with provider permissions are created; legal activation succeeds only after the owner exists. The deferred owner trigger preserves the explicit membership.
 3. Active business with no explicit owner and no provider owner: transaction fails closed.
 4. Existing active owner membership: trigger leaves it unchanged.
 5. Business-scoped OWNER/ADMIN cannot list or approve tenant-wide requests.
