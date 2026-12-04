@@ -97,13 +97,17 @@ BEGIN
     )
   );
 
+  -- Read requirement configuration without row locks. The live publisher locks
+  -- the draft version and document before updating legal_requirements. Locking
+  -- requirements first here would invert that order and can deadlock with a
+  -- concurrent legal_publish_version call. The activation trigger remains the
+  -- final authority and re-evaluates the current requirement state at activation.
   FOR v_req IN
     SELECT r.document_type, r.target_audience
     FROM public.legal_requirements AS r
     WHERE r.action_key = 'EMPLOYEE_ACTIVATION'
       AND r.enabled IS TRUE
       AND r.required IS TRUE
-    FOR SHARE
   LOOP
     IF upper(coalesce(v_req.target_audience, '')) NOT IN ('EMPLOYEE', 'ALL') THEN
       RAISE EXCEPTION 'LEGAL_REQUIREMENT_AUDIENCE_MISMATCH';
