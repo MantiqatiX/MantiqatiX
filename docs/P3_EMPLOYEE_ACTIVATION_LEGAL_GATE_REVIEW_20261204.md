@@ -200,3 +200,25 @@ The source fix now:
 - retains all existing fail-closed validation for missing IDs, invalid version numbers, empty content, and malformed SHA-256 hashes.
 
 The test suite now includes both identical-duplicate and conflicting-duplicate cases. The six focused tests were executed locally with Node 22 using the current source and all **6/6 passed**. GitHub Actions was not rerun for this fix to honor the zero-cost constraint. The earlier CI run remains recorded as failed; this local result is not represented as an Actions pass.
+
+
+## Migration-source repository correction — 2026-12-04
+
+The earlier note that this mirror repository tracks only four SQL migration files is accurate for `MantiqaTiX/mantiqatiX`, but it is not the complete deployment-source inventory. The canonical application/deployment repository is `MantiqaTiX/Manty`; its current migration recovery track is PR [#1245](https://github.com/MantiqaTiX/Manty/pull/1245).
+
+Read-only checks against that repository and the live Production migration ledger establish:
+- The recovery branch `audit/p1-backend-live-recheck-20261203` contains 272 files under `supabase/migrations`.
+- Production has 328 applied migration rows.
+- PR #1245 reports 0/89 exact required source version IDs matched to the Production ledger. It recovered 11 later live SQL statements exactly, but this is not full migration-history reconciliation.
+- The live Production ledger contains 17 `phase30_legal_*` migrations dated 2026-09-21, including the legal engine, publish/gates, business gate, audit bridge, CMS grants, auto-enforcement, consent backend, ACL, search-path and private-admin hardening. Those exact `phase30_legal_*` source filenames are not present in the checked 272-file recovery branch. Later legal migrations RC481, RC482, RC483 and RC924 are present but do not replace the missing initial legal engine history.
+
+Therefore, the legal migration provenance blocker remains, but its accurate description is: **the mirror has four tracked migration files; the canonical deployment repository has a larger but still unreconciled source set; the live legal-engine migration sequence is not fully recovered by the current branch.** Do not generate a final P3 migration from the mirror or assume the 272-file recovery branch is a complete baseline.
+
+The live Production function/trigger definitions were re-read (read-only):
+- `trg_legal_employee_activation` is `BEFORE UPDATE OF status` only on `public.user_memberships`.
+- Its deployed function calls `legal_assert_action(NEW.user_id, 'EMPLOYEE_ACTIVATION', NEW.business_id)`; the helper rejects a distinct authenticated actor/employee subject mismatch.
+- `mnty_business_employee_upsert` creates or updates the membership inside its transaction; the first ACTIVE membership insert is not covered by the current trigger.
+- `legal_effective_version(text,text,uuid)` has `search_path=public`, and a NULL business ID bypasses sector filtering.
+- `legal_publish_version` updates the version, document, and then enables matching required legal requirements. Publishing the employee agreement remains an enforcement transition.
+
+This evidence supports the P3 trigger-gap diagnosis but does not replace recovery of the exact legal migration sources or PostgreSQL integration testing.
