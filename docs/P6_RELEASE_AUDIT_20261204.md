@@ -373,3 +373,10 @@ No advisor remediation was applied. All findings remain read-only and are classi
 ### Migration ledger recheck — latest Production snapshot
 
 The live Supabase migration list still contains **328 applied rows**, from `20260808000000` through `20261203195847`. The deployment repository's current reconciliation PR #1245 still reports **0/89 required source version IDs** matching the Production ledger by exact version identity, while recovering 11 later SQL statements exactly. This is an identity/provenance gap; it does not prove every migration effect is absent, and it does not authorize replaying or renaming historical migrations. Full migration-source reconstruction and forward-replay validation remain P1 release blockers. No migration was applied.
+
+
+## Historical migration provenance recovery — 2026-12-04
+
+The separate deployment repository `MantiQatiX/Manty`, Draft/open PR #1245, now contains 18 exact Phase 30 legal migration files recovered from Production's `supabase_migrations.schema_migrations.statements[1]`. Each recovered file was re-read from GitHub and compared character-for-character with the live stored statement: 18/18 exact. The migration-chain and Production verification source now check the recovered historical files. No migration was replayed.
+
+This does not clear the post-RC424 migration gate. Its JSON manifest lists 96 required version IDs while the static contract and migration-chain validator list 89; seven IDs remain outside those static lists. Two of the seven are present in the live ledger and five are absent from the live ledger and have no source files on the branch. The 96-version ledger check still reports 94 absent IDs. This count/provenance mismatch remains BLOCKED pending explicit reconciliation.
