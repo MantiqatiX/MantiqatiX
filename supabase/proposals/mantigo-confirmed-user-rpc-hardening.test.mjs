@@ -49,6 +49,33 @@ test("proposal verifies identity, ACL, ownership and exact PL/pgSQL SECURITY DEF
 
 test("guard is injected before existing business logic without changing signatures or ACL statements", () => {
   assert.match(sql, /regexp_replace\([\s\S]*PERFORM private\.mnty_assert_confirmed_user\(\)/);
+  assert.ok(sql.includes("E'^([[:blank:]]*)BEGIN[[:blank:]]*
+  assert.match(sql, /EXECUTE v_updated_definition/);
+  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\./);
+  assert.doesNotMatch(sql, /REVOKE ALL ON FUNCTION public\./);
+  assert.match(sql, /accept_mantigo_bid_backend -> lock_mantigo_fare_backend/);
+});
+
+test("captain earnings uses the live Production ledger column names", () => {
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.get_mantigo_captain_earnings_backend(");
+  const end = sql.indexOf("$function$;", start);
+  const body = sql.slice(start, end);
+  assert.ok(start >= 0);
+  assert.ok(body.includes("PERFORM private.mnty_assert_confirmed_user();"));
+  assert.ok(body.includes("sum(l.gross_amount)"));
+  assert.ok(body.includes("sum(l.commission_amount)"));
+  assert.ok(body.includes("sum(l.captain_net_amount)"));
+  assert.ok(!body.includes("l.amount"));
+  assert.ok(!body.includes("l.captain_amount"));
+});
+
+test("proposal is rollback-scoped, review-only and non-destructive", () => {
+  assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
+  assert.match(sql, /BEGIN;[\s\S]*ROLLBACK;/);
+  assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
+});
+"), "inject only on the PL/pgSQL BEGIN line");
+  assert.ok(sql.includes("'im'"), "match BEGIN case-insensitively across lines");
   assert.match(sql, /EXECUTE v_updated_definition/);
   assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\./);
   assert.doesNotMatch(sql, /REVOKE ALL ON FUNCTION public\./);
