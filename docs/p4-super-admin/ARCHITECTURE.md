@@ -18,7 +18,7 @@
 4. The Edge Function calls `auth.getUser(token)` and invokes the registry RPC again for every request.
 5. The function loads only active tenants named in the server-side `PLATFORM_ADMIN_TENANT_ALLOWLIST`.
 6. Every returned tenant is checked for non-production markers, including `settings.environment` and `settings.synthetic_data_only`.
-7. Read actions use explicit projections and tenant filters. Business subscriptions are resolved through businesses in the allowlist.
+7. Read actions use explicit projections and tenant filters. Business subscriptions are resolved through businesses in the allowlist. Legal-document reads include global rows with NULL tenant_id plus rows scoped to the allowlisted tenants; allowlist IDs are syntax-validated before constructing this filter.
 8. Business mutations first resolve the business inside the allowlist, then call the existing audited SECURITY DEFINER RPC. The Edge Function itself performs no direct table writes.
 
 ## API actions
