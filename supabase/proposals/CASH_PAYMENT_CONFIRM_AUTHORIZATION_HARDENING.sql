@@ -1,6 +1,8 @@
 -- Review-only proposal. The API Edge Function verifies the caller and
 -- invokes this service-role-only RPC with that actor's immutable user ID.
 -- Enforce the same tenant/business/branch scope at the database boundary.
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.confirm_cash_payment(
   p_payment_intent_id character varying,
   p_user_id uuid
@@ -194,3 +196,5 @@ REVOKE ALL ON FUNCTION public.confirm_cash_payment(character varying, uuid)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.confirm_cash_payment(character varying, uuid)
   TO service_role;
+
+COMMIT;
