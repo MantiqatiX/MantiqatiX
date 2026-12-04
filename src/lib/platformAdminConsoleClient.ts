@@ -1,8 +1,8 @@
 import type { Session } from '@supabase/supabase-js';
 import { OFFICIAL_SUPABASE_PUBLISHABLE_KEY, OFFICIAL_SUPABASE_URL, supabase } from './supabaseClient';
 
-export type PlatformAdminConsoleAction = 'OVERVIEW'|'LIST_BUSINESSES'|'LIST_USERS'|'LIST_SUBSCRIPTIONS'|'LIST_CONTENT'|'LIST_CATEGORIES'|'REPORTS';
-export interface PlatformAdminConsoleRequest { action: PlatformAdminConsoleAction; page?: number; search?: string; }
+export type PlatformAdminConsoleAction = 'OVERVIEW'|'LIST_BUSINESSES'|'LIST_USERS'|'LIST_SUBSCRIPTIONS'|'LIST_CONTENT'|'LIST_CATEGORIES'|'REPORTS'|'MANAGE_BUSINESS';
+export interface PlatformAdminConsoleRequest { action: PlatformAdminConsoleAction; page?: number; search?: string; businessId?: string; businessAction?: 'UPDATE'|'DEACTIVATE'|'RESTORE'; name?: string; }
 const CONSOLE_URL=new URL('/functions/v1/platform-admin-console',OFFICIAL_SUPABASE_URL).toString();
 
 async function verifiedAccessToken(session:Session):Promise<string>{
@@ -15,7 +15,7 @@ async function verifiedAccessToken(session:Session):Promise<string>{
   return current.access_token;
 }
 
-/** Read-only console client. The Edge Function independently checks the private platform-admin registry. */
+/** Platform admin console client. The Edge Function checks the private registry; writes use audited server RPCs only. */
 export async function loadPlatformAdminConsole<T=Record<string,unknown>>(session:Session,request:PlatformAdminConsoleRequest):Promise<T>{
   const token=await verifiedAccessToken(session);
   const response=await fetch(CONSOLE_URL,{method:'POST',cache:'no-store',credentials:'omit',
