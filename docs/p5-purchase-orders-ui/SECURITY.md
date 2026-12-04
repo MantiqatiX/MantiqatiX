@@ -3,7 +3,7 @@
 - Ambiguous business memberships are blocked unless the session's active membership selects one unambiguously.
 - The invocation adapter requires a current Supabase session and sends its access token only in the Authorization header.
 - All purchase-order reads/writes use authenticated Edge Functions. The browser does not insert/update/delete purchase-order, receipt, stock, or inventory transaction rows.
-- Product and warehouse queries include tenant and business filters; branch-scoped memberships additionally filter branch visibility.
+- Product and warehouse lookup data is returned only through a caller-JWT Edge Function and a SECURITY DEFINER RPC that checks exact active tenant/business/branch membership. No SELECT grant is added to `catalog_items`, and the browser does not query `catalog_items` or `warehouses` directly.
 - The UI hides approval from roles other than OWNER, BUSINESS_OWNER and ADMIN. The database RPC is still responsible for enforcing authorization.
 - Order totals and receipt cost are server-derived; over-receipt and conflicting retries are rejected by server logic.
 
