@@ -452,7 +452,7 @@ const MainContent: React.FC = () => {
       )}
 
 
-      {authSession.supabaseUserId &&
+      {EMPLOYEE_LEGAL_CONSENT_ENABLED && authSession.supabaseUserId &&
         authSession.supabaseMembershipStatus === 'loaded' &&
         (authSession.supabaseMembershipRoles || []).some((role) => role === 'EMPLOYEE' || role === 'STAFF') && (
           <EmployeeLegalConsentGate userId={authSession.supabaseUserId} onSignOut={logout} />
@@ -536,6 +536,8 @@ const MainContent: React.FC = () => {
     </div>
   );
 };
+
+const EMPLOYEE_LEGAL_CONSENT_ENABLED = import.meta.env.VITE_EMPLOYEE_LEGAL_CONSENT_ENABLED === 'true';
 
 const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
 
