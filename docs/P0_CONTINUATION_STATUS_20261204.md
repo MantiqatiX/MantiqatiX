@@ -1,70 +1,88 @@
-# P0 continuation status — 2026-12-04 (post-merge)
+# P0 continuation status — 2026-12-04 (post migration recovery)
 
 ## Current mainline
 
 - Repository: `MantiqaTiX/mantiqatiX`
 - Branch: `main`
-- Current main SHA at this checkpoint: `6196bed7f32bb974d8accc04ed0918d5c0e9a31f`
-- PR #164 (explicit session signing secret), PR #217 (read-only Production security audit), PR #220 (continuation evidence), PR #221 (consolidated Production hardening/source recovery), and PR #222 (financial Edge Function CORS correction) are merged.
-- PR #221 merge commit: `6cfa0721e07b8dd837ad003cafeb152d4c08a558`.
-- PR #222 merge commit: `6196bed7f32bb974d8accc04ed0918d5c0e9a31f`.
+- Main SHA at this checkpoint: `ea43dcfb304f94093bec2920ef72f6c58d383c45`
+- PR #164 (session signing secret hardening), #217 (read-only Production audit), #220 (continuation evidence), #221 (consolidated source hardening), #222 (financial Edge Function CORS), #223 (status refresh), and #231 (Production migration source recovery) are merged.
+- PR #231 merge commit: `ea43dcfb304f94093bec2920ef72f6c58d383c45`.
 
-## Mainline safeguards and source validation
+## Verified deployment
 
-The mainline `server.ts` retains fail-closed behavior:
-- Refuses to start in `NODE_ENV=production` while the legacy local JSON runtime remains non-authoritative.
-- Returns HTTP 410 for legacy whole-state routes `/api/production-state` and `/api/production/commit-all`.
-- Returns HTTP 410 for legacy caller-selected role-token minting at `/api/auth/session-token`.
-- Keeps `/api/auth/verify-token` as signature/expiry verification only.
+The mainline GitHub Pages deployment for `ea43dcfb304f94093bec2920ef72f6c58d383c45` succeeded:
+- Workflow run: https://github.com/MantiqaTiX/mantiqatiX/actions/runs/47294320040
+- Build, canonical Pages URL smoke test, deployed 404 fallback smoke test, and deployed JavaScript/CSS asset verification passed.
+- Canonical URL: https://mantiqatix.github.io/mantiqatiX/
 
-PR #221 exact-head source verification and Pages PR build completed successfully. Its SQL files remain under `supabase/proposals/`; they are review proposals, not tracked migrations.
+This is frontend deployment only. It does not mean Supabase Edge Functions or database proposals were deployed.
 
-PR #222 exact-head source verification completed successfully (87 steps), including the new canonical-origin assertions for `post-financial-journal` and `settlement-create`, plus Deno type checks. Its Pages PR build also succeeded. PR #222 contains only Edge Function source/tests; it does not change the frontend bundle.
+## Production migration source recovery — complete at file level
 
-## Frontend deployment
+PR #231 restored all 328 applied Production migration sources from the live `supabase_migrations.schema_migrations` ledger.
 
-The mainline Pages deployment for merge commit `6cfa0721e07b8dd837ad003cafeb152d4c08a558` completed successfully:
-- Workflow run: https://github.com/MantiqaTiX/mantiqatiX/actions/runs/47280050382
-- Build, deploy, canonical Pages URL smoke test, deployed 404 fallback smoke test, and deployed JavaScript/CSS asset verification all passed.
-- Canonical site URL: https://mantiqatix.github.io/mantiqatiX/
+- 328 unique 14-digit applied versions are now represented by 328 migration files.
+- The manifest records each version/name, statement count, UTF-8 byte length, and SHA-256.
+- The Source Verification run passed all 90 steps, including the exact-version checks and all 328 file hash checks.
+- The old 8-digit legacy master schema snapshot was preserved byte-for-byte under `supabase/archive/legacy/`, outside the active migration directory.
+- No Production SQL, migration history, schema, data, GRANT/RLS, Auth, or Edge Function changes were made.
 
-PR #222 introduced no frontend changes, so it did not require a new Pages artifact. No claim is made here that the Supabase Edge Functions were deployed.
+**Boundary:** source coverage is 328/328; clean replay/runtime schema parity is still NOT VERIFIED. The complete chain must be replayed in a disposable Production-equivalent environment before future database changes are approved.
 
-## Production Supabase evidence and blockers
+## Production security evidence and remaining blockers
 
-The connected Production project remains the source of truth. The prior read-only audit found:
-- 328 applied migration records versus 4 tracked SQL migration files on main.
+### Finance RPC ACLs
+
+Read-only Production inspection confirms:
+- `public.post_financial_journal(jsonb,jsonb)` — SECURITY DEFINER, EXECUTE currently granted only to `postgres`.
+- `public.post_financial_journal_backend(uuid,jsonb,jsonb)` — SECURITY DEFINER, EXECUTE currently granted only to `postgres`.
+- `public.create_settlement_backend(...)` — SECURITY DEFINER, EXECUTE currently granted to `postgres` and `service_role`, not `authenticated`.
+
+The merged financial Edge Function sources use caller-JWT context. Do not deploy `financial-journal` or `post-financial-journal` before the authenticated RPC ACL proposal is validated and applied through a reviewed migration. Do not deploy `settlement-create` until beneficiary-to-tenant ownership is proven for MERCHANT, PARTNER, and CAPTAIN; the live settlement table has no beneficiary foreign key.
+
+### Matrimony privacy — active high-priority review
+
+Production inspection found:
+- The current profile SELECT policy allows broad authenticated non-anonymous reads of the matrimony profile base table, including guardian/direct contact columns.
+- The three tables also have restrictive legacy `ALL` policies whose missing-claim default is fail-open.
+- Request UPDATE policy allows both parties, not only the recipient.
+- The three matrimony tables currently contain zero rows.
+
+PR #235 contains a corrected proposal: one fail-closed restrictive confirmed-user gate per table, explicit `is_anonymous=false` checks, owner/party-scoped reads, recipient-only request resolution, RPC-only request/unlock DML, and mutual-acceptance contact unlock.
+
+The corrected SQL passed a transaction-scoped DEMO role matrix covering owner, sender, recipient, unrelated user, registry-backed platform root, anonymous/missing claims, DML revocation, contact unlock, and verification guard. Explicit rollback/read-back confirmed no test fixtures or new policies persisted. PR #235 remains Draft pending exact-head CI and a disposable Production-equivalent role-matrix test. No Production DDL was applied.
+
+### Anonymous/public policy classification
+
+The Supabase advisor reports 92 anonymous-access policy findings. This count is not equivalent to 92 anonymously readable tables.
+
+Read-only inspection found eight public tables with an actual `anon` SELECT table grant:
+- `digital_pages` — published pages only.
+- `digital_page_sections` — active sections on published pages.
+- `legal_documents` and `legal_document_versions` — published legal content.
+- `marketing_provider_profiles`, `marketing_provider_services`, and `marketing_services` — active public directory content.
+- `platform_geo_areas` — active Egyptian geography rows at country/governorate/center levels.
+
+Several other tables have policies mentioning `anon` but no anon SELECT grant, including the businesses showcase policy. Do not bulk-revoke public policies; review each table's grant, policy mode, row predicate, and column sensitivity.
+
+### Other live Production findings
+
+The earlier read-only audit remains applicable:
 - 45 active Edge Functions.
 - 69 SECURITY DEFINER functions executable by authenticated.
-- One anon-executable SECURITY DEFINER function (public targeted-advertisement read RPC).
-- 92 anonymous-policy findings requiring per-table classification.
+- One anon-executable SECURITY DEFINER function, the public targeted-advertisement read path.
 - 10 RLS-enabled tables without policies.
 - Leaked-password protection disabled.
-
-The live default-business-owner trigger remains enabled. Audit evidence found four active default-owner memberships spanning four businesses for one account not registered as a Platform Admin. The retirement proposal does not repair existing memberships; rightful ownership must be verified before changing them.
-
-### Financial journal RPC ACL — explicit deployment block
-
-A read-only query against Production confirmed that both `public.post_financial_journal(jsonb,jsonb)` and `public.post_financial_journal_backend(uuid,jsonb,jsonb)` are SECURITY DEFINER functions whose current ACL grants EXECUTE only to `postgres`, not `authenticated`. The merged Edge Function sources call these RPCs using the verified caller JWT. Therefore deploying the changed `financial-journal` or `post-financial-journal` Edge Functions before the proposed authenticated EXECUTE grants are applied and validated would leave those paths unable to invoke their RPCs. The grant proposal is still under `supabase/proposals/FINANCIAL_RPC_AUTHENTICATED_EXECUTION.sql`; it has not been applied to Production.
-
-### Settlement authorization — explicit deployment block
-
-The live `public.create_settlement_backend(varchar,varchar,varchar,varchar,numeric,numeric,numeric,numeric,varchar,varchar)` function is SECURITY DEFINER and its ACL currently grants EXECUTE only to `postgres` and `service_role`, not `authenticated`.
-
-Its body calls `assert_financial_membership(p_tenant_id)`, which checks an active finance-capable membership for the caller in the supplied tenant. However, the function does not establish that the submitted beneficiary ID belongs to that tenant, and `settlement_transactions` has no beneficiary foreign key. Therefore do not grant authenticated EXECUTE or deploy `settlement-create` until a beneficiary-to-tenant ownership rule is implemented and verified for MERCHANT, PARTNER, and CAPTAIN.
-
-### Deployment boundaries
-
-- No Production SQL, GRANT/RLS changes, Auth configuration changes, or Supabase Edge Function deployments were performed in this continuation.
-- PR #221 and #222 source merges do not imply that their Edge Functions or SQL proposals are active in Supabase Production.
-- The Production migration provenance gap must be reconciled before applying new migrations.
-- Payment/provider and finance changes still require isolated non-production PostgreSQL and provider integration tests.
+- Default-business-owner trigger remains enabled. Four active default-owner memberships span four businesses for one account not registered as Platform Admin. Verify rightful ownership before any membership repair.
+- No Auth, GRANT/RLS, data, financial, or Edge Function production changes were made in this continuation.
 
 ## Release decision
 
-- Frontend source: deployed to GitHub Pages; deployment smoke tests passed for the mainline release above.
-- Edge Function source: security fixes merged and CI-validated; not deployed to Production.
-- P0 authorization and tenant isolation: not fully verified.
-- Database migration parity/recovery: blocked.
-- Production Supabase SQL/Edge deployment: blocked.
+- Frontend: deployed and smoke-tested.
+- Migration source coverage: 328/328, merged and hash-verified.
+- Clean migration replay/schema parity: not yet verified.
+- Source hardening: merged and CI-validated.
+- Matrimony privacy: corrected proposal in Draft; DEMO transaction test passed, Production untouched.
+- Finance/settlement RPC ACL and beneficiary scope: deployment blocked.
+- Production Supabase Edge Function deployment: not performed.
 - Overall Production readiness: **not certified**.
