@@ -1,112 +1,121 @@
-# P0 live Production security audit — 2026-12-04
+# P0 live Production security audit — refreshed 2026-12-04
 
 ## Scope and evidence boundary
 
-This is a read-only checkpoint against the canonical GitHub repository and the connected Supabase Production project. The audit queried repository metadata, current `main`, open PR metadata, exact-head Actions runs, Supabase migration history, table/RLS metadata, Edge Function inventory, Security Advisor findings, and PostgreSQL function definitions/ACLs.
+Read-only recheck of the canonical GitHub repository and connected Supabase Production project. This refresh includes current main, exact-head PR checks, Security Advisor findings, PostgreSQL policy definitions/ACLs, and row counts for the matrimony tables.
 
-**No Production or DEMO writes were performed.** No SQL, migration, RLS policy, GRANT, Auth setting, Edge Function, secret, customer record, wallet, payment, or business record was changed. No merge or Production deployment was performed by this audit.
+**No Production or DEMO writes were performed.** No SQL, migration, RLS policy, GRANT, Auth setting, Edge Function, secret, customer record, wallet, payment, or business record was changed by this audit.
 
 ## Canonical sources
 
-- GitHub repository: `MantiqaTiX/mantiqatiX`.
-- Default branch: `main`.
-- Main head observed after the P0 session-secret merge: `9615ef0d474f37a451fc57ac01de44ae726aa2b6`.
-- Connected Supabase Production project: `MANTIQATIX FINAL`, status `ACTIVE_HEALTHY`.
-- Connected DEMO project is separate: `MantiqatiX-DEMO`; it is not a substitute for Production-equivalent validation.
-- User-uploaded AI Studio ZIP is dated 2026-11-11 and contains no Git commit identity. Treat it as a historical reference snapshot, not as a current source of truth or a deployable replacement for `main`.
+- GitHub repository: MantiqaTiX/mantiqatiX.
+- Default branch: main.
+- Current main observed: 9af7f24ddfe41a3161f6efcd7361988958653c8f (documentation-only R7 archive reconciliation after the previous verified app deployment).
+- Supabase Production: project moyhiluyhjsujhwlyeuu, ACTIVE_HEALTHY.
+- DEMO remains a separate environment and is not a substitute for Production-equivalent staging.
+- User-provided R7 archive is historical and is not a deployable replacement for current main; see docs/R7_ARCHIVE_RECONCILIATION_20261204.md.
 
 ## Verified Production inventory
 
 | Area | Observed state |
 |---|---:|
-| Supabase migration ledger | 328 applied migrations |
-| Migration SQL files tracked on current `main` | 4 |
-| Active Edge Functions | 45 |
-| Public tables inspected | RLS enabled on the listed tables |
-| Supabase development branches | Only `main`; no isolated staging branch |
-| Security Advisor: anon-executable SECURITY DEFINER | 1 finding |
-| Security Advisor: authenticated-executable SECURITY DEFINER | 69 findings |
-| Security Advisor: anonymous-access policy findings | 92 findings |
+| Applied Production migration ledger | 328 |
+| Migration SQL files currently tracked on main | 4 |
+| Active Edge Functions | 45 (last verified inventory) |
+| Isolated Supabase development branches | None |
+| Security Advisor: anon-executable SECURITY DEFINER | 1 |
+| Security Advisor: authenticated-executable SECURITY DEFINER | 69 |
+| Security Advisor: anonymous-access policy findings | 92 |
 | Security Advisor: leaked-password protection | Disabled |
-| Security Advisor: RLS enabled with no policies | 10 findings |
+| Security Advisor: RLS enabled with no policies | 10 |
 
-The mismatch between 328 Production migration records and four tracked migration files is a **release blocker**. Do not replay historical migrations or synthesize a baseline from incomplete source. Recover exact migration names/content and reconcile checksums/versions first.
+The migration-source gap remains a release blocker. PR #231 is recovering all 328 ledger payloads and their SHA-256 manifest, but it is still Draft and not merged. The recovery is source reconstruction, not proof that a clean replay produces Production-equivalent schema.
 
-## P0 security findings and interpretation
+## P0 findings: matrimony privacy and lifecycle
 
-### 1. SECURITY DEFINER execution surface
+Read-only PostgreSQL inspection of public.matrimony_profiles, public.matrimony_requests, and public.matrimony_contact_unlocks returned:
 
-The Production database currently reports:
-- One SECURITY DEFINER function executable by `anon`: `public.get_mnty_targeted_advertisements(...)`.
-- Sixty-nine SECURITY DEFINER functions executable by `authenticated`.
+| Table | RLS enabled | Permissive policies | Restrictive policies | Authenticated SELECT/INSERT/UPDATE/DELETE grants |
+|---|---:|---:|---:|---:|
+| matrimony_profiles | yes | 4 | 3 | 4 |
+| matrimony_requests | yes | 3 | 3 | 4 |
+| matrimony_contact_unlocks | yes | 2 | 3 | 4 |
 
-The anon-executable advertisement function was read from PostgreSQL. Its body is a read-only SQL query over active, approved advertisements and active geographic targeting rows, with bounded result count. This appears to be an intentional public advertising read path, not evidence by itself of private-data disclosure. Keep it only if public access is a documented product requirement; add explicit contract tests for approved/active filtering, expiry, targeting, and maximum result count.
+Each table has three legacy restrictive FOR ALL policies:
+- authenticated_sessions_only
+- mnt_non_anonymous_boundary
+- non_anonymous_authenticated_guard
 
-The 69 authenticated-executable SECURITY DEFINER findings are a review queue, not a safe bulk-revoke list. Each function must be classified by:
-- Whether it is a helper or a client-callable RPC.
-- Whether identity is derived from `auth.uid()` or trusted server context.
-- Whether caller-supplied user, tenant, business, and branch IDs are cross-checked.
-- Whether authorization is checked inside the function.
-- Whether the function is invoked by Edge Functions with service-role context.
-- Whether its EXECUTE ACL is intentionally authenticated-only or must be service-role-only.
-- Whether `search_path` is pinned safely and every referenced object is schema-qualified.
+All three treat a missing is_anonymous claim as non-anonymous/allowed. They must be replaced with a strict explicit is_anonymous = false condition.
 
-Do not revoke all authenticated EXECUTE grants as a blanket fix; this can break valid product flows while leaving caller-identity flaws unresolved.
+Other verified policy issues:
+- matrimony_profiles_select is a permissive SELECT policy whose predicate allows any authenticated session unless is_anonymous=true; it does not restrict full profile/contact fields to the owner.
+- Profile UPDATE/DELETE and request/unlock paths still include legacy is_platform_admin() branches in the live definitions.
+- matrimony_requests_update allows either request party to update the request row, so the sender is not restricted from changing lifecycle state.
+- Authenticated retains direct DML privileges on all three tables. The companion lifecycle proposal must revoke direct request/unlock DML and route state transitions through verified RPCs.
+- Current row counts are zero in all three tables; the exposure is a policy defect, not evidence that rows were read or leaked during this audit.
 
-### 2. Platform-root authority
+### Candidate PR status
 
-The live definition of `public.mnty_is_registered_platform_admin()` checks:
-- A non-null `auth.uid()`.
-- The JWT is not anonymous.
-- The user exists in `private.platform_admins`.
+- **PR #235** (security/p0-matrimony-fail-closed-rls-20261204, head bf5fd4708a24629d990ff3e158e2d4a8d2506b75): exact-head Source Verification and Pages build passed. The PR description was corrected to distinguish the nine legacy restrictive policies from command-specific permissive policies. Still Draft; no Production/DEMO SQL applied. Requires disposable Production-equivalent PostgreSQL role-matrix tests, call-site verification, and rollback rehearsal.
+- **PR #232**: overlapping earlier strict anonymous-claim correction; exact-head CI passed, but it remains Draft and not mergeable at the last check. Compare/supersede deliberately; do not merge duplicate policy proposals.
+- No matrimony SQL has been applied to Production or DEMO.
 
-The live `public.mnty_can_platform_admin()` delegates to that registry-backed helper. This is the correct authority source to preserve; role labels or client-supplied flags must not independently grant platform-root privileges.
+## SECURITY DEFINER surface
 
-### 3. RLS and anonymous policies
+### Anonymous-executable function
 
-Security Advisor reports 92 anonymous-access policy findings. These must be classified by table and operation. Public directory/catalog/advertisement reads may be intentional; personal, employee, CRM, financial, legal, membership, and operational records must not inherit public access.
+The only anon-executable SECURITY DEFINER function reported is:
 
-Ten tables have RLS enabled but no policies. This is generally deny-by-default for API roles, but each table must be checked against intended service-role/backend access and product requirements. Do not add broad policies simply to clear an advisor warning.
+public.get_mnty_targeted_advertisements(...)
 
-### 4. Supabase Auth
+Live PostgreSQL definition/ACL read confirmed:
+- SECURITY DEFINER, owner postgres, pinned empty search_path.
+- Read-only SQL projection of active, approved ads with active geographic targeting.
+- Applies start/end time filters and optional ad-space/country/region/center/location matching.
+- Returns a bounded projection and clamps result count to a maximum of 50.
+- ACL currently permits anon and authenticated.
 
-Leaked-password protection is disabled. The connected organization is on a plan where this control was previously identified as plan-gated. Recheck current plan eligibility and supported Auth configuration before proposing a change. Do not claim the control is enabled.
+This appears to be an intentional public advertisement-delivery path, not a reason for a blanket revoke. Keep it only as an explicit public contract and add regression coverage for approved/active filtering, expiry, targeting, projection fields, and maximum result count.
 
-## Open P0 work — merge gate
+### Authenticated-executable functions
 
-The following PRs were inspected. Exact-head CI is not equivalent to database runtime verification or Production approval.
+The 69 authenticated-executable SECURITY DEFINER findings remain a review queue, not a bulk-revoke list. Review each function's caller identity, tenant/business/branch binding, internal authorization, owner, ACL, search_path, and caller graph.
 
-| PR | Scope | Current blocker |
-|---|---|---|
-| #164 | Require explicit high-entropy session signing secrets | **Merged** into `main` as `9615ef0d474f37a451fc57ac01de44ae726aa2b6` at 2026-12-04 06:08:14 UTC. Exact-head source verification and build passed; no review submission was recorded. This does not verify Production environment-secret configuration or complete a Production deployment. |
-| #169 | Catalogue RPC platform-root authorization | Merge conflict/dirty state; no review; SQL proposal requires isolated runtime tests. |
-| #176 | Business/branch RLS and provider activation | Draft and dirty; no review; proposal SQL and route wiring need staging verification. |
-| #188 | Require confirmed users for MantiGO RPCs | Draft; no review; SQL proposal requires positive/negative role tests. |
-| #205 | One-time SMM first-admin bootstrap latch | Draft; no review; proposal needs lifecycle and rollback validation. |
-| #212 | Disable legacy session minting and whole-state APIs | Draft and dirty; exact-head source verification and Pages build passed, but branch must be reconciled with current `main` and reviewed. |
-| #215 | Consolidate Production source recovery | Draft; exact-head source verification and Pages build passed; documentation/source inventory does not resolve the remote migration-history gap. |
+Current relevant candidate PRs:
+- **PR #233** MantiGO confirmed-user guards: exact-head Source Verification and Pages build passed; Draft pending isolated PostgreSQL execution/read-back and confirmed/anonymous/missing-claim role tests.
+- **PR #234** authenticated SECURITY DEFINER search_path hardening: exact-head Source Verification and Pages build passed; Draft pending isolated execution/read-back of all targeted function definitions and ACL-preservation checks.
+- Do not revoke all authenticated EXECUTE grants as a blanket fix; preserve valid product flows while correcting specific authorization defects.
 
-PR #164 has since been merged by repository activity after exact-head CI passed. The audit did not perform that merge. No other inspected P0 PR is currently cleared for merge: remaining candidates are drafts, conflict/dirty, lack review, or still require database runtime evidence.
+## Migration recovery
+
+- **PR #231** reconstructs 328 applied Production migrations from the live ledger, with a manifest of exact version/name pairs, statement counts, byte lengths, and SHA-256 hashes. SQL statements are preserved in order and verbatim.
+- Its first exact-head Source Verification failed because a source test referenced the wrong migration filename (20261203153000...) instead of the applied ledger version (20261203195838...). The test was corrected to load the exact recovered file and separately assert the obsolete identifiers are absent.
+- Current PR head at this refresh: 219c9939ca4e06cd9c73b41db6499e80d6041ba5; Source Verification is running and Pages build passed. Do not treat the rerun as passed until it completes.
+- PR remains Draft. No migration was applied to Production or DEMO.
+- Required next gate: verify all 328 file hashes, replay the complete chain in a disposable Production-equivalent PostgreSQL/Supabase environment, and compare schema/functions/policies/grants before promotion.
+- Do not run supabase db push against Production.
+
+## Other release controls
+
+- Leaked-password protection is still disabled. Confirm current plan eligibility and obtain appropriate authorization before changing Auth settings.
+- 92 anonymous-access advisor findings need per-table/per-operation classification; some public directory/catalog/ad delivery may be intentional. Do not add or remove policies merely to clear an advisor count.
+- Ten RLS-enabled tables with no policies require intended-access review; deny-by-default may be correct for client roles.
+- No isolated Supabase staging branch exists. Creating a Supabase development branch can incur cost; no branch was created in this work.
 
 ## Deployment state
 
-The latest observed `main` head is `9615ef0d474f37a451fc57ac01de44ae726aa2b6`. Its Pages build and deployment workflows were `queued` at the latest check. A PR Pages build is not a Production deployment. Do not report the latest main deployment as complete until its run concludes successfully and the published URL is verified.
-
-## Required next execution sequence
-
-1. Recover the exact 328-row Production migration history and reconcile the four tracked SQL files; do not replay unknown history.
-2. Create an isolated, Production-equivalent database test target only after its cost and setup are approved. The current Supabase project has no development branch.
-3. For each SECURITY DEFINER function, map callers and verify identity/scope enforcement, ACL, owner, and `search_path`; prioritize financial, platform-admin, tenant-wide, employee, and customer-private operations.
-4. Complete P0 positive/negative tests for anon, unconfirmed user, confirmed customer, tenant owner/admin, business-scoped member, branch-scoped member, and registry-backed platform admin.
-5. Rebase/resolve stale P0 PRs individually, rerun CI on exact heads, obtain qualified security review, and merge only after required runtime evidence.
-6. Recheck leaked-password protection eligibility and record whether the control can be enabled on the current plan.
-7. Keep Production SQL/RLS/GRANT/Auth changes and Edge Function replacements behind explicit approval, tested rollback, and verified source parity.
+- The last verified app deployment was for main commit fe185d588ba9c74c86e195be0b663d94da2711e8; both Pages build and deploy workflows succeeded.
+- Current main 9af7f24ddfe41a3161f6efcd7361988958653c8f adds only the R7 archive reconciliation document. Its Pages build/deploy workflows were queued at the latest check; verify completion before calling that commit deployed.
+- A PR Pages build is not a Production Supabase deployment. No live Supabase schema, Auth, Edge Function, secret, or payment deployment was performed.
 
 ## Release decision
 
-- `P0_SOURCE_AUDIT=COMPLETED_READ_ONLY`
-- `P0_PRODUCTION_SECURITY=NOT_VERIFIED`
-- `P0_MERGE_READY=NO`
-- `P0_PRODUCTION_DEPLOYMENT=BLOCKED`
+- P0_SOURCE_AUDIT=REFRESHED_READ_ONLY
+- MATRIMONY_POLICY_RISK=CONFIRMED
+- MIGRATION_SOURCE_RECOVERY=IN_PROGRESS
+- P0_RUNTIME_VERIFICATION=NOT_COMPLETE
+- PRODUCTION_DATABASE_CHANGES=NONE
+- PRODUCTION_RELEASE=BLOCKED
 
-This checkpoint records observed facts and release gates; it does not certify the platform as secure or production-ready.
+Do not certify the platform as fully secure or production-ready until the migration chain is reconciled, isolated role/tenant/branch tests pass, the remaining P0/P1 authorization defects are closed, and the deployment/runtime gates are evidenced.
