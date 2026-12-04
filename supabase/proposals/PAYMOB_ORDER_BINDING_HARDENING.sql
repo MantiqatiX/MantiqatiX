@@ -18,6 +18,7 @@ SET search_path = ''
 AS $function$
 BEGIN
   IF auth.uid() IS NULL
+     OR p_user_id IS NULL
      OR auth.uid() <> p_user_id
      OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'AUTH_REQUIRED';
