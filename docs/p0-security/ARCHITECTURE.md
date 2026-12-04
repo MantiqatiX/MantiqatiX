@@ -24,7 +24,7 @@
 
 ## Proposed business owner trigger
 
-The deferred business trigger retains explicit owner memberships, skips INACTIVE/PENDING registration records, and resolves provider ownership from `marketing_provider_profiles.owner_user_id`. Any other ACTIVE business without an owner fails closed. This removes the fixed-account fallback while preserving the two inspected creation flows.
+The deferred business trigger retains explicit owner memberships, skips INACTIVE/PENDING registration records, resolves provider ownership from `marketing_provider_profiles.owner_user_id`, and fails closed for other ACTIVE businesses. A separate provider-onboarding RPC proposal fixes the BEFORE/AFTER trigger ordering: it creates the business INACTIVE, creates the provider profile and one canonical BUSINESS_OWNER membership with provider permission flags, then activates the business through the unchanged legal gate. This avoids duplicate membership rows and preserves legal validation.
 
 ## Data flow
 
@@ -44,8 +44,10 @@ Business registration
 
 Provider onboarding
   -> atomic provider approval
-  -> ACTIVE business + provider profile + SERVICE_PROVIDER membership
-  -> deferred trigger derives BUSINESS_OWNER from provider profile owner_user_id
+  -> INACTIVE business
+  -> provider profile + one BUSINESS_OWNER membership with provider capability permissions
+  -> business activation through the existing BEFORE legal gate
+  -> deferred owner trigger preserves the explicit owner membership
 
 Owner mutation
   -> authenticated Edge Function
