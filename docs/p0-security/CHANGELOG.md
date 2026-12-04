@@ -8,9 +8,10 @@
 - Added an additive restrictive RLS scope proposal and source-level contract tests.
 - Inspected the deferred business owner trigger and both business registration paths.
 - Added a proposal to remove fixed-account owner assignment, preserve pending registration, and derive provider ownership from provider profile data.
-- Recovered four deployed Edge Function source snapshots missing from Git.
-- Updated catalog platform admin, business registration and approval listing source to use private-registry platform-root authority.
+- Recovered five deployed Edge Function source snapshots missing from Git.
+- Updated catalog platform admin, business registration, approval listing, branch admin and legal CMS source to use private-registry platform-root authority.
 - Added a proposal to align private business approval with tenant-wide approvers and the private platform-admin registry.
+- Added a proposal to align global legal CMS authorization with the private platform-admin registry or platform-scoped LEGAL_ADMIN.
 - Added CI type-checks and source contract tests for the recovered Edge Functions and proposals.
 - Recorded remaining catalogue RPC registry mismatches and Supabase advisor findings.
 - No Production changes were applied.
