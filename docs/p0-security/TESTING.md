@@ -21,7 +21,6 @@ node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test
 node --test supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.test.mjs
 node --test supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.test.mjs
 node --test supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.test.mjs
-node --test supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.test.mjs
 node --test supabase/functions/platform-admin-registry-contract.test.mjs
 node --test supabase/functions/business-branch-admin/authorization.test.mjs
 ```
@@ -30,11 +29,13 @@ These tests verify source contracts only; they do not prove database policy beha
 
 ## CI additions
 
-Source verification type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list`, `business-approval` and `legal-cms` Edge Functions, and runs all six SQL proposal tests plus the platform-admin registry contract tests. Existing branch-admin tests validate registry RPC result handling instead of membership-derived platform root.
+PR #167 source verification type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list`, `business-approval` and `legal-cms` Edge Functions, and runs its six SQL proposal tests plus the platform-admin registry contract tests. Existing branch-admin tests validate registry RPC result handling instead of membership-derived platform root.
+
+PR #169 has successful exact-head Source Verification and Pages Build runs for the catalogue RPC proposal. PR #170 Pages Build succeeded; its exact-head Source Verification was in progress at the last check.
 
 ## Not yet tested
 
-- The latest PR head has no GitHub Actions check runs available; source verification previously failed because the RLS test expected a phrase different from the SQL proposal. That assertion was corrected, and wallet-scope assertions were added after the last failed run.
+- At the last check, PR #167's exact head `c5ab5d88f3a50a14731e654ffb41cc7778a7c851` had no GitHub Actions check runs available. Earlier Source Verification failures came from a phrase mismatch in the RLS source-contract assertion; that mismatch and the wallet-role regex were corrected, but the current head still needs a fresh CI run.
 - No SQL proposal has been persistently applied to a staging database; the DEMO SQL checks used explicit BEGIN/ROLLBACK transactions.
 - No live PostgREST browser/API end-to-end test has run.
 - No cross-tenant production-like data matrix exists in DEMO; its current fixture has one business and one branch.
