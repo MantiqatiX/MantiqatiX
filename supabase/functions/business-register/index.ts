@@ -9,7 +9,10 @@ Deno.serve(async(req)=>{
   const authorization=req.headers.get("Authorization");
   if(!authorization?.startsWith("Bearer "))return response({error:"AUTH_REQUIRED"},401);
   const token=authorization.slice(7);
-  const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!url||!serviceKey)return response({error:"SERVER_MISCONFIGURED"},500);
+  const supabase=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
+  const userClient=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{Authorization:`Bearer ${token}`}}});
   const {data:{user},error:authError}=await supabase.auth.getUser(token);
   if(authError||!user||user.is_anonymous)return response({error:"AUTH_REQUIRED"},401);
   const body=await req.json();
@@ -18,11 +21,15 @@ Deno.serve(async(req)=>{
   const organizationId=body.organizationId?String(body.organizationId):null;
   if(!tenantId||!name)return response({error:"TENANT_AND_NAME_REQUIRED"},400);
   if(name.length>200||phone.length>64||address.length>500||city.length>120||district.length>120||sector.length>80)return response({error:"FIELD_TOO_LONG"},400);
-  const {data:memberships,error:membershipError}=await supabase.from("user_memberships").select("id,role,business_id,organization_id,permissions").eq("user_id",user.id).eq("tenant_id",tenantId).eq("status","ACTIVE").limit(20);
+  const {data:tenant,error:tenantError}=await supabase.from("tenants").select("id,status").eq("id",tenantId).maybeSingle();
+  if(tenantError)throw tenantError;
+  if(!tenant||String(tenant.status||"").toUpperCase()!=="ACTIVE")return response({error:"ACTIVE_TENANT_REQUIRED"},404);
+  const {data:memberships,error:membershipError}=await supabase.from("user_memberships").select("id,role,business_id,organization_id").eq("user_id",user.id).eq("tenant_id",tenantId).eq("status","ACTIVE").limit(20);
   if(membershipError)throw membershipError;
   const allowedRoles=new Set(["SERVICE_PROVIDER","BUSINESS_OWNER","OWNER","ADMIN"]);
   const membership=(memberships||[]).find((m)=>allowedRoles.has(String(m.role||"").toUpperCase()));
-  const superAdmin=(memberships||[]).find((m)=>String(m.role||"").toUpperCase()==="SUPER_ADMIN"&&m.business_id==null&&m.permissions?.scope==="PLATFORM"&&m.permissions?.full_control===true);
+  const {data:registryRoles,error:registryError}=await userClient.rpc("mnty_platform_admin_list_custom_roles");
+  const superAdmin=!registryError&&Array.isArray(registryRoles);
   if(!membership&&!superAdmin)return response({error:"BUSINESS_CREATE_ROLE_REQUIRED"},403);
   const {data:existing}=await supabase.from("approval_requests").select("id,business_id,status").eq("tenant_id",tenantId).eq("requested_by",user.id).eq("entity_type","BUSINESS").eq("request_type","CREATE").eq("status","PENDING").limit(1);
   if(existing?.length)return response({error:"PENDING_BUSINESS_REQUEST_EXISTS",businessId:existing[0].business_id??null},409);
@@ -44,6 +51,11 @@ Deno.serve(async(req)=>{
   });
   if(candidate)return response({error:"DUPLICATE_BUSINESS",message:"هذه بيانات نشاط مسجلة بالفعل؛ لم يتم إنشاء سجل جديد.",businessId:candidate.id},409);
   const code=safeCode(name),resolvedOrganizationId=organizationId||membership?.organization_id||null;
+  if(resolvedOrganizationId){
+    const {data:organization,error:organizationError}=await supabase.from("organizations").select("id").eq("id",resolvedOrganizationId).eq("tenant_id",tenantId).maybeSingle();
+    if(organizationError)throw organizationError;
+    if(!organization)return response({error:"ORGANIZATION_SCOPE_FORBIDDEN"},403);
+  }
   const {data:business,error}=await supabase.from("businesses").insert({tenant_id:tenantId,organization_id:resolvedOrganizationId,name,code,status:"INACTIVE",settings:{sector,address,phone,city,district,registration_source:"web",approval_status:"PENDING"}}).select("id,name,code,status,tenant_id,organization_id").single();
   if(error)throw error;
   const requestId="APR-"+crypto.randomUUID();
