@@ -32,6 +32,12 @@ testRunner("platform admin console prevents cross-origin use and caching", () =>
   assert.match(source, /action==="OVERVIEW"\|\|action==="LIST_SUBSCRIPTIONS"/);
 });
 
+testRunner("platform admin content includes global legal documents and validates tenant IDs", () => {
+  assert.match(source, /tenant_id\.is\.null,tenant_id\.in\.\(/);
+  assert.match(source, /\.or\(legalDocumentScope\)/);
+  assert.match(source, /A-Za-z0-9_-\]\{1,80\}/);
+});
+
 testRunner("platform admin tenant allowlist is enforced before business mutations", () => {
   assert.ok(source.indexOf("const configuredTenantIds=") < source.indexOf('if(action==="MANAGE_BUSINESS")'));
   assert.match(source, /\.eq\("id",businessId\)\.in\("tenant_id",tenantIds\)\.maybeSingle\(\)/);
