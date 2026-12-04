@@ -166,6 +166,8 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
+      - name: Test P3 employee activation legal gate proposal
+        run: node --test supabase/proposals/P3_EMPLOYEE_ACTIVATION_LEGAL_GATE.test.mjs
       - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 
