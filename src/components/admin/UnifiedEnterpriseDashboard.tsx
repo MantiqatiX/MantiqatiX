@@ -71,10 +71,12 @@ import { MerchantCatalogManager } from '../merchant/MerchantCatalogManager';
 import { AdminCommissionRulesScreen } from './AdminCommissionRulesScreen';
 import { AdminSupabaseBackupScreen } from './AdminSupabaseBackupScreen';
 import { AdminAiStudioWorkspace } from './AdminAiStudioWorkspace';
+import { PurchaseOrdersWorkspace } from '../merchant/PurchaseOrdersWorkspace';
 
 type SidebarTab =
   | 'merchant_analytics'
   | 'merchant_products'
+  | 'merchant_purchase_orders'
   | 'merchant_finance'
   | 'merchant_branding'
   | 'merchant_employees'
@@ -141,6 +143,7 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
 
   const isAdmin = authSession.role === 'admin' || authSession.role === 'super_admin';
   const isMerchant = authSession.role === 'subscriber';
+  const isPurchaseOrdersEnabled = import.meta.env.VITE_PURCHASE_ORDERS_ENABLED === 'true';
   const [liveCommitToast, setLiveCommitToast] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<SidebarTab>(
@@ -155,6 +158,13 @@ export const UnifiedEnterpriseDashboard: React.FC = () => {
       setActiveTab('admin_businesses');
     }
   }, [isAdmin]);
+
+  // Keep P5 hidden until the matching Production database and Edge Functions are promoted.
+  useEffect(() => {
+    if (!isPurchaseOrdersEnabled && activeTab === 'merchant_purchase_orders') {
+      setActiveTab('merchant_products');
+    }
+  }, [isPurchaseOrdersEnabled, activeTab]);
 
   // Sync tab override when clicking unread messages badge in header/navbar
   useEffect(() => {
@@ -733,6 +743,23 @@ onClick={() => setActiveTab('merchant_products')}
                 </span>
               </button>
 
+              {isPurchaseOrdersEnabled && (
+                <button
+                  type="button"
+                  data-testid="merchant-sidebar-purchase-orders-btn"
+                  aria-current={activeTab === 'merchant_purchase_orders' ? 'page' : undefined}
+                  onClick={() => setActiveTab('merchant_purchase_orders')}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer ${
+                    activeTab === 'merchant_purchase_orders'
+                      ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <Package className="w-4 h-4 text-indigo-300" />
+                  <span>أوامر الشراء والاستلام</span>
+                </button>
+              )}
+
               <button
   type="button"
                   aria-current={activeTab === 'merchant_finance' ? 'page' : undefined}
@@ -1296,6 +1323,15 @@ onClick={() => setActiveTab('production_phases_center')}
         {/* =========================================================================
             TAB: MERCHANT PRODUCTS (PRODUCTION CATALOG STUDIO)
            ========================================================================= */}
+        {isPurchaseOrdersEnabled && activeTab === 'merchant_purchase_orders' && currentBusiness && (
+          <PurchaseOrdersWorkspace
+            key={`${currentBusiness.id}:${authSession.supabaseActiveMembershipId ?? authSession.supabaseMemberships?.find((membership) => membership.businessId === currentBusiness.id)?.membershipId ?? ''}:${authSession.supabaseMemberships?.find((membership) => membership.membershipId === authSession.supabaseActiveMembershipId)?.branchId ?? ''}`}
+            business={currentBusiness}
+            session={authSession}
+            currency={adminSettings.currency || 'ج.م'}
+          />
+        )}
+
         {activeTab === 'merchant_products' && currentBusiness && (
           <MerchantCatalogManager
             business={currentBusiness}
