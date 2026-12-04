@@ -58,4 +58,4 @@ Owner mutation
   -> row-scoped mutation
 ```
 
-The RLS and RPC proposals do not replace Edge Function authorization. Both controls are required. All SQL proposals remain review-only until staging tests and migration-history reconciliation pass.
+The RLS and RPC proposals do not replace Edge Function authorization. Both controls are required. The seven catalogue RPCs are handled separately in PR #169; shared permission helpers are handled in PR #170. All SQL proposals remain review-only until staging tests and migration-history reconciliation pass.
