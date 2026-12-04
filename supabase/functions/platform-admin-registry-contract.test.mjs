@@ -7,6 +7,7 @@ const catalogPlatformAdmin = await read("./catalog-platform-admin/index.ts");
 const businessRegister = await read("./business-register/index.ts");
 const approvalList = await read("./approval-list/index.ts");
 const businessApproval = await read("./business-approval/index.ts");
+const legalCms = await read("./legal-cms/index.ts");
 
 test("catalog platform admin requires the private registry before listing tenants", () => {
   assert.match(catalogPlatformAdmin, /userClient\.rpc\("mnty_platform_admin_list_custom_roles"\)/);
@@ -42,4 +43,13 @@ test("business approval edge function validates identity before private atomic R
   assert.match(businessApproval, /user\.is_anonymous/);
   assert.match(businessApproval, /schema\("private"\)\.rpc\("review_business_approval_atomic"/);
   assert.match(businessApproval, /p_actor_user_id:user\.id/);
+});
+
+test("global legal CMS requires platform registry or explicitly scoped platform LEGAL_ADMIN", () => {
+  assert.match(legalCms, /userClient\.rpc\("mnty_platform_admin_list_custom_roles"\)/);
+  assert.match(legalCms, /eq\("tenant_id","MNTY-PLATFORM"\)/);
+  assert.match(legalCms, /eq\("role","LEGAL_ADMIN"\)/);
+  assert.match(legalCms, /is\("business_id",null\)/);
+  assert.match(legalCms, /is\("branch_id",null\)/);
+  assert.doesNotMatch(legalCms, /SUPER_ADMIN|eq\("role","ADMIN"\)/);
 });
