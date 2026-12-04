@@ -19,6 +19,8 @@ test("revalidates confirmed identity and eligible employee roster", () => {
   assert.match(sql, /email_confirmed_at IS NOT NULL/);
   assert.match(sql, /email/);
   assert.match(sql, /business_id = p_business_id/);
+  assert.match(sql, /public\.businesses AS b[\s\S]*?FOR SHARE/);
+  assert.match(sql, /public\.legal_requirements AS r[\s\S]*?FOR SHARE/);
   assert.match(sql, /upper\(e\.status\) IN \('INVITED', 'ACTIVE'\)/);
   assert.match(sql, /e\.user_id IS NULL OR e\.user_id = p_user_id/);
   assert.match(sql, /FOR SHARE/);
