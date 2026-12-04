@@ -15,6 +15,8 @@ assert.match(sql, /public\.tenant_payment_methods/);
 assert.match(sql, /tpm\.is_enabled IS TRUE/);
 assert.match(sql, /p_tenant_id IS NULL/);
 assert.match(sql, /p_amount IS NULL/);
+assert.match(sql, /length\(p_idempotency_key\) > 128/);
+assert.match(edge, /idempotencyKey\.length > 128/);
 assert.match(sql, /FOR UPDATE/);
 assert.match(sql, /v_existing\.provider IS DISTINCT FROM p_provider/);
 assert.match(sql, /v_existing\.payment_method IS DISTINCT FROM p_payment_method/);
