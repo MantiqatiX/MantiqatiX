@@ -13,7 +13,9 @@
 - Added a proposal to remove fixed-account owner assignment, preserve pending registration, and derive provider ownership from provider profile data.
 - Recovered five deployed Edge Function source snapshots missing from Git.
 - Updated catalog platform admin, business registration, approval listing, branch admin and legal CMS source to use private-registry platform-root authority.
-- Added proposals for business approval, legal CMS authorization, the legacy platform-admin helper and disabled combined catalogue RPC ACL.
+- Added proposals for business approval, legal CMS authorization, the legacy platform-admin helper and provider-onboarding activation order.
+- Consolidated catalogue SECURITY DEFINER RPC and disabled combined item+price ACL hardening into canonical PR #169; removed the duplicate SQL/test from PR #167.
+- Recorded shared `mnty_can` and `mnty_active_membership` permission helper hardening in PR #170.
 - Identified tenant-wide wallet policies and restricted proposed wallet reads to tenant-wide financial roles pending owner-type mapping.
 - Corrected a source-contract test assertion and added wallet and combined RPC ACL regression coverage.
 - Added CI type-checks and source contract tests for the recovered Edge Functions and proposals.
