@@ -82,6 +82,13 @@ BEGIN
     END IF;
     RAISE EXCEPTION 'PURCHASE_ORDER_NUMBER_IN_USE';
   END;
+  INSERT INTO public.erp_purchase_order_events (
+    tenant_id, business_id, branch_id, purchase_order_id, actor_user_id,
+    event_type, before_status, after_status, event_data
+  ) VALUES (
+    p_tenant_id, p_business_id, p_branch_id, v_created.id, v_user,
+    'PO_CREATED', NULL, 'DRAFT', jsonb_build_object('order_number', v_created.order_number, 'supplier_id', v_created.supplier_id)
+  );
   RETURN jsonb_build_object('success', true, 'idempotent', false, 'order', to_jsonb(v_created));
 END;
 $function$;
@@ -99,6 +106,7 @@ DECLARE
   v_subtotal numeric;
   v_total numeric;
   v_next_status character varying;
+  v_before_status character varying;
   v_target text := upper(trim(coalesce(p_target_status, '')));
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'UNAUTHENTICATED'; END IF;
@@ -106,6 +114,7 @@ BEGIN
   THEN RAISE EXCEPTION 'INVALID_PURCHASE_ORDER_STATUS'; END IF;
   SELECT po.* INTO v_po FROM public.erp_purchase_orders po WHERE po.id = p_order_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'PURCHASE_ORDER_NOT_FOUND'; END IF;
+  v_before_status := v_po.status;
   IF NOT EXISTS (SELECT 1 FROM public.businesses b
     WHERE b.id = v_po.business_id AND b.tenant_id = v_po.tenant_id AND b.status = 'ACTIVE')
   THEN RAISE EXCEPTION 'BUSINESS_INVALID'; END IF;
@@ -140,6 +149,14 @@ BEGIN
   ELSE
     RAISE EXCEPTION 'INVALID_STATUS_TRANSITION';
   END IF;
+  INSERT INTO public.erp_purchase_order_events (
+    tenant_id, business_id, branch_id, purchase_order_id, actor_user_id,
+    event_type, before_status, after_status, event_data
+  ) VALUES (
+    v_po.tenant_id, v_po.business_id, v_po.branch_id, v_po.id, v_user,
+    CASE WHEN v_target = 'SUBMITTED' THEN 'PO_SUBMITTED' ELSE 'PO_APPROVED' END,
+    v_before_status, v_po.status, jsonb_build_object('total_amount', v_po.total_amount)
+  );
   RETURN jsonb_build_object('success', true, 'order', to_jsonb(v_po));
 END;
 $function$;
