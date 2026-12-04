@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { isRegisteredPlatformAdminResult } from './platformAdminAuth';
+import { assertCatalogMutationScope } from './catalogAdminPolicy';
 import {
   OFFICIAL_SUPABASE_PUBLISHABLE_KEY,
   OFFICIAL_SUPABASE_URL,
@@ -510,6 +511,7 @@ export async function createOwnerCatalogItem(
   workspace: OwnerCatalogWorkspace,
   input: { name: string; type: 'PRODUCT' | 'SERVICE'; category: string; description: string; sku: string; unit: string },
 ): Promise<void> {
+  assertCatalogMutationScope(workspace);
   const name = input.name.trim();
   if (name.length < 2 || name.length > 160) throw new Error('اسم الصنف يجب أن يكون بين حرفين و160 حرفًا.');
   const metadata = {
@@ -549,7 +551,7 @@ export async function updateOwnerCatalogItem(
     imageSource: string;
   },
 ): Promise<void> {
-  if (!workspace.canManageCatalog) throw new Error('CATALOG_READ_ONLY');
+  assertCatalogMutationScope(workspace, itemId);
   const name = input.name.trim();
   if (name.length < 2 || name.length > 180) throw new Error('اسم الصنف يجب أن يكون بين حرفين و180 حرفًا.');
 
@@ -576,9 +578,8 @@ export async function saveOwnerCatalogItemPrice(
   itemId: string,
   input: { price: number },
 ): Promise<void> {
-  if (!workspace.canManageCatalog) throw new Error('CATALOG_READ_ONLY');
+  assertCatalogMutationScope(workspace, itemId);
   if (!workspace.branchId) throw new Error('BRANCH_REQUIRED');
-  if (!itemId) throw new Error('INVALID_CATALOG_ITEM_ID');
   if (!Number.isFinite(input.price) || input.price < 0) throw new Error('INVALID_PRICE');
 
   await invokeCatalogAdmin(session, {
@@ -600,6 +601,7 @@ export async function setOwnerCatalogItemStatus(
   itemId: string,
   status: 'ACTIVE' | 'INACTIVE',
 ): Promise<void> {
+  assertCatalogMutationScope(workspace, itemId);
   await invokeCatalogAdmin(session, {
     action: 'ITEM_STATUS_UPDATE',
     tenantId: workspace.tenantId,
