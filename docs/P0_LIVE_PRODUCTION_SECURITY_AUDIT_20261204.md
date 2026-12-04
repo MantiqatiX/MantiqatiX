@@ -10,7 +10,7 @@ This is a read-only checkpoint against the canonical GitHub repository and the c
 
 - GitHub repository: `MantiqaTiX/mantiqatiX`.
 - Default branch: `main`.
-- Main head observed: `b5d02013dd373abae84038ccae76e8c30071c868`.
+- Main head observed after the P0 session-secret merge: `9615ef0d474f37a451fc57ac01de44ae726aa2b6`.
 - Connected Supabase Production project: `MANTIQATIX FINAL`, status `ACTIVE_HEALTHY`.
 - Connected DEMO project is separate: `MantiqatiX-DEMO`; it is not a substitute for Production-equivalent validation.
 - User-uploaded AI Studio ZIP is dated 2026-11-11 and contains no Git commit identity. Treat it as a historical reference snapshot, not as a current source of truth or a deployable replacement for `main`.
@@ -78,7 +78,7 @@ The following PRs were inspected. Exact-head CI is not equivalent to database ru
 
 | PR | Scope | Current blocker |
 |---|---|---|
-| #164 | Require explicit high-entropy session signing secrets | Exact-head source verification was still running at audit time; no review recorded. |
+| #164 | Require explicit high-entropy session signing secrets | **Merged** into `main` as `9615ef0d474f37a451fc57ac01de44ae726aa2b6` at 2026-12-04 06:08:14 UTC. Exact-head source verification and build passed; no review submission was recorded. This does not verify Production environment-secret configuration or complete a Production deployment. |
 | #169 | Catalogue RPC platform-root authorization | Merge conflict/dirty state; no review; SQL proposal requires isolated runtime tests. |
 | #176 | Business/branch RLS and provider activation | Draft and dirty; no review; proposal SQL and route wiring need staging verification. |
 | #188 | Require confirmed users for MantiGO RPCs | Draft; no review; SQL proposal requires positive/negative role tests. |
@@ -86,11 +86,11 @@ The following PRs were inspected. Exact-head CI is not equivalent to database ru
 | #212 | Disable legacy session minting and whole-state APIs | Draft and dirty; exact-head source verification and Pages build passed, but branch must be reconciled with current `main` and reviewed. |
 | #215 | Consolidate Production source recovery | Draft; exact-head source verification and Pages build passed; documentation/source inventory does not resolve the remote migration-history gap. |
 
-No inspected P0 PR met every merge condition at this checkpoint: current-main ancestry, clean diff, exact-head green CI, required security review, and runtime evidence appropriate to the change.
+PR #164 has since been merged by repository activity after exact-head CI passed. The audit did not perform that merge. No other inspected P0 PR is currently cleared for merge: remaining candidates are drafts, conflict/dirty, lack review, or still require database runtime evidence.
 
 ## Deployment state
 
-The latest observed `main` push deployment workflow for `b5d02013dd373abae84038ccae76e8c30071c868` was still `in_progress`. A PR Pages build is not a Production deployment. Do not report the latest main deployment as complete until its run concludes successfully and the published URL is verified.
+The latest observed `main` head is `9615ef0d474f37a451fc57ac01de44ae726aa2b6`. Its Pages build and deployment workflows were `queued` at the latest check. A PR Pages build is not a Production deployment. Do not report the latest main deployment as complete until its run concludes successfully and the published URL is verified.
 
 ## Required next execution sequence
 
