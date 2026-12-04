@@ -24,17 +24,20 @@ export const EmployeeLegalConsentGate: React.FC<EmployeeLegalConsentGateProps> =
       if (sessionError || !sessionResult.session || sessionResult.session.user.id !== userId) {
         throw new Error('AUTH_SESSION_CHANGED');
       }
-      const { data, error } = await supabase.functions.invoke('legal-center', {
-        body: { accountType: 'EMPLOYEE' },
+      const { data, error } = await supabase.functions.invoke('employee-legal-onboarding', {
+        body: { action: 'list' },
       });
       if (error) throw error;
       const documents = normalizeEmployeeLegalPending(data);
       setPending(documents);
       setCheckedIds([]);
-    } catch {
+    } catch (error) {
       setPending([]);
       setCheckedIds([]);
-      setErrorMessage('تعذر التحقق من الاتفاقيات القانونية المطلوبة. لن يُسمح بمتابعة مساحة الموظف حتى يعود الاتصال الآمن بمركز الاتفاقيات.');
+      const code = error instanceof Error ? error.message : '';
+      setErrorMessage(code.includes('LEGAL_DOCUMENT_NOT_PUBLISHED')
+        ? 'اتفاقية العمل المطلوبة لم تُنشر بعد أو لا توجد لها نسخة سارية. أبلغ مسؤول النظام؛ لن يتم تجاوز شرط الموافقة.'
+        : 'تعذر التحقق من الاتفاقيات القانونية المطلوبة. لن يُسمح بمتابعة مساحة الموظف حتى يعود الاتصال الآمن بمركز الاتفاقيات.');
     } finally {
       setIsLoading(false);
     }
@@ -61,12 +64,11 @@ export const EmployeeLegalConsentGate: React.FC<EmployeeLegalConsentGateProps> =
         throw new Error('AUTH_SESSION_CHANGED');
       }
       for (const document of pending) {
-        const { error } = await supabase.functions.invoke('legal-consent', {
+        const { error } = await supabase.functions.invoke('employee-legal-onboarding', {
           body: {
+            action: 'accept',
             documentId: document.documentId,
             documentVersionId: document.versionId,
-            accountType: 'EMPLOYEE',
-            agreementId: null,
             deviceInfo: { application: 'MantiqatiX', surface: 'employee-legal-consent' },
           },
         });
