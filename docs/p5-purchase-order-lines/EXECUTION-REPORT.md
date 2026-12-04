@@ -97,3 +97,11 @@ A fresh read-only Supabase security-advisor review (observed 2026-12-04) reporte
 - Supabase Auth leaked-password protection is disabled and should be enabled before production launch.
 - Ten tables were flagged as RLS-enabled without policies. This normally fails closed for ordinary roles, but table grants/owners and intended access paths still require review.
 These are project-wide findings, not introduced by the P5 source changes. They remain open and must be tracked independently before claiming whole-platform production certification.
+
+
+## Commercial data decisions still required
+
+- The live `erp_purchase_orders` table has no currency column, and the inspected `businesses.settings` JSON has no currency key for any of the ten current business rows. The workspace formats amounts using the current `adminSettings.currency` UI setting (default `ج.م`), so an existing PO does not preserve the currency used when it was created.
+- The backend routes totals above **5000** to `PENDING_APPROVAL`, but the threshold has no currency or business-level configuration. It is not safe to interpret that threshold for multiple currencies or changing currency settings.
+- Before release, define the platform's supported currency policy. Either enforce one fixed currency and persist it on each PO, or add a server-owned business currency setting and snapshot its ISO currency code on each PO. The approval threshold must be defined in that same currency or configured per currency/business.
+- The live schema has no supplier/vendor master table or FK for `supplier_id`; the current UI accepts a manually entered supplier identifier. Do not describe supplier selection, validation, or payable reconciliation as complete.
