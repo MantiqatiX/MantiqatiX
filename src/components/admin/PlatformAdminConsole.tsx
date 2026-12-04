@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabaseClient';
 import {loadPlatformAdminConsole,PlatformAdminConsoleAction} from '../../lib/platformAdminConsoleClient';
 
@@ -16,6 +16,7 @@ const dateLabel=(v:unknown)=>{if(typeof v!=='string'||!v)return '—';const d=ne
 
 export const PlatformAdminConsole:React.FC=()=>{
  const [tab,setTab]=useState<Tab>('businesses'),[payload,setPayload]=useState<Payload>({}),[overview,setOverview]=useState<Payload|null>(null);
+ const requestSequence=useRef(0);
  const [page,setPage]=useState(1),[search,setSearch]=useState(''),[loading,setLoading]=useState(false),[error,setError]=useState(''),[refreshKey,setRefreshKey]=useState(0);
  const [editingBusinessId,setEditingBusinessId]=useState(''),[editingBusinessName,setEditingBusinessName]=useState(''),[businessActionBusy,setBusinessActionBusy]=useState('');
  const loadOverview=useCallback(async()=>{
@@ -32,19 +33,21 @@ export const PlatformAdminConsole:React.FC=()=>{
   finally{setBusinessActionBusy('');}
  };
  const loadTab=useCallback(async()=>{
+  const requestId=++requestSequence.current;
   if(!supabase){setError('SUPABASE_CLIENT_NOT_CONFIGURED');return;}
   setLoading(true);setError('');
   try{
    const {data,error:sessionError}=await supabase.auth.getSession();if(sessionError||!data.session)throw new Error('AUTH_REQUIRED');
    const selected=TABS.find(item=>item.id===tab)!;
    const result=await loadPlatformAdminConsole<Payload>(data.session,{action:selected.action,page,search:tab==='businesses'?search:undefined});
-   setPayload(result);
-  }catch(cause){setError(cause instanceof Error?cause.message:'PLATFORM_ADMIN_REQUEST_FAILED');}
-  finally{setLoading(false);}
+   if(requestId===requestSequence.current)setPayload(result);
+  }catch(cause){if(requestId===requestSequence.current)setError(cause instanceof Error?cause.message:'PLATFORM_ADMIN_REQUEST_FAILED');}
+  finally{if(requestId===requestSequence.current)setLoading(false);}
  },[page,refreshKey,search,tab]);
  useEffect(()=>{void loadOverview().catch(cause=>setError(cause instanceof Error?cause.message:'OVERVIEW_FAILED'));},[loadOverview,refreshKey]);
- useEffect(()=>{void loadTab();},[loadTab]);
+ useEffect(()=>{void loadTab();return()=>{requestSequence.current+=1;};},[loadTab]);
  const rows:any[]=tab==='businesses'?payload.businesses||[]:tab==='users'?payload.users||[]:tab==='subscriptions'?payload.subscriptions||[]:tab==='content'?payload.documents||[]:tab==='reports'?payload.events||[]:[];
+ const hasNextPage=Number(payload.total??rows.length)>page*Number(payload.pageSize??25);
  const columns:Array<[string,(row:any)=>string]>=tab==='businesses'
  ?[['الاسم',r=>valueLabel(r.name)],['الكود',r=>valueLabel(r.code)],['الحالة',r=>valueLabel(r.status)],['تاريخ الإنشاء',r=>dateLabel(r.created_at)]]
  :tab==='users'?[['البريد المؤكد',r=>valueLabel(r.email)],['الهاتف المؤكد',r=>valueLabel(r.phone)],['الأدوار',r=>(r.memberships||[]).map((m:any)=>m.role).filter(Boolean).join('، ')||'—'],['حالة العضوية',r=>(r.memberships||[]).map((m:any)=>m.status).filter(Boolean).join('، ')||'—'],['آخر دخول',r=>dateLabel(r.lastSignInAt)]]
@@ -66,6 +69,6 @@ export const PlatformAdminConsole:React.FC=()=>{
  :<><button type="button" disabled={Boolean(businessActionBusy)} onClick={()=>{setEditingBusinessId(row.id);setEditingBusinessName(row.name||'');}} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold disabled:opacity-40">تعديل الاسم</button>
  {row.status==='ACTIVE'?<button type="button" disabled={Boolean(businessActionBusy)} onClick={()=>{if(window.confirm('سيتم إيقاف النشاط وتسجيل العملية. هل تريد المتابعة؟'))void runBusinessAction(row.id,'DEACTIVATE');}} className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700 disabled:opacity-40">إيقاف</button>:<button type="button" disabled={Boolean(businessActionBusy)} onClick={()=>void runBusinessAction(row.id,'RESTORE')} className="rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 disabled:opacity-40">إعادة تفعيل</button>}</>}
  </div></td>}</tr>)}</tbody></table>{!loading&&rows.length===0&&<p className="p-8 text-center text-sm text-slate-500">لا توجد سجلات في هذا القسم.</p>}</div>}</section>
-  {tab!=='categories'&&<div className="flex items-center justify-between"><button type="button" disabled={page<=1||loading} onClick={()=>setPage(v=>Math.max(1,v-1))} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-40">السابق</button><span className="text-xs text-slate-500">صفحة {page}</span><button type="button" disabled={rows.length<25||loading} onClick={()=>setPage(v=>v+1)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-40">التالي</button></div>}
+  {tab!=='categories'&&<div className="flex items-center justify-between"><button type="button" disabled={page<=1||loading} onClick={()=>setPage(v=>Math.max(1,v-1))} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-40">السابق</button><span className="text-xs text-slate-500">صفحة {page}</span><button type="button" disabled={!hasNextPage||loading} onClick={()=>setPage(v=>v+1)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-40">التالي</button></div>}
  </div></main>;
 };
