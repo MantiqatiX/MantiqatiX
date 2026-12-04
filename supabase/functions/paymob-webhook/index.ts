@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0"
 import { validatePaymobOrderBinding } from "../_shared/paymob-order-binding.mjs"
+import { buildPaymobAuditPayload, classifyPaymobTransaction, extractPaymobHmac, readBoundedPaymobJson, validatePaymobTransaction } from "./_shared/transaction-disposition.mjs"
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??""
 const SERVICE_ROLE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??""
 const HMAC_SECRET=Deno.env.get("PAYMOB_HMAC_SECRET")??""
@@ -11,11 +12,18 @@ function safeEqual(a:string,b:string){if(a.length!==b.length)return false;let d=
 async function verify(obj:Record<string,unknown>,order:Record<string,unknown>,source:Record<string,unknown>,supplied:string){if(!HMAC_SECRET||!supplied)return false;const plain=[obj.amount_cents,obj.created_at,obj.currency,obj.error_occured,obj.has_parent_transaction,obj.id,obj.integration_id,obj.is_3d_secure,obj.is_auth,obj.is_capture,obj.is_refunded,obj.is_standalone_payment,obj.is_voided,order.id,obj.owner,obj.pending,source.pan,source.sub_type,source.type,obj.success].map(value).join("");return safeEqual((await hmacSha512Hex(HMAC_SECRET,plain)).toLowerCase(),supplied.toLowerCase())}
 Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.randomUUID();try{
  if(req.method!=="POST")return json({error:"METHOD_NOT_ALLOWED",requestId},405,requestId);if(!HMAC_SECRET)return json({error:"PAYMENT_CALLBACK_NOT_CONFIGURED",requestId},503,requestId)
- const raw=await req.json().catch(()=>null) as Record<string,unknown>|null;if(!raw)return json({error:"INVALID_JSON",requestId},400,requestId)
+ let raw:Record<string,unknown>;
+ try{raw=await readBoundedPaymobJson(req) as Record<string,unknown>}catch(error){const reason=error instanceof Error?error.message:"INVALID_PROVIDER_BODY";const status=reason==="PAYMOB_BODY_TOO_LARGE"?413:400;return json({error:reason,requestId},status,requestId)}
  const obj=(raw.obj&&typeof raw.obj==="object"?raw.obj:raw) as Record<string,unknown>;const order=(obj.order&&typeof obj.order==="object"?obj.order:{}) as Record<string,unknown>;const source=(obj.source_data&&typeof obj.source_data==="object"?obj.source_data:{}) as Record<string,unknown>
- if(!(await verify(obj,order,source,value(raw.hmac??obj.hmac))))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
- const eventId=`paymob:${value(obj.id)}`;const merchantRef=value(order.merchant_order_id);const paymobOrderId=value(order.id);const amount=Number(obj.amount_cents??0)/100;const currency=value(obj.currency).toUpperCase();const success=obj.success===true||value(obj.success).toLowerCase()==="true"
- if(!eventId||!paymobOrderId||amount<=0||!currency)return json({error:"INVALID_PROVIDER_EVENT",requestId},400,requestId)
+ const suppliedHmac=extractPaymobHmac(req.url,raw,obj);
+ if(!(await verify(obj,order,source,suppliedHmac)))return json({error:"INVALID_PROVIDER_SIGNATURE",requestId},401,requestId)
+ if(!validatePaymobTransaction(obj,order))return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)
+ const disposition=classifyPaymobTransaction(obj);
+ if(disposition==="INVALID"||disposition==="UNCONFIRMED")return json({error:"INVALID_PROVIDER_TRANSACTION",requestId},400,requestId)
+ if(disposition!=="SUCCEEDED"&&disposition!=="FAILED")return json({ok:true,ignored:true,status:disposition,requestId},200,requestId)
+ const auditPayload=buildPaymobAuditPayload(raw,obj,order)
+ const eventId=`paymob:${value(obj.id)}`;const merchantRef=value(order.merchant_order_id);const paymobOrderId=value(order.id);const amount=Number(obj.amount_cents??0)/100;const currency=value(obj.currency).toUpperCase();const success=disposition==="SUCCEEDED"
+ if(!value(obj.id)||!paymobOrderId||amount<=0||!currency)return json({error:"INVALID_PROVIDER_EVENT",requestId},400,requestId)
  const {data:sub}=await admin.from("subscription_payment_intents").select("id,business_id,amount,currency,status,provider_order_id").eq("provider","PAYMOB").eq("provider_order_id",paymobOrderId).maybeSingle()
  if(sub){
    const binding=validatePaymobOrderBinding({merchantReference:merchantRef,paymobOrderId,persistedOrderId:sub.provider_order_id,expectedMerchantReference:`MANTIQATIX-SUB-${sub.id}`})
@@ -40,7 +48,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
      p_currency:currency,
      p_provider_transaction_id:value(obj.id),
      p_provider_order_id:paymobOrderId,
-     p_raw_payload:raw
+     p_raw_payload:auditPayload
    })
    if(processError){
      const message=String(processError.message??"")
@@ -73,7 +81,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
      p_amount:amount,
      p_currency:currency,
      p_provider_transaction_id:value(obj.id),
-     p_raw_payload:raw
+     p_raw_payload:auditPayload
    });
    if(mantigoError){
      const message=String(mantigoError.message??"");
