@@ -98,19 +98,10 @@ export function canCreateBusinessBranch(membership, { tenantId, businessId }) {
 }
 
 /**
- * Platform-root membership belongs to the platform tenant, not necessarily
- * the tenant of the business being administered. Keep its own business and
- * branch scopes empty, and require the explicit reserved root permission set.
- * @param {Membership | null | undefined} membership
+ * The authenticated registry RPC returns an array only for a caller whose
+ * identity is present in private.platform_admins. Membership role metadata
+ * is not accepted as platform-root proof.
  */
-export function isPlatformRootMembership(membership) {
-  if (!membership || typeof membership !== "object") return false;
-  if (String(membership.status || "").toUpperCase() !== "ACTIVE") return false;
-  if (!String(membership.tenant_id || "").trim()) return false;
-  if (String(membership.role || "").trim().toUpperCase() !== "SUPER_ADMIN") return false;
-  if (membership.business_id !== null && membership.business_id !== undefined && String(membership.business_id).trim() !== "") return false;
-  if (membership.branch_id !== null && membership.branch_id !== undefined && String(membership.branch_id).trim() !== "") return false;
-
-  const permissions = asObject(membership.permissions);
-  return String(permissions.scope || "").toUpperCase() === "PLATFORM" && permissions.full_control === true;
+export function isTrustedPlatformAdminRegistryResult(result, error) {
+  return !error && Array.isArray(result);
 }
