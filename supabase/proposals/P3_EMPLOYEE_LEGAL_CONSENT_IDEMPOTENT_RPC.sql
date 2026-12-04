@@ -39,11 +39,16 @@ DECLARE
   v_existing record;
   v_consent_id uuid;
   v_integrity text;
-  v_now timestamptz := clock_timestamp();
+  v_now timestamptz;
 BEGIN
   IF p_user_id IS NULL OR p_business_id IS NULL
      OR p_document_id IS NULL OR p_document_version_id IS NULL THEN
     RAISE EXCEPTION 'EMPLOYEE_LEGAL_SCOPE_REQUIRED';
+  END IF;
+
+  IF octet_length(coalesce(p_device_info, '{}'::jsonb)::text) > 2048
+     OR length(coalesce(p_session_id, '')) > 128 THEN
+    RAISE EXCEPTION 'EMPLOYEE_LEGAL_METADATA_TOO_LARGE';
   END IF;
 
   SELECT lower(trim(u.email))
@@ -168,6 +173,7 @@ BEGIN
   WHERE c.user_id = p_user_id
     AND c.document_id = p_document_id
     AND c.document_version_id = p_document_version_id
+    AND upper(c.account_type) = 'EMPLOYEE'
     AND c.consent_status = 'ACCEPTED'
     AND c.content_hash = v_locked_version.content_hash
   ORDER BY c.created_at DESC
@@ -183,6 +189,8 @@ BEGIN
       'already_accepted', true
     );
   END IF;
+
+  v_now := clock_timestamp();
 
   INSERT INTO public.user_consents(
     user_id, account_type, document_id, document_version_id,
