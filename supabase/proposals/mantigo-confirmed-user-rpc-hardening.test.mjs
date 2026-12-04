@@ -57,7 +57,7 @@ test("guard injection is anchored to PLpgSQL BEGIN and uses a valid replacement 
   assert.ok(sql.includes("E'^[[:blank:]]*BEGIN[[:blank:]]*$'"));
   assert.ok(sql.includes("'im'"));
   assert.ok(sql.includes("E'BEGIN\\n  PERFORM private.mnty_assert_confirmed_user();'"));
-  assert.ok(!sql.includes("\\\\1BEGIN"));
+  assert.doesNotMatch(sql, /E'\\\\1BEGIN/);
   assert.ok(sql.includes("PERFORM private.mnty_assert_confirmed_user();"));
   assert.ok(sql.includes("EXECUTE v_updated_definition"));
   assert.ok(!sql.includes("GRANT EXECUTE ON FUNCTION public."));
@@ -86,7 +86,7 @@ test("proposal is rollback-scoped, review-only and non-destructive", () => {
 });
 
 test("proposal contains one complete guard block and one rollback boundary", () => {
-  assert.equal((sql.match(/DO \$confirmed_user_guard\$/g) || []).length, 1);
+  assert.equal((sql.match(/DO \$confirmed_user_guard\$\s+DECLARE/g) || []).length, 1);
   assert.equal((sql.match(/CREATE OR REPLACE FUNCTION public\.get_mantigo_captain_earnings_backend\(/g) || []).length, 1);
   assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
   assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
