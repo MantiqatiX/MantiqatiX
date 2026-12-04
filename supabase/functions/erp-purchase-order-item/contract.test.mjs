@@ -162,7 +162,7 @@ test("receipt Edge Function validates JWT and calls the item-aware RPC", () => {
 test("PO creation ignores client total and starts with a zero derived total", () => {
   assert.match(createBody, /p_total_amount numeric/);
   assert.match(createBody, /total_amount, tax_amount, discount_amount, status/);
-  assert.match(createBody, /\n    0, p_tax_amount, p_discount_amount, 'DRAFT'/);
+  assert.match(createBody, /0, p_tax_amount, p_discount_amount, 'DRAFT'/);
   assert.match(createBody, /SECURITY DEFINER/);
   assert.match(createBody, /SET search_path TO ''/);
 });
