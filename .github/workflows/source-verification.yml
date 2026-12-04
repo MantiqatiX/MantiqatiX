@@ -229,6 +229,9 @@ jobs:
       - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 
+      - name: Test permanent SMM bootstrap-consumed latch proposal
+        run: node --test supabase/proposals/smm-bootstrap-consumed-latch.test.mjs
+
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
       - name: Test catalogue RPC platform-root authorization proposal
