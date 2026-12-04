@@ -64,3 +64,15 @@ No Production SQL, grants, Edge Functions, data, secrets, or deployment were cha
 ## Branch isolation correction — 2026-12-04
 
 A source review found that `branch_id IS NULL OR branch_id = requested_branch` treated a branch-null membership as access to every branch. The P5 proposals now require exact membership-to-scope matching with `IS NOT DISTINCT FROM` for create/status/line/receive/list/detail/lookups. Global-scope lookups include only global products/warehouses; branch lookups include global products plus products in the selected branch, and global warehouses plus warehouses in the selected branch. Receiving requires the warehouse branch to match the PO branch exactly. Regression assertions were updated in the SQL/Edge source-contract suites. These remain source-level changes and still require PostgreSQL integration tests before rollout.
+
+
+## Additional source audit and CI repair — 2026-12-04
+
+### Branch isolation defect corrected in source
+A deeper review found that predicates of the form `membership.branch_id IS NULL OR membership.branch_id = requested_branch` made a branch-null membership implicitly valid for every branch. The five P5 SQL proposals now use exact membership-to-scope matching with `IS NOT DISTINCT FROM` for PO create/status, line creation, receiving, list/detail, and lookup authorization. List results are restricted to the requested branch including global-only scope. Global lookups return only global products/warehouses; branch lookups return global or matching-branch products/warehouses. Receiving requires the warehouse branch to match the PO branch exactly. Corresponding source-contract assertions were updated. PostgreSQL identity tests are still required.
+
+### CI failure root cause and fix
+The failed CI log was recovered. The source-safety gate passed; the P5 SQL/Edge source tests passed, but `src/lib/purchaseOrdersClient.test.mjs` failed during module initialization because it imported TypeScript with a default ESM import and `ts.ModuleKind` was undefined in the runner. The test now imports the TypeScript namespace (`import * as ts from 'typescript'`). A new CI run was queued against the updated branch; its completion and result are pending. Do not treat it as passing until the exact head has completed successfully.
+
+### Migration history drift
+A fresh comparison found 328 entries in the live Supabase migration ledger, while the current P5 branch contains only four files under `supabase/migrations`. Therefore 324 ledger entries have no one-to-one source migration file in this branch. The 2026-11-10 master schema file may be a consolidated baseline, but it does not provide the missing per-version source history. This is a hard staging/migration-reconciliation blocker: do not generate or apply a new migration by guessing the missing history.
