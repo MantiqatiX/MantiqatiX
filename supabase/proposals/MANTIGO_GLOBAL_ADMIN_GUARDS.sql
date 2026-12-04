@@ -56,6 +56,9 @@ begin
   if not public.mnty_can_platform_admin() then
     raise exception 'PLATFORM_ADMIN_REQUIRED';
   end if;
+  if p_from is not null and p_to is not null and p_to<=p_from then
+    raise exception 'INVALID_FINANCIAL_REPORT_RANGE';
+  end if;
 
   select jsonb_build_object(
     'ledger_count',count(*),
