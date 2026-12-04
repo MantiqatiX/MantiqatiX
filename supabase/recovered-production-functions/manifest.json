@@ -257,6 +257,24 @@
         "index.ts",
         "deno.json"
       ]
+    },
+    {
+      "slug": "owner-orders",
+      "version": 2,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "cca33c3c8d3c76cc74e9e3c9c1e26ff8151f32bcb20ee0cb835ba753859f4561",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "subscription-payment-intent",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "4466345787ea6b10a29b1dd63e9f0ab3cae640e9bb4d8ecb6d09445809e077e5",
+      "files": [
+        "index.ts"
+      ]
     }
   ]
 }
