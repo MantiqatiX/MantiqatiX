@@ -226,11 +226,11 @@ BEGIN
   FOR UPDATE;
 
   IF FOUND THEN
-    IF v_existing_event.payment_intent_id::text <> p_payment_intent_id::text
-       OR v_existing_event.tenant_id <> p_tenant_id
-       OR v_existing_event.event_type <> p_event_type
+    IF v_existing_event.payment_intent_id::text IS DISTINCT FROM p_payment_intent_id::text
+       OR v_existing_event.tenant_id IS DISTINCT FROM p_tenant_id
+       OR v_existing_event.event_type IS DISTINCT FROM p_event_type
        OR v_existing_event.signature_verified IS DISTINCT FROM true
-       OR v_existing_event.status <> 'FAILED' THEN
+       OR v_existing_event.status IS DISTINCT FROM 'FAILED' THEN
       RAISE EXCEPTION 'EXTERNAL_EVENT_REPLAY_MISMATCH';
     END IF;
   ELSE
