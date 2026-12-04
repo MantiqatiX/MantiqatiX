@@ -75,6 +75,7 @@ Deno.serve(async (req:Request)=>{
     if((tenantRows||[]).length!==configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
     if((tenantRows||[]).some((tenant:any)=>isNonProductionTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
     const tenantIds=(tenantRows||[]).map((tenant:any)=>String(tenant.id));
+    // Legal documents with NULL tenant_id are platform-global; include them with allowlisted tenant documents only.
     const legalDocumentScope=buildGlobalOrTenantScope(tenantIds);
     // Privileged writes must call registry-guarded SECURITY DEFINER RPCs; never mutate tables here.
     if(action==="MANAGE_BUSINESS"){
