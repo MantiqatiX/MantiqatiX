@@ -36,6 +36,15 @@ If all seven source directories are merged, the initial 39-function gap would re
 
 The release source-of-truth recovery must cover both database migrations and Edge Functions: record each deployed function's version/hash, recover its exact source and import map, compare it with the repository, and gate future deployment on a reviewed source-to-deployed hash match.
 
+### Critical Edge Function source recovery progress (PR-only, not yet merged)
+
+The initial inventory found 6 exact live-function source directories in the default branch. Separate Draft proposals now synchronize 8 critical deployed functions:
+- PR #189: `catalog-platform-admin`, `business-register`, `business-approval`.
+- PR #196: `paymob-webhook`, `mantigo-payment-intent`.
+- PR #199: `financial-journal`, `settlement-create`, `post-financial-journal`.
+
+These are proposed source recoveries only. They do not deploy the functions. If all eight are accepted and merged after review, the remaining source gap would still be 31 of the 45 deployed functions. The inventory must be rerun against the merged default branch before claiming parity.
+
 ## Impact
 
 A clean environment cannot be assumed to reproduce the current Production schema and behavior from the checked-in migration directory. The absence of migration source also blocks safe review of historical DDL, rollback dependencies, trigger introduction/removal, and schema provenance.
