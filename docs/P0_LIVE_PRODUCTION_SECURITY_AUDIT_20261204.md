@@ -10,7 +10,7 @@ Read-only recheck of the canonical GitHub repository and connected Supabase Prod
 
 - GitHub repository: MantiqaTiX/mantiqatiX.
 - Default branch: main.
-- Current main observed: 8022e9abec78c29b2aa9641c511d74e1d20f342b (documentation-only P0 audit refresh after R7 archive reconciliation).
+- Current main observed: ea43dcfb304f94093bec2920ef72f6c58d383c45 (merge of exact Production migration source recovery PR #231).
 - Supabase Production: project moyhiluyhjsujhwlyeuu, ACTIVE_HEALTHY.
 - DEMO remains a separate environment and is not a substitute for Production-equivalent staging.
 - User-provided R7 archive is historical and is not a deployable replacement for current main; see docs/R7_ARCHIVE_RECONCILIATION_20261204.md.
@@ -20,7 +20,7 @@ Read-only recheck of the canonical GitHub repository and connected Supabase Prod
 | Area | Observed state |
 |---|---:|
 | Applied Production migration ledger | 328 |
-| Migration SQL files currently tracked on main | 4 |
+| Migration SQL files tracked on main after PR #231 | 328 |
 | Active Edge Functions | 45 (last verified inventory) |
 | Isolated Supabase development branches | None |
 | Security Advisor: anon-executable SECURITY DEFINER | 1 |
@@ -29,7 +29,7 @@ Read-only recheck of the canonical GitHub repository and connected Supabase Prod
 | Security Advisor: leaked-password protection | Disabled |
 | Security Advisor: RLS enabled with no policies | 10 |
 
-The migration-source gap remains a release blocker. PR #231 reconstructs all 328 ledger payloads and their SHA-256 manifest. An independent read-only comparison against Production matched **328/328** version/name pairs, statement counts, UTF-8 byte lengths, and SHA-256 hashes; missing and unexpected rows were both zero. Its exact-head Source Verification and Pages build passed. It remains Draft until the full chain is replayed in a disposable Production-equivalent PostgreSQL/Supabase environment; source reconstruction is not proof of clean-install schema parity.
+Migration source coverage is now restored and merged: **328/328** applied Production migration files are tracked on main. An independent read-only comparison against Production matched all version/name pairs, statement counts, UTF-8 byte lengths, and SHA-256 hashes; missing and unexpected rows were both zero. PR #231 exact-head Source Verification and Pages build passed before merge. The merge did not apply SQL to Production. Full-chain replay in a disposable Production-equivalent PostgreSQL/Supabase environment remains outstanding; source recovery is not proof of clean-install schema parity.
 
 ## P0 findings: matrimony privacy and lifecycle
 
@@ -92,10 +92,10 @@ Current relevant candidate PRs:
 
 ## Migration recovery
 
-- **PR #231** reconstructs 328 applied Production migrations from the live ledger, with a manifest of exact version/name pairs, statement counts, byte lengths, and SHA-256 hashes. SQL statements are preserved in order and verbatim.
-- Its first exact-head Source Verification failed because a source test referenced the wrong migration filename (20261203153000...) instead of the applied ledger version (20261203195838...). The test was corrected to load the exact recovered file and separately assert the obsolete identifiers are absent.
-- Current PR head at this refresh: 219c9939ca4e06cd9c73b41db6499e80d6041ba5; exact-head Source Verification and Pages build passed.
-- PR remains Draft pending a disposable full-chain replay and schema/function/policy/grant comparison. No migration was applied to Production or DEMO.
+- **PR #231** merged as `ea43dcfb304f94093bec2920ef72f6c58d383c45`. It reconstructs 328 applied Production migrations from the live ledger, with exact version/name pairs, statement counts, byte lengths, and SHA-256 hashes. SQL statements are preserved in order and verbatim.
+- Its exact-head Source Verification and Pages build passed before merge. The source-sync test was corrected to load the exact applied registry migration version `20261203195838`; the historical comment in `20261203195847` remains preserved verbatim and is documented as stale comment text.
+- The legacy 8-digit schema snapshot is preserved byte-for-byte under `supabase/archive/legacy/`, outside the active migration directory.
+- The merge is source-only. No migration was applied to Production or DEMO. Full-chain replay and schema/function/policy/grant comparison remain mandatory before any future migration deployment.
 - Required next gate: verify all 328 file hashes, replay the complete chain in a disposable Production-equivalent PostgreSQL/Supabase environment, and compare schema/functions/policies/grants before promotion.
 - Do not run supabase db push against Production.
 
@@ -109,7 +109,7 @@ Current relevant candidate PRs:
 ## Deployment state
 
 - Main commit 9af7f24ddfe41a3161f6efcd7361988958653c8f (R7 archive reconciliation) passed Pages build and deploy, including canonical URL HTTP 200, 404 fallback, and deployed asset verification.
-- Current main 8022e9abec78c29b2aa9641c511d74e1d20f342b adds only this P0 audit documentation refresh; its Pages build/deploy workflow is in progress at this checkpoint. Verify completion before calling that exact commit deployed.
+- Current main `ea43dcfb304f94093bec2920ef72f6c58d383c45` merges migration source recovery. Its push-triggered Pages build/deploy was queued at this checkpoint; verify completion before calling that exact commit deployed.
 - A PR Pages build is not a Production Supabase deployment. No live Supabase schema, Auth, Edge Function, secret, or payment deployment was performed.
 
 ## Release decision
