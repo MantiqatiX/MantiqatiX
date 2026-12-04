@@ -53,8 +53,8 @@ test("proposal validates the exact function contract before rewriting", () => {
   ]) assert.ok(sql.includes(fragment), "missing precondition " + fragment);
 });
 
-test("guard injection is anchored to the PLpgSQL BEGIN line and preserves public ACLs", () => {
-  assert.ok(sql.includes("E'^[[:blank:]]*BEGIN[[:blank:]]*
+test("guard injection is anchored to the PLpgSQL BEGIN line and uses a valid replacement literal", () => {
+  assert.ok(sql.includes("E'^[[:blank:]]*BEGIN[[:blank:]]*$'"));
   assert.ok(sql.includes("'im'"));
   assert.ok(sql.includes("E'BEGIN\\n  PERFORM private.mnty_assert_confirmed_user();'"));
   assert.ok(!sql.includes("\\\\1BEGIN"));
