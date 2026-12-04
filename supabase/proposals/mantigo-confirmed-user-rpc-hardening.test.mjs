@@ -68,6 +68,7 @@ test("captain earnings uses the live Production ledger columns", () => {
   const body = sql.slice(start, end);
   assert.ok(start >= 0);
   assert.ok(body.includes("PERFORM private.mnty_assert_confirmed_user();"));
+  assert.ok(body.includes("SET search_path = ''"));
   assert.ok(body.includes("sum(l.gross_amount)"));
   assert.ok(body.includes("sum(l.commission_amount)"));
   assert.ok(body.includes("sum(l.captain_net_amount)"));
@@ -80,4 +81,11 @@ test("proposal is rollback-scoped, review-only and non-destructive", () => {
   assert.ok(sql.includes("BEGIN;"));
   assert.ok(sql.includes("ROLLBACK;"));
   assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
+});
+
+test("proposal contains one complete guard block and one rollback boundary", () => {
+  assert.equal((sql.match(/DO \$confirmed_user_guard\$/g) || []).length, 1);
+  assert.equal((sql.match(/CREATE OR REPLACE FUNCTION public\.get_mantigo_captain_earnings_backend\(/g) || []).length, 1);
+  assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
 });
