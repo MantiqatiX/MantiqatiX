@@ -70,6 +70,7 @@ Deno.serve(async (req:Request)=>{
     let body:any;try{body=JSON.parse(boundedBody.text);}catch{return json(origin,{error:"INVALID_JSON"},400);}
     if(!body||typeof body!=="object"||Array.isArray(body))return json(origin,{error:"INVALID_BODY"},400);
     const action=clean((body as any).action,40).toUpperCase();
+    // Privileged writes must call registry-guarded SECURITY DEFINER RPCs; never mutate tables here.
     if(action==="MANAGE_BUSINESS"){
       const parsed=parseBusinessAdminCommand(body);
       if(!("value" in parsed)||!parsed.value){
