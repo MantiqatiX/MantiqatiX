@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isNonProductionTenant } from "./tenant-scope.mjs";
+import { buildGlobalOrTenantScope, isNonProductionTenant } from "./tenant-scope.mjs";
 
 test("blocks DEMO tenants identified by environment even when names and IDs overlap production", () => {
   assert.equal(isNonProductionTenant({
@@ -42,4 +42,15 @@ test("allows the observed Production tenant when its explicit environment flags 
 test("fails closed for malformed tenant metadata", () => {
   assert.equal(isNonProductionTenant(null), true);
   assert.equal(isNonProductionTenant([]), true);
+});
+
+
+test("builds a global plus allowlisted tenant filter", () => {
+  assert.equal(buildGlobalOrTenantScope(["MNTY-PLATFORM"]), "tenant_id.is.null,tenant_id.in.(MNTY-PLATFORM)");
+});
+
+test("rejects empty and malformed tenant scopes before building a database filter", () => {
+  assert.throws(() => buildGlobalOrTenantScope([]), /INVALID_TENANT_SCOPE/);
+  assert.throws(() => buildGlobalOrTenantScope(["MNTY-PLATFORM),tenant_id.not.is.null"]), /INVALID_TENANT_SCOPE/);
+  assert.throws(() => buildGlobalOrTenantScope([null]), /INVALID_TENANT_SCOPE/);
 });
