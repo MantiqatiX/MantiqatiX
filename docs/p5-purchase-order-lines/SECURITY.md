@@ -17,3 +17,6 @@ PO header creation is limited to management/finance roles in the correct tenant/
 
 
 Read access remains behind SECURITY DEFINER RPCs. List queries require active business membership and constrain branch visibility; detail queries verify the exact PO tenant/business and membership branch. Direct table access to PO headers and receipts remains denied.
+
+
+Lifecycle audit events are append-only from the application surface: no direct table grants or policies are provided. Trusted SECURITY DEFINER RPCs write events; authenticated business members read them only through the tenant-scoped PO detail RPC.
