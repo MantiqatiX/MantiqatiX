@@ -205,6 +205,39 @@
       "files": [
         "index.ts"
       ]
+    },
+    {
+      "slug": "smm-gateway",
+      "version": 14,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "a45cee9f5c90beba2c2409ba4fe2927f5be3df4965fb3929f5b7d467b3121b72",
+      "files": [
+        "index.ts",
+        "launch-gate.ts",
+        "provider-transport.ts",
+        "order-status.ts",
+        "catalog-normalization.ts",
+        "order-validation.ts",
+        "request-validation.ts"
+      ]
+    },
+    {
+      "slug": "legal-gate",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "517e2714bc452a1a9b9cfcadfd51e9bbf84a59faef9f61c92e800fc4fe343e6f",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "digital-page-payment-intent",
+      "version": 6,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "8aa3d2e9c025e7b74d4d1847e8a6744bc84a9ded7cfc0c721f9604efd177af4b",
+      "files": [
+        "index.ts"
+      ]
     }
   ]
 }
