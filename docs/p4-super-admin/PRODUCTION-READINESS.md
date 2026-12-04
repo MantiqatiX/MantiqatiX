@@ -8,21 +8,22 @@
 |---|---|---|
 | Architecture | 8/10 — Implemented | Isolated console, action boundaries and data flow documented |
 | Source/dependencies | 7/10 — Implemented | R7 source reconciled; legacy UI not copied wholesale; CI exact-head green |
-| Database | Partial | Live schema inspected read-only; global legal documents included; membership RPC mismatch unresolved |
+| Database | 5/15 — Partial | Live schema/RLS inspected read-only; global legal documents included; membership RPC mismatch unresolved |
 | Backend | 9/15 — Partial | Read endpoints and one audited business lifecycle RPC path; no dedicated writes for other domains |
 | Frontend | 7/10 — Implemented | RTL console, stale-request protection and basic accessibility attributes; browser E2E and full accessibility audit pending |
 | Integration | 6/10 — Partial | Pages route and Supabase Auth integrated; Edge Function source is not deployed |
-| Testing | Partial | Static tests and local tenant-scope tests 9/9; latest code-head CI and isolated positive/negative tests pending |
+| Testing | 8/15 — Partial | Exact-head source-verification CI and Pages build passed at the prior code checkpoint; local tenant-scope tests 9/9; isolated positive/negative tests pending |
 | Security | 7/10 — Partial | Registry, allowlist and request guards; direct RPC exposure, isolated auth tests and broader write surfaces need review |
 | Deployment/operations | 1/5 — Blocked | Edge Function and allowlist secret not deployed/configured; production rollback/monitoring gates pending |
 
 ## Current GitHub evidence
 
 - PR #157, branch `p4/platform-admin-console-readonly-20261204-r2`.
-- Exact PR head at verification: `bf7b3f22d99ad6c1fe9d07a262e0e23e26b3007a`.
+- Previous fully verified application-code checkpoint: `bf7b3f22d99ad6c1fe9d07a262e0e23e26b3007a`.
 - Source verification run `47236924818`: success.
 - Pages workflow run `47236924855`: build success; deploy skipped for pull request.
-- PR remains draft and open; it is not merged. Branch was 115 commits ahead and 1 behind `main` at the last comparison.
+- Additional search hardening, tab-state isolation and documentation-triggered CI changes are now on the branch; their latest exact-head run must complete before updating the verified checkpoint.
+- PR remains draft and open; it is not merged. Branch divergence from `main` is reviewed separately before merge.
 
 ## Required before production use
 
