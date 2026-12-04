@@ -1,67 +1,66 @@
-# P0 continuation status — 2026-12-04
+# P0 continuation status — 2026-12-04 (post-merge)
 
 ## Current mainline
 
 - Repository: `MantiqaTiX/mantiqatiX`
 - Branch: `main`
-- Main SHA at this checkpoint: `852c7c3570f9642fe4271b24e3fc72188d6d2653`
-- PR #164 (explicit session signing secret) is merged.
-- PR #217 (read-only Production security audit) is merged as `852c7c3570f9642fe4271b24e3fc72188d6d2653`.
+- Current main SHA at this checkpoint: `6196bed7f32bb974d8accc04ed0918d5c0e9a31f`
+- PR #164 (explicit session signing secret), PR #217 (read-only Production security audit), PR #220 (continuation evidence), PR #221 (consolidated Production hardening/source recovery), and PR #222 (financial Edge Function CORS correction) are merged.
+- PR #221 merge commit: `6cfa0721e07b8dd837ad003cafeb152d4c08a558`.
+- PR #222 merge commit: `6196bed7f32bb974d8accc04ed0918d5c0e9a31f`.
 
-## Mainline fail-closed safeguards observed
+## Mainline safeguards and source validation
 
-The current `server.ts`:
+The mainline `server.ts` retains fail-closed behavior:
 - Refuses to start in `NODE_ENV=production` while the legacy local JSON runtime remains non-authoritative.
-- Returns HTTP 410 for legacy whole-state read/write routes `/api/production-state` and `/api/production/commit-all`.
+- Returns HTTP 410 for legacy whole-state routes `/api/production-state` and `/api/production/commit-all`.
 - Returns HTTP 410 for legacy caller-selected role-token minting at `/api/auth/session-token`.
-- Keeps `/api/auth/verify-token` as a signature/expiry verifier; it does not mint a token or grant a role.
+- Keeps `/api/auth/verify-token` as signature/expiry verification only.
 
-The route-guard test `scripts/p0-legacy-route-guards.test.mjs` exists on main. The corresponding source-verification run passed on the route-guard source commit `4275804053c99307e0ead221791d1e44d054d18b`; current-main checks were cancelled by later concurrent commits, so do not represent that as an exact-main green run.
+PR #221 exact-head source verification and Pages PR build completed successfully. Its SQL files remain under `supabase/proposals/`; they are review proposals, not tracked migrations.
 
-## PR #219 — consolidated security source recovery
+PR #222 exact-head source verification completed successfully (87 steps), including the new canonical-origin assertions for `post-financial-journal` and `settlement-create`, plus Deno type checks. Its Pages PR build also succeeded. PR #222 contains only Edge Function source/tests; it does not change the frontend bundle.
 
-PR: https://github.com/MantiqaTiX/mantiqatiX/pull/219
+## Frontend deployment
 
-Head: `4ee8c7ae5c8c0a4e725f4e02e884287a6be03689`
+The mainline Pages deployment for merge commit `6cfa0721e07b8dd837ad003cafeb152d4c08a558` completed successfully:
+- Workflow run: https://github.com/MantiqaTiX/mantiqatiX/actions/runs/47280050382
+- Build, deploy, canonical Pages URL smoke test, deployed 404 fallback smoke test, and deployed JavaScript/CSS asset verification all passed.
+- Canonical site URL: https://mantiqatix.github.io/mantiqatiX/
 
-Observed exact-head CI:
-- Build: success.
-- Source verification: success.
-- Pages deploy job: skipped on the draft PR.
+PR #222 introduced no frontend changes, so it did not require a new Pages artifact. No claim is made here that the Supabase Edge Functions were deployed.
 
-The source-verification job completed all 70 listed steps successfully, including:
-- Catalogue branch-scope and registry authorization tests.
-- MantiGO atomic payment proposal tests and webhook integration checks.
-- Financial journal and settlement authenticated-RPC context checks.
-- Business registration/approval registry authorization tests.
-- Default business-owner trigger retirement proposal tests.
-- Edge Function type checks for affected catalog, financial, settlement, MantiGO, Paymob and business approval paths.
+## Production Supabase evidence and blockers
 
-**This is source/contract evidence only.** The SQL files in PR #219 are explicitly review proposals, not tracked migrations. No isolated PostgreSQL runtime test, Production migration, GRANT/RLS change, or Supabase Edge Function deployment was performed. PR #219 remains draft and must not be merged/deployed as a complete Production change until migration provenance, runtime compatibility, and security review are established.
-
-## Important Production evidence retained
-
-The connected Supabase Production project remains the source of truth for live database state. The previous read-only audit found:
-- 328 applied migration records, versus 4 SQL migration files tracked on main.
+The connected Production project remains the source of truth. The prior read-only audit found:
+- 328 applied migration records versus 4 tracked SQL migration files on main.
 - 45 active Edge Functions.
 - 69 SECURITY DEFINER functions executable by authenticated.
-- One anon-executable SECURITY DEFINER function, the public targeted-advertisement read RPC.
+- One anon-executable SECURITY DEFINER function (public targeted-advertisement read RPC).
 - 92 anonymous-policy findings requiring per-table classification.
 - 10 RLS-enabled tables without policies.
 - Leaked-password protection disabled.
 
-The audit also confirmed the live default-business-owner trigger is enabled and has already created four active default-owner memberships spanning four businesses for one non-platform-admin account. The PR #219 proposal removes the trigger/function only; it does not repair existing memberships. Each affected business requires rightful-owner verification before any membership change.
+The live default-business-owner trigger remains enabled. Audit evidence found four active default-owner memberships spanning four businesses for one account not registered as a Platform Admin. The retirement proposal does not repair existing memberships; rightful ownership must be verified before changing them.
 
-## Deployment
+### Settlement authorization — explicit deployment block
 
-For main SHA `852c7c3570f9642fe4271b24e3fc72188d6d2653`, the Pages build job was queued at the time of this checkpoint. Earlier mainline deployment jobs were cancelled by subsequent concurrent commits. A successful PR-branch Pages deployment is not proof of a successful deployment from main.
+The live `public.create_settlement_backend(varchar,varchar,varchar,varchar,numeric,numeric,numeric,numeric,varchar,varchar)` function is SECURITY DEFINER and its ACL currently grants EXECUTE only to `postgres` and `service_role`, not `authenticated`.
 
-Do not report the current main release as deployed until the exact-main workflow completes successfully and the deployed site is checked.
+Its body calls `assert_financial_membership(p_tenant_id)`, which checks an active finance-capable membership for the caller in the supplied tenant. However, the function does not establish that the submitted beneficiary ID belongs to that tenant, and `settlement_transactions` has no beneficiary foreign key. Therefore do not grant authenticated EXECUTE or deploy `settlement-create` until a beneficiary-to-tenant ownership rule is implemented and verified for MERCHANT, PARTNER, and CAPTAIN.
+
+### Deployment boundaries
+
+- No Production SQL, GRANT/RLS changes, Auth configuration changes, or Supabase Edge Function deployments were performed in this continuation.
+- PR #221 and #222 source merges do not imply that their Edge Functions or SQL proposals are active in Supabase Production.
+- The Production migration provenance gap must be reconciled before applying new migrations.
+- Payment/provider and finance changes still require isolated non-production PostgreSQL and provider integration tests.
 
 ## Release decision
 
-- Source hardening on main: partial; session secret hardening and legacy-route fail-closed safeguards are present.
+- Frontend source: deployed to GitHub Pages; deployment smoke tests passed for the mainline release above.
+- Edge Function source: security fixes merged and CI-validated; not deployed to Production.
 - P0 authorization and tenant isolation: not fully verified.
-- Database migration parity: blocked.
-- Production Supabase SQL/Edge deployment: not performed.
-- Production readiness: not certified.
+- Database migration parity/recovery: blocked.
+- Production Supabase SQL/Edge deployment: blocked.
+- Overall Production readiness: **not certified**.
