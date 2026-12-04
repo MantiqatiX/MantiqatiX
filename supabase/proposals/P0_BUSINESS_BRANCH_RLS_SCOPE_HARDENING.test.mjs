@@ -75,8 +75,8 @@ test("branch-scoped memberships cannot read business-level credit accounts or pe
 });
 
 test("wallet reads are fail-closed for business and branch scoped memberships", () => {
-  assert.match(sql, /ON public\\.wallet_accounts AS RESTRICTIVE FOR SELECT[\\s\\S]*?membership\\.business_id IS NULL[\\s\\S]*?membership\\.branch_id IS NULL/);
-  assert.match(sql, /ON public\\.wallet_transactions AS RESTRICTIVE FOR SELECT[\\s\\S]*?membership\\.business_id IS NULL[\\s\\S]*?membership\\.branch_id IS NULL/);
+  assert.match(sql, /ON public\.wallet_accounts AS RESTRICTIVE FOR SELECT[\s\S]*?membership\.business_id IS NULL[\s\S]*?membership\.branch_id IS NULL/);
+  assert.match(sql, /ON public\.wallet_transactions AS RESTRICTIVE FOR SELECT[\s\S]*?membership\.business_id IS NULL[\s\S]*?membership\.branch_id IS NULL/);
   assert.match(sql, /upper\\(membership\\.role::text\\) IN \\('OWNER', 'ADMIN', 'FINANCE', 'ACCOUNTANT', 'FINANCE_MANAGER'\\)/);
 });
 
