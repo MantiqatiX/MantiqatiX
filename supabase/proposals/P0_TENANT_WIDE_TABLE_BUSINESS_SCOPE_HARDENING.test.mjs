@@ -37,7 +37,9 @@ const policies = [
   ["orders", "mnty_orders_scope_update", "FOR UPDATE"],
   ["refund_transactions", "mnty_refund_transactions_scope_select", "FOR SELECT"],
   ["platform_feature_flags", "mnty_platform_feature_flags_scope_select", "FOR SELECT"],
-  ["platform_feature_flags", "mnty_platform_feature_flags_registry_write", "FOR ALL"],
+  ["platform_feature_flags", "mnty_platform_feature_flags_registry_insert", "FOR INSERT"],
+  ["platform_feature_flags", "mnty_platform_feature_flags_registry_update", "FOR UPDATE"],
+  ["platform_feature_flags", "mnty_platform_feature_flags_registry_delete", "FOR DELETE"],
 ];
 
 for (const [table, policy, command] of policies) {
