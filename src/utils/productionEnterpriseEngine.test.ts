@@ -83,7 +83,7 @@ test('Phase 4: issueSignedSessionToken and verifySignedSessionToken validate aut
   assert.equal(expiredCheck.expired, true);
 
   // Tampered secret
-  assert.equal(verifySignedSessionToken(token, 'wrong_secret', now).valid, false);
+  assert.equal(verifySignedSessionToken(token, 'wrong_enterprise_secret_for_unit_tests_only_0123456789abcdef', now).valid, false);
 
   // Deterministic SHA-256 credential hash
   const hash1 = hashCredentialSha256('admin123');
