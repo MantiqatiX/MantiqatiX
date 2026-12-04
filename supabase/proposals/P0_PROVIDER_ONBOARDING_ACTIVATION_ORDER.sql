@@ -266,3 +266,11 @@ $function$;
 
 COMMENT ON FUNCTION private.review_provider_onboarding_atomic(uuid, uuid, text, text)
 IS 'Approves provider onboarding atomically. Creates the business inactive, creates owner and provider memberships, then activates through the legal gate.';
+
+-- The private schema grants USAGE to authenticated in Production. Revoke the
+-- default PUBLIC function execution and permit only the service-role Edge
+-- Function path; never trust a browser-supplied p_actor_user_id.
+REVOKE ALL ON FUNCTION private.review_provider_onboarding_atomic(uuid, uuid, text, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.review_provider_onboarding_atomic(uuid, uuid, text, text)
+  TO service_role;
