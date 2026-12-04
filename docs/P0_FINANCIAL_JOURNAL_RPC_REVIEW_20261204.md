@@ -13,6 +13,7 @@ Read-only inspection confirms:
 - Both RPCs validate that chart accounts belong to the tenant and that debit/credit line totals balance. The legacy RPC delegates membership validation to `assert_financial_membership`; the newer backend checks `p_user_id = auth.uid()` and an active finance role.
 - Neither RPC validates that the supplied business, branch, and organization references belong to the same tenant, and the newer backend does not enforce business-/branch-scoped memberships.
 - Both RPCs use `search_path = public`, default omitted line numbers to `v_line_count+1` (the same value for every line), and silently ignore primary-key conflicts with `ON CONFLICT(id) DO NOTHING` rather than verifying idempotent retries.
+- The live `journal_entries` BEFORE trigger validates line totals when status is POSTED, while the AFTER trigger writes general-ledger rows. Both RPCs insert the header directly as POSTED before inserting lines, so the BEFORE trigger sees zero lines and rejects the entry; their later manual ledger insert also conflicts with the trigger-owned posting path.
 - Neither RPC explicitly rejects anonymous or missing `is_anonymous` JWT claims.
 - The journal tables do not have composite tenant foreign keys for these business/branch/organization references.
 
@@ -24,7 +25,8 @@ This PR:
 3. Requires a caller-supplied stable journal ID.
 4. Adds empty search_path, explicit confirmed-user validation, tenant/business/branch/organization checks, scoped membership checks, account tenant checks, unique positive line numbers, and balanced non-empty lines.
 5. Replaces silent conflict suppression with serialized, content-verified idempotent retries. Reused journal IDs with different payloads are rejected.
-6. Grants authenticated EXECUTE only to the hardened backend RPC; the legacy RPC remains revoked from client/service roles.
+6. Uses the live trigger-safe sequence: insert DRAFT header, insert lines, transition to POSTED; the BEFORE trigger validates the final totals and the AFTER trigger writes the general ledger exactly once.
+7. Grants authenticated EXECUTE only to the hardened backend RPC; the legacy RPC remains revoked from client/service roles.
 
 ## Deployment boundary
 
