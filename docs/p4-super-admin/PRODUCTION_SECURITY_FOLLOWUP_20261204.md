@@ -118,9 +118,12 @@ All three PRs are Draft/review work and must not be treated as Production fixes 
 
 ## 8. Related Draft PRs and overlap controls
 
+- **PR #185 — Production Edge Function source recovery:** archives 40 deployed functions under the non-deployable `supabase/recovered-production-functions/` tree and now includes the Paymob order-binding review. The five payment snapshots were compared against live Supabase exports and matched exactly. Archive CI was corrected to exclude the Deno snapshot tree from app TypeScript lint while retaining integrity verification.
 - **PR #187 — Production migration source recovery:** confirms the 328-row migration ledger and the missing source for `20261028112112_auto_assign_unowned_businesses_to_catalog_owner`. Treat this as a prerequisite to any Production migration.
 - **PR #189 — registry-backed platform-admin Edge authorization:** dedicated Edge Function changes for `catalog-platform-admin`, `business-register` and the business-approval entry point. It overlaps with part of PR #176; compare exact implementations and choose one canonical change set before merging.
-- **PR #188 — MantiGO confirmed-user RPC guard:** proposal-only hardening for 15 authenticated MantiGO RPCs, including the separate ledger-column correction for captain earnings. It complements, but does not replace, the four global-admin authorization guards in this P4 branch.
+- **PR #188 — MantiGO confirmed-user RPC guard:** proposal-only hardening for 15 authenticated MantiGO RPCs, including the separate ledger-column correction for captain earnings. It complements, but does not replace, the four global-admin authorization guards in this P4 branch or the separate Paymob order-binding work.
+- **PR #192 — MantiGO Paymob atomic webhook:** source verification and Pages checks passed on its latest exact head, but review found missing signed order binding, commission/READY settlement transition, provider/method checks, final-state conflict handling, body limits and payload minimization. Do not deploy it alone.
+- **PR #158 — MantiGO payment-intent reservation:** addresses the duplicate-intention race, but must require a non-empty `paymob_intention_order_id` before reusing an intent or returning the client secret. It remains merge-conflicted.
 - **PR #169 — catalogue RPC platform-root authorization:** addresses seven catalogue SECURITY DEFINER RPCs, the disabled combined item/price RPC ACL, and branch-scope enforcement. This is distinct from the public Edge Function registry check.
 - **PR #170 — shared permission helper alignment:** aligns shared membership/permission helpers with the private platform registry; it does not replace every legacy RLS policy by itself.
 
