@@ -41,7 +41,7 @@ BEGIN
        AND m.tenant_id = p_tenant_id
        AND m.business_id = p_business_id
        AND m.status = 'ACTIVE'
-       AND (m.branch_id IS NULL OR m.branch_id = p_branch_id)
+       AND m.branch_id IS NOT DISTINCT FROM p_branch_id
   ) THEN
     RAISE EXCEPTION 'PURCHASE_ORDER_READ_FORBIDDEN';
   END IF;
@@ -65,7 +65,7 @@ BEGIN
      WHERE ci.tenant_id = p_tenant_id
        AND ci.business_id = p_business_id
        AND ci.status = 'ACTIVE'
-       AND (p_branch_id IS NULL OR ci.branch_id IS NULL OR ci.branch_id = p_branch_id)
+       AND (ci.branch_id IS NULL OR ci.branch_id = p_branch_id)
      ORDER BY ci.name_ar, ci.id
      LIMIT 300
   ) i;
@@ -88,7 +88,7 @@ BEGIN
      WHERE wh.tenant_id = p_tenant_id
        AND wh.business_id = p_business_id
        AND wh.status = 'ACTIVE'
-       AND (p_branch_id IS NULL OR wh.branch_id = p_branch_id)
+       AND (wh.branch_id IS NULL OR wh.branch_id = p_branch_id)
      ORDER BY wh.name, wh.id
      LIMIT 100
   ) w;
