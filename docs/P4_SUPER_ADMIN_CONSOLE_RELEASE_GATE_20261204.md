@@ -76,12 +76,15 @@ Pull request: #157 — registry-gated Super Admin console
 
 ## Production security follow-up — 2026-12-04
 
-A new read-only Production review is recorded in [Production Security Follow-up](p4-super-admin/PRODUCTION_SECURITY_FOLLOWUP_20261204.md). It adds three release blockers / high-priority checks:
+A new read-only Production review is recorded in [Production Security Follow-up](p4-super-admin/PRODUCTION_SECURITY_FOLLOWUP_20261204.md). It adds four release blockers / high-priority checks:
 
 1. Four MantiGO SECURITY DEFINER RPCs still use broad ACTIVE membership-role checks for platform-wide dashboard, financial reporting, ride expiry and captain settlement. Their registry-only proposal remains unapplied.
 2. A deferred business-insert trigger assigns one fixed Auth account as ACTIVE BUSINESS_OWNER when no OWNER/BUSINESS_OWNER membership exists. Four active businesses currently depend exclusively on the generated membership pattern. The trigger is absent from all four tracked SQL migration files. Its effect differs across business registration, provider onboarding and platform-catalog creation flows; the owner-trigger retirement proposal must test all three before any application.
 3. The legacy `public.is_platform_admin()` helper still treats any ACTIVE ADMIN/SUPER_ADMIN membership as platform root and is referenced by RLS policies on 24 relations. Current Production snapshot has one eligible user and that user is already in the private root registry, so no current non-registry eligible user was identified; the helper remains a latent privilege-escalation path if tenant admin memberships are added without registry registration.
+4. The live `catalog-platform-admin` and `business-register` Edge Functions still accept SUPER_ADMIN membership metadata as a platform bypass, while `private.review_business_approval_atomic` accepts business-scoped OWNER/ADMIN/SUPER_ADMIN memberships for tenant-wide business approvals. PR #176 contains registry-backed proposals, but none is applied to Production.
 
 Related remediation work exists as separate Draft proposals: PR #186 (business-owner trigger retirement), PR #176 (business/branch RLS and legacy helper registry-only), and PR #170 (shared permission-helper alignment). These are not Production fixes until exact-head checks, migration reconciliation, isolated role-matrix tests and release approval pass.
 
 The latest P4 branch head is `19e66c5232a2f8686823b3b21fc124d56e522dab`; the documentation-only commits do not alter the P4 application code. Source Verification and Pages Build for the latest documentation head are queued. The latest application-code checkpoint remains `5cb3b3a4c34dfcd5c3c5bfa53cd940c8a3cfefd8`, whose Source Verification and Pages Build passed earlier. PR #157 remains Draft, unmerged and undeployed. No Production or DEMO changes were made.
+
+The provisioning review also verified that provider onboarding creates an ACTIVE SERVICE_PROVIDER membership and provider profile owner, while the legacy trigger checks only OWNER/BUSINESS_OWNER roles and adds the fixed account anyway. The platform-catalog creation path creates INACTIVE businesses without an owner membership, so trigger retirement must verify its pending-subscriber lifecycle before release.
