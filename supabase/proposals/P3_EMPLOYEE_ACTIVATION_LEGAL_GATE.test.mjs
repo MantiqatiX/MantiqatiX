@@ -35,6 +35,8 @@ test("consent helper is private SECURITY DEFINER with an empty search_path", () 
   assert.match(helper, /LEGAL_BUSINESS_SCOPE_REQUIRED/);
   assert.match(helper, /target_audience/);
   assert.match(helper, /LEGAL_REQUIREMENT_AUDIENCE_MISMATCH/);
+  assert.match(helper, /LEGAL_DOCUMENT_AUDIENCE_MISMATCH/);
+  assert.match(helper, /target_audience @> ARRAY\[\x27EMPLOYEE\x27\]::text\[\]/);
   assert.doesNotMatch(helper, /auth\.uid\(\)/);
   assert.doesNotMatch(helper, /v_audience/);
 });
