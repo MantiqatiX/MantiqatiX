@@ -80,8 +80,8 @@ type Row = Record<string, any>;
 export function normalizePublicDirectorySearchText(value: string): string {
   return String(value || '')
     .normalize('NFKC')
-    .replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/g, '')
-    .replace(/\\u0640/g, '')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/\u0640/g, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/[ىی]/g, 'ي')
@@ -91,8 +91,8 @@ export function normalizePublicDirectorySearchText(value: string): string {
       return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
     })
     .toLocaleLowerCase('ar')
-    .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
