@@ -13,7 +13,7 @@ test("scope helper is caller-scoped, non-anonymous, invoker-security and search-
   assert.match(sql, /membership\.user_id = \(SELECT auth\.uid\(\)\)/);
   assert.match(sql, /membership\.status = 'ACTIVE'/);
   assert.match(sql, /membership\.business_id = p_business_id/);
-  assert.match(sql, /upper\(membership\.role::text\) = 'OWNER'/);
+  assert.match(sql, /upper\(membership\.role::text\) IN \('OWNER', 'ADMIN'\)/);
   assert.match(sql, /public\.mnty_is_registered_platform_admin\(\)/);
 });
 
