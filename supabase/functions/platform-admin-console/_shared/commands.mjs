@@ -1,6 +1,4 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BUSINESS_ACTIONS=new Set(["UPDATE","DEACTIVATE","RESTORE"]);
-
 /**
  * @param {unknown} body
  * @returns {{ok:true,value:{businessId:string,businessAction:"UPDATE"|"DEACTIVATE"|"RESTORE",name:string|null}}|{ok:false,error:string}}
@@ -11,7 +9,7 @@ export function parseBusinessAdminCommand(body){
   const businessId=typeof input.businessId==="string"?input.businessId.trim():"";
   const businessAction=typeof input.businessAction==="string"?input.businessAction.trim().toUpperCase():"";
   if(!UUID.test(businessId))return {ok:false,error:"INVALID_BUSINESS_ID"};
-  if(!BUSINESS_ACTIONS.has(businessAction))return {ok:false,error:"INVALID_BUSINESS_ACTION"};
+  if(businessAction!=="UPDATE"&&businessAction!=="DEACTIVATE"&&businessAction!=="RESTORE")return {ok:false,error:"INVALID_BUSINESS_ACTION"};
   let name=null;
   if(businessAction==="UPDATE"){
     name=typeof input.name==="string"?input.name.trim():"";
