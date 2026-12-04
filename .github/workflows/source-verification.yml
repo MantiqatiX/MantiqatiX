@@ -240,6 +240,8 @@ jobs:
         run: node --test supabase/proposals/financial-rpc-search-path-hardening.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
+      - name: Verify all recovered Production migration ledger sources
+        run: node --test scripts/verify-production-migration-ledger-recovery.test.mjs
 
       - name: Type-check immutable Production API v19 baseline
         run: deno check --no-lock supabase/functions/api/baselines/v19/index.ts
