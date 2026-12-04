@@ -251,3 +251,28 @@ The three route names did not appear in the repository code search performed dur
 ### Safety boundary reaffirmed
 
 No Production or DEMO SQL, Auth, RLS, grants, Edge Function versions, secrets, payments, orders, wallets, settlements, or user data were changed during this revalidation. No paid staging branch/project was created. Candidate PRs #146, #159, and #185 remain Draft/unmerged.
+
+
+## Additional revalidation findings — 2026-12-04 (after source recovery)
+
+### Subscription trial authorization — P1
+
+The active Production `subscription-start-trial` v4 and `start_business_trial_backend` accepted any ACTIVE membership scoped to the requested business, not specifically an owner role. Production currently contains an ACTIVE business-scoped CUSTOMER membership. The SQL also replayed an existing subscription for any matching client-supplied idempotency key without comparing actor/business/tier/sector/duration, and did not prevent a second non-terminal subscription for the same business.
+
+Draft PR #195 adds owner-only authorization in both the Edge Function and SQL proposal, business/idempotency serialization, parameter-bound idempotency, active tier validation, a non-terminal subscription guard, and a preserved legal gate. It is not deployed; static source contracts passed 16/16, while PostgreSQL transaction/concurrency and end-to-end tests remain outstanding.
+
+### ERP purchase receiving — P1 data-integrity blocker
+
+Production `erp-purchase-receive` v4 performs stock balance, receipt, and inventory transaction writes as separate service-role requests. It does not enforce membership branch scope, does not verify that `purchase_order_id` belongs to the same tenant/business or is receivable, and the receipt table has no FK on `purchase_order_id`. The Production schema currently has no purchase-order line-item table, so the route cannot validate received product/quantity against ordered lines. This route is not accepted for commercial ERP release until a transactional RPC and a complete purchase-order line model are implemented and tested.
+
+### Business deactivation — broken integration
+
+Production `business-deactivate` v4 calls `public.deactivate_business(uuid,text)` using a service-role client. The RPC has no EXECUTE grant for `service_role`, `authenticated`, or `anon`, and its body depends on `auth.uid()`; the caller does not forward the user Authorization context. This is a nonfunctional route, not a reason to broaden grants.
+
+### Additional branch/admin hardening signals
+
+- `erp-product-create` treats a NULL membership branch as cross-branch access even for EMPLOYEE/STAFF. No active business-scoped employee/staff memberships were found in the current Production snapshot, but this rule must be narrowed before those roles are assigned to branches.
+- `business-register` accepts a SUPER_ADMIN membership metadata shape as platform-root fallback instead of requiring the private registry. The current active root membership also exists in the registry, so this is a hardening requirement, not a confirmed current registry mismatch.
+- `mnty-push-dispatch` has `verify_jwt=false` but validates a dedicated shared secret; `health`, `cleanup-catalog-media`, `paymob-webhook`, and `payment-webhook` use custom bearer/secret/signature checks. Do not change their JWT settings without validating the custom authentication path.
+
+These findings are recorded in the source recovery inventory and do not change the release decision: full commercial Production remains **BLOCKED**.
