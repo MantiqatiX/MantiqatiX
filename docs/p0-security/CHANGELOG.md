@@ -18,4 +18,7 @@
 - Corrected a source-contract test assertion and added wallet and combined RPC ACL regression coverage.
 - Added CI type-checks and source contract tests for the recovered Edge Functions and proposals.
 - Recorded remaining catalogue RPC registry mismatches and Supabase advisor findings.
+- Added a second tenant-wide RLS proposal covering advertising, approvals, audit logs, branches, departments, commission, financial obligations, ledger, journal, orders, order history, refunds and feature flags.
+- Expanded the DEMO rollback test matrix to verify tenant-wide ADMIN access while denying cross-branch inheritance to branch-scoped users.
+- Fixed Deno CI type-check commands to enable automatic npm dependency resolution after the initial run stopped at Supabase Edge Runtime type declarations.
 - No Production changes were applied.
