@@ -2,36 +2,37 @@
 
 ## Objective
 
-Close tenant-to-business and business-to-branch authorization gaps, prevent cross-business Data API access, and ensure business ownership is assigned to the actual business owner rather than a fixed account.
+Close tenant-to-business and business-to-branch authorization gaps, prevent cross-business Data API access, and ensure business ownership and platform-root privileges follow verified identity records.
 
 ## Scope
 
 - Business and branch row visibility.
 - Catalogue items, prices, options and business catalogue settings.
 - Warehouse, stock balance and inventory transaction access.
-- Platform-root bypass only through the existing private platform-admin registry helper.
+- Platform-root authorization through the private platform-admin registry.
 - Business owner assignment during registration and provider onboarding.
+- Source recovery for deployed Edge Functions missing from Git.
 - Additive SQL review proposals and source-level regression tests.
 
 ## Current status
 
-**Discovery completed; implementation is review proposals only.** SQL is intentionally stored under `supabase/proposals/`, not `supabase/migrations/`. It has not been applied to Production or any Supabase database.
+**Discovery completed; code changes are in a draft PR and SQL changes are review proposals only.** SQL is stored under `supabase/proposals/`, not `supabase/migrations/`. No SQL has been applied to Production or staging, and no Edge Function has been deployed from this branch.
 
 ## Evidence
 
-Production inspection found tenant-only RLS predicates across business/branch-sensitive tables. The live database contains 10 businesses under one tenant and memberships across 10 distinct business IDs, confirming tenant scope is broader than business scope.
+Production inspection found tenant-only RLS predicates across business/branch-sensitive tables. The live database contains 10 businesses under one tenant and memberships across 10 distinct business IDs.
 
-An active deferred trigger also assigns an unowned business to a fixed account. The business registration and provider onboarding paths were traced; see [SECURITY.md](./SECURITY.md).
+An active deferred trigger assigns unowned businesses to a fixed account. Several deployed Edge Functions also relied on SUPER_ADMIN membership metadata rather than the private registry. Four deployed Edge Function sources that were missing from the repository have been recovered into source control and updated on this branch.
 
 ## Release gates
 
-1. Review both SQL proposals against the current schema and all existing policies/triggers.
-2. Reconcile proposals with tracked Production migration history.
-3. Run staging database tests with separate business and branch identities.
-4. Verify public showcase and directory behavior remains intact.
-5. Resolve catalogue and legacy platform-admin registry mismatches.
-6. Verify pending registration and provider onboarding assign ownership correctly.
-7. Obtain approval before promoting proposals to migrations or applying them to Production.
+1. Review all SQL proposals against the current schema, policies, triggers and migration history.
+2. Run staging database tests with separate business and branch identities.
+3. Verify public showcase and directory behavior remains intact.
+4. Resolve remaining catalogue RPC platform-root checks and direct RPC release gates.
+5. Verify pending registration and provider onboarding assign ownership correctly.
+6. Run exact-head CI and staging integration tests.
+7. Obtain approval before promoting SQL to migrations or deploying Edge Functions to Production.
 
 ## Documents
 
