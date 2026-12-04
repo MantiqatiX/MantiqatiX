@@ -10,7 +10,7 @@ Read-only recheck of the canonical GitHub repository and connected Supabase Prod
 
 - GitHub repository: MantiqaTiX/mantiqatiX.
 - Default branch: main.
-- Current main observed: 9af7f24ddfe41a3161f6efcd7361988958653c8f (documentation-only R7 archive reconciliation after the previous verified app deployment).
+- Current main observed: 1a68465c7bfd2595f84fe2c02ea7967a452c248d (includes merged P0 continuation status documentation PR #241).
 - Supabase Production: project moyhiluyhjsujhwlyeuu, ACTIVE_HEALTHY.
 - DEMO remains a separate environment and is not a substitute for Production-equivalent staging.
 - User-provided R7 archive is historical and is not a deployable replacement for current main; see docs/R7_ARCHIVE_RECONCILIATION_20261204.md.
@@ -20,7 +20,7 @@ Read-only recheck of the canonical GitHub repository and connected Supabase Prod
 | Area | Observed state |
 |---|---:|
 | Applied Production migration ledger | 328 |
-| Migration SQL files currently tracked on main | 4 |
+| Migration SQL files tracked on main after PR #231 | 328 |
 | Active Edge Functions | 45 (last verified inventory) |
 | Isolated Supabase development branches | None |
 | Security Advisor: anon-executable SECURITY DEFINER | 1 |
@@ -29,7 +29,7 @@ Read-only recheck of the canonical GitHub repository and connected Supabase Prod
 | Security Advisor: leaked-password protection | Disabled |
 | Security Advisor: RLS enabled with no policies | 10 |
 
-The migration-source gap remains a release blocker. PR #231 is recovering all 328 ledger payloads and their SHA-256 manifest, but it is still Draft and not merged. The recovery is source reconstruction, not proof that a clean replay produces Production-equivalent schema.
+Migration source coverage is now restored and merged: **328/328** applied Production migration files are tracked on main. An independent read-only comparison against Production matched all version/name pairs, statement counts, UTF-8 byte lengths, and SHA-256 hashes; missing and unexpected rows were both zero. PR #231 exact-head Source Verification and Pages build passed before merge. The merge did not apply SQL to Production. Full-chain replay in a disposable Production-equivalent PostgreSQL/Supabase environment remains outstanding; source recovery is not proof of clean-install schema parity.
 
 ## P0 findings: matrimony privacy and lifecycle
 
@@ -46,7 +46,7 @@ Each table has three legacy restrictive FOR ALL policies:
 - mnt_non_anonymous_boundary
 - non_anonymous_authenticated_guard
 
-All three treat a missing is_anonymous claim as non-anonymous/allowed. They must be replaced with a strict explicit is_anonymous = false condition.
+All three treat a missing is_anonymous claim as non-anonymous/allowed. Live inspection confirms these are RESTRICTIVE policies, not permissive policies. They must be replaced with a strict explicit is_anonymous = false condition.
 
 Other verified policy issues:
 - matrimony_profiles_select is a permissive SELECT policy whose predicate allows any authenticated session unless is_anonymous=true; it does not restrict full profile/contact fields to the owner.
@@ -58,7 +58,8 @@ Other verified policy issues:
 ### Candidate PR status
 
 - **PR #235** (security/p0-matrimony-fail-closed-rls-20261204, head bf5fd4708a24629d990ff3e158e2d4a8d2506b75): exact-head Source Verification and Pages build passed. The PR description was corrected to distinguish the nine legacy restrictive policies from command-specific permissive policies. Still Draft; no Production/DEMO SQL applied. Requires disposable Production-equivalent PostgreSQL role-matrix tests, call-site verification, and rollback rehearsal.
-- **PR #232**: overlapping earlier strict anonymous-claim correction; exact-head CI passed, but it remains Draft and not mergeable at the last check. Compare/supersede deliberately; do not merge duplicate policy proposals.
+- **PR #232** was closed as superseded by PR #235.
+- **PR #235** now replaces the nine legacy restrictive policies with one strict restrictive confirmed-user policy per table, removes the profile/request/unlock privacy bypasses, revokes direct request/unlock DML, and adds recipient-only lifecycle RPCs. Latest exact-head Source Verification and Pages build passed (head `946fd3a319d2d1f835ea4a2bf8b5fe39c8303fe7`). The PR records a transaction-scoped DEMO role matrix and rollback/read-back; this audit has not independently repeated that test. It remains Draft until a disposable Production-equivalent role matrix, call-site verification, and rollback rehearsal pass.
 - No matrimony SQL has been applied to Production or DEMO.
 
 ## SECURITY DEFINER surface
@@ -85,16 +86,28 @@ The 69 authenticated-executable SECURITY DEFINER findings remain a review queue,
 Current relevant candidate PRs:
 - **PR #233** MantiGO confirmed-user guards: exact-head Source Verification and Pages build passed; Draft pending isolated PostgreSQL execution/read-back and confirmed/anonymous/missing-claim role tests.
 - **PR #234** authenticated SECURITY DEFINER search_path hardening: exact-head Source Verification and Pages build passed; Draft pending isolated execution/read-back of all targeted function definitions and ACL-preservation checks.
+- **PR #238** commission preview business-scope proposal: current-mainline draft adds explicit confirmed-user, registered platform-root, tenant/business/branch scope checks to `preview_commission_backend`; exact-head Source Verification and Pages build passed. Three other authenticated-callable commission RPCs remain separately exposed to tenant-wide cross-business access and legacy SUPER_ADMIN membership checks.
+- **PR #228** merged the review-only proposal to remove the public showcase base-table policy. The SQL remains under `supabase/proposals/`; it has not been applied to Production.
+- **PR #242** financial journal scope/idempotency candidate: the final role-list correction excludes non-finance `MANAGER`. Latest exact-head Source Verification and Pages build are queued/in progress; do not mark CI passed until the final head completes. Still Draft pending isolated PostgreSQL tenant/business/branch role matrix and journal idempotency tests.
+- **PR #243** Paymob order binding candidate: first CI run exposed source-contract and TypeScript parsing errors; those were corrected and exact-head checks have been re-queued. Do not treat it as passed until the latest head completes. It remains Draft pending isolated DB and Paymob sandbox callback tests.
 - Do not revoke all authenticated EXECUTE grants as a blanket fix; preserve valid product flows while correcting specific authorization defects.
 
 ## Migration recovery
 
-- **PR #231** reconstructs 328 applied Production migrations from the live ledger, with a manifest of exact version/name pairs, statement counts, byte lengths, and SHA-256 hashes. SQL statements are preserved in order and verbatim.
-- Its first exact-head Source Verification failed because a source test referenced the wrong migration filename (20261203153000...) instead of the applied ledger version (20261203195838...). The test was corrected to load the exact recovered file and separately assert the obsolete identifiers are absent.
-- Current PR head at this refresh: 219c9939ca4e06cd9c73b41db6499e80d6041ba5; Source Verification is running and Pages build passed. Do not treat the rerun as passed until it completes.
-- PR remains Draft. No migration was applied to Production or DEMO.
-- Required next gate: verify all 328 file hashes, replay the complete chain in a disposable Production-equivalent PostgreSQL/Supabase environment, and compare schema/functions/policies/grants before promotion.
+- **PR #231** merged as `ea43dcfb304f94093bec2920ef72f6c58d383c45`. It reconstructs 328 applied Production migrations from the live ledger, with exact version/name pairs, statement counts, byte lengths, and SHA-256 hashes. SQL statements are preserved in order and verbatim.
+- Its exact-head Source Verification and Pages build passed before merge. The source-sync test was corrected to load the exact applied registry migration version `20261203195838`; the historical comment in `20261203195847` remains preserved verbatim and is documented as stale comment text.
+- The legacy 8-digit schema snapshot is preserved byte-for-byte under `supabase/archive/legacy/`, outside the active migration directory.
+- The merge is source-only. No migration was applied to Production or DEMO. Full-chain replay and schema/function/policy/grant comparison remain mandatory before any future migration deployment.
+- Required next gate: replay the complete 328-file chain in a disposable Production-equivalent PostgreSQL/Supabase environment, and compare schema/functions/policies/grants before promotion.
 - Do not run supabase db push against Production.
+
+## Production Edge Function source inventory
+
+- Production has 45 ACTIVE Edge Functions.
+- Main currently contains 22 active function source directories.
+- PR #185 preserves exact deployed snapshots for 42 functions across 61 source/config files; the remaining three active functions were byte-for-byte matches to tracked source.
+- PR #185 remains Draft as a provenance archive. The recovered snapshots are not deployable candidates by themselves; each function needs source/config/authorization/database reconciliation before promotion.
+- Do not deploy archived snapshots directly or bulk-copy them into the active `supabase/functions/` tree.
 
 ## Other release controls
 
@@ -105,15 +118,17 @@ Current relevant candidate PRs:
 
 ## Deployment state
 
-- The last verified app deployment was for main commit fe185d588ba9c74c86e195be0b663d94da2711e8; both Pages build and deploy workflows succeeded.
-- Current main 9af7f24ddfe41a3161f6efcd7361988958653c8f adds only the R7 archive reconciliation document. Its Pages build/deploy workflows were queued at the latest check; verify completion before calling that commit deployed.
+- Main commit 9af7f24ddfe41a3161f6efcd7361988958653c8f (R7 archive reconciliation) passed Pages build and deploy, including canonical URL HTTP 200, 404 fallback, and deployed asset verification.
+- Main `ea43dcfb304f94093bec2920ef72f6c58d383c45` (migration source recovery) passed Pages build and deploy (workflow #47294320040; dynamic Pages #47294320222), including canonical URL HTTP 200/404 and deployed asset verification.
+- Current main `1a68465c7bfd2595f84fe2c02ea7967a452c248d` includes PR #241 documentation. Its push-triggered Pages build and deploy succeeded in run #47296589802, including canonical URL HTTP 200, 404 fallback, and deployed asset verification. Canonical site: `https://mantiqatix.github.io/mantiqatiX/`.
 - A PR Pages build is not a Production Supabase deployment. No live Supabase schema, Auth, Edge Function, secret, or payment deployment was performed.
 
 ## Release decision
 
 - P0_SOURCE_AUDIT=REFRESHED_READ_ONLY
 - MATRIMONY_POLICY_RISK=CONFIRMED
-- MIGRATION_SOURCE_RECOVERY=IN_PROGRESS
+- MIGRATION_SOURCE_RECOVERY=COMPLETE_328_OF_328
+- MIGRATION_CHAIN_REPLAY=NOT_VERIFIED
 - P0_RUNTIME_VERIFICATION=NOT_COMPLETE
 - PRODUCTION_DATABASE_CHANGES=NONE
 - PRODUCTION_RELEASE=BLOCKED
