@@ -4,4 +4,8 @@ const source=await readFile(new URL("./index.ts",import.meta.url),"utf8");
 assert.match(source,/global:\{headers:\{Authorization:auth\}\}/);
 assert.match(source,/userClient\.rpc\("create_settlement_backend"/);
 assert.match(source,/admin\.auth\.getUser\(auth\.slice\(7\)\.trim\(\)\)/);
+assert.match(source,/const allowedOrigin = "https:\/\/mantiqatix\.github\.io"/);
+assert.doesNotMatch(source,/islamnagy2022-eng\.github\.io/);
+assert.match(source,/origin&&origin!==allowedOrigin/);
 console.log("SETTLEMENT_CREATE_USER_CONTEXT=PASS");
+console.log("SETTLEMENT_CREATE_CANONICAL_CORS=PASS");
