@@ -35,7 +35,7 @@ Source verification type-checks the recovered `catalog-platform-admin`, `busines
 
 ## Not yet tested
 
-- The latest PR head has no GitHub Actions check runs available; source verification previously failed because the RLS test expected a phrase different from the SQL proposal. That assertion was corrected, and wallet-scope assertions were added after the last failed run.
+- GitHub Actions run `47240758258` failed during `deno check` for `approval-list` because Deno did not auto-install the `npm:openai@^4.52.5` dependency referenced by Supabase Edge Runtime type declarations; this was a tooling-resolution failure, not a TypeScript diagnostic in the function. The workflow now uses `deno check --node-modules-dir=auto --no-lock` for all Deno checks. Exact-head verification runs for the latest commits are queued; no green result is claimed yet.
 - No SQL proposal has been persistently applied to a staging database; the DEMO SQL checks used explicit BEGIN/ROLLBACK transactions.
 - No live PostgREST browser/API end-to-end test has run.
 - No cross-tenant production-like data matrix exists in DEMO; its current fixture has one business and one branch.
