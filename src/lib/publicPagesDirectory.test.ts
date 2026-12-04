@@ -222,6 +222,10 @@ test('normalizes Arabic spelling variants, diacritics, tatweel and Arabic-Indic 
   );
   assert.equal(normalizePublicDirectorySearchText('تجارة'), normalizePublicDirectorySearchText('تجاره'));
   assert.equal(
+    normalizePublicDirectorySearchText('قُرْآنؗ كريم'),
+    normalizePublicDirectorySearchText('قران كريم'),
+  );
+  assert.equal(
     normalizePublicDirectorySearchText('مدرسة کُبرى ۱۲'),
     normalizePublicDirectorySearchText('مدرسه كبري 12'),
   );
