@@ -33,7 +33,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if auth.uid() is null or (auth.jwt() ->> 'is_anonymous') is distinct from 'false' then
+  if auth.uid() is null or COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false then
     raise exception 'AUTH_REQUIRED' using errcode = '28000';
   end if;
 
@@ -128,7 +128,7 @@ declare
   v_request public.matrimony_requests%rowtype;
   v_message text := coalesce(p_message_text,'');
 begin
-  if auth.uid() is null or (auth.jwt() ->> 'is_anonymous') is distinct from 'false' then
+  if auth.uid() is null or COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false then
     raise exception 'AUTH_REQUIRED' using errcode='28000';
   end if;
   if p_profile_id is null then
@@ -200,7 +200,7 @@ declare
   v_sender_verified boolean;
   v_desired_status text;
 begin
-  if auth.uid() is null or (auth.jwt() ->> 'is_anonymous') is distinct from 'false' then
+  if auth.uid() is null or COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false then
     raise exception 'AUTH_REQUIRED' using errcode='28000';
   end if;
   if p_request_id is null or p_accept is null then
@@ -269,7 +269,7 @@ declare
   v_sender_verified boolean;
   v_unlocked_at timestamptz;
 begin
-  if auth.uid() is null or (auth.jwt() ->> 'is_anonymous') is distinct from 'false' then
+  if auth.uid() is null or COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false then
     raise exception 'AUTH_REQUIRED' using errcode='28000';
   end if;
   if p_request_id is null then
@@ -341,7 +341,7 @@ declare
   v_request public.matrimony_requests%rowtype;
   v_target_profile_id uuid;
 begin
-  if auth.uid() is null or (auth.jwt() ->> 'is_anonymous') is distinct from 'false' then
+  if auth.uid() is null or COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false then
     raise exception 'AUTH_REQUIRED' using errcode='28000';
   end if;
   if p_request_id is null then
