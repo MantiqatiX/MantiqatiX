@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.marketing_provider_profiles TO service_role;
