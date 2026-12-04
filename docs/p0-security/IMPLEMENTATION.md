@@ -7,7 +7,7 @@
 - The owner catalogue client mutation guard from PR #162 rejects read-only or incomplete workspace scope before sending a write request.
 - Business registration creates an INACTIVE/PENDING business and a separate approval request.
 - The atomic business-approval function creates the requesting user's BUSINESS_OWNER membership when approved.
-- Provider onboarding creates an ACTIVE business, provider profile with `owner_user_id`, and SERVICE_PROVIDER membership in one transaction.
+- The current Production provider-onboarding RPC inserts an ACTIVE business before its profile and membership; this conflicts with the BEFORE legal activation trigger. A new review-only proposal reorders the transaction and creates one BUSINESS_OWNER membership carrying provider capabilities before activation.
 
 ## Source recovery and code changes
 
@@ -35,6 +35,8 @@ These Edge Function source changes are not deployed.
 The RLS proposal adds restrictive business/branch policies without removing existing base policies, preserves public official-showcase reads, scopes business credit records, and limits wallet visibility to platform admins or tenant-wide financial administrators. Wallet business/customer/partner ownership remains a separate release gate because the live schema has no verified owner_id mapping.
 
 The owner-assignment proposal removes the fixed-account fallback, skips inactive pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, and fails closed for other active businesses lacking an explicit owner.
+
+The provider activation-order proposal addresses a separately verified conflict with `legal_gate_business_activation()`: it creates the business INACTIVE, inserts the provider profile and one canonical BUSINESS_OWNER membership with provider permissions, then updates the business to ACTIVE. It does not disable or bypass the legal gate. `LoginModal` now labels that single membership as both business owner and service provider based on the server-returned permission flags; this is display-only and does not authorize actions.
 
 The business-approval proposal changes authority to tenant-wide OWNER/ADMIN or the private platform registry, ensures a requester receives BUSINESS_OWNER membership even if they already have a different membership, and retires only explicitly marked temporary owner memberships.
 
