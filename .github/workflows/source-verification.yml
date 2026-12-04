@@ -177,6 +177,9 @@ jobs:
       - name: Test platform admin business command validation
         run: node --test supabase/functions/platform-admin-console/_shared/commands.test.mjs
 
+      - name: Test platform admin tenant isolation markers
+        run: node --test supabase/functions/platform-admin-console/_shared/tenant-scope.test.mjs
+
       - name: Test text-safe membership admin RPC proposal
         run: node --test supabase/proposals/20261204_mnty_platform_admin_manage_membership_text.test.mjs
 
