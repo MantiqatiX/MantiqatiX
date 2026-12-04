@@ -13,3 +13,6 @@ Lines are immutable after creation in this iteration. No files under `external-v
 
 
 The live header RPCs were inspected. The original create RPC trusted a caller-supplied total and allowed employee roles; the status RPC did not require PO lines. The companion proposal replaces them with actor-bound versions, zero-total draft creation, idempotency, line-required submit/approve, and server-derived totals. Authenticated Edge Functions expose these RPCs without service-role credentials.
+
+
+Production inspection confirmed that `erp_purchase_orders` and `erp_purchase_receipts` have deny-all client RLS policies and no authenticated SELECT grants. Added scoped SECURITY DEFINER read RPCs and caller-JWT Edge Functions for paginated PO lists and detail (header + lines + receipts); no direct table access was opened.
