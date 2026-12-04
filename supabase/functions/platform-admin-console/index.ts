@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parseBusinessAdminCommand } from "./_shared/commands.mjs";
 
 const ALLOWED_ORIGINS = new Set(["https://mantiqatix.github.io","http://localhost:3000","http://localhost:5173","http://127.0.0.1:3000","http://127.0.0.1:5173"]);
 const headers = (origin: string | null) => ({
@@ -43,6 +44,21 @@ Deno.serve(async (req:Request)=>{
     let body:any;try{body=JSON.parse(rawBody);}catch{return json(origin,{error:"INVALID_JSON"},400);}
     if(!body||typeof body!=="object"||Array.isArray(body))return json(origin,{error:"INVALID_BODY"},400);
     const action=clean((body as any).action,40).toUpperCase();
+    if(action==="MANAGE_BUSINESS"){
+      const parsed=parseBusinessAdminCommand(body);
+      if(!parsed.ok)return json(origin,{error:parsed.error},400);
+      const {businessId,businessAction,name}=parsed.value;
+      const {data,error}=await actorClient.rpc("mnty_platform_admin_manage_business",{
+        p_business_id:businessId,p_name:name,p_settings:null,p_action:businessAction,
+      });
+      if(error){
+        const message=clean(error.message,160);
+        const known:Record<string,number>={AUTH_REQUIRED:401,PLATFORM_ADMIN_REQUIRED:403,BUSINESS_NOT_FOUND:404,BUSINESS_NAME_REQUIRED:400,INVALID_BUSINESS_ACTION:400};
+        const code=Object.keys(known).find(key=>message.includes(key));
+        return json(origin,{error:code||"BUSINESS_MANAGEMENT_FAILED"},code?known[code]:500);
+      }
+      return json(origin,{business:data});
+    }
     const page=boundedPage((body as any).page),pageSize=25,from=(page-1)*pageSize;
     const {data:tenantRows,error:tenantError}=await service.from("tenants").select("id,name,code,status,settings").eq("status","ACTIVE").limit(100);
     if(tenantError)throw new Error("TENANT_DIRECTORY_UNAVAILABLE");
