@@ -33,6 +33,8 @@ on:
       - 'src/lib/aiStudioSyntax*'
       - 'src/components/admin/SyntaxHighlightedEditor.tsx'
       - 'src/lib/publicPagesDirectory*'
+      - 'docs/P4_SUPER_ADMIN_CONSOLE_RELEASE_GATE_20261204.md'
+      - 'docs/p4-super-admin/**'
   workflow_dispatch:
 
 permissions:
