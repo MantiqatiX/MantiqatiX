@@ -78,16 +78,12 @@ for (const name of activeRpcNames) {
   });
 }
 
-test("combined item-price RPC remains active for catalog-admin and is hardened", () => {
-  const section = functionSection("upsert_catalog_item_and_price_backend");
-  assert.match(section, /SECURITY DEFINER/);
-  assert.match(section, /SET search_path TO ''/);
-  assert.match(section, /IS DISTINCT FROM 'false'/);
-  assert.match(section, /public\.upsert_catalog_item_backend\(/);
-  assert.match(section, /public\.upsert_catalog_price_backend\(/);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.upsert_catalog_item_and_price_backend[\s\S]*TO authenticated/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend[\s\S]*FROM anon/);
-  assert.doesNotMatch(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend[\s\S]*FROM authenticated/);
+test("disabled combined item-price RPC cannot bypass the catalog-admin 503 gate", () => {
+  assert.match(sql, /to_regprocedure\([\s\S]*upsert_catalog_item_and_price_backend/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /IF v_signature IS NOT NULL THEN[\s\S]*pg_catalog\.format/);
+  assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.upsert_catalog_item_and_price_backend/);
+  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\.upsert_catalog_item_and_price_backend/);
 });
 
 test("the seven existing active RPCs retain authenticated execution and no public grants are added", () => {
