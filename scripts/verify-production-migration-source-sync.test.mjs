@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const booleanMigration = await readFile(new URL("../supabase/migrations/20261203195838_platform_admin_registry_boolean_guard.sql", import.meta.url), "utf8");
+const booleanMigration = await readFile(new URL("../supabase/migrations/20261203153000_platform_admin_registry_boolean_guard.sql", import.meta.url), "utf8");
 const helperMigration = await readFile(new URL("../supabase/migrations/20261203195847_platform_admin_helper_registry_only.sql", import.meta.url), "utf8");
 
 test("registry boolean migration matches the applied Production version and pins search_path", () => {
