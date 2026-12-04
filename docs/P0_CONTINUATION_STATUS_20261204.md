@@ -40,6 +40,8 @@ Read-only Production inspection confirms:
 
 The merged financial Edge Function sources use caller-JWT context. Do not deploy `financial-journal` or `post-financial-journal` before the authenticated RPC ACL proposal is validated and applied through a reviewed migration. Do not deploy `settlement-create` until beneficiary-to-tenant ownership is proven for MERCHANT, PARTNER, and CAPTAIN; the live settlement table has no beneficiary foreign key.
 
+Read-only inspection of deployed Edge Functions found an additional release mismatch: deployed `financial-journal` v4 and `post-financial-journal` v4 still use service-role RPC calls. Production confirms `service_role` lacks EXECUTE on both journal RPCs, so those deployed call paths cannot invoke their RPCs. Deployed `settlement-create` v6 uses service_role, which currently has EXECUTE on its RPC, but the RPC does not prove beneficiary-to-tenant ownership. These deployed versions are not the safer caller-JWT source now on main; do not redeploy any of them until their respective SQL authorization and tenant-scope gates are complete.
+
 ### Matrimony privacy — active high-priority review
 
 Production inspection found:
