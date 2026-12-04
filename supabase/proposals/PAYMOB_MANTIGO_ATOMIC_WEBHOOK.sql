@@ -216,7 +216,7 @@ BEGIN
   IF v_intent.amount <> v_order.total
      OR v_intent.currency <> v_order.currency
      OR p_provider_confirmed_amount <> v_order.total
-     OR pg_catalog.upper(p_provider_confirmed_currency) <> pg_catalog.upper(v_order.currency) THEN
+     OR pg_catalog.upper(pg_catalog.btrim(p_provider_confirmed_currency)) <> pg_catalog.upper(pg_catalog.btrim(v_order.currency)) THEN
     RAISE EXCEPTION 'PROVIDER_FINANCIAL_MISMATCH';
   END IF;
 
@@ -227,6 +227,8 @@ BEGIN
 
   IF FOUND THEN
     IF v_existing_event.payment_intent_id::text <> p_payment_intent_id::text
+       OR v_existing_event.tenant_id <> p_tenant_id
+       OR v_existing_event.event_type <> p_event_type
        OR v_existing_event.signature_verified IS DISTINCT FROM true
        OR v_existing_event.status <> 'FAILED' THEN
       RAISE EXCEPTION 'EXTERNAL_EVENT_REPLAY_MISMATCH';
@@ -247,6 +249,8 @@ BEGIN
       WHERE provider = p_provider AND external_event_id = p_external_event_id
       FOR UPDATE;
       IF v_existing_event.payment_intent_id::text <> p_payment_intent_id::text
+         OR v_existing_event.tenant_id <> p_tenant_id
+         OR v_existing_event.event_type <> p_event_type
          OR v_existing_event.signature_verified IS DISTINCT FROM true
          OR v_existing_event.status <> 'FAILED' THEN
         RAISE EXCEPTION 'EXTERNAL_EVENT_REPLAY_MISMATCH';
@@ -260,7 +264,7 @@ BEGIN
     WHERE id = v_intent.id AND status IN ('CREATED', 'PENDING')
     RETURNING * INTO v_intent;
     v_transitioned := FOUND;
-  ELSIF v_intent.status NOT IN ('FAILED', 'SUCCEEDED') THEN
+  ELSIF v_intent.status IS NULL OR v_intent.status NOT IN ('FAILED', 'SUCCEEDED') THEN
     RAISE EXCEPTION 'INVALID_PAYMENT_STATE';
   END IF;
 
