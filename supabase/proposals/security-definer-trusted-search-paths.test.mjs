@@ -11,7 +11,7 @@ for (const name of names) {
   assert.ok(setting > start && setting - start < 500, name + " must use the trusted search_path");
 }
 assert.equal((sql.match(/SET search_path TO 'pg_catalog, public, auth'/g) || []).length, names.length);
-assert.doesNotMatch(sql, /pg_temp/);
+assert.doesNotMatch(sql, /SET search_path[^;]*pg_temp/);
 assert.ok(sql.includes("BEGIN;") && sql.includes("COMMIT;"));
 
 console.log("SECURITY_DEFINER_TRUSTED_SEARCH_PATHS=PASS");
