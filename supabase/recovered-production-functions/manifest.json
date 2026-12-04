@@ -275,6 +275,25 @@
       "files": [
         "index.ts"
       ]
+    },
+    {
+      "slug": "digital-page-order-create",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "80ff89f304934791b3fd7fa8f26bcc0489d689b818cac2a28dcf24e282d65fbe",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "mnty-customer-registration",
+      "version": 5,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "476f18545e856c3234433c7dd2498d07b796d69b47fcb785a60f8905fb1dfc3c",
+      "files": [
+        "index.ts",
+        "deno.json"
+      ]
     }
   ]
 }
