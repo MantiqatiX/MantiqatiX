@@ -16,3 +16,6 @@ The live header RPCs were inspected. The original create RPC trusted a caller-su
 
 
 Production inspection confirmed that `erp_purchase_orders` and `erp_purchase_receipts` have deny-all client RLS policies and no authenticated SELECT grants. Added scoped SECURITY DEFINER read RPCs and caller-JWT Edge Functions for paginated PO lists and detail (header + lines + receipts); no direct table access was opened.
+
+
+Added an append-only `erp_purchase_order_events` table and wired all successful lifecycle mutations to append events transactionally. Direct table access is revoked; the scoped detail RPC is the read path. A failure to write the audit event rolls back the corresponding mutation.
