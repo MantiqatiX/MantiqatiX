@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
   }).eq("id", paymentIntentId).eq("pricing_hash", pricingHash).eq("pricing_version", pricingVersion).is("provider_order_id", null).select("id").maybeSingle();
 
   if (updateError || !persistedIntent) {
-    console.error(JSON.stringify({ requestId, stage: "persist_provider_intent", code: updateError.code }));
+    console.error(JSON.stringify({ requestId, stage: "persist_provider_intent", code: updateError?.code ?? "ROW_NOT_UPDATED" }));
     return json({ error: "Payment intent persistence failed", requestId }, 500, requestId);
   }
 
