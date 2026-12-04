@@ -57,9 +57,9 @@ test("stock global-warehouse scope is registry-backed", () => {
   assert.match(sql, /SELECT public\.mnty_catalog_business_write_scope\(p_tenant_id, p_business_id, NULL, false\) INTO v_broad_scope/);
 });
 
-test("disabled combined item-price RPC cannot be invoked directly by API roles", () => {
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM PUBLIC/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM anon/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM authenticated/);
-  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\.upsert_catalog_item_and_price_backend/);
+test("disabled combined item-price RPC is conditionally revoked when present", () => {
+  assert.match(sql, /to_regprocedure\\([\\s\\S]*upsert_catalog_item_and_price_backend/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /IF v_signature IS NOT NULL THEN[\\s\\S]*pg_catalog\\.format/);
+  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\\.upsert_catalog_item_and_price_backend/);
 });
