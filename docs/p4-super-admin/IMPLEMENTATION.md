@@ -20,6 +20,7 @@
 - User contact fields returned only when the corresponding email or phone is confirmed.
 - Race-safe tab loading and membership-aware pagination.
 - User view now includes membership IDs and tenant/business/branch scope.
+- Legal-document overview/list queries include global documents with NULL tenant_id as well as tenant-scoped documents; tenant IDs are syntax-validated before use in the PostgREST OR filter.
 - Static contract tests and focused tenant-isolation tests wired into source verification.
 
 ## Intentionally not implemented
