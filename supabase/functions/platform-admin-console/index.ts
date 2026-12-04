@@ -17,6 +17,29 @@ const isTestTenant = (tenant: any) => {
     || purpose.includes("test") || purpose.includes("isolation") || name.includes("isolation test") || name.includes("اختبار العزل");
 };
 const boundedPage=(value:unknown)=>{const n=Number(value);return Number.isInteger(n)&&n>0?Math.min(n,1000):1;};
+const readBoundedBody=async(req:Request,maxBytes:number):Promise<{text:string}|{error:string}>=>{
+  const declared=req.headers.get("Content-Length");
+  if(declared&&Number.isFinite(Number(declared))&&Number(declared)>maxBytes)return {error:"REQUEST_TOO_LARGE"};
+  const reader=req.body?.getReader();
+  if(!reader)return {text:""};
+  const chunks:Uint8Array[]=[];
+  let total=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      if(!value)continue;
+      total+=value.byteLength;
+      if(total>maxBytes){await reader.cancel();return {error:"REQUEST_TOO_LARGE"};}
+      chunks.push(value);
+    }
+  }finally{reader.releaseLock();}
+  const bytes=new Uint8Array(total);
+  let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  try{return {text:new TextDecoder("utf-8",{fatal:true}).decode(bytes)};}
+  catch{return {error:"INVALID_UTF8"};}
+};
 
 Deno.serve(async (req:Request)=>{
   const origin=req.headers.get("Origin");
@@ -39,9 +62,11 @@ Deno.serve(async (req:Request)=>{
     // editable metadata, tenant membership labels, and caller-supplied actor identifiers.
     const {data:registryResult,error:registryError}=await actorClient.rpc("mnty_platform_admin_list_custom_roles");
     if(registryError||!Array.isArray(registryResult))return json(origin,{error:"PLATFORM_ADMIN_REQUIRED"},403);
-    const rawBody=await req.text();
-    if(rawBody.length>8192)return json(origin,{error:"REQUEST_TOO_LARGE"},413);
-    let body:any;try{body=JSON.parse(rawBody);}catch{return json(origin,{error:"INVALID_JSON"},400);}
+    const contentType=(req.headers.get("Content-Type")||"").toLowerCase();
+    if(!contentType.startsWith("application/json"))return json(origin,{error:"JSON_REQUIRED"},415);
+    const boundedBody=await readBoundedBody(req,8192);
+    if("error" in boundedBody)return json(origin,{error:boundedBody.error},boundedBody.error==="REQUEST_TOO_LARGE"?413:400);
+    let body:any;try{body=JSON.parse(boundedBody.text);}catch{return json(origin,{error:"INVALID_JSON"},400);}
     if(!body||typeof body!=="object"||Array.isArray(body))return json(origin,{error:"INVALID_BODY"},400);
     const action=clean((body as any).action,40).toUpperCase();
     if(action==="MANAGE_BUSINESS"){
