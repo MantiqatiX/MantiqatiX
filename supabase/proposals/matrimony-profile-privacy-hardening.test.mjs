@@ -9,7 +9,8 @@ for (const name of ["mnty_is_matrimony_request_party", "mnty_can_unlock_matrimon
   const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
-  assert.ok(body.includes("COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) = false"), name + " must reject anonymous Auth sessions");
+  assert.ok(body.includes("(auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false'"), name + " must require explicit confirmed Auth");
+  assert.doesNotMatch(body, /COALESCE\s*\(/i, name + " must reject missing claims");
 }
 
 assert.match(sql, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
@@ -43,3 +44,12 @@ assert.doesNotMatch(sql, /is_platform_admin\(\)/);
 assert.match(sql, /BEGIN;[\s\S]*COMMIT;/);
 
 console.log("MATRIMONY_PROFILE_PRIVACY_HARDENING=PASS");
+
+for (const table of ["matrimony_profiles", "matrimony_requests", "matrimony_contact_unlocks"]) {
+  for (const oldPolicy of ["authenticated_sessions_only", "mnt_non_anonymous_boundary", "non_anonymous_authenticated_guard"]) {
+    assert.ok(sql.includes("DROP POLICY IF EXISTS \"" + oldPolicy + "\" ON public." + table), "missing old policy cleanup " + oldPolicy + " on " + table);
+  }
+}
+assert.match(sql, /CREATE POLICY matrimony_confirmed_auth_only ON public\.%I AS RESTRICTIVE FOR ALL TO authenticated/);
+assert.match(sql, /IS NOT DISTINCT FROM %L/);
+assert.doesNotMatch(sql, /COALESCE\s*\(\s*\(auth\.jwt\(\) ->> 'is_anonymous'/i);
