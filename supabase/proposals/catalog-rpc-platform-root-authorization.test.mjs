@@ -1,11 +1,63 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+
 const sql = await readFile(new URL("./CATALOG_RPC_PLATFORM_ROOT_AUTHORIZATION_HARDENING.sql", import.meta.url), "utf8");
-const activeFunctions = ["adjust_catalog_stock_backend","create_catalog_warehouse_backend","update_catalog_item_status_backend","upsert_catalog_item_backend","upsert_catalog_price_backend","upsert_catalog_business_profile_backend","upsert_catalog_settings_backend"];
-test("proposal remains review-only and contains no destructive data operations",()=>{assert.match(sql,/REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);assert.doesNotMatch(sql,/DROP TABLE|TRUNCATE|DELETE FROM/i);});
-test("scope helper trusts only the private platform registry and scoped active memberships",()=>{assert.match(sql,/public\.mnty_is_registered_platform_admin\(\)/);assert.match(sql,/SECURITY INVOKER/);assert.match(sql,/SET search_path = ''/);assert.match(sql,/membership\.tenant_id=p_tenant_id/);assert.match(sql,/membership\.business_id=p_business_id/);assert.match(sql,/membership\.branch_id=p_branch_id/);assert.match(sql,/REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope[\s\S]*FROM authenticated/);});
-test("business-wide role resolver uses the registry independently of tenant role labels",()=>{assert.match(sql,/WHEN public\.mnty_is_registered_platform_admin\(\) THEN 'SUPER_ADMIN'/);assert.match(sql,/membership\.branch_id IS NULL/);assert.match(sql,/REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_role[\s\S]*FROM authenticated/);});
-for(const name of activeFunctions){test(name+" uses registry-backed authorization and empty search_path",()=>{const start=sql.indexOf("CREATE OR REPLACE FUNCTION public."+name+"(");assert.notEqual(start,-1);const next=sql.indexOf("\n-- Live signature:",start+10);const section=sql.slice(start,next<0?sql.length:next);assert.match(section,/SET search_path TO ''/);assert.match(section,/public\.mnty_catalog_business_write_(?:scope|role)\(/);assert.doesNotMatch(section,/permissions->>'scope'|full_control/i);assert.doesNotMatch(section,/upper\(m\.role(?:\:\:text)?\)\s*=\s*'SUPER_ADMIN'/i);});}
-test("stock global-warehouse scope is registry-backed",()=>{assert.match(sql,/SELECT public\.mnty_catalog_business_write_scope\(p_tenant_id, p_business_id, NULL, false\) INTO v_broad_scope/);});
-test("disabled combined item-price RPC cannot be invoked directly by API roles",()=>{assert.match(sql,/REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM PUBLIC/);assert.match(sql,/REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM anon/);assert.match(sql,/REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM authenticated/);assert.doesNotMatch(sql,/GRANT EXECUTE ON FUNCTION public\.upsert_catalog_item_and_price_backend/);});
+const activeFunctions = [
+  "adjust_catalog_stock_backend",
+  "create_catalog_warehouse_backend",
+  "update_catalog_item_status_backend",
+  "upsert_catalog_item_backend",
+  "upsert_catalog_price_backend",
+  "upsert_catalog_business_profile_backend",
+  "upsert_catalog_settings_backend",
+];
+
+test("proposal remains review-only and contains no destructive data operations", () => {
+  assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
+  assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
+});
+
+test("scope helper trusts the private platform registry and active business/branch memberships", () => {
+  assert.match(sql, /public\.mnty_is_registered_platform_admin\(\)/);
+  assert.match(sql, /SECURITY INVOKER/);
+  assert.match(sql, /SET search_path = ''/);
+  assert.match(sql, /membership\.tenant_id=p_tenant_id/);
+  assert.match(sql, /membership\.business_id=p_business_id/);
+  assert.match(sql, /membership\.branch_id=p_branch_id/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope[\s\S]*FROM authenticated/);
+});
+
+test("business-wide role resolver uses the registry rather than tenant role metadata", () => {
+  assert.match(sql, /WHEN public\.mnty_is_registered_platform_admin\(\) THEN 'SUPER_ADMIN'/);
+  assert.match(sql, /membership\.branch_id IS NULL/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_role[\s\S]*FROM authenticated/);
+});
+
+for (const name of activeFunctions) {
+  test(name + " uses registry-backed authorization, empty search_path and terminated SQL", () => {
+    const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
+    assert.notEqual(start, -1);
+    const nextSignature = sql.indexOf("\n-- Live signature:", start + 10);
+    const revoke = sql.indexOf("\nREVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend", start);
+    const ends = [nextSignature, revoke].filter((value) => value >= 0);
+    const end = ends.length ? Math.min(...ends) : sql.length;
+    const section = sql.slice(start, end);
+    assert.match(section, /SET search_path TO ''/);
+    assert.match(section, /public\.mnty_catalog_business_write_(?:scope|role)\(/);
+    assert.doesNotMatch(section, /permissions->>'scope'|full_control/i);
+    assert.doesNotMatch(section, /upper\(m\.role(?:\:\:text)?\)\s*=\s*'SUPER_ADMIN'/i);
+    assert.match(section, /\$function\$;\s*$/);
+  });
+}
+
+test("stock global-warehouse scope is registry-backed", () => {
+  assert.match(sql, /SELECT public\.mnty_catalog_business_write_scope\(p_tenant_id, p_business_id, NULL, false\) INTO v_broad_scope/);
+});
+
+test("disabled combined item-price RPC cannot be invoked directly by API roles", () => {
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM PUBLIC/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM anon/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend\([\s\S]*?FROM authenticated/);
+  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\.upsert_catalog_item_and_price_backend/);
+});
