@@ -46,3 +46,9 @@ The HR panel now translates legal RPC blockers into actionable Arabic messages:
 - Legal authentication mismatch is distinguished from ordinary employee authorization failures.
 
 A focused unit test suite covers these messages and is wired into source-verification CI. These are user-facing diagnostics only; they do not create a consent flow or bypass the database gate.
+
+## Additional live legal-catalog check (read-only, 2026-12-04)
+
+The Production `EMPLOYEE_AGREEMENT` record exists but is still `DRAFT`; it has no published version, no effective/published timestamp and no content hash. The corresponding `EMPLOYEE_ACTIVATION` requirement is `required=true`, `enabled=false`.
+
+Consequently, enabling this requirement now would block employee activation without giving employees a published agreement to review and accept. Legal content approval, publication of a version with a verified content hash, and an employee-side authenticated acceptance flow are prerequisites. No legal record was changed.
