@@ -67,6 +67,11 @@ test("branch-scoped catalogue reads allow global rows but reject other branches"
   assert.match(sql, /ON public\.warehouses AS RESTRICTIVE FOR SELECT[\s\S]*?branch_id, false, false/);
 });
 
+test("branch-scoped memberships cannot read business-level credit accounts or periods", () => {
+  assert.match(sql, /ON public\.credit_accounts AS RESTRICTIVE FOR SELECT[\s\S]*?NULL, false, false/);
+  assert.match(sql, /ON public\.credit_periods AS RESTRICTIVE FOR SELECT[\s\S]*?NULL, false, false/);
+});
+
 test("authenticated public showcase visibility is preserved", () => {
   assert.match(sql, /status = 'ACTIVE' AND COALESCE\(settings ->> 'showcase', 'false'\) = 'true'/);
   assert.match(sql, /mnty_businesses_scope_select[\s\S]*?AS RESTRICTIVE FOR SELECT TO authenticated/);
