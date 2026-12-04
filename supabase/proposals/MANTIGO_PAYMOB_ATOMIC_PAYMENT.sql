@@ -34,7 +34,7 @@ BEGIN
      OR nullif(trim(p_external_event_id), '') IS NULL THEN
     RAISE EXCEPTION 'MANTIGO_PAYMENT_EVENT_FIELDS_REQUIRED';
   END IF;
-  IF p_status NOT IN ('PAID', 'FAILED') THEN
+  IF p_status IS NULL OR p_status NOT IN ('PAID', 'FAILED') THEN
     RAISE EXCEPTION 'MANTIGO_PAYMENT_STATUS_INVALID';
   END IF;
   IF p_amount IS NULL OR p_amount <= 0
@@ -64,9 +64,31 @@ BEGIN
   WHERE provider = 'PAYMOB'
     AND external_event_id = p_external_event_id;
   IF FOUND THEN
-    IF v_existing.payment_intent_id IS DISTINCT FROM p_ledger_id THEN
+    IF v_existing.payment_intent_id IS DISTINCT FROM p_ledger_id
+       OR v_existing.event_type <> 'MANTIGO_RIDE_PAYMENT'
+       OR v_existing.signature_verified IS NOT TRUE THEN
       RAISE EXCEPTION 'MANTIGO_PAYMENT_EVENT_REPLAY_MISMATCH';
     END IF;
+
+    -- Repair the legacy split-write failure: older webhook code could commit
+    -- the provider event and fail before updating the ledger. Reconcile only
+    -- a still-PENDING ledger from the already signature-verified event status.
+    IF v_ledger.payment_status = 'PENDING'
+       AND v_existing.status IN ('PAID', 'FAILED') THEN
+      UPDATE public.mantigo_financial_ledger
+      SET payment_status = v_existing.status,
+          payment_reference = p_external_event_id,
+          provider = 'PAYMOB',
+          provider_transaction_id = p_provider_transaction_id,
+          payment_confirmed_at = CASE WHEN v_existing.status = 'PAID' THEN now() ELSE NULL END,
+          updated_at = now()
+      WHERE id = p_ledger_id
+        AND payment_status = 'PENDING';
+      SELECT * INTO v_ledger
+      FROM public.mantigo_financial_ledger
+      WHERE id = p_ledger_id;
+    END IF;
+
     RETURN jsonb_build_object(
       'ok', true,
       'idempotent', true,
