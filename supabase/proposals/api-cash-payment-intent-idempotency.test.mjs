@@ -9,6 +9,7 @@ assert.match(api, /createClient\(\s*supabaseUrl,\s*publicKey/);
 assert.match(api, /supabaseUser\.rpc\("create_payment_intent_backend"/);
 assert.match(api, /p_idempotency_key: String\(idempotencyKey\)/);
 assert.match(api, /IDEMPOTENCY_CONFLICT/);
+assert.match(api, /String\(idempotencyKey\)\.length > 128/);
 assert.doesNotMatch(api, /const newIntent =/);
 assert.doesNotMatch(api, /upsert\(newIntent/);
 assert.match(authz, /const memberBranch = text\(membership\.branch_id\)/);
