@@ -2,34 +2,36 @@
 
 ## Objective
 
-Close tenant-to-business and business-to-branch authorization gaps in the authenticated Supabase Data API while preserving public directory behavior and the existing Supabase identity model.
+Close tenant-to-business and business-to-branch authorization gaps, prevent cross-business Data API access, and ensure business ownership is assigned to the actual business owner rather than a fixed account.
 
 ## Scope
 
 - Business and branch row visibility.
 - Catalogue items, prices, options and business catalogue settings.
 - Warehouse, stock balance and inventory transaction access.
-- Platform-root bypass only through the existing `public.mnty_is_registered_platform_admin()` registry helper.
-- Additive restrictive RLS policy proposal and source-level regression tests.
+- Platform-root bypass only through the existing private platform-admin registry helper.
+- Business owner assignment during registration and provider onboarding.
+- Additive SQL review proposals and source-level regression tests.
 
 ## Current status
 
-**Discovery completed; implementation is a review proposal only.** The SQL is intentionally stored under `supabase/proposals/`, not `supabase/migrations/`. It has not been applied to Production or any Supabase database.
+**Discovery completed; implementation is review proposals only.** SQL is intentionally stored under `supabase/proposals/`, not `supabase/migrations/`. It has not been applied to Production or any Supabase database.
 
 ## Evidence
 
-The Production database inspection on 2026-12-04 found that several existing policies scope membership by `tenant_id` and `auth.uid()` but do not consistently bind rows to `business_id` or `branch_id`. The exact inventory and examples are in [DATABASE.md](./DATABASE.md).
+Production inspection found tenant-only RLS predicates across business/branch-sensitive tables. The live database contains 10 businesses under one tenant and memberships across 10 distinct business IDs, confirming tenant scope is broader than business scope.
 
-The existing catalogue Edge Function performs server-side membership and branch checks, but direct PostgREST reads are also governed by table RLS. Both layers must enforce the same scope.
+An active deferred trigger also assigns an unowned business to a fixed account. The business registration and provider onboarding paths were traced; see [SECURITY.md](./SECURITY.md).
 
 ## Release gates
 
-1. Review the SQL proposal against the current schema and every existing policy.
-2. Reconcile the proposal with the tracked Production migration history.
-3. Run database tests on a staging branch using separate business and branch identities.
+1. Review both SQL proposals against the current schema and all existing policies/triggers.
+2. Reconcile proposals with tracked Production migration history.
+3. Run staging database tests with separate business and branch identities.
 4. Verify public showcase and directory behavior remains intact.
-5. Resolve the catalog RPC platform-admin registry mismatch documented in [SECURITY.md](./SECURITY.md).
-6. Obtain approval before promoting the proposal to a migration or applying it to Production.
+5. Resolve catalogue and legacy platform-admin registry mismatches.
+6. Verify pending registration and provider onboarding assign ownership correctly.
+7. Obtain approval before promoting proposals to migrations or applying them to Production.
 
 ## Documents
 
