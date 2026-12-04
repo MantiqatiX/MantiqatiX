@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const sql = await readFile(new URL("./PAYMENT_INTENT_BRANCH_SCOPE_HARDENING.sql", import.meta.url), "utf8");
+const edge = await readFile(new URL("../functions/payment-intent/index.ts", import.meta.url), "utf8");
+
+assert.match(sql, /ALTER FUNCTION public\.create_payment_intent_backend[\s\S]*search_path TO 'pg_catalog, public, auth'/);
+assert.match(sql, /CREATE OR REPLACE FUNCTION public\.create_payment_intent_backend/);
+assert.match(sql, /m\.branch_id IS NULL OR m\.branch_id = v_order\.branch_id/);
+assert.equal((sql.match(/m\.branch_id IS NULL OR m\.branch_id = v_order\.branch_id/g)||[]).length, 2);
+assert.match(sql, /m\.business_id = v_order\.business_id OR m\.business_id IS NULL/);
+assert.match(sql, /m\.role IN \('OWNER', 'ADMIN', 'MANAGER', 'FINANCE', 'ACCOUNTANT', 'FINANCE_MANAGER'\)/);
+assert.match(sql, /FOR UPDATE/);
+assert.match(sql, /IDEMPOTENCY_CONFLICT/);
+assert.match(sql, /REVOKE ALL ON FUNCTION public\.create_payment_intent_backend[\s\S]*FROM PUBLIC, anon/);
+assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_payment_intent_backend[\s\S]*TO authenticated/);
+assert.match(edge, /userClient\.rpc\("create_payment_intent_backend"/);
+assert.match(edge, /p_order_id: order\.id/);
+
+console.log("PAYMENT_INTENT_BRANCH_SCOPE_HARDENING=PASS");
