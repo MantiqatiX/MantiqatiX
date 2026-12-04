@@ -27,7 +27,7 @@ test("every recovered migration matches the Production ledger statement payload 
   for (const entry of manifest.entries) {
     const filename = `${entry.version}_${entry.name}.sql`;
     const sql = await readFile(new URL(filename, migrationDirectory), "utf8");
-    assert.equal(sql.length, entry.sql_length, filename + " length mismatch");
+    assert.equal(Buffer.byteLength(sql, "utf8"), entry.byte_length, filename + " byte length mismatch");
     const digest = createHash("sha256").update(sql, "utf8").digest("hex");
     assert.equal(digest, entry.sha256, filename + " SHA-256 mismatch");
   }
