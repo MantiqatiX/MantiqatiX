@@ -20,6 +20,7 @@ test("proposal remains review-only and contains no destructive data operations",
 
 test("scope helper trusts the private platform registry and active business/branch memberships", () => {
   assert.match(sql, /public\.mnty_is_registered_platform_admin\(\)/);
+  assert.match(sql, /auth\.jwt\(\)->>'is_anonymous'\) = 'false'/);
   assert.match(sql, /SECURITY INVOKER/);
   assert.match(sql, /SET search_path = ''/);
   assert.match(sql, /membership\.tenant_id=p_tenant_id/);
@@ -31,6 +32,7 @@ test("scope helper trusts the private platform registry and active business/bran
 });
 
 test("business-wide role resolver uses the registry rather than tenant role metadata", () => {
+  assert.match(sql, /auth\.jwt\(\)->>'is_anonymous'\) IS DISTINCT FROM 'false'/);
   assert.match(sql, /WHEN public\.mnty_is_registered_platform_admin\(\) THEN 'SUPER_ADMIN'/);
   assert.match(sql, /membership\.branch_id IS NULL/);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_role[\s\S]*FROM authenticated/);
@@ -46,6 +48,7 @@ for (const name of activeFunctions) {
     const end = ends.length ? Math.min(...ends) : sql.length;
     const section = sql.slice(start, end);
     assert.match(section, /SET search_path TO ''/);
+    assert.match(section, /IS DISTINCT FROM 'false'/);
     assert.match(section, /public\.mnty_catalog_business_write_(?:scope|role)\(/);
     assert.doesNotMatch(section, /permissions->>'scope'|full_control/i);
     assert.doesNotMatch(section, /upper\(m\.role(?::text)?\)\s*=\s*'SUPER_ADMIN'/i);
