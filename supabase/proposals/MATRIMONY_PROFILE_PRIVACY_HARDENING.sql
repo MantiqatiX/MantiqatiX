@@ -4,7 +4,6 @@
 --
 -- Apply only after migration-history reconciliation, call-site mapping,
 -- staging role tests, and product-flow regression tests.
-BEGIN;
 
 -- Narrow SECURITY DEFINER predicates let RLS verify request-party ownership
 -- without requiring the caller to SELECT another user's private profile row.
@@ -101,5 +100,3 @@ DROP POLICY IF EXISTS "matrimony_unlocks_insert" ON public.matrimony_contact_unl
 CREATE POLICY "matrimony_unlocks_insert_mutually_accepted_parties"
   ON public.matrimony_contact_unlocks FOR INSERT TO authenticated
   WITH CHECK (public.mnty_can_unlock_matrimony_request(request_id));
-
-COMMIT;
