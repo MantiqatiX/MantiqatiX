@@ -1315,6 +1315,7 @@ onClick={() => setActiveTab('production_phases_center')}
            ========================================================================= */}
         {activeTab === 'merchant_purchase_orders' && currentBusiness && (
           <PurchaseOrdersWorkspace
+            key={`${currentBusiness.id}:${authSession.supabaseActiveMembershipId ?? authSession.supabaseMemberships?.find((membership) => membership.businessId === currentBusiness.id)?.membershipId ?? ''}:${authSession.supabaseMemberships?.find((membership) => membership.membershipId === authSession.supabaseActiveMembershipId)?.branchId ?? ''}`}
             business={currentBusiness}
             session={authSession}
             currency={adminSettings.currency || 'ج.م'}
