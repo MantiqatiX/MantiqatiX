@@ -90,10 +90,14 @@ Deno.serve(async (req:Request)=>{
       return json(origin,{business:data});
     }
     const page=boundedPage((body as any).page),pageSize=25,from=(page-1)*pageSize;
-    const {data:tenantRows,error:tenantError}=await service.from("tenants").select("id,name,code,status,settings").eq("status","ACTIVE").limit(100);
+    const configuredTenantIds=[...new Set((Deno.env.get("PLATFORM_ADMIN_TENANT_ALLOWLIST")||"").split(",").map(value=>value.trim()).filter(Boolean))];
+    if(!configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_NOT_CONFIGURED"},503);
+    const {data:tenantRows,error:tenantError}=await service.from("tenants").select("id,name,code,status,settings")
+      .in("id",configuredTenantIds).eq("status","ACTIVE").limit(100);
     if(tenantError)throw new Error("TENANT_DIRECTORY_UNAVAILABLE");
-    const tenantIds=(tenantRows||[]).filter((t:any)=>!isTestTenant(t)).map((t:any)=>String(t.id));
-    if(!tenantIds.length)return json(origin,{error:"PRODUCTION_TENANT_REQUIRED"},409);
+    if((tenantRows||[]).length!==configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
+    if((tenantRows||[]).some((tenant:any)=>isTestTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
+    const tenantIds=(tenantRows||[]).map((tenant:any)=>String(tenant.id));
     const {data:businessRows,error:businessError}=await service.from("businesses").select("id").in("tenant_id",tenantIds).limit(5000);
     if(businessError)throw new Error("BUSINESS_DIRECTORY_UNAVAILABLE");
     const businessIds=(businessRows||[]).map((r:any)=>String(r.id)).filter(Boolean);
