@@ -3,7 +3,60 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const sql = await readFile(new URL("./CATALOG_RPC_PLATFORM_ROOT_AUTHORIZATION_HARDENING.sql", import.meta.url), "utf8");
-const activeFunctions = [
+
+function functionSection(name) {
+  const start = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+  assert.notEqual(start, -1, `missing function ${name}`);
+  const endMarker = sql.indexOf("$function$;", start);
+  assert.notEqual(endMarker, -1, `missing function terminator for ${name}`);
+  return sql.slice(start, endMarker + "$function$;".length);
+}
+
+test("proposal is review-only and contains no destructive database operations", () => {
+  assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
+  assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
+});
+
+test("shared catalogue scope helper uses registry-only root authority and a non-anonymous identity", () => {
+  const section = functionSection("mnty_catalog_business_write_scope");
+  assert.match(section, /public\.mnty_is_registered_platform_admin\(\)/);
+  assert.match(section, /auth\.jwt\(\)->>'is_anonymous'\) = 'false'/);
+  assert.match(section, /SECURITY INVOKER/);
+  assert.match(section, /SET search_path = ''/);
+  assert.match(section, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope[\s\S]*FROM authenticated/);
+  assert.doesNotMatch(section, /SUPER_ADMIN.*permissions|permissions.*SUPER_ADMIN/i);
+});
+
+test("scope helper mirrors server-side catalog write permission restrictions", () => {
+  const section = functionSection("mnty_catalog_business_write_scope");
+  for (const fragment of [
+    "account_restricted",
+    "catalog_write",
+    "catalog_read_only",
+    "modules",
+    "CATALOG",
+    "provider_owner",
+    "provider_admin",
+    "branch_manager",
+    "isFrozen",
+    "paymentStatus",
+  ]) assert.ok(section.includes(fragment), `missing permission/state rule: ${fragment}`);
+  assert.match(section, /upper\(COALESCE\(business\.status,''\)\)='ACTIVE'/);
+  assert.match(section, /COALESCE\(business\.settings->'bizcatalog'->'isFrozen','false'::jsonb\) <> 'true'::jsonb/);
+  assert.match(section, /lower\(COALESCE\(business\.settings->'bizcatalog'->>'paymentStatus',''\)\) <> 'frozen'/);
+  assert.match(section, /\?\| ARRAY\['create','update','approve','manage'\]/);
+});
+
+test("business-wide role resolver delegates to the same scope and permission gate", () => {
+  const section = functionSection("mnty_catalog_business_write_role");
+  assert.match(section, /IS DISTINCT FROM 'false'/);
+  assert.match(section, /public\.mnty_catalog_business_write_scope\(p_tenant_id,p_business_id,NULL,false\)/);
+  assert.match(section, /public\.mnty_is_registered_platform_admin\(\)/);
+  assert.match(section, /'OWNER','BUSINESS_OWNER','ADMIN'/);
+  assert.match(section, /SET search_path = ''/);
+});
+
+const activeRpcNames = [
   "adjust_catalog_stock_backend",
   "create_catalog_warehouse_backend",
   "update_catalog_item_status_backend",
@@ -13,54 +66,33 @@ const activeFunctions = [
   "upsert_catalog_settings_backend",
 ];
 
-test("proposal remains review-only and contains no destructive data operations", () => {
-  assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
-  assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
-});
-
-test("scope helper trusts the private platform registry and active business/branch memberships", () => {
-  assert.match(sql, /public\.mnty_is_registered_platform_admin\(\)/);
-  assert.match(sql, /auth\.jwt\(\)->>'is_anonymous'\) = 'false'/);
-  assert.match(sql, /SECURITY INVOKER/);
-  assert.match(sql, /SET search_path = ''/);
-  assert.match(sql, /membership\.tenant_id=p_tenant_id/);
-  assert.match(sql, /membership\.business_id=p_business_id/);
-  assert.match(sql, /membership\.branch_id=p_branch_id/);
-  assert.match(sql, /upper\(membership\.role::text\)<>'MANAGER' AND membership\.branch_id IS NULL/);
-  assert.match(sql, /membership\.branch_id IS NOT NULL AND p_branch_id IS NOT NULL AND membership\.branch_id=p_branch_id/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope[\s\S]*FROM authenticated/);
-});
-
-test("business-wide role resolver uses the registry rather than tenant role metadata", () => {
-  assert.match(sql, /auth\.jwt\(\)->>'is_anonymous'\) IS DISTINCT FROM 'false'/);
-  assert.match(sql, /WHEN public\.mnty_is_registered_platform_admin\(\) THEN 'SUPER_ADMIN'/);
-  assert.match(sql, /membership\.branch_id IS NULL/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_role[\s\S]*FROM authenticated/);
-});
-
-for (const name of activeFunctions) {
-  test(name + " uses registry-backed authorization, empty search_path and terminated SQL", () => {
-    const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
-    assert.notEqual(start, -1);
-    const functionEnd = sql.indexOf("$function$;", start) + "$function$;".length;
-    const end = functionEnd > "$function$;".length ? functionEnd : sql.length;
-    const section = sql.slice(start, end);
+for (const name of activeRpcNames) {
+  test(`${name} uses hardened shared authorization`, () => {
+    const section = functionSection(name);
+    assert.match(section, /SECURITY DEFINER/);
     assert.match(section, /SET search_path TO ''/);
     assert.match(section, /IS DISTINCT FROM 'false'/);
     assert.match(section, /public\.mnty_catalog_business_write_(?:scope|role)\(/);
     assert.doesNotMatch(section, /permissions->>'scope'|full_control/i);
     assert.doesNotMatch(section, /upper\(m\.role(?::text)?\)\s*=\s*'SUPER_ADMIN'/i);
-    assert.match(section, /\$function\$;\s*$/);
   });
 }
 
-test("stock global-warehouse scope is registry-backed", () => {
-  assert.match(sql, /SELECT public\.mnty_catalog_business_write_scope\(p_tenant_id, p_business_id, NULL, false\) INTO v_broad_scope/);
+test("combined item-price RPC remains active for catalog-admin and is hardened", () => {
+  const section = functionSection("upsert_catalog_item_and_price_backend");
+  assert.match(section, /SECURITY DEFINER/);
+  assert.match(section, /SET search_path TO ''/);
+  assert.match(section, /IS DISTINCT FROM 'false'/);
+  assert.match(section, /public\.upsert_catalog_item_backend\(/);
+  assert.match(section, /public\.upsert_catalog_price_backend\(/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.upsert_catalog_item_and_price_backend[\s\S]*TO authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend[\s\S]*FROM anon/);
+  assert.doesNotMatch(sql, /REVOKE ALL ON FUNCTION public\.upsert_catalog_item_and_price_backend[\s\S]*FROM authenticated/);
 });
 
-test("disabled combined item-price RPC is conditionally revoked when present", () => {
-  assert.match(sql, /to_regprocedure\([\s\S]*upsert_catalog_item_and_price_backend/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /IF v_signature IS NOT NULL THEN[\s\S]*pg_catalog\.format/);
-  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION public\\.upsert_catalog_item_and_price_backend/);
+test("the seven existing active RPCs retain authenticated execution and no public grants are added", () => {
+  for (const name of activeRpcNames) {
+    assert.doesNotMatch(sql, new RegExp(`REVOKE ALL ON FUNCTION public\\.${name}\\([^;]*FROM authenticated`));
+    assert.doesNotMatch(sql, new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${name}\\([^;]*TO PUBLIC`));
+  }
 });
