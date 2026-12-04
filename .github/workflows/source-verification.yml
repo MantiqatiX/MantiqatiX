@@ -101,6 +101,18 @@ jobs:
       - name: Type-check authenticated catalog administration Edge Function
         run: deno check --no-lock supabase/functions/catalog-admin/index.ts
 
+      - name: Type-check catalog platform administration Edge Function
+        run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
+
+      - name: Type-check business registration Edge Function
+        run: deno check --no-lock supabase/functions/business-register/index.ts
+
+      - name: Type-check approval list Edge Function
+        run: deno check --no-lock supabase/functions/approval-list/index.ts
+
+      - name: Type-check business approval Edge Function
+        run: deno check --no-lock supabase/functions/business-approval/index.ts
+
       - name: Type-check authenticated AI Studio Gemini Edge Function
         run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
 
@@ -178,6 +190,12 @@ jobs:
 
       - name: Test P0 business owner assignment proposal
         run: node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
+
+      - name: Test P0 business approval registry proposal
+        run: node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
+
+      - name: Test deployed platform-admin registry authorization contracts
+        run: node --test supabase/functions/platform-admin-registry-contract.test.mjs
 
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
