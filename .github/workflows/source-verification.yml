@@ -171,6 +171,9 @@ jobs:
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+
+      - name: Test MantiGO customer financial metadata redaction
+        run: node --test supabase/proposals/mantigo-customer-financial-metadata-redaction.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
