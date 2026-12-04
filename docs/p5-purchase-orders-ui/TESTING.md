@@ -3,6 +3,7 @@
 - Earlier baseline verification recorded 55/55 P5 SQL/Edge source-contract checks and 7/7 initial client/access checks passing.
 - Added 7 lookup RPC contract checks and 3 workspace regression checks after that baseline; these latest additions have not been run locally or in GitHub Actions.
 - The earlier 6/6 Edge Function syntax check predates the new lookup Edge Function; current seven-function syntax validation remains pending.
+- Added a regression assertion for both `SUBMITTED` and `PENDING_APPROVAL`; this new assertion has not yet been executed.
 - Exact latest PR head has no GitHub Actions run recorded at the time of this report.
 
 ## Not executed
