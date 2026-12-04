@@ -79,7 +79,7 @@ test("authenticated public showcase visibility is preserved", () => {
 
 test("proposal is not automatically deployable and does not remove existing policies", () => {
   assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
-  assert.match(sql, /migration-history reconciliation/);
+  assert.match(sql, /reconciled with migration history/);
   assert.doesNotMatch(sql, /DROP POLICY IF EXISTS (?!mnty_)/);
   assert.doesNotMatch(sql, /ALTER TABLE[\s\S]*DISABLE ROW LEVEL SECURITY/i);
   assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
