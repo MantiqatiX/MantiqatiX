@@ -178,6 +178,33 @@
       "files": [
         "index.ts"
       ]
+    },
+    {
+      "slug": "business-deactivate",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "f69ce0b10ef01c7e0d11764bfc601172c7d1a64498385a6cd7215ff4daa3b71f",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "mantigo-payment-intent",
+      "version": 6,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "e011da9e9ec073084fc1dc68da0502936405869a50268dfe9f4fef3606d7ac23",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "legal-consent",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "8ff6dbdc7005b4f4506d5afb7340d094fd43c6787e460c1879b38cb3bf64e6d7",
+      "files": [
+        "index.ts"
+      ]
     }
   ]
 }
