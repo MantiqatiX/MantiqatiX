@@ -10,17 +10,17 @@ No Production database, Auth configuration, RLS policy, trigger, grant, Edge Fun
 |---|---|---|
 | Architecture | Partial | Business/branch model, ownership trigger and authorization layers inspected |
 | Source & dependencies | Partial | Five deployed Edge Functions recovered; exact-head CI pending |
-| Database | Partial | RLS and trigger inventory complete; six SQL proposals not staging-tested |
+| Database | Partial | RLS and provider-onboarding proposals passed rolled-back DEMO SQL transactions; migration-history reconciliation and remaining proposal tests are pending |
 | Backend | Partial | Registry checks patched in four legacy Edge Functions plus branch admin; catalogue RPC and private approval/legal RPC changes remain proposals |
 | Frontend | Partial | Existing owner client guard is CI-green; no new UI changes in this cycle |
-| Integration | Blocked | Proposals not applied to staging; direct PostgREST and onboarding tests pending |
+| Integration | Partial | Provider-onboarding transaction and RLS role matrix passed in rolled-back DEMO transactions; direct PostgREST and browser tests pending |
 | Testing | Partial | Source-level tests added; no database integration tests |
 | Security | Blocked | Catalogue RPC registry mismatch, wallet owner-type contract and database proposals remain |
 | Deployment & operations | Blocked | No approved migration, staging validation, rollback rehearsal or production change |
 
 ## Explicit release blockers
 
-1. Run all six SQL proposals on staging and test every identity in TESTING.md.
+1. Reconcile Production (328 migrations) and DEMO (17 migrations), then complete the remaining staging checks for all six SQL proposals and every identity in TESTING.md.
 2. Resolve catalogue SECURITY DEFINER platform-root checks against the private registry.
 3. Verify provider onboarding uses the single BUSINESS_OWNER membership with provider permission flags and passes the legal activation gate; confirm no duplicate membership is created.
 3. Verify callers and grants for the disabled combined item+price RPC before applying its revoke proposal.
