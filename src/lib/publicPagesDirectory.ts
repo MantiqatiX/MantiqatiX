@@ -73,8 +73,31 @@ export function buildPublicBranchShareUrl(
 
 type Row = Record<string, any>;
 
+/**
+ * Normalizes Arabic and mixed-script text for consistent public-directory search.
+ * This is a display/search transformation only; stored source data is never modified.
+ */
+export function normalizePublicDirectorySearchText(value: string): string {
+  return String(value || '')
+    .normalize('NFKC')
+    .replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/g, '')
+    .replace(/\\u0640/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[ىی]/g, 'ي')
+    .replace(/ک/g, 'ك')
+    .replace(/[٠-٩۰-۹]/g, (digit) => {
+      const code = digit.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    })
+    .toLocaleLowerCase('ar')
+    .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
 export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity): string {
-  return [
+  return normalizePublicDirectorySearchText([
     activity.name,
     activity.category,
     activity.activitySpecialty,
@@ -88,7 +111,7 @@ export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity
       item.unit,
       item.type === 'service' ? 'خدمة خدمات' : 'منتج منتجات',
     ]),
-  ].filter(Boolean).join(' ').toLocaleLowerCase('ar');
+  ].filter(Boolean).join(' '));
 }
 
 const asRow = (value: unknown): Row =>
