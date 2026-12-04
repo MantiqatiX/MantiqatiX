@@ -56,7 +56,7 @@ test("line creation binds actor to exact tenant, business, branch and management
   assert.match(addBody, /m\.user_id = v_user/);
   assert.match(addBody, /m\.tenant_id = p_tenant_id/);
   assert.match(addBody, /m\.business_id = p_business_id/);
-  assert.match(addBody, /m\.branch_id IS NULL OR m\.branch_id = v_po\.branch_id/);
+  assert.match(addBody, /m\.branch_id IS NOT DISTINCT FROM v_po\.branch_id/);
   assert.match(addBody, /PURCHASE_ORDER_MANAGEMENT_ROLE_REQUIRED/);
 });
 
@@ -101,7 +101,8 @@ test("receiving binds PO, warehouse, membership, item and product to one tenant/
   assert.match(receiveBody, /w\.tenant_id = p_tenant_id/);
   assert.match(receiveBody, /w\.business_id = p_business_id/);
   assert.match(receiveBody, /m\.user_id = v_user/);
-  assert.match(receiveBody, /m\.branch_id IS NULL OR m\.branch_id = v_branch/);
+  assert.match(receiveBody, /m\.branch_id IS NOT DISTINCT FROM v_branch/);
+  assert.match(receiveBody, /w\.branch_id IS NOT DISTINCT FROM v_po\.branch_id/);
   assert.match(receiveBody, /poi\.purchase_order_id = p_purchase_order_id/);
   assert.match(receiveBody, /poi\.product_id = p_product_id/);
 });
