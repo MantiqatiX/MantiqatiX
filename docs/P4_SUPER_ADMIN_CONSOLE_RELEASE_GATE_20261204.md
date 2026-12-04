@@ -116,3 +116,8 @@ These findings remain release gates. Do not mass-revoke grants or rewrite polici
 
 `public.mnty_platform_admin_manage_business(uuid,text,jsonb,text)` is executable by `authenticated` and checks the private platform-admin registry, but it does not independently enforce the Edge Function's `PLATFORM_ADMIN_TENANT_ALLOWLIST`. A registered root admin can call the RPC directly and operate outside the Edge Function allowlist. Decide explicitly whether the allowlist is a hard authorization boundary or only a UI/API scope guard. If it is a hard boundary, enforce tenant membership in the database contract or restrict RPC execution to the trusted server boundary with a separately verified actor. Do not describe the Edge Function allowlist as a complete database security boundary until this is resolved.
 
+
+### Existing default-owner memberships — current Production exposure
+
+Read-only aggregate inspection found **4 ACTIVE** `auto_assigned_default_owner=true` memberships across 4 businesses. All 4 belong to the same account, which is not in `private.platform_admins`; none of the 4 businesses currently has another active OWNER/BUSINESS_OWNER membership. Retiring the trigger stops future assignments but does not remove this existing cross-business owner access. Each business's rightful owner must be verified independently, then a separate approved data-repair procedure must add the verified owner and only then revoke the default-owner membership. No row-level changes were made.
+
