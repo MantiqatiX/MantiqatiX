@@ -25,13 +25,14 @@ These Edge Function source changes are not deployed.
 
 ## SQL review proposals
 
-- `supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.sql`
-- `supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.sql`
-- `supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.sql`
-- `supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.sql`
-- `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
+1. `supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.sql`
+2. `supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.sql`
+3. `supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.sql`
+4. `supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.sql`
+5. `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
+6. `supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.sql`
 
-The RLS proposal adds restrictive policies without deleting existing policies and preserves public official-showcase reads. It now also restricts business-level credit accounts and billing periods to business-wide scope.
+The RLS proposal adds restrictive business/branch policies without removing existing base policies, preserves public official-showcase reads, scopes business credit records, and limits wallet visibility to platform admins or tenant-wide financial administrators. Wallet business/customer/partner ownership remains a separate release gate because the live schema has no verified owner_id mapping.
 
 The owner-assignment proposal removes the fixed-account fallback, skips inactive pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, and fails closed for other active businesses lacking an explicit owner.
 
@@ -39,21 +40,24 @@ The business-approval proposal changes authority to tenant-wide OWNER/ADMIN or t
 
 The legal CMS proposal restricts database-level legal administration to the private platform registry or an explicitly scoped platform LEGAL_ADMIN membership.
 
-The platform helper proposal makes the legacy `public.is_platform_admin()` helper delegate only to `public.mnty_is_registered_platform_admin()`, closing a broad membership-role bypass used by several SECURITY DEFINER functions.
+The platform helper proposal makes the legacy `public.is_platform_admin()` helper delegate only to `public.mnty_is_registered_platform_admin()`.
 
-All SQL files are under `supabase/proposals/`, not the migration directory. None has been applied.
+The catalogue ACL proposal revokes PUBLIC, anon and authenticated execution on the combined item+price SECURITY DEFINER RPC while its Edge Function action remains release-gated.
+
+All six SQL files are under `supabase/proposals/`, not the migration directory. None has been applied.
 
 ## Deliberately not changed
 
 - No Production database schema, policies, triggers, grants or functions.
 - No Auth settings, secrets, Edge Function deployments or Storage rules.
 - No frontend fallback or Supabase project configuration.
-- No payment, wallet, ledger or order authorization paths.
+- No Production payment, wallet, ledger or order records were changed; the SQL proposal changes only read visibility.
 
 ## Remaining implementation
 
-- Reconcile and test all SQL proposals on staging.
-- Resolve remaining catalogue RPC platform-root checks and the combined item+price RPC ACL.
-- Define wallet owner-type scope before wallet accounts/transactions are populated; the current wallet policies are tenant-wide.
+- Reconcile and test all six SQL proposals on staging.
+- Resolve remaining catalogue RPC platform-root checks.
+- Confirm callers and service-role grants for the combined item+price RPC before applying its revoke proposal.
+- Define wallet owner-type scope before wallet accounts/transactions are populated; business-scoped finance is intentionally denied pending that contract.
 - Review remaining tenant-scoped tables and SECURITY DEFINER functions.
 - Promote SQL to versioned migrations and deploy Edge Functions only after exact-head CI, staging validation, rollback planning and explicit approval.
