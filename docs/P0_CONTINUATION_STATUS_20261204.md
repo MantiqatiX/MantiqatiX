@@ -52,7 +52,19 @@ Production inspection found:
 
 PR #235 contains a corrected proposal: one fail-closed restrictive confirmed-user gate per table, explicit `is_anonymous=false` checks, owner/party-scoped reads, recipient-only request resolution, RPC-only request/unlock DML, and mutual-acceptance contact unlock.
 
-The corrected SQL passed a transaction-scoped DEMO role matrix covering owner, sender, recipient, unrelated user, registry-backed platform root, anonymous/missing claims, DML revocation, contact unlock, and verification guard. Explicit rollback/read-back confirmed no test fixtures or new policies persisted. PR #235 remains Draft pending exact-head CI and a disposable Production-equivalent role-matrix test. No Production DDL was applied.
+The PR #235 record reports a transaction-scoped DEMO role matrix covering owner, sender, recipient, unrelated user, registry-backed platform root, anonymous/missing claims, DML revocation, contact unlock, and verification guard; it also reports explicit rollback/read-back with no persisted fixtures or new policies. Exact-head Source Verification and Pages build have since passed. PR #235 remains Draft pending independent disposable Production-equivalent role-matrix validation, call-site verification, and rollback rehearsal. No Production DDL was applied.
+
+### Other P0 finance and payment candidates
+
+- **PR #242 — financial journal tenant scope/idempotency:** current-mainline Edge Function source and review-only SQL proposals route both journal functions through caller JWT, keep the legacy RPC postgres-only, and add tenant/business/branch/organization validation, finance-role checks, balanced lines, stable IDs, and content-verified idempotency. Exact-head Source Verification and Pages build are pending after the final role-list correction. Keep Draft until a disposable Production-equivalent database verifies the role matrix, cross-tenant references, and idempotent retry behavior. No Production SQL or functions were changed.
+- **PR #238 — commission preview scope:** adds a strict confirmed-user and exact tenant/business/branch guard for `preview_commission_backend`. Exact-head Source Verification and Pages build passed. Three other authenticated-callable commission RPCs remain separately under review; do not enable commission-rule management until all four paths are fixed and role-tested.
+- **PR #243 — Paymob order binding:** requires the signed `order.id` to match the provider order ID persisted on the exact payment record, and cross-checks the unsigned merchant reference. It adds source candidates for ordinary, subscription, digital-page, and MantiGO payment flows plus a review-only SQL proposal. Exact-head CI is queued. Keep Draft until isolated database tests and Paymob sandbox callback tests cover tampered references, wrong/missing order IDs, replay, concurrency, amount, and currency. No Production SQL or functions were changed.
+- **PR #233 — MantiGO confirmed-user guards** and **PR #234 — trusted SECURITY DEFINER search_path** both passed exact-head Source Verification and Pages build; both remain Draft pending isolated PostgreSQL role/ACL tests.
+- **PR #228** merged the review-only public showcase base-table policy proposal; its SQL remains under `supabase/proposals/` and was not applied to Production.
+
+### Production Edge Function source inventory
+
+Production has 45 ACTIVE Edge Functions. Main currently has 22 active function source directories. PR #185 archives exact deployed snapshots for 42 functions/61 source and config files, while the remaining three are byte-for-byte tracked matches. That snapshot PR remains Draft and is a provenance archive, not a deployment candidate. Do not deploy archived snapshots directly; reconcile each active function's source, version, config, authorization, and database dependencies before promoting it.
 
 ### Anonymous/public policy classification
 
@@ -84,7 +96,7 @@ The earlier read-only audit remains applicable:
 - Migration source coverage: 328/328, merged and hash-verified.
 - Clean migration replay/schema parity: not yet verified.
 - Source hardening: merged and CI-validated.
-- Matrimony privacy: corrected proposal in Draft; DEMO transaction test passed, Production untouched.
-- Finance/settlement RPC ACL and beneficiary scope: deployment blocked.
+- Matrimony privacy: corrected proposal in Draft; DEMO transaction test is recorded by PR #235, exact-head CI passed, Production untouched.
+- Finance journal RPC ACL and tenant scope: deployment blocked pending PR #242 disposable database tests. Settlement beneficiary scope: deployment blocked. Commission rule authorization: deployment blocked. Paymob callback order binding: deployment blocked pending PR #243 database/sandbox tests.
 - Production Supabase Edge Function deployment: not performed.
 - Overall Production readiness: **not certified**.
