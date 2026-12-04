@@ -274,7 +274,7 @@ serve(async (req) => {
     if (!body) return json({ error: "Invalid JSON body" }, 400)
     const { orderId, provider, idempotencyKey } = body
     if (provider !== "CASH_ON_DELIVERY") return json({ error: "Only CASH_ON_DELIVERY is enabled in production" }, 400)
-    if (!orderId || !idempotencyKey || String(idempotencyKey).length > 200) return json({ error: "orderId and idempotencyKey are required" }, 400)
+    if (!orderId || !idempotencyKey || String(idempotencyKey).length > 128) return json({ error: "orderId and idempotencyKey are required" }, 400)
 
     const { data: order, error: orderError } = await supabaseAdmin.from("orders")
       .select("id,tenant_id,business_id,branch_id,total,currency,customer_id").eq("id", orderId).single()
