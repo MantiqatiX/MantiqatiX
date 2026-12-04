@@ -21,3 +21,6 @@ Header APIs:
 Read APIs:
 - `POST /functions/v1/erp-purchase-orders` returns a paginated, tenant/business/branch-scoped PO list.
 - `POST /functions/v1/erp-purchase-order-detail` returns one PO header, its lines, and receipt history. Both use authenticated read RPCs because direct client table access is denied by Production RLS.
+
+
+Audit event flow: each successful create/line-add/status/receipt RPC appends one `erp_purchase_order_events` row in the same database transaction. Idempotent retries do not duplicate events. PO detail returns the event stream.
