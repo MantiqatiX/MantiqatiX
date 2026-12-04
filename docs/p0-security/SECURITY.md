@@ -31,9 +31,9 @@ This is not fixed by the RLS proposal. A dedicated RPC authorization proposal mu
 
 Read-only Production security advisor results on 2026-12-04:
 
-- 1 SECURITY DEFINER function callable by `anon`: `get_mnty_targeted_advertisements(...)`. Its public intent must be verified before changing access.
+- 1 SECURITY DEFINER function callable by `anon`: `get_mnty_targeted_advertisements(...)`. Its definition is a bounded public ad-selection query: it returns only ACTIVE + APPROVED ads in the configured time window, optionally filters by geography/ad space, and clamps the result limit to 1–50. This appears to be an intentional public surface; do not revoke access without confirming product requirements and rate-limit/abuse controls.
 - 69 SECURITY DEFINER functions callable by `authenticated`. Each requires function-body and caller review; the count is not a count of confirmed vulnerabilities.
-- 92 anonymous-access policy warnings. Many are likely duplicate anonymous-session guards or intentional public surfaces; inspect effective permissive/restrictive policy combinations before changing them.
+- 92 anonymous-access policy warnings were reported by the advisor. A direct `pg_policies` inventory showed 19 policies explicitly listing `anon`: a mixture of intentional public reads (showcase businesses, published pages/products, active marketing listings, legal docs, brand assets and geographic areas) and explicit deny policies. The advisor count must not be interpreted as 92 exposed data tables; review effective permissive/restrictive combinations.
 - Leaked password protection is disabled in Auth. This is an account-level Auth setting and requires an explicit operational decision.
 - 10 tables have RLS enabled but no policies. These are default-deny for ordinary Data API roles unless another privileged access path is used; verify intended server-only use.
 
