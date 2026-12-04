@@ -170,6 +170,12 @@ jobs:
       - name: Type-check settlement create Edge Function
         run: deno check --no-lock supabase/functions/settlement-create/index.ts
 
+      - name: Test post financial journal authenticated RPC context
+        run: node --test supabase/functions/post-financial-journal/authorization.test.mjs
+
+      - name: Type-check post financial journal Edge Function
+        run: deno check --no-lock supabase/functions/post-financial-journal/index.ts
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
