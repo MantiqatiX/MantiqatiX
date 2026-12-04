@@ -48,5 +48,6 @@ test("does not disclose raw database exception messages to the browser", () => {
 test("bounds body size and restricts browser origins to an explicit allow-list", () => {
   assert.match(source, /EMPLOYEE_LEGAL_ALLOWED_ORIGINS/);
   assert.match(source, /byteLength > 16384/);
+  assert.match(source, /JSON.stringify\(deviceInfo\)\)\.byteLength > 2048/);
   assert.match(source, /ORIGIN_NOT_ALLOWED/);
 });
