@@ -73,3 +73,11 @@ This verifies archival fidelity only. It does not certify the functions as secur
 - `business-register` treats a `SUPER_ADMIN` membership with `permissions.scope=PLATFORM` and `full_control=true` as a platform-root fallback without checking the `private.platform_admins` registry. The current active root membership also exists in the registry; this is a source hardening requirement, not a confirmed current registry mismatch.
 - `mnty-push-dispatch` has `verify_jwt=false` but checks a dedicated `x-mnty-push-secret` against the stored webhook secret. This is an internal shared-secret route, not a public unauthenticated route.
 - `health`, `cleanup-catalog-media`, `paymob-webhook`, and `payment-webhook` use custom bearer/secret/signature checks despite `verify_jwt=false`; verify these independently before changing JWT settings.
+
+
+### SMM order creation — P1 schema/contract mismatch
+
+- Production `smm-gateway` v14 inserts and queries `smm_orders.idempotency_key`.
+- The live `public.smm_orders` table has no `idempotency_key` column and no unique per-user idempotency index. The current `place_order` path therefore fails at the initial order insert and its duplicate lookup also fails against the missing column; it cannot reach wallet debit/provider submission on this schema.
+- Production `smm_debit_wallet` locks the wallet row but does not check for an existing debit with the same `reference_id`; `smm_wallet_transactions` has no unique debit-reference index.
+- Draft PR #198 tracks all seven deployed source files and proposes the missing order idempotency column/index plus an idempotent wallet debit RPC. No SQL was applied and no wallet transaction was created.
