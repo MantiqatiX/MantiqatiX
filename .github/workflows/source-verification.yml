@@ -180,6 +180,9 @@ jobs:
       - name: Type-check integrated Production API Edge Function candidate
         run: deno check --no-lock supabase/functions/api/index.ts
 
+      - name: Test shared permission registry hardening proposal
+        run: node --test supabase/proposals/shared-permission-registry-hardening.test.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
