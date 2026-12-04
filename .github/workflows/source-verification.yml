@@ -183,6 +183,9 @@ jobs:
       - name: Verify recovered Production Edge Function archive
         run: node scripts/verify-recovered-production-edge-snapshots.mjs
 
+      - name: Verify recovered Production Edge Function archive
+        run: node scripts/verify-recovered-production-edge-snapshots.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
