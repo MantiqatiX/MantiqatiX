@@ -1053,12 +1053,12 @@ async function startServer() {
     });
   });
 
-  // 2. Official Production State Persistence Endpoints
-  // Full-state snapshots are not a supported API. They disclose or overwrite the
-  // complete local JSON database and bypass tenant/row authorization.
+  // Legacy whole-database snapshot APIs are disabled. They expose and accept
+  // the complete multi-tenant state without an actor/tenant authorization boundary.
+  // Replace only with narrow Supabase-backed contracts and negative RLS tests.
   app.get('/api/production-state', (_req, res) => res.status(410).json({
     success: false, error: 'LEGACY_FULL_STATE_DISABLED',
-    message: 'واجهة الحالة الكاملة متوقفة. استخدم واجهات محددة الصلاحيات والبيانات.',
+    message: 'واجهة الحالة الشاملة متوقفة. استخدم الواجهات المحددة الصلاحيات.',
   }));
   app.post('/api/production-state', (_req, res) => res.status(410).json({
     success: false, error: 'LEGACY_FULL_STATE_DISABLED',
@@ -4222,9 +4222,12 @@ async function startServer() {
   // ============================================================================
   // Never mint a signed role token from caller-supplied identity/role/business.
   // Sessions must originate from verified Supabase Auth identities and memberships.
+  // Legacy privilege-minting endpoint disabled. Never derive a signed identity
+  // or role from caller-supplied request data.
   app.post('/api/auth/session-token', (_req, res) => res.status(410).json({
-    success: false, error: 'LEGACY_ROLE_TOKEN_MINT_DISABLED',
-    message: 'إصدار الجلسات القديم متوقف. يجب استخدام جلسة Supabase موثقة.',
+    success: false,
+    error: 'LEGACY_ROLE_TOKEN_MINT_DISABLED',
+    message: 'إصدار الرموز القديم متوقف. استخدم جلسة مصادقة موثقة.',
   }));
 
   app.post('/api/auth/verify-token', (req, res) => {
