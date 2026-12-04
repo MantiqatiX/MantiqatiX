@@ -15,3 +15,6 @@
 - Production build/typecheck for the complete repository.
 
 A passing source-contract test is not equivalent to a database or browser integration test.
+
+- Static branch read-back verified all seven P5 Edge Functions now validate caller-provided request IDs against the 1–64 character allowlist and no longer use the unbounded initializer.
+- Added a contract test for this boundary; test execution remains pending.
