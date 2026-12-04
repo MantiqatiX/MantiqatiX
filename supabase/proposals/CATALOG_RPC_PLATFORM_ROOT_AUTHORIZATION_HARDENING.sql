@@ -784,6 +784,20 @@ END
 $function$;
 
 
-REVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) FROM anon;
-REVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) FROM authenticated;
+-- The disabled combined RPC exists in Production but is absent from the current DEMO schema.
+-- Revoke API-role execution when the exact Production signature is present; keep the
+-- proposal portable across schema snapshots without failing when the function is absent.
+DO $revoke_disabled_catalog_rpc$
+DECLARE
+  v_signature regprocedure := pg_catalog.to_regprocedure(
+    'public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone)'
+  );
+BEGIN
+  IF v_signature IS NOT NULL THEN
+    EXECUTE pg_catalog.format(
+      'REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated',
+      v_signature
+    );
+  END IF;
+END;
+$revoke_disabled_catalog_rpc$;
