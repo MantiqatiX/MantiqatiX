@@ -10,3 +10,6 @@
 
 - Fixed approval visibility for `PENDING_APPROVAL`, which the backend assigns to high-value orders; approval remains restricted to approver roles and is still enforced server-side.
 - Added a regression contract for `SUBMITTED` and `PENDING_APPROVAL` state recognition.
+
+- Bounded caller-supplied `X-Request-Id` values to a 64-character safe character set across all seven P5 Edge Functions; invalid values now receive a generated UUID.
+- Added a source-contract regression test covering request-ID bounds across all seven functions.
