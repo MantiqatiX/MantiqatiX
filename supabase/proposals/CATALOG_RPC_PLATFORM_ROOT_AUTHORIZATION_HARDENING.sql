@@ -840,20 +840,62 @@ END
 $function$;
 
 
--- The disabled combined RPC exists in Production but is absent from the current DEMO schema.
--- Revoke API-role execution when the exact Production signature is present; keep the
--- proposal portable across schema snapshots without failing when the function is absent.
-DO $revoke_disabled_catalog_rpc$
+-- This combined RPC is ACTIVE: catalog-admin uses it for ITEM_PRICE_UPSERT.
+-- Preserve authenticated execution, but pin its SECURITY DEFINER search_path and
+-- delegate both writes to the independently scoped/permission-checked inner RPCs.
+CREATE OR REPLACE FUNCTION public.upsert_catalog_item_and_price_backend(
+  p_tenant_id character varying,
+  p_business_id uuid,
+  p_item_branch_id character varying,
+  p_price_branch_id character varying,
+  p_legacy_ref character varying,
+  p_item_type character varying,
+  p_name_ar text,
+  p_name_en text,
+  p_description text,
+  p_sku character varying,
+  p_tax_rate numeric,
+  p_metadata jsonb,
+  p_id uuid,
+  p_currency character varying,
+  p_unit_price numeric,
+  p_effective_from timestamp with time zone DEFAULT pg_catalog.now(),
+  p_effective_to timestamp with time zone DEFAULT NULL::timestamp with time zone
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
 DECLARE
-  v_signature regprocedure := pg_catalog.to_regprocedure(
-    'public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone)'
-  );
+  v_item jsonb;
+  v_price jsonb;
+  v_item_id uuid;
 BEGIN
-  IF v_signature IS NOT NULL THEN
-    EXECUTE pg_catalog.format(
-      'REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated',
-      v_signature
-    );
+  IF auth.uid() IS NULL OR (auth.jwt()->>'is_anonymous') IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'AUTH_REQUIRED';
   END IF;
-END;
-$revoke_disabled_catalog_rpc$;
+
+  v_item := public.upsert_catalog_item_backend(
+    p_tenant_id, p_business_id, p_item_branch_id, p_legacy_ref, p_item_type,
+    p_name_ar, p_name_en, p_description, p_sku, p_tax_rate, p_metadata, p_id
+  );
+  v_item_id := (v_item->>'id')::uuid;
+
+  v_price := public.upsert_catalog_price_backend(
+    p_tenant_id, p_business_id, v_item_id, p_price_branch_id, p_currency,
+    p_unit_price, p_effective_from, p_effective_to
+  );
+
+  RETURN pg_catalog.jsonb_build_object(
+    'itemId', v_item_id,
+    'item', v_item,
+    'price', v_price
+  );
+END
+$function$;
+REVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) FROM anon;
+GRANT EXECUTE ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) TO authenticated;
+COMMENT ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) IS 'Active atomic item+price wrapper. Authenticated callers are preserved; both writes delegate to independently authorized catalogue RPCs with empty search_path.';
+
