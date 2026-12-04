@@ -63,6 +63,21 @@ BEGIN
       RAISE EXCEPTION 'LEGAL_DOCUMENT_NOT_PUBLISHED:%', v_req.document_type;
     END IF;
 
+    -- legal_effective_version(..., 'ALL', ...) does not filter document
+    -- audiences. Explicitly prevent an ALL requirement from selecting an
+    -- owner-only or otherwise non-employee agreement.
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.legal_documents AS d
+      WHERE d.id = v_doc.document_id
+        AND (
+          d.target_audience @> ARRAY['ALL']::text[]
+          OR d.target_audience @> ARRAY['EMPLOYEE']::text[]
+        )
+    ) THEN
+      RAISE EXCEPTION 'LEGAL_DOCUMENT_AUDIENCE_MISMATCH';
+    END IF;
+
     IF NOT EXISTS (
       SELECT 1
       FROM public.user_consents AS c
