@@ -124,7 +124,7 @@ Deno.serve(async (req:Request)=>{
     if(action==="LIST_BUSINESSES"){
       let query=service.from("businesses").select("id,tenant_id,organization_id,name,code,status,created_at,updated_at",{count:"exact"})
         .in("tenant_id",tenantIds).order("created_at",{ascending:false}).range(from,from+pageSize-1);
-      const search=clean((body as any).search,100).replace(/[,%()]/g," ");
+      const search=clean((body as any).search,100).replace(/[^\p{L}\p{N}\s-]/gu," ").replace(/\s+/g," ").trim();
       if(search)query=query.or("name.ilike.%"+search+"%,code.ilike.%"+search+"%");
       const {data,error,count}=await query;if(error)throw new Error("BUSINESS_LIST_FAILED");
       return json(origin,{businesses:data||[],total:count||0,page,pageSize});
