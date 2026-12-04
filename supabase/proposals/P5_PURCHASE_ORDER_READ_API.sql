@@ -30,18 +30,18 @@ BEGIN
     SELECT 1 FROM public.user_memberships m
      WHERE m.user_id = v_user AND m.tenant_id = p_tenant_id
        AND m.business_id = p_business_id AND m.status = 'ACTIVE'
-       AND (m.branch_id IS NULL OR m.branch_id = p_branch_id)
+       AND m.branch_id IS NOT DISTINCT FROM p_branch_id
   ) THEN RAISE EXCEPTION 'PURCHASE_ORDER_READ_FORBIDDEN'; END IF;
 
   SELECT count(*) INTO v_total FROM public.erp_purchase_orders po
    WHERE po.tenant_id = p_tenant_id AND po.business_id = p_business_id
-     AND (p_branch_id IS NULL OR po.branch_id = p_branch_id);
+     AND po.branch_id IS NOT DISTINCT FROM p_branch_id;
   SELECT coalesce(jsonb_agg(to_jsonb(page_row) ORDER BY page_row.created_at DESC, page_row.id DESC), '[]'::jsonb)
     INTO v_orders
     FROM (
       SELECT po.* FROM public.erp_purchase_orders po
        WHERE po.tenant_id = p_tenant_id AND po.business_id = p_business_id
-         AND (p_branch_id IS NULL OR po.branch_id = p_branch_id)
+         AND po.branch_id IS NOT DISTINCT FROM p_branch_id
        ORDER BY po.created_at DESC, po.id DESC LIMIT p_limit OFFSET p_offset
     ) page_row;
   RETURN jsonb_build_object('success', true, 'total', v_total, 'limit', p_limit, 'offset', p_offset, 'orders', v_orders);
@@ -74,7 +74,7 @@ BEGIN
     SELECT 1 FROM public.user_memberships m
      WHERE m.user_id = v_user AND m.tenant_id = p_tenant_id
        AND m.business_id = p_business_id AND m.status = 'ACTIVE'
-       AND (m.branch_id IS NULL OR m.branch_id = v_po.branch_id)
+       AND m.branch_id IS NOT DISTINCT FROM v_po.branch_id
   ) THEN RAISE EXCEPTION 'PURCHASE_ORDER_READ_FORBIDDEN'; END IF;
 
   SELECT coalesce(jsonb_agg(to_jsonb(poi) ORDER BY poi.line_number), '[]'::jsonb)
