@@ -30,6 +30,12 @@ testRunner("platform admin console prevents cross-origin use and caching", () =>
   assert.match(source, /TEST_TENANT_ALLOWLIST_BLOCKED/);
 });
 
+testRunner("platform admin tenant allowlist is enforced before business mutations", () => {
+  assert.ok(source.indexOf("const configuredTenantIds=") < source.indexOf('if(action==="MANAGE_BUSINESS")'));
+  assert.match(source, /\.eq\("id",businessId\)\.in\("tenant_id",tenantIds\)\.maybeSingle\(\)/);
+  assert.match(source, /if\(!targetBusiness\)return json\(origin,\{error:"BUSINESS_NOT_FOUND"\},404\)/);
+});
+
 testRunner("platform admin console bounds request bytes before parsing and requires JSON", () => {
   assert.match(source, /Content-Length/);
   assert.match(source, /reader\.read\(\)/);
