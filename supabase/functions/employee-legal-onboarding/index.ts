@@ -238,13 +238,10 @@ Deno.serve(async (req) => {
       p_document_id: documentId,
       p_document_version_id: versionId,
       p_account_type: "EMPLOYEE",
-      p_agreement_id: null,
       p_ip_address: firstForwardedIp(req),
       p_user_agent: req.headers.get("user-agent") || null,
       p_device_info: deviceInfo,
       p_session_id: sessionId,
-      p_source: "EMPLOYEE_ONBOARDING",
-      p_consent_status: "ACCEPTED",
     });
     if (consentError) throw consentError;
     return json({ success: true, result: consent }, 200, headers);
