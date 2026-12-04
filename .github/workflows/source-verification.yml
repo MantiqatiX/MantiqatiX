@@ -1,11 +1,6 @@
 name: MantiqatiX source verification
 
 on:
-  push:
-    branches: [feat/p5-purchase-order-lines-20261204]
-    paths:
-      - 'supabase/**'
-      - '.github/workflows/source-verification.yml'
   pull_request:
     branches: [main, feat/p5-atomic-purchase-receipt-20261204]
     paths:
@@ -159,14 +154,14 @@ jobs:
       - name: Test atomic ERP purchase receipt contract
         run: node --test supabase/functions/erp-purchase-receive/contract.test.mjs
 
-      - name: Type-check ERP purchase-order item Edge Function
-        run: deno check --no-lock supabase/functions/erp-purchase-order-item/index.ts
-
       - name: Type-check ERP purchase-order create Edge Function
         run: deno check --no-lock supabase/functions/erp-purchase-order-create/index.ts
 
       - name: Type-check ERP purchase-order status Edge Function
         run: deno check --no-lock supabase/functions/erp-purchase-order-status/index.ts
+
+      - name: Type-check ERP purchase-order item Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-item/index.ts
 
       - name: Test ERP purchase-order line and receiving contracts
         run: node --test supabase/functions/erp-purchase-order-item/contract.test.mjs
