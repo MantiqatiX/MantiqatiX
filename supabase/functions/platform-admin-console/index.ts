@@ -104,8 +104,9 @@ Deno.serve(async (req:Request)=>{
     }
     const page=boundedPage((body as any).page),pageSize=25,from=(page-1)*pageSize;
 
-    const {data:businessRows,error:businessError}=await service.from("businesses").select("id").in("tenant_id",tenantIds).limit(5000);
+    const {data:businessRows,error:businessError}=await service.from("businesses").select("id").in("tenant_id",tenantIds).limit(5001);
     if(businessError)throw new Error("BUSINESS_DIRECTORY_UNAVAILABLE");
+    if((businessRows||[]).length>5000)return json(origin,{error:"BUSINESS_DIRECTORY_LIMIT_EXCEEDED"},503);
     const businessIds=(businessRows||[]).map((r:any)=>String(r.id)).filter(Boolean);
 
     if(action==="OVERVIEW"){
