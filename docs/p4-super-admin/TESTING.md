@@ -14,7 +14,7 @@ The repository source-verification workflow includes:
 
 ## Executed evidence
 
-- Focused local Node.js tests of tenant rejection and global/tenant PostgREST scope composition: **8/8 passed**.
+- Focused local Node.js tests of tenant rejection, malformed settings and global/tenant PostgREST scope composition: **9/9 passed**.
 - Previous exact-head PR #157 source-verification workflow run for commit `e641dca7c344a974cf97f104743782cd0896ff6e`: **success**.
 - Latest successful P4 source-verification run `47236092245` for commit `f7ff3477820e415404a1c79a90ba9e5556660dfe`: **success** (includes TypeScript validation and frontend build).
 - Subsequent global legal-document scope hardening is on code commit `5ddb4022d5723ca6908c89035c640d858abaf6da`; exact-head source verification run `47236336131` is **queued**, so this later change is not yet CI-verified.
