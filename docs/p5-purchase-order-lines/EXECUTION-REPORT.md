@@ -63,7 +63,7 @@ No Production SQL, grants, Edge Functions, data, secrets, or deployment were cha
 
 ## Branch isolation correction — 2026-12-04
 
-A source review found that `branch_id IS NULL OR branch_id = requested_branch` treated a branch-null membership as access to every branch. The P5 proposals now require exact membership-to-scope matching with `IS NOT DISTINCT FROM` for create/status/line/receive/list/detail/lookups. Global-scope lookups include only global products/warehouses; branch lookups include global products plus products in the selected branch, and global warehouses plus warehouses in the selected branch. Receiving requires the warehouse branch to match the PO branch exactly. Regression assertions were updated in the SQL/Edge source-contract suites. These remain source-level changes and still require PostgreSQL integration tests before rollout.
+A source review found that `branch_id IS NULL OR branch_id = requested_branch` treated a branch-null membership as access to every branch. The P5 proposals now require exact membership-to-scope matching with `IS NOT DISTINCT FROM` for create/status/line/receive/list/detail/lookups. Global-scope lookups include only global products/warehouses; branch lookups include global products plus products in the selected branch, while warehouses must match the selected branch exactly. Receiving requires the warehouse branch to match the PO branch exactly. Regression assertions were updated in the SQL/Edge source-contract suites. These remain source-level changes and still require PostgreSQL integration tests before rollout.
 
 
 ## Additional source audit and CI repair — 2026-12-04
