@@ -23,6 +23,19 @@ test("the unbound legacy overload is revoked and only the bound overload is gran
   assert.ok(!sql.includes("GRANT EXECUTE ON FUNCTION public.finalize_digital_page_payment_intent_backend(uuid, uuid, text, text)\n"));
 });
 
+test("failed ordinary Paymob callbacks persist the event and intent state atomically", () => {
+  assert.ok(sql.includes("CREATE OR REPLACE FUNCTION public.process_failed_provider_payment("));
+  assert.ok(sql.includes("auth.role() IS DISTINCT FROM 'service_role'"));
+  assert.ok(sql.includes("FROM PUBLIC, anon, authenticated, service_role"));
+  assert.ok(sql.includes("TO service_role"));
+  assert.ok(sql.includes("provider_order_id IS DISTINCT FROM p_provider_order_id"));
+  assert.ok(sql.includes("p_provider_confirmed_amount"));
+  assert.ok(sql.includes("p_provider_confirmed_currency"));
+  assert.ok(sql.includes("ON CONFLICT (provider, external_event_id) DO NOTHING"));
+  assert.ok(sql.includes("SET status = 'FAILED'"));
+  assert.ok(sql.includes("FOR UPDATE"));
+});
+
 test("MantiGO Paymob order IDs are unique and duplicate preflight fails closed", () => {
   assert.ok(sql.includes("DUPLICATE_MANTIGO_PAYMOB_ORDER_IDS"));
   assert.ok(sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS mantigo_financial_ledger_paymob_order_id_uidx"));
