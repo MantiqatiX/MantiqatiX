@@ -88,7 +88,7 @@ Current relevant candidate PRs:
 - **PR #234** authenticated SECURITY DEFINER search_path hardening: exact-head Source Verification and Pages build passed; Draft pending isolated execution/read-back of all targeted function definitions and ACL-preservation checks.
 - **PR #238** commission preview business-scope proposal: current-mainline draft adds explicit confirmed-user, registered platform-root, tenant/business/branch scope checks to `preview_commission_backend`; exact-head Source Verification and Pages build passed. Three other authenticated-callable commission RPCs remain separately exposed to tenant-wide cross-business access and legacy SUPER_ADMIN membership checks.
 - **PR #228** merged the review-only proposal to remove the public showcase base-table policy. The SQL remains under `supabase/proposals/`; it has not been applied to Production.
-- **PR #242** financial journal scope/idempotency candidate: exact-head Source Verification and Pages build passed after excluding non-finance `MANAGER` from the allowed role set. Still Draft pending isolated PostgreSQL tenant/business/branch role matrix and journal idempotency tests.
+- **PR #242** financial journal scope/idempotency candidate: the final role-list correction excludes non-finance `MANAGER`. Latest exact-head Source Verification and Pages build are queued/in progress; do not mark CI passed until the final head completes. Still Draft pending isolated PostgreSQL tenant/business/branch role matrix and journal idempotency tests.
 - **PR #243** Paymob order binding candidate: first CI run exposed source-contract and TypeScript parsing errors; those were corrected and exact-head checks have been re-queued. Do not treat it as passed until the latest head completes. It remains Draft pending isolated DB and Paymob sandbox callback tests.
 - Do not revoke all authenticated EXECUTE grants as a blanket fix; preserve valid product flows while correcting specific authorization defects.
 
@@ -120,7 +120,7 @@ Current relevant candidate PRs:
 
 - Main commit 9af7f24ddfe41a3161f6efcd7361988958653c8f (R7 archive reconciliation) passed Pages build and deploy, including canonical URL HTTP 200, 404 fallback, and deployed asset verification.
 - Main `ea43dcfb304f94093bec2920ef72f6c58d383c45` (migration source recovery) passed Pages build and deploy (workflow #47294320040; dynamic Pages #47294320222), including canonical URL HTTP 200/404 and deployed asset verification.
-- Current main `1a68465c7bfd2595f84fe2c02ea7967a452c248d` includes PR #241 documentation. Its push-triggered Pages deployment is queued at this checkpoint; verify completion before calling this exact commit deployed.
+- Current main `1a68465c7bfd2595f84fe2c02ea7967a452c248d` includes PR #241 documentation. Its push-triggered Pages build and deploy succeeded in run #47296589802, including canonical URL HTTP 200, 404 fallback, and deployed asset verification. Canonical site: `https://mantiqatix.github.io/mantiqatiX/`.
 - A PR Pages build is not a Production Supabase deployment. No live Supabase schema, Auth, Edge Function, secret, or payment deployment was performed.
 
 ## Release decision
