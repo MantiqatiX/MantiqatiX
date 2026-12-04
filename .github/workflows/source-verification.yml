@@ -171,6 +171,8 @@ jobs:
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+      - name: Test public provider-profile direct-access hardening proposal
+        run: node --test supabase/proposals/marketing-provider-profile-direct-access.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
