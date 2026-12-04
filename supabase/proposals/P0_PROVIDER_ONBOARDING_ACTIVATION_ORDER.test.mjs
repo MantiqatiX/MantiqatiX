@@ -65,9 +65,12 @@ test("membership response remains compatible and identifies its canonical role",
   assert.match(sql, /'service_provider', true/);
 });
 
-test("proposal remains review-only and contains no destructive DDL", () => {
+test("proposal remains review-only, rollback-scoped and contains no destructive DDL", () => {
   assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
   assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
+  assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+  assert.doesNotMatch(sql, /COMMIT;/);
 });
 
 test("provider review RPC is callable only by the service-role backend", () => {
