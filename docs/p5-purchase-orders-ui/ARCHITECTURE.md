@@ -10,7 +10,7 @@ The workspace is mounted inside the existing merchant section of `UnifiedEnterpr
 
 ## Data flow
 1. Read `AuthSession.supabaseMemberships`; select the active membership for the currently selected business.
-2. Read catalog items and warehouses with tenant/business filters and branch filter where the membership is branch-scoped.
+2. Lookup calls use `erp-purchase-order-lookups`, which invokes `list_purchase_order_lookups_backend` for bounded product and warehouse projections under the exact membership scope.
 3. List/detail calls: `erp-purchase-orders` and `erp-purchase-order-detail`.
 4. Writes: `erp-purchase-order-create`, `erp-purchase-order-item`, `erp-purchase-order-status`, `erp-purchase-receive`.
 5. Edge Functions validate the caller JWT and delegate to actor-bound PostgreSQL RPCs. The database remains the authorization and transaction authority.
