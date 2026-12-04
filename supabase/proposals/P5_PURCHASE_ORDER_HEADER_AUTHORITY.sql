@@ -60,13 +60,28 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.erp_purchase_orders po
     WHERE po.business_id = p_business_id AND po.order_number = trim(p_order_number))
   THEN RAISE EXCEPTION 'PURCHASE_ORDER_NUMBER_IN_USE'; END IF;
-  INSERT INTO public.erp_purchase_orders (
-    id, tenant_id, business_id, branch_id, order_number, supplier_id,
-    total_amount, tax_amount, discount_amount, status, reason, created_by
-  ) VALUES (
-    trim(p_id), p_tenant_id, p_business_id, p_branch_id, trim(p_order_number), trim(p_supplier_id),
-    0, p_tax_amount, p_discount_amount, 'DRAFT', nullif(trim(coalesce(p_reason, '')), ''), v_user
-  ) RETURNING * INTO v_created;
+  BEGIN
+    INSERT INTO public.erp_purchase_orders (
+      id, tenant_id, business_id, branch_id, order_number, supplier_id,
+      total_amount, tax_amount, discount_amount, status, reason, created_by
+    ) VALUES (
+      trim(p_id), p_tenant_id, p_business_id, p_branch_id, trim(p_order_number), trim(p_supplier_id),
+      0, p_tax_amount, p_discount_amount, 'DRAFT', nullif(trim(coalesce(p_reason, '')), ''), v_user
+    ) RETURNING * INTO v_created;
+  EXCEPTION WHEN unique_violation THEN
+    SELECT po.* INTO v_existing FROM public.erp_purchase_orders po WHERE po.id = trim(p_id) FOR UPDATE;
+    IF FOUND THEN
+      IF v_existing.tenant_id <> p_tenant_id OR v_existing.business_id <> p_business_id
+         OR v_existing.branch_id IS DISTINCT FROM p_branch_id
+         OR v_existing.order_number <> trim(p_order_number)
+         OR v_existing.supplier_id <> trim(p_supplier_id)
+         OR v_existing.tax_amount <> p_tax_amount OR v_existing.discount_amount <> p_discount_amount
+         OR v_existing.reason IS DISTINCT FROM nullif(trim(coalesce(p_reason, '')), '')
+      THEN RAISE EXCEPTION 'PURCHASE_ORDER_IDEMPOTENCY_CONFLICT'; END IF;
+      RETURN jsonb_build_object('success', true, 'idempotent', true, 'order', to_jsonb(v_existing));
+    END IF;
+    RAISE EXCEPTION 'PURCHASE_ORDER_NUMBER_IN_USE';
+  END;
   RETURN jsonb_build_object('success', true, 'idempotent', false, 'order', to_jsonb(v_created));
 END;
 $function$;
