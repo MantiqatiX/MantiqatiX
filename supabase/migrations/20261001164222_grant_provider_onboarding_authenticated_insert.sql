@@ -1,0 +1,1 @@
+grant select, insert on table public.provider_onboarding_requests to authenticated; revoke update, delete on table public.provider_onboarding_requests from authenticated;

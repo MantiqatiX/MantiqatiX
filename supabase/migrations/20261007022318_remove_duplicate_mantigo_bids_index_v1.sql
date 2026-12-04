@@ -1,0 +1,1 @@
+drop index if exists public.mantigo_bids_ride_status_idx;

@@ -1,0 +1,2 @@
+revoke execute on function public.find_mnty_nearby_provider_businesses(double precision,double precision,double precision) from authenticated;
+revoke execute on function public.find_mnty_nearest_provider_businesses(double precision,double precision,integer) from authenticated;

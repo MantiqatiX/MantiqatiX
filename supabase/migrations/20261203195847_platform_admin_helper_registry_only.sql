@@ -1,6 +1,6 @@
 -- Remove tenant-role inference from every database path that relies on the
 -- legacy global platform-admin helper. Platform-root authority is registry-only.
--- Depends on 20261203195838_platform_admin_registry_boolean_guard.sql.
+-- Depends on 20261203153000_platform_admin_registry_boolean_guard.sql.
 CREATE OR REPLACE FUNCTION public.mnty_can_platform_admin()
 RETURNS boolean
 LANGUAGE sql

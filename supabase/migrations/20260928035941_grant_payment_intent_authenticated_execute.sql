@@ -1,0 +1,2 @@
+grant execute on function public.create_payment_intent_backend(character varying,uuid,numeric,character varying,character varying,character varying,character varying) to authenticated;
+revoke execute on function public.create_payment_intent_backend(character varying,uuid,numeric,character varying,character varying,character varying,character varying) from anon;

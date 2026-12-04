@@ -1,0 +1,1 @@
+alter function public.get_mnty_targeted_advertisements(varchar,varchar,varchar,double precision,double precision,varchar,integer) set search_path = public, pg_temp;
