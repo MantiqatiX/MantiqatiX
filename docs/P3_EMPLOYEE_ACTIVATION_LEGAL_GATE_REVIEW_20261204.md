@@ -91,3 +91,37 @@ This endpoint is a **candidate only**. It has not been deployed, has not been te
 ## Staging cost gate
 
 Creating a Supabase development branch from Production requires cost confirmation. The current quoted branch compute cost is **USD 0.01344 per hour**. No branch has been created. Staging integration testing is blocked until the user confirms this recurring cost.
+
+
+## Additional source hardening (no Production writes)
+
+A read-only Production schema/function check confirmed:
+- `legal_requirements.target_audience` is a scalar text value and is currently `EMPLOYEE` for this action.
+- `legal_documents.target_audience` is a text array.
+- `legal_effective_version(text,text,uuid)` selects the highest published/effective version across all documents matching the requested audience and the specific business sector. Passing a NULL business ID bypasses its sector filter.
+- Production currently has 10 businesses with no populated `settings.sector`, while the employee agreement is still a DRAFT with no published version.
+
+The candidate has been tightened accordingly:
+- The onboarding selector now evaluates every invited/active business scope separately and selects one effective version per business, mirroring the database resolver's ordering.
+- Requirement audience and document audience must both permit EMPLOYEE or ALL. Misconfigured audiences fail closed.
+- The selector does not fall back to an older document version when the latest effective version has an invalid content hash.
+- A missing business scope is rejected; the SQL proposal raises a blocker instead of allowing the database resolver's NULL-business sector bypass.
+- Consent reads are limited to the authenticated user and the set of candidate document IDs.
+- Malformed request bodies are rejected and unexpected database errors are returned to clients as a generic server error instead of exposing raw Postgres/PostgREST messages.
+- An endpoint source-contract test is now wired into source-verification CI.
+
+## Remaining integrity blocker: concurrent consent writes
+
+Read-only inspection of Production's `record_legal_consent_backend` confirms that it always inserts a new `user_consents` row and a `consent_audit_log` row. The table has no unique constraint for (user, document, version). Sequential retries are handled by the candidate's pre-read, but simultaneous requests can still create duplicate acceptance/audit rows; publishing a new version between the candidate read and the RPC call can also cause a stale version to be recorded (the activation trigger should still block activation against the newer version).
+
+Before release, replace the direct generic RPC call with a transactionally idempotent employee-consent RPC that:
+1. serializes on the authenticated user/document/version key (for example, a transaction-scoped advisory lock);
+2. revalidates the exact current effective version and audience in the same transaction;
+3. returns the existing accepted consent without inserting a duplicate when the same version was already accepted;
+4. writes a new consent and audit row only after those checks pass.
+
+That database function must be generated as a real migration, reviewed against the full Production migration history, and tested in isolated PostgreSQL staging. It is intentionally not applied or deployed from this source-only branch.
+
+## Current release boundary
+
+The new source changes are still a draft candidate. No database writes, Edge Function deployments, secret changes, UI flag changes, Production/DEMO data changes, or paid resources were used to produce them. Keep both employee flags false.
