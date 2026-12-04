@@ -115,12 +115,19 @@ export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity
   ].filter(Boolean).join(' '));
 }
 
+/** Match every normalized query token against an already-normalized corpus. */
+export function matchesNormalizedPublicDirectorySearchText(searchText: string, normalizedQuery: string): boolean {
+  const tokens = normalizedQuery.split(' ').filter(Boolean);
+  if (!tokens.length) return true;
+  return tokens.every((token) => searchText.includes(token));
+}
+
 /** Match every normalized query token, regardless of word order. */
 export function matchesPublicDirectorySearch(activity: PublicDirectoryActivity, query: string): boolean {
-  const tokens = normalizePublicDirectorySearchText(query).split(' ').filter(Boolean);
-  if (!tokens.length) return true;
-  const corpus = buildPublicDirectorySearchText(activity);
-  return tokens.every((token) => corpus.includes(token));
+  return matchesNormalizedPublicDirectorySearchText(
+    buildPublicDirectorySearchText(activity),
+    normalizePublicDirectorySearchText(query),
+  );
 }
 
 const asRow = (value: unknown): Row =>
