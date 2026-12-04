@@ -14,3 +14,6 @@ This SQL remains a proposal and was not applied to Production.
 
 
 `supabase/proposals/P5_PURCHASE_ORDER_HEADER_AUTHORITY.sql` replaces the existing header RPCs with actor-bound SECURITY DEFINER versions and authenticated-only execution grants. The legacy total argument is retained for signature compatibility but ignored.
+
+
+`P5_PURCHASE_ORDER_READ_API.sql` adds `list_purchase_orders_backend` and `get_purchase_order_detail_backend`, with authenticated-only grants. These RPCs are the read boundary for PO headers, PO lines, and receipt history.
