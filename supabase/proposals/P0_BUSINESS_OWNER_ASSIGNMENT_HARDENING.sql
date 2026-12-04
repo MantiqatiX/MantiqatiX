@@ -18,6 +18,8 @@
 -- Reconcile migration history and test both registration flows on staging
 -- before promoting this SQL to supabase/migrations or applying it to Production.
 
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.assign_default_owner_to_unowned_business()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -43,9 +45,12 @@ BEGIN
   -- Business registration remains inactive until an approval transaction
   -- creates the requester's owner membership. Do not assign a temporary
   -- platform account as the business owner.
-  IF upper(coalesce(NEW.status, '')) <> 'ACTIVE'
-     OR coalesce(NEW.settings ->> 'approval_status', '') = 'PENDING' THEN
+  IF upper(coalesce(NEW.status, '')) <> 'ACTIVE' THEN
     RETURN NEW;
+  END IF;
+
+  IF upper(coalesce(NEW.settings ->> 'approval_status', '')) IN ('PENDING', 'REJECTED') THEN
+    RAISE EXCEPTION 'BUSINESS_APPROVAL_STATUS_NOT_FINAL';
   END IF;
 
   -- Provider onboarding creates the provider profile and its owner_user_id
@@ -97,3 +102,41 @@ $function$;
 
 COMMENT ON FUNCTION public.assign_default_owner_to_unowned_business() IS
   'Deferred business ownership guard. Preserves explicit owner membership, skips inactive pending registrations, derives provider owner from marketing_provider_profiles.owner_user_id, and fails closed for active businesses without an owner. No fixed account identity is embedded.';
+
+-- The live trigger was AFTER INSERT only. Include UPDATE so a PENDING
+-- business cannot later become ACTIVE without satisfying the same invariant.
+DROP TRIGGER IF EXISTS trg_assign_default_owner_to_unowned_business
+  ON public.businesses;
+
+CREATE CONSTRAINT TRIGGER trg_assign_default_owner_to_unowned_business
+AFTER INSERT OR UPDATE ON public.businesses
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION public.assign_default_owner_to_unowned_business();
+
+DO $verify$
+DECLARE
+  v_definition text;
+  v_deferrable boolean;
+  v_initially_deferred boolean;
+BEGIN
+  SELECT pg_get_triggerdef(t.oid), t.tgdeferrable, t.tginitdeferred
+    INTO v_definition, v_deferrable, v_initially_deferred
+    FROM pg_trigger AS t
+    JOIN pg_class AS c ON c.oid = t.tgrelid
+    JOIN pg_namespace AS n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public'
+     AND c.relname = 'businesses'
+     AND t.tgname = 'trg_assign_default_owner_to_unowned_business'
+     AND NOT t.tgisinternal;
+
+  IF v_definition IS NULL
+     OR v_definition NOT ILIKE '%AFTER INSERT OR UPDATE%'
+     OR v_deferrable IS DISTINCT FROM true
+     OR v_initially_deferred IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'BUSINESS_OWNER_GUARD_TRIGGER_CONTRACT_MISMATCH';
+  END IF;
+END;
+$verify$;
+
+ROLLBACK;
