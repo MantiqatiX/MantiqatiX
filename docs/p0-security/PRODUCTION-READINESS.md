@@ -20,7 +20,7 @@ No Production database, Auth configuration, RLS policy, trigger, grant, Edge Fun
 
 ## Explicit release blockers
 
-1. Reconcile Production (328 migrations) and DEMO (17 migrations), then complete the remaining staging checks for all eight SQL proposals and every identity in TESTING.md.
+1. Reconcile Production (328 migrations) and DEMO (17 migrations), then complete the remaining staging checks for all seven SQL proposals and every identity in TESTING.md.
 2. Resolve catalogue SECURITY DEFINER platform-root checks against the private registry.
 3. Verify provider onboarding uses the single BUSINESS_OWNER membership with provider permission flags and passes the legal activation gate; confirm no duplicate membership is created.
 3. Verify callers and grants for the disabled combined item+price RPC before applying its revoke proposal.
