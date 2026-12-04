@@ -31,7 +31,13 @@ This is reached by two real flows:
 
 The proposed trigger replacement preserves explicit owners, skips pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, pins `search_path` to empty, and fails closed for other active businesses without an explicit owner. The replacement is proposal-only and has not been applied.
 
-## P0 platform-admin registry mismatches still requiring database work
+## P0 platform-admin authority
+
+The current `public.is_platform_admin()` helper returns true for any ACTIVE `ADMIN` or `SUPER_ADMIN` membership, without checking the private registry or tenant/business/branch scope. It is used by multiple SECURITY DEFINER functions, including platform feature flag updates, legacy scope resolution, notifications, credit status and Indrive request/bid authorization.
+
+The SQL proposal changes this compatibility helper to delegate only to `public.mnty_is_registered_platform_admin()`. It preserves the signature and grants while making platform-root authority registry-only. This proposal is not applied.
+
+## Catalogue RPC registry mismatch
 
 Several catalogue SECURITY DEFINER RPCs still infer platform-root scope from a `user_memberships` row with role `SUPER_ADMIN`, `scope=PLATFORM` and `full_control=true`:
 
@@ -58,6 +64,15 @@ The proposal changes this to tenant-wide OWNER/ADMIN or private platform registr
 The deployed `legal-cms` v7 Edge Function accepted SUPER_ADMIN, ADMIN or LEGAL_ADMIN from any active membership without tenant/business/branch scope. The database helper `private.legal_is_admin` repeated the broad role check and is used by legal publish/update/suspend RPCs.
 
 The source patch now accepts only the private platform registry or a LEGAL_ADMIN membership explicitly scoped to `MNTY-PLATFORM` with no business/branch. The SQL proposal applies the same rule inside `private.legal_is_admin`, preventing direct RPC callers from relying on a broader database check. Neither source nor SQL has been deployed.
+
+## Financial scope
+
+- Business-level credit accounts and billing periods have no branch_id. Existing RLS policies allow business roles including branch-scoped memberships. The RLS proposal adds a business-wide scope guard so branch-only users cannot read the whole business credit account.
+- Wallet account and transaction policies currently authorize by tenant and finance role only. There are currently no wallet rows, and `owner_type` values are CUSTOMER, MERCHANT, PARTNER and SYSTEM. The owner_id mapping and correct visibility for each type are not yet verified; wallet launch/population is blocked until that contract and its RLS tests are defined.
+
+## Legacy business-deactivation endpoint
+
+The deployed `business-deactivate` v4 Edge Function verifies a user token but calls `deactivate_business` through a service-role client without forwarding the user JWT. The database RPC relies on `auth.uid()` and currently has no EXECUTE grant for either `authenticated` or `service_role`; the endpoint therefore appears fail-closed/nonfunctional. It also references the legacy `is_platform_admin()` helper. Do not grant it execution or deploy a replacement until it is redesigned with explicit business-wide authorization and an authenticated RPC contract.
 
 ## Supabase security advisor findings
 
