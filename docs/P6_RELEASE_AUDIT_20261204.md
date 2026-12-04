@@ -276,3 +276,12 @@ Production `business-deactivate` v4 calls `public.deactivate_business(uuid,text)
 - `mnty-push-dispatch` has `verify_jwt=false` but validates a dedicated shared secret; `health`, `cleanup-catalog-media`, `paymob-webhook`, and `payment-webhook` use custom bearer/secret/signature checks. Do not change their JWT settings without validating the custom authentication path.
 
 These findings are recorded in the source recovery inventory and do not change the release decision: full commercial Production remains **BLOCKED**.
+
+
+### SMM order creation — P1 schema/contract mismatch
+
+Production `smm-gateway` v14 inserts and queries `smm_orders.idempotency_key`, but the live `public.smm_orders` table has no such column or unique per-user index. The `place_order` path therefore fails during initial order persistence and its duplicate lookup also targets a nonexistent column; it cannot reach wallet debit/provider submission on the current schema.
+
+The live `smm_debit_wallet` RPC locks the wallet row but does not check for an existing debit with the same reference. The wallet transaction table has no unique debit-reference index. Draft PR #198 tracks all seven deployed function source files and proposes the missing idempotency column/index plus an idempotent debit RPC. Static source contracts passed 12/12; no PostgreSQL tests or Production writes occurred.
+
+This is an additional P1 release blocker. Full commercial Production remains **BLOCKED**.
