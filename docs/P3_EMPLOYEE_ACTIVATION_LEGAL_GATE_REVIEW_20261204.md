@@ -222,3 +222,20 @@ The live Production function/trigger definitions were re-read (read-only):
 - `legal_publish_version` updates the version, document, and then enables matching required legal requirements. Publishing the employee agreement remains an enforcement transition.
 
 This evidence supports the P3 trigger-gap diagnosis but does not replace recovery of the exact legal migration sources or PostgreSQL integration testing.
+
+
+## Second lock-order finding and correction — 2026-12-04
+
+The first lock-order adjustment removed the `legal_requirements`-before-document lock, but a subsequent read-only `EXPLAIN (COSTS OFF, VERBOSE)` of the live publisher's row-locking SELECT and the proposal's row-locking SELECT exposed another inversion:
+
+- Live `legal_publish_version` plan: index scan/lock on `legal_document_versions` first, then `legal_documents`.
+- Earlier employee-consent proposal plan: `legal_documents` first, then `legal_document_versions`.
+
+The proposal has now been changed to take two explicit locks in the observed publisher order:
+1. `SELECT ... FROM public.legal_document_versions ... FOR SHARE`;
+2. `SELECT ... FROM public.legal_documents ... FOR SHARE`;
+3. re-resolve the effective version after both locks.
+
+The business row remains locked before the legal rows; requirement rows remain read without locks. The static contract test now asserts version-before-document order and rejects the prior combined `FOR SHARE OF d, v` query. The seven focused source assertions were independently evaluated against the current SQL/test source and passed **7/7**.
+
+This is stronger evidence than the earlier source-only lock-order claim, because it uses the actual Production query plans. It is still not a concurrency proof: PostgreSQL transaction tests with simultaneous acceptance and publication are required before this RPC can become a migration. No Production/DEMO write or paid staging resource was used.
