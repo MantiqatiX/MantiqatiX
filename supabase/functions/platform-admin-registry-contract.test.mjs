@@ -26,6 +26,8 @@ test("business registration validates active tenant and registry-only platform r
   assert.match(businessRegister, /userClient\.rpc\("mnty_platform_admin_list_custom_roles"\)/);
   assert.match(businessRegister, /const superAdmin=!registryError&&Array\.isArray\(registryRoles\)/);
   assert.match(businessRegister, /ACTIVE_TENANT_REQUIRED/);
+  assert.match(businessRegister, /select\("id,role,business_id,branch_id,organization_id"\)/);
+  assert.match(businessRegister, /m\.branch_id==null \|\| String\(m\.branch_id\)\.trim\(\)===""/);
   assert.match(businessRegister, /organizations/);
   assert.doesNotMatch(businessRegister, /permissions\?\.scope==="PLATFORM"/);
   assert.doesNotMatch(businessRegister, /role\|\|""\)\.toUpperCase\(\)==="SUPER_ADMIN"/);
