@@ -19,6 +19,7 @@ test("membership proposal locks the target and protects platform owners", () => 
 test("membership role changes are scoped and use an explicit low-privilege allowlist", () => {
   assert.match(sql, /'CUSTOMER', 'BUSINESS_OWNER', 'OWNER', 'MANAGER',\s+'EMPLOYEE', 'STAFF', 'SERVICE_PROVIDER'/);
   assert.match(sql, /BUSINESS_SCOPE_REQUIRED_FOR_ROLE/);
+  assert.match(sql, /BUSINESS_OWNER_ROLE_REQUIRES_BUSINESS_SCOPE/);
   assert.match(sql, /BUSINESS_TENANT_MISMATCH/);
   assert.match(sql, /BRANCH_BUSINESS_MISMATCH/);
   assert.doesNotMatch(sql, /'ADMIN'\s*,\s*'SUPER_ADMIN'/);
