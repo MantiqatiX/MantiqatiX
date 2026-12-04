@@ -155,6 +155,12 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test business deactivation authorization
+        run: node --test supabase/proposals/business-deactivate-authorization-hardening.test.mjs
+
+      - name: Type-check business deactivation Edge Function
+        run: deno check --no-lock supabase/functions/business-deactivate/index.ts
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
