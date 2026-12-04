@@ -42,9 +42,9 @@ BEGIN
   SELECT m.role INTO v_role FROM public.user_memberships m
    WHERE m.user_id = v_user AND m.tenant_id = p_tenant_id
      AND m.business_id = p_business_id AND m.status = 'ACTIVE'
-     AND (m.branch_id IS NULL OR m.branch_id = p_branch_id)
+     AND m.branch_id IS NOT DISTINCT FROM p_branch_id
      AND upper(m.role) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER','FINANCE','ACCOUNTANT','FINANCE_MANAGER')
-   ORDER BY CASE WHEN m.branch_id = p_branch_id THEN 0 ELSE 1 END LIMIT 1;
+   LIMIT 1;
   IF v_role IS NULL THEN RAISE EXCEPTION 'PURCHASE_ORDER_ROLE_REQUIRED'; END IF;
   SELECT po.* INTO v_existing FROM public.erp_purchase_orders po WHERE po.id = trim(p_id) FOR UPDATE;
   IF FOUND THEN
@@ -121,8 +121,8 @@ BEGIN
   SELECT m.role INTO v_role FROM public.user_memberships m
    WHERE m.user_id = v_user AND m.tenant_id = v_po.tenant_id
      AND m.business_id = v_po.business_id AND m.status = 'ACTIVE'
-     AND (m.branch_id IS NULL OR m.branch_id = v_po.branch_id)
-   ORDER BY CASE WHEN m.branch_id = v_po.branch_id THEN 0 ELSE 1 END LIMIT 1;
+     AND m.branch_id IS NOT DISTINCT FROM v_po.branch_id
+   LIMIT 1;
   IF v_role IS NULL THEN RAISE EXCEPTION 'PURCHASE_ORDER_ROLE_REQUIRED'; END IF;
   IF v_target = 'SUBMITTED' AND v_po.status = 'DRAFT'
      AND upper(v_role) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER','FINANCE','ACCOUNTANT','FINANCE_MANAGER') THEN
