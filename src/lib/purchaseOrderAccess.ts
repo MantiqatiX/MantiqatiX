@@ -16,6 +16,11 @@ export function resolvePurchaseOrderAccess(session: PurchaseOrderSession, busine
 export function isPurchaseOrderApprover(role: string): boolean {
   return ['OWNER', 'BUSINESS_OWNER', 'ADMIN'].includes(role.trim().toUpperCase());
 }
+
+/** The backend routes high-value orders to PENDING_APPROVAL after submission. */
+export function isPurchaseOrderApprovalPending(status: string): boolean {
+  return ['SUBMITTED', 'PENDING_APPROVAL'].includes(status.trim().toUpperCase());
+}
 export function purchaseOrderErrorMessage(error: unknown): string {
   const e = error && typeof error === 'object' ? error as Record<string, unknown> : {};
   const message = typeof e.message === 'string' ? e.message.toLowerCase() : '';
