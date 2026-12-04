@@ -3,2303 +3,2303 @@
   "source_project_ref": "moyhiluyhjsujhwlyeuu",
   "source_table": "supabase_migrations.schema_migrations",
   "observed_at": "2026-12-04",
-  "reconstruction": "Each SQL file is the ordered statements[] payload joined with two LF characters. Each statement is retained verbatim; sha256 covers the reconstructed file bytes as UTF-8.",
+  "reconstruction": "Each SQL file is the ordered statements[] payload joined with two LF characters. Each statement string is retained verbatim and in ledger order; sha256 and byte_length cover the reconstructed UTF-8 file bytes.",
   "record_count": 328,
   "entries": [
     {
       "version": "20260808000000",
       "name": "phase04_enterprise_schema_and_rls",
       "statement_count": 72,
-      "sql_length": 27333,
+      "byte_length": 27333,
       "sha256": "6b009015060cdc1d18bae2672aaa150a0f6c0ef6619e994a66faeaf031c3b026"
     },
     {
       "version": "20260808000001",
       "name": "phase05_sync_engine",
       "statement_count": 5,
-      "sql_length": 1804,
+      "byte_length": 1804,
       "sha256": "02c5b02113e0c57bd01f990fd1743c95f2cd76858eece00a8f85f52be85ca078"
     },
     {
       "version": "20260808000002",
       "name": "phase06_financial_core_hardening",
       "statement_count": 41,
-      "sql_length": 20792,
+      "byte_length": 20813,
       "sha256": "3f3ac9477b9e4efbfbec94ba829e262d40bcd18bf648227f0199ae308764d4c5"
     },
     {
       "version": "20260906190900",
       "name": "phase11_payment_intents",
       "statement_count": 1,
-      "sql_length": 777,
+      "byte_length": 777,
       "sha256": "5a7300172a87482a98da33628dcbb2e22bcf3039f6b7f2bf0b80df9f6a1cbdcc"
     },
     {
       "version": "20260906191100",
       "name": "phase11b_harden_payment_intents",
       "statement_count": 2,
-      "sql_length": 240,
+      "byte_length": 240,
       "sha256": "903e064af189ba6ef4878357ededca615dfa9d01115a31821bc3c77fec8da72d"
     },
     {
       "version": "20260910130000",
       "name": "phase12e_corrective_atomic_cash_confirm",
       "statement_count": 4,
-      "sql_length": 5647,
+      "byte_length": 5647,
       "sha256": "ea48faa5a523a4ed6382db91b23f36d081d8523930428b98330eb58e64228c47"
     },
     {
       "version": "20260910140000",
       "name": "phase13_tenant_payment_methods",
       "statement_count": 8,
-      "sql_length": 2613,
+      "byte_length": 2613,
       "sha256": "78c3dabcfdbe73e731cc0323d3170281b2a6fd553865cd2d46105aba74d63fda"
     },
     {
       "version": "20260910150000",
       "name": "phase14a_payment_architecture_refactor",
       "statement_count": 12,
-      "sql_length": 1505,
+      "byte_length": 1505,
       "sha256": "7ae9121f6153df87dcd377ce3e533f429b834e4858317e9acc47dd91dbf51285"
     },
     {
       "version": "20260910160000",
       "name": "phase14a1_cash_rpc_payment_method_alignment",
       "statement_count": 4,
-      "sql_length": 6194,
+      "byte_length": 6194,
       "sha256": "eb0bc6910bf2dfde92b374478ce878646cc28e178f60d16dec55ef8ddb5df6ca"
     },
     {
       "version": "20260912170000",
       "name": "phase04_reconciliation",
       "statement_count": 24,
-      "sql_length": 7116,
+      "byte_length": 7116,
       "sha256": "154bafce6b999affe1902bcb8fcdd7f6325405ba94ac2c2133bd3bb4be469901"
     },
     {
       "version": "20260912180000",
       "name": "phase14b_payment_rls_grants_hardening",
       "statement_count": 11,
-      "sql_length": 2663,
+      "byte_length": 2663,
       "sha256": "59e6b4fd8b4869809c24bfacff219a989d6ca23d49149ce0975b3b9462b46be9"
     },
     {
       "version": "20260912190000",
       "name": "phase14a2_cash_rpc_type_alignment",
       "statement_count": 5,
-      "sql_length": 6114,
+      "byte_length": 6114,
       "sha256": "6a8798a30460db8bab8bc83d7a03c8c88394212f33e352c2a912662239cdf85f"
     },
     {
       "version": "20260919233425",
       "name": "production_security_hardening_v1",
       "statement_count": 1,
-      "sql_length": 20384,
+      "byte_length": 20384,
       "sha256": "120cff3a57a0190ff0809feec59d171ae5ef7f065a10a88709741ad1539c3c1e"
     },
     {
       "version": "20260919233450",
       "name": "production_security_hardening_v2",
       "statement_count": 1,
-      "sql_length": 11681,
+      "byte_length": 11681,
       "sha256": "8c8db83724d03f1ccc331172e39372d059f488360ba3add9f4d7bb06655e35d3"
     },
     {
       "version": "20260919233455",
       "name": "production_block_anonymous_users_v1",
       "statement_count": 1,
-      "sql_length": 550,
+      "byte_length": 550,
       "sha256": "6974a608d0cf19396329f44435ce56e3b8380f25e21cdf0d5df3212914ecadd8"
     },
     {
       "version": "20260920003116",
       "name": "phase27_auth_platform_continuity_hardening",
       "statement_count": 1,
-      "sql_length": 4442,
+      "byte_length": 4442,
       "sha256": "17a409c497bd677ee8831a57ad30a9be0d1033b537e70406592ccc4d4b793ad0"
     },
     {
       "version": "20260920011110",
       "name": "phase28_mantiqatix_brand_identity",
       "statement_count": 1,
-      "sql_length": 3168,
+      "byte_length": 3191,
       "sha256": "8628521fef4d2159bf732c705931ccc0788df2c3e25a2a01da009d89fe1bcaa2"
     },
     {
       "version": "20260920013928",
       "name": "phase28b_mantiqatix_brand_identity_update",
       "statement_count": 1,
-      "sql_length": 770,
+      "byte_length": 798,
       "sha256": "8f1c4c353e714dd7197707d12eced1d2c1f677b41528d667cc267362a60f0813"
     },
     {
       "version": "20260920071316",
       "name": "phase28_financial_backend_authority",
       "statement_count": 1,
-      "sql_length": 6164,
+      "byte_length": 6164,
       "sha256": "4b931516e96bdd437baaea0e9ed85242471adb384700d38c6fa0618d8e94ddfa"
     },
     {
       "version": "20260920071808",
       "name": "20260920130000_phase3_wallet_backend_authority",
       "statement_count": 1,
-      "sql_length": 3432,
+      "byte_length": 3432,
       "sha256": "48b0af382e18928d7690db5a9845eb543ef7b167c8a81d7ce8110121ef2bafdd"
     },
     {
       "version": "20260920071851",
       "name": "20260920133000_phase3_commission_backend_authority",
       "statement_count": 1,
-      "sql_length": 1870,
+      "byte_length": 1870,
       "sha256": "ac5525f597c2d846bde140ab814bf621cb4c5f7a6e6f7422a3b2240eaa18f72d"
     },
     {
       "version": "20260920072107",
       "name": "20260920140000_phase3_refund_backend_authority",
       "statement_count": 1,
-      "sql_length": 4628,
+      "byte_length": 4628,
       "sha256": "333d3610ae17f585b73af604bd62225ffb08f232327fb04cd7604d2c31eb33ce"
     },
     {
       "version": "20260920072143",
       "name": "20260920141000_phase3_refund_wallet_atomic_fix",
       "statement_count": 1,
-      "sql_length": 5273,
+      "byte_length": 5289,
       "sha256": "4680f1bfd61c7286f5260109afc15b24503e26c9472db8729414cc90f2ca1df9"
     },
     {
       "version": "20260920072158",
       "name": "20260920142000_phase3_commission_rule_authority",
       "statement_count": 1,
-      "sql_length": 1354,
+      "byte_length": 1354,
       "sha256": "16e06f7cd2d60212ef06ea5c15577ee1b379b52ef5200e6809fb2796b2e21b00"
     },
     {
       "version": "20260920072213",
       "name": "20260920143000_phase3_commission_rule_enforcement",
       "statement_count": 1,
-      "sql_length": 2580,
+      "byte_length": 2580,
       "sha256": "8640967a3eda537ae296bf9e4a1d950ca642e90b0da8c66c683a1f37d5e524b6"
     },
     {
       "version": "20260920072522",
       "name": "phase4_communications_support_feature_flags_v2",
       "statement_count": 1,
-      "sql_length": 11958,
+      "byte_length": 11958,
       "sha256": "cbb8f1a13d6bf5c381f451bd4da31c4fa358e22f9e03020756e8cf48cddf6548"
     },
     {
       "version": "20260920073255",
       "name": "phase4_audit_and_notification_authority",
       "statement_count": 1,
-      "sql_length": 3136,
+      "byte_length": 3136,
       "sha256": "d75cc255c4f372856c8adeaae06cca5ed31805caf6f65ca35f44164f38bc87a5"
     },
     {
       "version": "20260920074341",
       "name": "phase4_feature_flag_and_support_status_authority",
       "statement_count": 1,
-      "sql_length": 2546,
+      "byte_length": 2546,
       "sha256": "a16bf1ea0048252cd3511a59db7f3b70643d356a05919f56287c64c435a95a71"
     },
     {
       "version": "20260920085437",
       "name": "production_security_hardening_v3",
       "statement_count": 1,
-      "sql_length": 1050,
+      "byte_length": 1050,
       "sha256": "194ef42bb3b674d3b263b7e09594749efa75e72dae007c3db2704eafd98549c8"
     },
     {
       "version": "20260920090217",
       "name": "production_marketplace_real_data_v1",
       "statement_count": 1,
-      "sql_length": 6831,
+      "byte_length": 6839,
       "sha256": "494200e99eeedf258be61c88d1f454361e8a8844573f67b9e8dd1dfc5e725687"
     },
     {
       "version": "20260920090828",
       "name": "production_indrive_bidding_real_data_v1",
       "statement_count": 1,
-      "sql_length": 4400,
+      "byte_length": 4400,
       "sha256": "62a2b38d49965f7133656d915e6073b5596502b4a07397b61a4e44d4691b4226"
     },
     {
       "version": "20260920091119",
       "name": "production_education_matrimony_real_data_v1",
       "statement_count": 1,
-      "sql_length": 7858,
+      "byte_length": 7865,
       "sha256": "8acfb472fb684dea44a39754e6b5285412a883d93d92487393f8eb53513628f6"
     },
     {
       "version": "20260920091734",
       "name": "production_fashion_tailors_real_data_v1",
       "statement_count": 1,
-      "sql_length": 1778,
+      "byte_length": 1778,
       "sha256": "ff00cbf3ac0299198d5df68a1f28fd6eea9f77e05cf377ac0cfa78d6cac80e34"
     },
     {
       "version": "20260920091922",
       "name": "production_fashion_erp_real_data_v1",
       "statement_count": 1,
-      "sql_length": 3472,
+      "byte_length": 3472,
       "sha256": "f2d8533b8305d71b3296d73aa9b046c50bd97b99e66f58eb5f426843bc1a38a1"
     },
     {
       "version": "20260920092005",
       "name": "production_restaurant_menu_real_data_v1",
       "statement_count": 1,
-      "sql_length": 1723,
+      "byte_length": 1723,
       "sha256": "7dc2e426a2642efe9d64eaf938f3b52cd8bff3ce50dcb1ca657750fb9f634123"
     },
     {
       "version": "20260920092245",
       "name": "production_restaurant_orders_tables_inventory_v1",
       "statement_count": 1,
-      "sql_length": 4100,
+      "byte_length": 4100,
       "sha256": "8d71886e781b556a62b0b13ed909e1de97a8a44c8ea0443b13daa890ca1794f5"
     },
     {
       "version": "20260920092724",
       "name": "production_settlement_persistence_v1",
       "statement_count": 1,
-      "sql_length": 246,
+      "byte_length": 246,
       "sha256": "0e22bf2dba10e17945a4f41ef46f23b1145fddee546caddaff30264387cb9543"
     },
     {
       "version": "20260920093101",
       "name": "production_mantigo_real_data_v1",
       "statement_count": 1,
-      "sql_length": 3889,
+      "byte_length": 3889,
       "sha256": "1a1d08c602b4e5db063fed4130be67ee337ab5d1d10e1328841ea8b024a2c46e"
     },
     {
       "version": "20260920095706",
       "name": "production_security_definer_execute_lockdown_v4",
       "statement_count": 1,
-      "sql_length": 2398,
+      "byte_length": 2398,
       "sha256": "b7a24dec63d0aa60c57ca52a8163d28da9e8926e330e0ef48246d0c5634e2b99"
     },
     {
       "version": "20260920112742",
       "name": "harden_identity_rls_against_anonymous_sessions",
       "statement_count": 1,
-      "sql_length": 4738,
+      "byte_length": 4738,
       "sha256": "d03508340f9b0bfc6161304eec78c099694cc4432912ff504958fc2c2ef7083c"
     },
     {
       "version": "20260920112849",
       "name": "global_authenticated_anonymous_boundary_and_admin_function_hardening",
       "statement_count": 1,
-      "sql_length": 1292,
+      "byte_length": 1292,
       "sha256": "3cdd3181871d99dc6d9af8db7a2f814c07120699cb211dceefd57262869cfbbe"
     },
     {
       "version": "20260920120235",
       "name": "real_settlement_obligations_and_payout_destinations",
       "statement_count": 1,
-      "sql_length": 6885,
+      "byte_length": 6885,
       "sha256": "058186020bfa92b6748441235f0a5e6a38030f208b799165a273843c99dee1cc"
     },
     {
       "version": "20260920155456",
       "name": "harden_credit_status_authorization",
       "statement_count": 1,
-      "sql_length": 2248,
+      "byte_length": 2248,
       "sha256": "8bced0e828f4675479dbc68c2b18d9543cbae753c26968213bd466555778e676"
     },
     {
       "version": "20260920211525",
       "name": "production_business_deactivation_and_payment_intent_hardening",
       "statement_count": 1,
-      "sql_length": 5105,
+      "byte_length": 5105,
       "sha256": "62b3c48bbe1898af5bbbac74d62a5a57a974558a26ab6678549541e885eddf11"
     },
     {
       "version": "20260920211717",
       "name": "security_definer_surface_reduction_and_finance_rls",
       "statement_count": 1,
-      "sql_length": 1895,
+      "byte_length": 1895,
       "sha256": "7c6a69dacdcfb225515ee69a40060204ec9098778279b6c636cabc47ff2c44ff"
     },
     {
       "version": "20260920211732",
       "name": "revoke_exposed_backend_rpc_execute",
       "statement_count": 1,
-      "sql_length": 528,
+      "byte_length": 528,
       "sha256": "c3c0e8ef2db80a513b556d4ebe8a706cb147db0dcad73a02d13f8f517e2a512c"
     },
     {
       "version": "20260920223002",
       "name": "add_personal_referral_qr_system",
       "statement_count": 1,
-      "sql_length": 5213,
+      "byte_length": 5213,
       "sha256": "e0a6dbbf61a17ed0d7eecbc689847c627e92dae3576a5f5a6b839ec21f86b954"
     },
     {
       "version": "20260920223109",
       "name": "extend_referral_qr_to_service_profiles",
       "statement_count": 1,
-      "sql_length": 6396,
+      "byte_length": 6396,
       "sha256": "09cc947e51860623cf9bf6a971b69f264aefa7deb94159eb3c42c44a0f8a04f1"
     },
     {
       "version": "20260921025705",
       "name": "phase_1_1_canonical_catalog_pricing_authority",
       "statement_count": 1,
-      "sql_length": 13577,
+      "byte_length": 13577,
       "sha256": "52af83427276b720465df4de5305639fb84a01c28180b1a24a006f6921beab50"
     },
     {
       "version": "20260921025804",
       "name": "phase_1_1_catalog_admin_functions",
       "statement_count": 1,
-      "sql_length": 4119,
+      "byte_length": 4119,
       "sha256": "2317a30da4e30d653a10355d67a4f0a3c021a7566a6a301daf65ebebd9ed8de0"
     },
     {
       "version": "20260921030321",
       "name": "phase_1_2_payment_pricing_binding",
       "statement_count": 1,
-      "sql_length": 3883,
+      "byte_length": 3883,
       "sha256": "b5b09d2e6d94539f937f5cedded2820c6508253c49c56c23f83c9ca08d16ed8e"
     },
     {
       "version": "20260921030535",
       "name": "phase_1_3_order_payment_state_machine_hardening",
       "statement_count": 1,
-      "sql_length": 17468,
+      "byte_length": 17484,
       "sha256": "48859ea7db9fe15df523d1180931bf933838a58b3ac0c992c5e11c5f32fa4c1e"
     },
     {
       "version": "20260921030546",
       "name": "phase_1_3_cash_payment_state_binding",
       "statement_count": 1,
-      "sql_length": 5284,
+      "byte_length": 5284,
       "sha256": "09185fb0929f39bdead36e32cbe98f2089dfddbd381d43c99f38c98cbdd6dc45"
     },
     {
       "version": "20260921033101",
       "name": "phase_1_8_targeted_fk_indexes",
       "statement_count": 1,
-      "sql_length": 1064,
+      "byte_length": 1064,
       "sha256": "31d2d283eb13f3f9e794998476303ef7c54b786887c3970efc9e0f3fd9c6513d"
     },
     {
       "version": "20260921034303",
       "name": "phase_1_9_complete_anonymous_boundary_financial",
       "statement_count": 1,
-      "sql_length": 694,
+      "byte_length": 694,
       "sha256": "4730de28014b45be2de1107692eb92d87c879d75fc06bc7fbf7bf80f871f9eba"
     },
     {
       "version": "20260921035003",
       "name": "phase_2_0_financial_anon_privilege_hardening",
       "statement_count": 1,
-      "sql_length": 580,
+      "byte_length": 580,
       "sha256": "f7b934980b3259388d9e2b44e90785b9a13d2947c061ebb01ae965761f43f102"
     },
     {
       "version": "20260921035103",
       "name": "phase_2_1_revoke_anon_write_privileges_public",
       "statement_count": 1,
-      "sql_length": 281,
+      "byte_length": 281,
       "sha256": "b607ec4dd83dec5c88b21d0f14d54d28f14e16ce6cf93d16191bf263111564bc"
     },
     {
       "version": "20260921035155",
       "name": "phase_2_2_restrict_sensitive_authenticated_writes",
       "statement_count": 1,
-      "sql_length": 838,
+      "byte_length": 838,
       "sha256": "585f4202d2a84718242333757c9955f263539b9ed4d748ded7771362db5f542b"
     },
     {
       "version": "20260921035250",
       "name": "phase_2_3_force_rls_financial_audit_support",
       "statement_count": 1,
-      "sql_length": 571,
+      "byte_length": 571,
       "sha256": "d84a81b067294627291dfe904952d44dace42d68e3b1a4b1eb2c542dfbe1a089"
     },
     {
       "version": "20260921035325",
       "name": "phase_2_4_critical_fk_indexes_v2",
       "statement_count": 1,
-      "sql_length": 1456,
+      "byte_length": 1456,
       "sha256": "8e25541c036b3b6d5b18716dc254bbbb9220e47719810967dacbd052bea8d919"
     },
     {
       "version": "20260921092106",
       "name": "phase17_atomic_settlement_financial_authority",
       "statement_count": 1,
-      "sql_length": 6025,
+      "byte_length": 6025,
       "sha256": "ca0d7f25becc7315cf08b0e275f83b1f1c061f8e6675c86c9f872ebd029b0f46"
     },
     {
       "version": "20260921092131",
       "name": "phase17_atomic_settlement_anonymous_guard",
       "statement_count": 1,
-      "sql_length": 5744,
+      "byte_length": 5744,
       "sha256": "ddcd692dae46ae98bcdb3c09e4035ffd40868d033fe08e2a359f90d6555c7637"
     },
     {
       "version": "20260921092144",
       "name": "phase18_sensitive_finance_anonymous_boundary",
       "statement_count": 1,
-      "sql_length": 4311,
+      "byte_length": 4311,
       "sha256": "099659c5b4f5462d6aa85ee0c2379d81f5aa3aa01e764638ed5003052af9d80c"
     },
     {
       "version": "20260921092150",
       "name": "phase19_remove_verified_duplicate_indexes",
       "statement_count": 1,
-      "sql_length": 165,
+      "byte_length": 165,
       "sha256": "7a56ed57d69cc8066570bb5dfaa4931bf7c2cb5fdfe5b36627358ec1885480e2"
     },
     {
       "version": "20260921110130",
       "name": "phase_27_profile_project_visual_identity",
       "statement_count": 1,
-      "sql_length": 1452,
+      "byte_length": 1454,
       "sha256": "181ef4d33d17e4d5e563eed51a11b1378b5d3b3357e723ddece4b99d2c24155f"
     },
     {
       "version": "20260921110313",
       "name": "phase_28_secure_media_storage",
       "statement_count": 1,
-      "sql_length": 2647,
+      "byte_length": 2647,
       "sha256": "55832394259b08a1fed97a35e47acb62ac1b1df80ca6bfba559976777fef0f43"
     },
     {
       "version": "20260921111157",
       "name": "phase_29_atomic_settlement_service_role_boundary",
       "statement_count": 1,
-      "sql_length": 6696,
+      "byte_length": 6696,
       "sha256": "b2c50996b071fc4ee29a5897930267bcb85f9120c7d5e67a85aaf6f575d496fd"
     },
     {
       "version": "20260921111310",
       "name": "phase_30_remove_legacy_atomic_settlement_rpc_signature",
       "statement_count": 1,
-      "sql_length": 367,
+      "byte_length": 367,
       "sha256": "3886ca2e563fb35886399921848973a0fda361c62b60406021946756663a4521"
     },
     {
       "version": "20260921114304",
       "name": "phase30_legal_agreements_engine",
       "statement_count": 1,
-      "sql_length": 18643,
+      "byte_length": 18643,
       "sha256": "62a4b65fed31c5ecc62200b24bd58da6ac00cf0da78599de2ce766fafd0028dd"
     },
     {
       "version": "20260921114319",
       "name": "phase30_legal_publish_and_gates",
       "statement_count": 1,
-      "sql_length": 4107,
+      "byte_length": 4107,
       "sha256": "400043ebe238db781b32b6f6837aa8ef4d0b0d53ddd1cfaa1228ec3fde263d56"
     },
     {
       "version": "20260921114713",
       "name": "phase30_legal_business_gate",
       "statement_count": 1,
-      "sql_length": 919,
+      "byte_length": 919,
       "sha256": "c8f396aae176d4b16f2ffdc2bf194645f1e75a2eb9358c62564795ccbf9c1e73"
     },
     {
       "version": "20260921114719",
       "name": "phase30_legal_commission_referral_gates",
       "statement_count": 1,
-      "sql_length": 1314,
+      "byte_length": 1314,
       "sha256": "ffdb7ef62aa2b40443fb24f03aad4dfbb64924068dc62f9c071b5077f3f20e4e"
     },
     {
       "version": "20260921114727",
       "name": "phase30_legal_audit_bridge",
       "statement_count": 1,
-      "sql_length": 1585,
+      "byte_length": 1585,
       "sha256": "698deb5568ba0e4688d64fd678f56c088bc004f9a4b969553059ed7c53f00363"
     },
     {
       "version": "20260921114819",
       "name": "phase30_legal_cms_grants",
       "statement_count": 1,
-      "sql_length": 286,
+      "byte_length": 286,
       "sha256": "840d10db8fa35961f0ba0999f4ef58e296416fadb8fbc35022a2db213c643822"
     },
     {
       "version": "20260921114827",
       "name": "phase30_legal_auto_enforcement",
       "statement_count": 1,
-      "sql_length": 1882,
+      "byte_length": 1882,
       "sha256": "5d2ce1c984e64b8a37fcaaaae31493567180bb043bdd835a3aba05f9f04738a7"
     },
     {
       "version": "20260921114906",
       "name": "phase30_legal_consent_backend",
       "statement_count": 1,
-      "sql_length": 2994,
+      "byte_length": 2994,
       "sha256": "aa731120904cfe42e601abafa5c37a0c701c6cb9d9f614fa2fd63d18467cc86f"
     },
     {
       "version": "20260921114950",
       "name": "phase30_legal_function_acl_hardening",
       "statement_count": 1,
-      "sql_length": 893,
+      "byte_length": 893,
       "sha256": "670e5dbfc0b9b145a9bb17152583a0ff683cbb1e2c41a283e878b6d967d0ec05"
     },
     {
       "version": "20260921115022",
       "name": "phase30_legal_advisor_hardening",
       "statement_count": 1,
-      "sql_length": 1867,
+      "byte_length": 1867,
       "sha256": "b8092fdf64338da2c1829a38dfdd4e3d820dac1bd3eceb644f5c41ce5d940445"
     },
     {
       "version": "20260921115043",
       "name": "phase30_legal_function_search_path",
       "statement_count": 1,
-      "sql_length": 442,
+      "byte_length": 442,
       "sha256": "5d7f8293434c5a6e95c3a570443a797cfd86e75fda68e4350c00fb452b266043"
     },
     {
       "version": "20260921141517",
       "name": "phase30_legal_private_rbac_helper",
       "statement_count": 1,
-      "sql_length": 5481,
+      "byte_length": 5481,
       "sha256": "ce3deed687b97e92bcff82221cfa8f58fa169c416ed1b65c7d86921172395b30"
     },
     {
       "version": "20260921141524",
       "name": "phase30_legal_assert_private_admin",
       "statement_count": 1,
-      "sql_length": 1620,
+      "byte_length": 1620,
       "sha256": "be9e8e823ca95b53fdecb42e662414b0b95aedf8dbc5e9886e61c58ea0cafc05"
     },
     {
       "version": "20260921141547",
       "name": "phase30_legal_rpc_edge_only",
       "statement_count": 1,
-      "sql_length": 763,
+      "byte_length": 763,
       "sha256": "3b4869f91a01fe3cb94b21bb7bb7412b8cfc1511488bbfa0bbf99fde4ac2caed"
     },
     {
       "version": "20260921141641",
       "name": "phase30_legal_edge_actor_hardening",
       "statement_count": 1,
-      "sql_length": 2762,
+      "byte_length": 2762,
       "sha256": "06674999e49aefc675aaeaaa60de0f9c76e4770f4a974cce6168005f5281acfc"
     },
     {
       "version": "20260921141809",
       "name": "phase30_legal_assert_explicit_admin",
       "statement_count": 1,
-      "sql_length": 1629,
+      "byte_length": 1629,
       "sha256": "ef5d697986bfbd7020bd6309dbc0380a5dadd5b405a6c4f8700109fbba55999c"
     },
     {
       "version": "20260921152539",
       "name": "phase30_1_legal_cms_hardening",
       "statement_count": 1,
-      "sql_length": 4691,
+      "byte_length": 4691,
       "sha256": "3ca1148fcd729f6e34175ba9250e64467f5b1d55a1e7aecd18b137f4c536f226"
     },
     {
       "version": "20260921152646",
       "name": "phase30_2_legal_anonymous_boundary",
       "statement_count": 1,
-      "sql_length": 4813,
+      "byte_length": 4813,
       "sha256": "12256629fd29b7df89169263b23923fa68820482ae520e997a342756aceb6a19"
     },
     {
       "version": "20260921205038",
       "name": "phase41_lockdown_payment_client_writes",
       "statement_count": 1,
-      "sql_length": 1582,
+      "byte_length": 1582,
       "sha256": "96f16db957f2ac0393f5d6e0ef78376b769f7872b69f6ad3475a0c6ce926aee7"
     },
     {
       "version": "20260921205608",
       "name": "phase36_subscription_canonical_authority",
       "statement_count": 1,
-      "sql_length": 2692,
+      "byte_length": 2692,
       "sha256": "3cb936f5e29396ffec041d507261d0ad8b56dae096640afd1f03e5650af5df64"
     },
     {
       "version": "20260921211423",
       "name": "phase_357_subscription_rls_hardening",
       "statement_count": 1,
-      "sql_length": 220,
+      "byte_length": 220,
       "sha256": "f49b14f35515e50b46dbbcc1384d77fd37e7ea6c6c386b1d2c37040e02d0965a"
     },
     {
       "version": "20260921211617",
       "name": "phase_358_non_anonymous_sensitive_rls",
       "statement_count": 1,
-      "sql_length": 659,
+      "byte_length": 659,
       "sha256": "ea5f79a2213a30fb95be45aae1dbe057c28167842a7f6bcf0f3973d9e3e8aea3"
     },
     {
       "version": "20260921223349",
       "name": "phase_362_subscription_payments",
       "statement_count": 1,
-      "sql_length": 9920,
+      "byte_length": 9920,
       "sha256": "a26d65879a83549fb22439e8654283709ff96b1ae54454217286d8135a30f605"
     },
     {
       "version": "20260921223417",
       "name": "phase_362_payment_provider_order_correlation",
       "statement_count": 1,
-      "sql_length": 242,
+      "byte_length": 242,
       "sha256": "cde1ee9df2c83b72d75392ff41c953fb10decc0b182b2f7029c22d070c0e0904"
     },
     {
       "version": "20260921224322",
       "name": "phase363_payment_financial_reconciliation",
       "statement_count": 1,
-      "sql_length": 12629,
+      "byte_length": 12629,
       "sha256": "45c121771ef69114d137aff33eb897363225918ca8d687f48b59858802aae76b"
     },
     {
       "version": "20260922160100",
       "name": "phase364_anonymous_authenticated_guard",
       "statement_count": 1,
-      "sql_length": 773,
+      "byte_length": 773,
       "sha256": "5ee24afa93cb1c84c2b1f3cb2d314b40f6bdb57a200cd212e8ad6942ed54d2c4"
     },
     {
       "version": "20260923162559",
       "name": "phase327_harden_atomic_settlement_search_path",
       "statement_count": 1,
-      "sql_length": 262,
+      "byte_length": 262,
       "sha256": "ec5ed38a37ca1e41acda514a9501a024c5ab6ca5baea8c92ecd8e2ce87bdaa22"
     },
     {
       "version": "20260923194640",
       "name": "phase328_revoke_public_reverse_journal_execute",
       "statement_count": 1,
-      "sql_length": 133,
+      "byte_length": 133,
       "sha256": "e13582d7960da356a84f3bfad6da68fe02c0f07f8d6e42d3aef11400efea61ae"
     },
     {
       "version": "20260924130434",
       "name": "phase_3_36_global_non_anonymous_rls_boundary",
       "statement_count": 1,
-      "sql_length": 974,
+      "byte_length": 974,
       "sha256": "59a3c91d7bc3a815150efaaea070d5bd2838088870af234eea629e7716980941"
     },
     {
       "version": "20260924132631",
       "name": "phase_3_37_storage_public_media_path_boundary",
       "statement_count": 1,
-      "sql_length": 690,
+      "byte_length": 690,
       "sha256": "eb3f9b6bbca25266b7c4a82b97792ec172eb76d5852a46fbf79725bcae6d168a"
     },
     {
       "version": "20260924153852",
       "name": "phase_3_41_legacy_module_idempotency",
       "statement_count": 1,
-      "sql_length": 459,
+      "byte_length": 459,
       "sha256": "2e84252978346b5776799ab58841f9c8959dcebbb32673b3ae80cfb7eb142dfe"
     },
     {
       "version": "20260924153901",
       "name": "phase_3_41_restaurant_mutation_rpc",
       "statement_count": 1,
-      "sql_length": 2356,
+      "byte_length": 2356,
       "sha256": "e786dd1debdb5842bea0287769679d7f2a7874960c21195f9368bb1b5f955826"
     },
     {
       "version": "20260924153921",
       "name": "phase_3_41_restaurant_mutation_rpc_completion",
       "statement_count": 1,
-      "sql_length": 3663,
+      "byte_length": 3663,
       "sha256": "6822a8a353318c95e669b530a83ba62e7358d436a2a60c24adb660e55d4e2d1c"
     },
     {
       "version": "20260924153935",
       "name": "phase_3_41_fashion_mutation_rpc",
       "statement_count": 1,
-      "sql_length": 3636,
+      "byte_length": 3654,
       "sha256": "fea90753ab64c806c821957d21514588bff1b7e627754c0b5a570c61cfad3e93"
     },
     {
       "version": "20260924153948",
       "name": "phase_3_41_revoke_legacy_sector_direct_writes",
       "statement_count": 1,
-      "sql_length": 409,
+      "byte_length": 409,
       "sha256": "e54cca1551155c226b0956e73a80202d4147f51cae54b50f178bfe60da1952e2"
     },
     {
       "version": "20260924155033",
       "name": "phase_3_42_restaurant_tables_server_authority",
       "statement_count": 1,
-      "sql_length": 3124,
+      "byte_length": 3124,
       "sha256": "961d7c72be176be98de0e57ed8b916bc03cb6168af50c510c3b3962aeed9b7b1"
     },
     {
       "version": "20260924161001",
       "name": "phase_3_43_legacy_tenant_branch_columns",
       "statement_count": 1,
-      "sql_length": 5570,
+      "byte_length": 5570,
       "sha256": "ba54f3c9f580a7b04032e8fb27d79d084652900ba56a12e70c764321531f2e6f"
     },
     {
       "version": "20260924161040",
       "name": "phase_3_43_legacy_scope_enforcement",
       "statement_count": 1,
-      "sql_length": 13585,
+      "byte_length": 13603,
       "sha256": "ce08720e7c5f06a540b7808b8b097e2f6e1c9a30bee987afaa17ab23bf11961a"
     },
     {
       "version": "20260924162612",
       "name": "phase_3_46_auth_security_closure",
       "statement_count": 1,
-      "sql_length": 759,
+      "byte_length": 759,
       "sha256": "3b10d08df02fc8056bdd9bb8239eaeec43ed2611ba36c41997e3a4fd9482f7a3"
     },
     {
       "version": "20260924163938",
       "name": "phase_3_49_storage_policy_ownership_hardening",
       "statement_count": 1,
-      "sql_length": 1941,
+      "byte_length": 1941,
       "sha256": "26f0110b877e73890944a04a079a3a37ae4beb4a5d8fab6a29b4b1e09c5d9f32"
     },
     {
       "version": "20260924165707",
       "name": "phase_3_54_anonymous_session_boundary_closure",
       "statement_count": 1,
-      "sql_length": 1174,
+      "byte_length": 1174,
       "sha256": "56782c9f5d5ebb78deeedf30ae9e327a52ab6d1b768860a7059b51caa691e549"
     },
     {
       "version": "20260924165733",
       "name": "phase_3_54_anonymous_boundary_cleanup",
       "statement_count": 1,
-      "sql_length": 326,
+      "byte_length": 326,
       "sha256": "36f55d42c04b28fea8d7771d462932568d633fe2dc877ff83fe8c6f70e2b858e"
     },
     {
       "version": "20260924210114",
       "name": "phase_3_55_revoke_exposed_legacy_erp_rpc_execute",
       "statement_count": 1,
-      "sql_length": 319,
+      "byte_length": 319,
       "sha256": "360fb1db43df2e78f4d71ae3b15a7bbb8f4f2fc42889837ffc869811fec7a588"
     },
     {
       "version": "20260924211708",
       "name": "phase_3_56_anon_privilege_lockdown",
       "statement_count": 1,
-      "sql_length": 637,
+      "byte_length": 637,
       "sha256": "763f43cf2350f4dc18459e4c6cd95f7f43b4bcc274683bd20b569fcccb517e42"
     },
     {
       "version": "20260924221741",
       "name": "maintenance_request_simple_flow_v1",
       "statement_count": 1,
-      "sql_length": 1830,
+      "byte_length": 1830,
       "sha256": "82bbe0ae5085cc84c74cb85df97b616c0dc8f120508d301409f7bf043da39be9"
     },
     {
       "version": "20260924221938",
       "name": "maintenance_provider_request_visibility_fix_v1",
       "statement_count": 1,
-      "sql_length": 525,
+      "byte_length": 525,
       "sha256": "4d941198ce5b04a2a6309b6a7b5b3e70a6d14c261878fc2fbcdc104220db5cd9"
     },
     {
       "version": "20260924224046",
       "name": "indrive_bid_acceptance_atomicity_v1",
       "statement_count": 1,
-      "sql_length": 2805,
+      "byte_length": 2805,
       "sha256": "53c6997619bbf256ef2a8a51311b1ac8c480c4d64e47582e660ff6a532b999cb"
     },
     {
       "version": "20260924230603",
       "name": "harden_indrive_server_state_transitions",
       "statement_count": 1,
-      "sql_length": 2062,
+      "byte_length": 2062,
       "sha256": "fdfdf3c9cb66faa06347415a4dde86bd2e3a4eab1040362f2fdea176c206446b"
     },
     {
       "version": "20260924230659",
       "name": "fix_indrive_rls_recursion_with_private_helpers",
       "statement_count": 1,
-      "sql_length": 3303,
+      "byte_length": 3303,
       "sha256": "b38599d41a80940a600a472308bf9b7e7455306e125b93950960c88f67ec83e9"
     },
     {
       "version": "20260924230730",
       "name": "move_indrive_bid_security_definers_to_private_schema",
       "statement_count": 1,
-      "sql_length": 3596,
+      "byte_length": 3596,
       "sha256": "7380bc0320ffae3046d5d78a9b0151d698c5898776ca0f40d4d6d05fd2311c59"
     },
     {
       "version": "20260925010851",
       "name": "mantigo_server_authority_mutations_v2",
       "statement_count": 1,
-      "sql_length": 4819,
+      "byte_length": 4819,
       "sha256": "ce18ceebb4c41d23424112c0fb4ad2531cd7c323bf151cd8a6d6d77d50ff9ffe"
     },
     {
       "version": "20260925011128",
       "name": "storage_remove_legacy_anon_media_read",
       "statement_count": 1,
-      "sql_length": 77,
+      "byte_length": 77,
       "sha256": "2300c4c2a0fec70fa121435b8df7ab52ba2569cb8feec728511397acfb484f87"
     },
     {
       "version": "20260925134831",
       "name": "mantigo_server_authoritative_state_v1",
       "statement_count": 1,
-      "sql_length": 2564,
+      "byte_length": 2564,
       "sha256": "501cc8c6e9a02c724896a17b2cd46eb696c48a1bee0c62a516131aa7267e2901"
     },
     {
       "version": "20260925135339",
       "name": "mantigo_server_authoritative_create_v1",
       "statement_count": 1,
-      "sql_length": 4368,
+      "byte_length": 4368,
       "sha256": "c4904763b404a9ca17177be0f5afcf1544e7903871f8afbe7b60d58eae9d9228"
     },
     {
       "version": "20260926213901",
       "name": "erp_inventory_transfer_authority_v1",
       "statement_count": 1,
-      "sql_length": 5039,
+      "byte_length": 5039,
       "sha256": "1c768ac6fcea6e601a50c79da593f1a72554345e9f132a3345a0cc60db5e382f"
     },
     {
       "version": "20260926214420",
       "name": "erp_stock_transfer_authority_v1",
       "statement_count": 1,
-      "sql_length": 8629,
+      "byte_length": 8629,
       "sha256": "7f1ec188c57da0ce86f087575cc0ca9ab0809a9b50ea637fb211aa2684c97ebe"
     },
     {
       "version": "20260926214429",
       "name": "erp_stock_transfer_authority_cleanup_v2",
       "statement_count": 1,
-      "sql_length": 97,
+      "byte_length": 97,
       "sha256": "be7991ede20c1479751bd3e110da00b9ec0f136939f459195876ace11f4cbc28"
     },
     {
       "version": "20260926214633",
       "name": "erp_warehouse_opening_stock_authority_v1",
       "statement_count": 1,
-      "sql_length": 5124,
+      "byte_length": 5124,
       "sha256": "dbbc65286463ed423254c82ea23a363e2ce4f83cb415a77448e7aa8e482be256"
     },
     {
       "version": "20260926215401",
       "name": "erp_purchase_receipts_table_v1",
       "statement_count": 1,
-      "sql_length": 1036,
+      "byte_length": 1036,
       "sha256": "c0f66087f81901252cba1b3c4873eaa23e57cd8211191917722806ae7ba5448f"
     },
     {
       "version": "20260926215717",
       "name": "erp_purchase_receipts_table_v2",
       "statement_count": 1,
-      "sql_length": 1049,
+      "byte_length": 1049,
       "sha256": "d92fc1f905a99e3ebb21004f3f1490535d4b00bb132a846789af123e1d1da7e1"
     },
     {
       "version": "20260926215725",
       "name": "erp_purchase_receiving_function_v2",
       "statement_count": 1,
-      "sql_length": 3465,
+      "byte_length": 3465,
       "sha256": "2b51feebac93b893a75f1c4a4cd30bf54b57b43f94f17295e1245213dcd0be21"
     },
     {
       "version": "20260926220351",
       "name": "erp_purchase_order_authority_v1",
       "statement_count": 1,
-      "sql_length": 3539,
+      "byte_length": 3539,
       "sha256": "4e3328e68d048184bd9b575ec05b35fe4be46ede46537e3ea9f7299f0d33bf54"
     },
     {
       "version": "20260926220729",
       "name": "erp_purchase_order_authority_v1",
       "statement_count": 1,
-      "sql_length": 3581,
+      "byte_length": 3581,
       "sha256": "29fcf821a4dd678a7407ad22c9f452095470a9e154c7d9a79d75506a96ce8dcc"
     },
     {
       "version": "20260926220746",
       "name": "erp_purchase_order_submit_approval_v2",
       "statement_count": 1,
-      "sql_length": 1277,
+      "byte_length": 1277,
       "sha256": "5e9ff5fb9dc5293d9e99a963faee1f25df03e41002848ca28f4e6fd008b72089"
     },
     {
       "version": "20260927020456",
       "name": "phase_3_57_receive_purchase_rpc_anon_lockdown",
       "statement_count": 1,
-      "sql_length": 322,
+      "byte_length": 322,
       "sha256": "ce9728c10fa13feaabf113389c53cabe12943e03c5db939515f47707de04a70d"
     },
     {
       "version": "20260927021510",
       "name": "phase_3_58_fix_erp_catalog_item_reference",
       "statement_count": 1,
-      "sql_length": 2594,
+      "byte_length": 2594,
       "sha256": "7bcfe63de709b6fa74e04e54624ebfbe24db2c6463d96b9783152e3c366040eb"
     },
     {
       "version": "20260927033925",
       "name": "harden_smm_bootstrap_trigger_execute_privilege",
       "statement_count": 1,
-      "sql_length": 95,
+      "byte_length": 95,
       "sha256": "2eb2bb27555cdad7b07994ad5e355d0ea400bacbc4fcc8fc14735956f2a0c80f"
     },
     {
       "version": "20260927054629",
       "name": "support_ticket_status_workflow_constraint",
       "statement_count": 1,
-      "sql_length": 231,
+      "byte_length": 231,
       "sha256": "16568b66f9e0844164c71036558bd6727127791625b63ba2ebae08151dc38dd3"
     },
     {
       "version": "20260927065218",
       "name": "mnty_platform_admin_authority",
       "statement_count": 1,
-      "sql_length": 521,
+      "byte_length": 521,
       "sha256": "3412d8d7c239c2eeb3d453ce28eed3391a8bdf43b18c9f8ad6c1b096deb5096d"
     },
     {
       "version": "20260927065247",
       "name": "mnty_atomic_registration_review",
       "statement_count": 1,
-      "sql_length": 3243,
+      "byte_length": 3243,
       "sha256": "272445a4f4eadcdd6e27ee4abaff3fcb144cf437717f9c774b299ee67cb0aad3"
     },
     {
       "version": "20260927065347",
       "name": "mnty_platform_bootstrap_authority",
       "statement_count": 1,
-      "sql_length": 1871,
+      "byte_length": 1871,
       "sha256": "dadf47ca682c6f42013263321814d8592b10d4776bbd358148256c5842908180"
     },
     {
       "version": "20260927071154",
       "name": "harden_payment_reconciliation_read_scope",
       "statement_count": 1,
-      "sql_length": 516,
+      "byte_length": 516,
       "sha256": "3e5683a038254577e06d0c6c4fff3da0c1a7268137c047c5e0cb200d2ca88ca5"
     },
     {
       "version": "20260927074210",
       "name": "harden_smm_table_api_privileges",
       "statement_count": 1,
-      "sql_length": 196,
+      "byte_length": 196,
       "sha256": "ba637ea231d193aa4e9e1a539579bc08c92213ac28b180ccdb912a0c7a2dccba"
     },
     {
       "version": "20260927131555",
       "name": "bootstrap_mnty_owner_islam_nagy_v2",
       "statement_count": 1,
-      "sql_length": 1286,
+      "byte_length": 1286,
       "sha256": "d945cd784a903095e6290e21e28dd5703ed5e3fffa2d0c32fe934614173fe3a6"
     },
     {
       "version": "20260927132359",
       "name": "lock_membership_client_mutations",
       "statement_count": 1,
-      "sql_length": 826,
+      "byte_length": 826,
       "sha256": "45b75fb8579c0e5b6feae3d33f0ae0415cd0953fe943a378c00c336ada5933b1"
     },
     {
       "version": "20260927132406",
       "name": "lock_registration_direct_updates",
       "statement_count": 1,
-      "sql_length": 399,
+      "byte_length": 399,
       "sha256": "e42d1c3ad04cc7028ff393887b92ffdb6624039898ac1e4a2ffef13efd58ec19"
     },
     {
       "version": "20260927132904",
       "name": "restore_marketing_catalog_grants_and_owner_profile_access",
       "statement_count": 1,
-      "sql_length": 1295,
+      "byte_length": 1295,
       "sha256": "71cb68a49eba1b0f68bc3477bd8c1e7f2105da53307679df9688f3956718134a"
     },
     {
       "version": "20260927133148",
       "name": "restore_feature_flags_authenticated_read",
       "statement_count": 1,
-      "sql_length": 63,
+      "byte_length": 63,
       "sha256": "fd556a769643bf8575a64449629c82a2dc7d076bff70f6a899dd482621a2b891"
     },
     {
       "version": "20260927134228",
       "name": "add_unique_pending_membership_request",
       "statement_count": 1,
-      "sql_length": 169,
+      "byte_length": 169,
       "sha256": "82e20ab20a2f9833ea78ba1102c47518bd29b31776642fec054307bd6fcf536a"
     },
     {
       "version": "20260927135741",
       "name": "owner_role_switch_memberships",
       "statement_count": 1,
-      "sql_length": 1070,
+      "byte_length": 1070,
       "sha256": "3eef02754d7b11bec62ab8ffaf59475e9105585e50f5c689d8a7da2bbd30c0f9"
     },
     {
       "version": "20260927140200",
       "name": "lock_platform_admins_rls",
       "statement_count": 1,
-      "sql_length": 295,
+      "byte_length": 295,
       "sha256": "15efd7c4c69ae573b33e576c683222f6dc8db9abf16131893517466befbf64ef"
     },
     {
       "version": "20260927140545",
       "name": "remove_anonymous_sensitive_policy_access_v2",
       "statement_count": 1,
-      "sql_length": 5903,
+      "byte_length": 5903,
       "sha256": "48ac4b48966f0bec26733c0d4059017fada8aaeb39271e00b5177137a9901b19"
     },
     {
       "version": "20260928021530",
       "name": "rc70_harden_high_risk_authenticated_policies",
       "statement_count": 1,
-      "sql_length": 969,
+      "byte_length": 969,
       "sha256": "d448ac0ea5adfce16f4059f0c9821fe990787d576578bfee433245bb5e557363"
     },
     {
       "version": "20260928021558",
       "name": "rc70_remove_remaining_broad_financial_policies",
       "statement_count": 1,
-      "sql_length": 688,
+      "byte_length": 688,
       "sha256": "e1757f2c596cacbf7b6fcace08ade8c043defc8f4cd07dcc76d9b7eeea088e3a"
     },
     {
       "version": "20260928021624",
       "name": "rc71_harden_media_object_boundary",
       "statement_count": 1,
-      "sql_length": 72,
+      "byte_length": 72,
       "sha256": "fb4141816c1a5243b1c2bcb67e434197f41b5c919adf97050b9c973a03cd3919"
     },
     {
       "version": "20260928034100",
       "name": "restore_registration_request_dml_grants",
       "statement_count": 1,
-      "sql_length": 176,
+      "byte_length": 176,
       "sha256": "6c3c052e7eaf894faae2c389db2331ad92515cb5d35db068470bf404a33f259b"
     },
     {
       "version": "20260928034457",
       "name": "index_registration_request_reviewer",
       "statement_count": 1,
-      "sql_length": 127,
+      "byte_length": 127,
       "sha256": "0ede469c20d7d30b0e16d127c6dc78768090b1eaf0be1390586400573af32f7f"
     },
     {
       "version": "20260928035640",
       "name": "harden_ad_spaces_authenticated_read",
       "statement_count": 1,
-      "sql_length": 231,
+      "byte_length": 231,
       "sha256": "9fcdb5a0703ef0fc8a80f8f4de4b1b0cc03ba095d59896632f0b8ef5a07ebb94"
     },
     {
       "version": "20260928035711",
       "name": "harden_authenticated_read_policies",
       "statement_count": 1,
-      "sql_length": 2049,
+      "byte_length": 2049,
       "sha256": "03ad387b6a1e19b4ea610703e70463ac848ceb06fb4c8a1c85b8e71978cd0e5d"
     },
     {
       "version": "20260928035829",
       "name": "atomic_business_approval",
       "statement_count": 1,
-      "sql_length": 3173,
+      "byte_length": 3173,
       "sha256": "d7cfcfb4564a65d460d411b6679816e3518deec4e022a78d6f93ff0e2a97e7c0"
     },
     {
       "version": "20260928035941",
       "name": "grant_payment_intent_authenticated_execute",
       "statement_count": 1,
-      "sql_length": 363,
+      "byte_length": 363,
       "sha256": "2e9373115045b0c700bc7ab4f32158b9166e5554d91bae33fecfa9dcbe17e8b5"
     },
     {
       "version": "20260928042210",
       "name": "mnty_push_notifications",
       "statement_count": 1,
-      "sql_length": 3451,
+      "byte_length": 3451,
       "sha256": "149870046417066953a060f6f3db44c58f700ddd07e307a7b36fe6e5813ddeab"
     },
     {
       "version": "20260928042226",
       "name": "mnty_push_subscription_rpc",
       "statement_count": 1,
-      "sql_length": 1974,
+      "byte_length": 1974,
       "sha256": "2b4d9336695b49b3fec35d820d061dc12a8e974fded6b723221a9677923570d0"
     },
     {
       "version": "20260928042352",
       "name": "mnty_push_security_definer_boundary",
       "statement_count": 1,
-      "sql_length": 2649,
+      "byte_length": 2649,
       "sha256": "fab66aa74823e4d0679c8f509e92e31a622a7a1c3fa8918d23572200bea902aa"
     },
     {
       "version": "20260928042412",
       "name": "mnty_push_private_schema_grants",
       "statement_count": 1,
-      "sql_length": 282,
+      "byte_length": 282,
       "sha256": "eda0adcb22cf75c597710ceee895ce30b354d98e324676020199eed421e7791e"
     },
     {
       "version": "20260928042457",
       "name": "mnty_order_device_notifications",
       "statement_count": 1,
-      "sql_length": 2749,
+      "byte_length": 2848,
       "sha256": "d9fd3795e3428c3403508d71dd27d09a7a7459c6f2475baf0680669d7d917a36"
     },
     {
       "version": "20260928042519",
       "name": "mnty_enable_pg_net_for_push",
       "statement_count": 1,
-      "sql_length": 38,
+      "byte_length": 38,
       "sha256": "9723d84266f22e78f4399d5b273b8d9e0f74abfc36a7c208ddb8b440a2e14c55"
     },
     {
       "version": "20260928042554",
       "name": "mnty_push_service_role_table_grants",
       "statement_count": 1,
-      "sql_length": 88,
+      "byte_length": 88,
       "sha256": "f15087e58282d35210eb5e0bf05853c5bae3793e37e69dd93b4728981da67f26"
     },
     {
       "version": "20260928051833",
       "name": "revoke_client_non_dml_table_privileges",
       "statement_count": 1,
-      "sql_length": 93,
+      "byte_length": 93,
       "sha256": "ff33885839538958a90ab8aafc5b2b5bf3627d7b62a9558967dfb7c726e7ff02"
     },
     {
       "version": "20260928062438",
       "name": "revoke_client_pg_net_execute",
       "statement_count": 1,
-      "sql_length": 136,
+      "byte_length": 136,
       "sha256": "0a6f01eaad06e0b06067291928a2e0db1568bc84629fbd8691362afd282c201c"
     },
     {
       "version": "20260928062456",
       "name": "revoke_public_pg_net_execute",
       "statement_count": 1,
-      "sql_length": 152,
+      "byte_length": 152,
       "sha256": "365165bbecdb9efed1b14e9084eacb4cd16440f2d7137e76f810a9488a5e6856"
     },
     {
       "version": "20260928062523",
       "name": "revoke_pg_net_http_client_execute",
       "statement_count": 1,
-      "sql_length": 334,
+      "byte_length": 334,
       "sha256": "1e4b6c4c25c5a475f616da607445d51d71cdde46af2614a19bb30dd9c3feeb8e"
     },
     {
       "version": "20260928064230",
       "name": "rc91_harden_payment_intent_order_state",
       "statement_count": 1,
-      "sql_length": 3729,
+      "byte_length": 3729,
       "sha256": "0f62a131372b20472ba023105ba4bcb4ea0124390c1f86f518e38da7eeec643b"
     },
     {
       "version": "20260928064412",
       "name": "rc92_lock_pg_net_client_execute",
       "statement_count": 1,
-      "sql_length": 476,
+      "byte_length": 476,
       "sha256": "4b740831aa3f5f5effa681e711bf00bd45c84ae2404128dc1876c93ee1866081"
     },
     {
       "version": "20260928095305",
       "name": "rc97_g4_service_provider_order_scope",
       "statement_count": 1,
-      "sql_length": 3202,
+      "byte_length": 3202,
       "sha256": "6fae7056162c8db4a28c61b40466d74aebf0d21a2128703eea98f8447d337e0c"
     },
     {
       "version": "20260928095458",
       "name": "rc99_g5_provider_services_rls_hardening",
       "statement_count": 1,
-      "sql_length": 1795,
+      "byte_length": 1795,
       "sha256": "621f0e36eaef4e0b7198ab038265df44c9178ec9c5529756b4fac63a5a1059d4"
     },
     {
       "version": "20260928101022",
       "name": "rc101_g6_rls_permissive_policy_hardening",
       "statement_count": 1,
-      "sql_length": 951,
+      "byte_length": 951,
       "sha256": "abf0f33a2db03641d74520cf25e1d529e557eaa22680b58c41a2f3658b802860"
     },
     {
       "version": "20260928104107",
       "name": "rc102_g8_crm_notification_support_rls_hardening",
       "statement_count": 1,
-      "sql_length": 785,
+      "byte_length": 785,
       "sha256": "5670431d9a18096c06f08b5c8d9a9270f74bfaa2b85556e02e26fb141f29bfc4"
     },
     {
       "version": "20260928104325",
       "name": "rc103_g9_commission_rules_rls_hardening",
       "statement_count": 1,
-      "sql_length": 311,
+      "byte_length": 311,
       "sha256": "88d02e87da80063ba4a39c4e2411d05c7a418eb06ee03d2e5a1c2272f61594cd"
     },
     {
       "version": "20260928110414",
       "name": "rc107_move_pg_net_to_extensions",
       "statement_count": 1,
-      "sql_length": 945,
+      "byte_length": 945,
       "sha256": "7665dc35def8900a6eba5240847c8a1a63176e6307b0b91fe2b385f4357492cc"
     },
     {
       "version": "20260928112420",
       "name": "rc109_harden_order_support_tenant_boundaries",
       "statement_count": 1,
-      "sql_length": 3140,
+      "byte_length": 3140,
       "sha256": "53c85878b6f5f75be0a9f3dacf89c5586151726d39648681e423409b440d2904"
     },
     {
       "version": "20260928112758",
       "name": "rc111_harden_audit_admin_anonymous_boundary",
       "statement_count": 1,
-      "sql_length": 519,
+      "byte_length": 519,
       "sha256": "2e0396bd891f36a524ff01b9c8fbfb96f10dc119b725c6f35287d1667f1d6226"
     },
     {
       "version": "20260928123245",
       "name": "rc159_financial_journal_backend",
       "statement_count": 1,
-      "sql_length": 4424,
+      "byte_length": 4424,
       "sha256": "3035ce7e453e1978c0d2ade532481dac5b3ecaa30c30009d2d8158f02543f03a"
     },
     {
       "version": "20260928123822",
       "name": "rc161_mantigo_backend_workflow",
       "statement_count": 1,
-      "sql_length": 3799,
+      "byte_length": 3799,
       "sha256": "ab97cc69d55e025440eb45ebf64df932998f3475b7d7311ef733f9e5852a0b3e"
     },
     {
       "version": "20260928124303",
       "name": "rc162_mantigo_trip_state_machine",
       "statement_count": 1,
-      "sql_length": 1811,
+      "byte_length": 1811,
       "sha256": "2d4fdb42431066026ac342fb01fbf6f5a6927a236e67f54b438d3dd408f1c5f3"
     },
     {
       "version": "20260928125602",
       "name": "rc163_mantigo_direct_update_lockdown",
       "statement_count": 1,
-      "sql_length": 258,
+      "byte_length": 258,
       "sha256": "36e4155949cb51fd7c6c4c236cad018679aca0507d883cd8962b7ad0a4bc65b1"
     },
     {
       "version": "20260928125655",
       "name": "rc164_mantigo_direct_delete_lockdown",
       "statement_count": 1,
-      "sql_length": 258,
+      "byte_length": 258,
       "sha256": "9e6a3f2d11a95b7038eb314fc0fc905f408e4d8a66abeb7cb4873be8b49e17b2"
     },
     {
       "version": "20260928125731",
       "name": "rc164_retire_legacy_mantigo_mutator",
       "statement_count": 1,
-      "sql_length": 92,
+      "byte_length": 92,
       "sha256": "9c1a478953f598281922c4d9a2aa8785c188fdcacdf160076d7f10853908f2c1"
     },
     {
       "version": "20260928130841",
       "name": "rc169_nearby_provider_search_adapter",
       "statement_count": 1,
-      "sql_length": 1492,
+      "byte_length": 1492,
       "sha256": "6f504180a84a9666a87b0367ff3106b876b0aba84a6fa3bee3bad4f198880b2f"
     },
     {
       "version": "20260928130852",
       "name": "rc169_nearby_provider_search_active_only",
       "statement_count": 1,
-      "sql_length": 1608,
+      "byte_length": 1608,
       "sha256": "ed38f12046e08bc12b2222e94f3d9535e7d3070b8cbd82bbfa04bce795bfd0b1"
     },
     {
       "version": "20260928131753",
       "name": "rc172_restore_medical_booking_contract",
       "statement_count": 1,
-      "sql_length": 5746,
+      "byte_length": 5746,
       "sha256": "07e51666088f6c77725387a21bd0ffd3248b9590027df6af9244655fdf9caa65"
     },
     {
       "version": "20260928154050",
       "name": "rc199_customer_cross_tenant_order_visibility",
       "statement_count": 1,
-      "sql_length": 195,
+      "byte_length": 195,
       "sha256": "ea5df57b9cffe325151f74bff8c18b00cfb6f77e67ed202ea3270ff81e57c950"
     },
     {
       "version": "20260928154411",
       "name": "rc199_marketplace_order_read_grants_v2",
       "statement_count": 1,
-      "sql_length": 443,
+      "byte_length": 443,
       "sha256": "5e7ccea46e944e03cd135d7a88cc923854b9669d291b478f7766b968e28a0f8a"
     },
     {
       "version": "20260928154527",
       "name": "rc200_cross_tenant_customer_payment_authorization",
       "statement_count": 1,
-      "sql_length": 3987,
+      "byte_length": 3987,
       "sha256": "ffb9bbf63a9a655e9c2581d1075ec9c5f88f9ff0c751c8839532a602543f4ed1"
     },
     {
       "version": "20260928161513",
       "name": "rc206_geographic_ad_targeting_and_nearest_fallback",
       "statement_count": 1,
-      "sql_length": 5646,
+      "byte_length": 5649,
       "sha256": "4ca5b13ee4011de36d107c21371b1d51b11b7034ec3204dab1bde7e67803b116"
     },
     {
       "version": "20260928161523",
       "name": "rc206_fix_targeted_ad_selection_tier",
       "statement_count": 1,
-      "sql_length": 2710,
+      "byte_length": 2710,
       "sha256": "28337c94d2640c8ebb3cac52fc2be82ebb4f921e0618da506dea90c4781adc23"
     },
     {
       "version": "20260928161615",
       "name": "rc206_seed_home_ad_spaces",
       "statement_count": 1,
-      "sql_length": 342,
+      "byte_length": 396,
       "sha256": "5687d8e36f8f9d66dea952173728646d25c7f262d97f31e955de46b9433f022f"
     },
     {
       "version": "20260928174954",
       "name": "rc207_official_global_mnty_cover_ads",
       "statement_count": 1,
-      "sql_length": 7056,
+      "byte_length": 7144,
       "sha256": "5273cc8855e28ac8f0df25fb0249ae182ad3c47361ff02688bc860704134f53a"
     },
     {
       "version": "20260928220657",
       "name": "rc207b_global_ads_delivery_fill",
       "statement_count": 1,
-      "sql_length": 3239,
+      "byte_length": 3239,
       "sha256": "79e1af17998ee9bdb38660da9d981489f9c0a267b15692573bda91450ca02c4e"
     },
     {
       "version": "20260928232357",
       "name": "rc208_egypt_wide_ad_booking_creative",
       "statement_count": 1,
-      "sql_length": 487,
+      "byte_length": 543,
       "sha256": "b0f105886c3cbd7bec339429a61a023f3e231d5a4c23d1145c04b00baaf63f6f"
     },
     {
       "version": "20260928234000",
       "name": "rc210_seed_egypt_governorate_master_baseline",
       "statement_count": 1,
-      "sql_length": 2460,
+      "byte_length": 2657,
       "sha256": "73ca45e4779e520ea5f915ba86ce2ca5258cfb3c23902ad333f336bd40eeb792"
     },
     {
       "version": "20260928234047",
       "name": "rc211_global_cover_rotation_order",
       "statement_count": 1,
-      "sql_length": 3874,
+      "byte_length": 3876,
       "sha256": "f7b5b6ce600af90c69e4f58faa4dfcf21ee0fef1370660a8f1dbfe4d31cd42fc"
     },
     {
       "version": "20260928234315",
       "name": "rc212_nearest_provider_fallback",
       "statement_count": 1,
-      "sql_length": 1540,
+      "byte_length": 1542,
       "sha256": "0f061db4ba6401234706651fed5a52219866474745dcbe411bac538b5c2fdf67"
     },
     {
       "version": "20260929073244",
       "name": "seed_mnty_berket_test_business",
       "statement_count": 1,
-      "sql_length": 335,
+      "byte_length": 335,
       "sha256": "03a2082ba1df8e798098a8512c22d5a0c509d4dd79d39156b71712e23f722b73"
     },
     {
       "version": "20260929073307",
       "name": "seed_mnty_berket_provider_profile",
       "statement_count": 1,
-      "sql_length": 680,
+      "byte_length": 680,
       "sha256": "71c5e8f7b5979714ab2b38c3f0d26c33154fab54d97f94d1530d8925ca8f21d0"
     },
     {
       "version": "20260929203603",
       "name": "explicit_deny_policies_for_unexposed_sensitive_tables",
       "statement_count": 1,
-      "sql_length": 1031,
+      "byte_length": 1031,
       "sha256": "2fbe7e53ecd8eea74446a0fd41efee4afb58d762d924c6bb183ab41c57711dd5"
     },
     {
       "version": "20260930003005",
       "name": "rc215_customer_membership_invariant",
       "statement_count": 1,
-      "sql_length": 3274,
+      "byte_length": 3274,
       "sha256": "5be1f4122ca512cfe7448d43f057c589214dc64bf628b7185e34211fe31fcdff"
     },
     {
       "version": "20260930083347",
       "name": "crm_leads_permissions",
       "statement_count": 1,
-      "sql_length": 1386,
+      "byte_length": 1386,
       "sha256": "59ef289453ddf7240f6bbe1a7ccd6d8df3b75f288f2fef8a044f23eae9146931"
     },
     {
       "version": "20260930090621",
       "name": "fix_marketing_leads_service_role_grant",
       "statement_count": 1,
-      "sql_length": 69,
+      "byte_length": 69,
       "sha256": "e5a9920988eff84847142988e2f1495bf9e8b84945464fc8a123f6b1a760eb46"
     },
     {
       "version": "20260930220315",
       "name": "20261001000000_security_hardening_private_tables_geo_rpc",
       "statement_count": 1,
-      "sql_length": 1583,
+      "byte_length": 1583,
       "sha256": "055088a99e296bbc7da2b91bc49d5c1026442bc035556c04562c4bdeadd7b986"
     },
     {
       "version": "20260930220331",
       "name": "20261001001000_security_hardening_remove_redundant_anon_policies",
       "statement_count": 1,
-      "sql_length": 330,
+      "byte_length": 330,
       "sha256": "b8c02eb2cf52008bb0388b0f92d18cfe632a03203ec2ce8c2fba198a09371e70"
     },
     {
       "version": "20260930220358",
       "name": "20261001002000_security_hardening_internal_geo_rpc_grants",
       "statement_count": 1,
-      "sql_length": 277,
+      "byte_length": 277,
       "sha256": "eee7ce79923b96ca47f645ebe44fc3d2d5b40282d2e78e20db1363bb7cc95bf9"
     },
     {
       "version": "20260930220426",
       "name": "20261001003000_security_hardening_medical_status_authz",
       "statement_count": 1,
-      "sql_length": 1964,
+      "byte_length": 1964,
       "sha256": "c07d82d2234bbf8317df25b51536dc2654c8c4c01360add1bc7b05fbd2a92b78"
     },
     {
       "version": "20260930220450",
       "name": "20261001004000_security_medical_slot_race_guard",
       "statement_count": 1,
-      "sql_length": 176,
+      "byte_length": 176,
       "sha256": "c0ee27e46caab4fb6e8b9b58b48ad43f4b751ba5e5222b4c487f587df47fc481"
     },
     {
       "version": "20261001113451",
       "name": "restore_authenticated_read_grants_notifications_marketing_projects",
       "statement_count": 1,
-      "sql_length": 195,
+      "byte_length": 195,
       "sha256": "e5124a8c2d8c077d004ba8de2822b4b30af363cfbab546123432d159b2a1581d"
     },
     {
       "version": "20261001163708",
       "name": "provider_onboarding_requests",
       "statement_count": 1,
-      "sql_length": 11047,
+      "byte_length": 11047,
       "sha256": "663bf2d0fd93677967af876c18e93634b753a770a36fb27434780fde9fcb7812"
     },
     {
       "version": "20261001164107",
       "name": "20261001090000_harden_provider_onboarding_authority",
       "statement_count": 1,
-      "sql_length": 3399,
+      "byte_length": 3399,
       "sha256": "85abcbee99d7ab60baad85aff3e864068eda5d4511b9a7e366e2ef052ffbb91d"
     },
     {
       "version": "20261001164118",
       "name": "harden_provider_onboarding_tenant_scope",
       "statement_count": 1,
-      "sql_length": 3227,
+      "byte_length": 3227,
       "sha256": "79bd034309a1b4313d11b474eeb5ecb00e1b7d5ad7725ef3ca83e8af0543cce6"
     },
     {
       "version": "20261001164222",
       "name": "grant_provider_onboarding_authenticated_insert",
       "statement_count": 1,
-      "sql_length": 170,
+      "byte_length": 170,
       "sha256": "1f8bbbe5984adfdea455ba105fea62c30a4c61b870fed7d7bab38f0e7bba47bf"
     },
     {
       "version": "20261001164327",
       "name": "20261001100000_lock_provider_onboarding_direct_writes",
       "statement_count": 1,
-      "sql_length": 168,
+      "byte_length": 168,
       "sha256": "6b4049d04f1c85c0c9f30fff0627dd0f6b0ace002599d3f7516563eecd2eb3af"
     },
     {
       "version": "20261001170235",
       "name": "provider_onboarding_service_role_rpc_grants",
       "statement_count": 1,
-      "sql_length": 427,
+      "byte_length": 427,
       "sha256": "989b3505245c3793a5f1a78556a6ff0491346a90b9547582051bafeb434c5cbb"
     },
     {
       "version": "20261001173122",
       "name": "provider_location_selector_public_read",
       "statement_count": 1,
-      "sql_length": 375,
+      "byte_length": 375,
       "sha256": "35222bd1d695ea3dee843328d069149cd331e119965a4d1a78732c9b8d06fe52"
     },
     {
       "version": "20261001173313",
       "name": "provider_location_center_baseline",
       "statement_count": 1,
-      "sql_length": 8325,
+      "byte_length": 10041,
       "sha256": "6e49bbca94019a3f3b23832db010df9dc885d11401c86f261c264f521b11bdf9"
     },
     {
       "version": "20261001173412",
       "name": "provider_location_center_policy",
       "statement_count": 1,
-      "sql_length": 375,
+      "byte_length": 375,
       "sha256": "72980646b81a85a6b0b931a8d7ec249639df384a81e806c42dbf9ecd81d58ea5"
     },
     {
       "version": "20261002044021",
       "name": "20261002090000_super_admin_platform_authority_reconciliation",
       "statement_count": 1,
-      "sql_length": 6527,
+      "byte_length": 6527,
       "sha256": "57dba5fc68c3f6cddd3c463a23209b853580b26304680d4c904089ab6eeae668"
     },
     {
       "version": "20261002073217",
       "name": "rc228_digital_page_products_orders",
       "statement_count": 1,
-      "sql_length": 4265,
+      "byte_length": 4634,
       "sha256": "ed562f1c304ea5ec8d9a5bb07a411f3df8ae3c048f1558c892c0face12fa984b"
     },
     {
       "version": "20261002073331",
       "name": "rc229_digital_page_payment_columns",
       "statement_count": 1,
-      "sql_length": 690,
+      "byte_length": 690,
       "sha256": "c064fc23ea6d044202cb8e9fc657f8b63e6666334ccb3202e5e3b5632cb0c910"
     },
     {
       "version": "20261002073419",
       "name": "rc230_digital_page_payment_events",
       "statement_count": 1,
-      "sql_length": 571,
+      "byte_length": 571,
       "sha256": "37d645d931d5e4575f4fd699db80b299f91103d605a21bcb8ce72630b504c1c4"
     },
     {
       "version": "20261002083009",
       "name": "fix_settlement_journal_posting_order",
       "statement_count": 1,
-      "sql_length": 6238,
+      "byte_length": 6238,
       "sha256": "c47ee150ebbbdb6dfcbbacabd6e1b6bdd7c59dd015c6f6f2b96735217f2dfb76"
     },
     {
       "version": "20261002090131",
       "name": "rc248_digital_page_content_publishing",
       "statement_count": 1,
-      "sql_length": 6868,
+      "byte_length": 6868,
       "sha256": "21385271a818d31f23d979e424b573df55ae28255b17bb0fc5d36635ce6fab1e"
     },
     {
       "version": "20261002094419",
       "name": "rc256_critical_fk_indexes",
       "statement_count": 1,
-      "sql_length": 1198,
+      "byte_length": 1198,
       "sha256": "8a506f0523943cf932b1decfcb2db2a0240272c3f26d32f222b8e5a592156766"
     },
     {
       "version": "20261002122425",
       "name": "rc258_centralized_server_rbac",
       "statement_count": 1,
-      "sql_length": 4766,
+      "byte_length": 4766,
       "sha256": "eec613ddf9c2e1861c66d65a69bcc3764f9402b20495de2c1f8032218476bdab"
     },
     {
       "version": "20261002122515",
       "name": "rc258_use_central_rbac_admin_ad",
       "statement_count": 1,
-      "sql_length": 961,
+      "byte_length": 961,
       "sha256": "089eb030f8342ca5c00509e0d5477c34134a40153b2f4848a415a313e7d55ea7"
     },
     {
       "version": "20261002142519",
       "name": "rc264_registration_review_audit_notifications",
       "statement_count": 1,
-      "sql_length": 4965,
+      "byte_length": 4965,
       "sha256": "592986eaa1950c86aaa855da91498981cfc94daa1d0987b4051b113a92d160d6"
     },
     {
       "version": "20261004003742",
       "name": "rc335_harden_targeted_ad_security_definer_search_path",
       "statement_count": 1,
-      "sql_length": 164,
+      "byte_length": 164,
       "sha256": "c86545dae63f42dc87678e025c251e205d55f392795f73ee2fb631ee21401c95"
     },
     {
       "version": "20261004003842",
       "name": "rc336_harden_authenticated_security_definer_search_paths",
       "statement_count": 1,
-      "sql_length": 897,
+      "byte_length": 897,
       "sha256": "81f624c6bbb0a3e852cc55263cbc74ee607a233fe2ecb31b9ea9d050aa028e40"
     },
     {
       "version": "20261004005819",
       "name": "rc339_seed_mantiqati_official_showcase",
       "statement_count": 1,
-      "sql_length": 17933,
+      "byte_length": 23281,
       "sha256": "c57491a737c62346f99c8799bf6ae354f649c9377f42aa599bf37f6b2f0b48de"
     },
     {
       "version": "20261004020758",
       "name": "rc344_platform_brand_overrides",
       "statement_count": 1,
-      "sql_length": 3084,
+      "byte_length": 3084,
       "sha256": "b1c6ef9268f1da9c5bca9108f8ab1c884d477db8153168585c7fe4edea9407d4"
     },
     {
       "version": "20261004020805",
       "name": "rc345_activity_logo_media_boundary",
       "statement_count": 1,
-      "sql_length": 1701,
+      "byte_length": 1701,
       "sha256": "330defe2d4127cf53b493601c48db0536c59015e869b7fb6d50ed66aee56adba"
     },
     {
       "version": "20261004020819",
       "name": "rc346_brand_asset_svg_support",
       "statement_count": 1,
-      "sql_length": 143,
+      "byte_length": 143,
       "sha256": "a16dbaaecb20ef3029c82f499062518553611f7687293e6fbd37e480b75b9376"
     },
     {
       "version": "20261004161942",
       "name": "rc367_align_sector_directory_27",
       "statement_count": 1,
-      "sql_length": 386,
+      "byte_length": 417,
       "sha256": "9a6eb4773925e0db510b997b9fb1f21219564e12d36a898ca3fe5f55b1fab409"
     },
     {
       "version": "20261005053703",
       "name": "rc368_complete_sector_categories_27",
       "statement_count": 1,
-      "sql_length": 464,
+      "byte_length": 495,
       "sha256": "224c25db88da6fab905db9e2d2b4aa0381e3c036f523d5c8fca071a62fe44d0b"
     },
     {
       "version": "20261006101048",
       "name": "rc_mantigo_production_completion_v1",
       "statement_count": 1,
-      "sql_length": 10634,
+      "byte_length": 10825,
       "sha256": "c754b42c9d8b4323713cc820b99bb25f2a65c17eeab0d4dab0683845c17b89e2"
     },
     {
       "version": "20261006101110",
       "name": "rc_mantigo_captain_read_contract_v1",
       "statement_count": 1,
-      "sql_length": 1914,
+      "byte_length": 1914,
       "sha256": "4986d47192c9a9adb4b12083f28615fa2bca7c99204de668e037d7563a85053c"
     },
     {
       "version": "20261006103016",
       "name": "mantigo_p0_security_audit_notification_hardening",
       "statement_count": 1,
-      "sql_length": 13991,
+      "byte_length": 14218,
       "sha256": "ac2ab5f2531afe37aa0387089d502f6804c164ec9778426b7295ac3ca01c10ee"
     },
     {
       "version": "20261006103232",
       "name": "mantigo_matching_idempotency_v1",
       "statement_count": 1,
-      "sql_length": 9150,
+      "byte_length": 9154,
       "sha256": "f50818a15fb13bb9fc59b240cefb928ba837d041316738deb402e8dc53e65f69"
     },
     {
       "version": "20261006121734",
       "name": "digital_page_fulfillment_publish_gate_v1",
       "statement_count": 1,
-      "sql_length": 5633,
+      "byte_length": 5633,
       "sha256": "a59eb685699248b661411eef6421bfef09e0b38b15ff8ea2c1bd8583fd5b66b6"
     },
     {
       "version": "20261006121907",
       "name": "mantigo_rating_immutability_v1",
       "statement_count": 1,
-      "sql_length": 1869,
+      "byte_length": 1869,
       "sha256": "74f746b7867a30ac252815758007c026a9ded2a2ccaebc70e6d7f5c389cd5dd6"
     },
     {
       "version": "20261006122111",
       "name": "mantigo_financial_config_rls_hardening_v1",
       "statement_count": 1,
-      "sql_length": 273,
+      "byte_length": 273,
       "sha256": "0301a87f385cdc8a3ff2e65e3854acbd917f8eb25ea4e59d4c53a2de37e9104a"
     },
     {
       "version": "20261006122809",
       "name": "mantigo_financial_config_explicit_deny_policy_v1",
       "statement_count": 1,
-      "sql_length": 322,
+      "byte_length": 322,
       "sha256": "a7939fa1d1ccdea93f5d46254c0145b265784d58056709f3bb575c5d5521c4e1"
     },
     {
       "version": "20261006122824",
       "name": "mantigo_financial_config_policy_cleanup_v1",
       "statement_count": 1,
-      "sql_length": 200,
+      "byte_length": 200,
       "sha256": "326e9e902dd060f646840e5f6cc79df84e135a0c419b6774c37eb748cbc73d87"
     },
     {
       "version": "20261006131243",
       "name": "mantigo_trip_reason_hardening_v1",
       "statement_count": 1,
-      "sql_length": 3200,
+      "byte_length": 3200,
       "sha256": "9803e9c9bfbfac5713976d2b62db5fca9c9023d9b53d965598e04aa73892ae27"
     },
     {
       "version": "20261006140601",
       "name": "mantigo_notification_lifecycle_v1",
       "statement_count": 1,
-      "sql_length": 8559,
+      "byte_length": 8685,
       "sha256": "4a7cd2b13f156e1e6f4f0971802ded9401ced5ae105cb0368abb1886feea3755"
     },
     {
       "version": "20261006140650",
       "name": "mantigo_stale_expiration_engine_v1",
       "statement_count": 1,
-      "sql_length": 2644,
+      "byte_length": 2710,
       "sha256": "012765b1ed9b229791977e4d6fbb0f0eb710a4a328c0b81719a633d5945a58bf"
     },
     {
       "version": "20261006141122",
       "name": "mantigo_trip_status_notification_merge_v1",
       "statement_count": 1,
-      "sql_length": 4628,
+      "byte_length": 4802,
       "sha256": "2c40d5355fd13ae3113465b6b7ca169f09c817ec685d92c057230896e0dd3751"
     },
     {
       "version": "20261006141819",
       "name": "mantigo_state_integrity_constraints_v1",
       "statement_count": 1,
-      "sql_length": 456,
+      "byte_length": 456,
       "sha256": "60d2a142a50bb660c845e3dffa85bf3a43faedf6d3d8789f51137abd1af6352f"
     },
     {
       "version": "20261006142022",
       "name": "mantigo_acceptance_integrity_trigger_v1",
       "statement_count": 1,
-      "sql_length": 1157,
+      "byte_length": 1157,
       "sha256": "2f94177c2e0559c7e26e44d5fc8b4b01a7114dcbb26e890093e79e654bc71ee5"
     },
     {
       "version": "20261006142337",
       "name": "mantigo_cancellation_reason_policy_v1",
       "statement_count": 1,
-      "sql_length": 4589,
+      "byte_length": 4763,
       "sha256": "254dc888dbab4b88e79b38be98d4b25fd7c64d5b6b5c74b71364811df038d8e5"
     },
     {
       "version": "20261006144647",
       "name": "mantigo_customer_tracking_and_finance_indexes_v1",
       "statement_count": 1,
-      "sql_length": 1756,
+      "byte_length": 1756,
       "sha256": "683fa66c708c5f38e6460861533ec9bd96157010dfec27cd98ade371c34c0330"
     },
     {
       "version": "20261006144733",
       "name": "mantigo_admin_dashboard_kpi_rpc_v1",
       "statement_count": 1,
-      "sql_length": 2065,
+      "byte_length": 2065,
       "sha256": "917f706d096869cfdbdd07748f94c0be1182aead44c36bd409767b18406665e1"
     },
     {
       "version": "20261006145156",
       "name": "commission_engine_idempotency_and_preview_v1",
       "statement_count": 1,
-      "sql_length": 1797,
+      "byte_length": 1797,
       "sha256": "dadd573bad9970c9b211df2b63abbd5f33eef54cb96af8639df652186eb437e8"
     },
     {
       "version": "20261006154605",
       "name": "mantigo_captain_earnings_dashboard_v2",
       "statement_count": 1,
-      "sql_length": 2606,
+      "byte_length": 2606,
       "sha256": "aaa2aa7f3cbff872a71aee6783d6fe7bb8b6fdee89229ec04dbc593517b0a280"
     },
     {
       "version": "20261006154704",
       "name": "mantigo_admin_financial_report_v1",
       "statement_count": 1,
-      "sql_length": 2173,
+      "byte_length": 2173,
       "sha256": "e064bedadb12fa751b27cc1f8c16c19c90d5fa1f3caee13d3ec93e0fc5bc36c9"
     },
     {
       "version": "20261006184441",
       "name": "mantigo_financial_config_rls_v1",
       "statement_count": 1,
-      "sql_length": 732,
+      "byte_length": 732,
       "sha256": "276bccac36181680747c6345142d66db976c29b7be0eb69180aeba9fe92f55f9"
     },
     {
       "version": "20261006212355",
       "name": "mantigo_abuse_rate_limits_v1",
       "statement_count": 1,
-      "sql_length": 3942,
+      "byte_length": 3942,
       "sha256": "295ed0ca4c16f2cdf14eec8f5aa02382634f3669329b91db81b2f85aa10ef3d4"
     },
     {
       "version": "20261006212705",
       "name": "mantigo_rate_limit_idempotency_compat_v1",
       "statement_count": 1,
-      "sql_length": 520,
+      "byte_length": 520,
       "sha256": "e7b3922b194a091ed3531b7e9cb2e7f71fa3abf0acfeae27dd379455ac7cba77"
     },
     {
       "version": "20261006213657",
       "name": "mantigo_legacy_rpc_boundary_hardening_v1",
       "statement_count": 1,
-      "sql_length": 1038,
+      "byte_length": 1038,
       "sha256": "b6c8de13eadb459b56f764b5f661c5a53d440f04d21a41051d279da80347b28b"
     },
     {
       "version": "20261006231828",
       "name": "reverse_bidding_server_authority_v1",
       "statement_count": 1,
-      "sql_length": 4343,
+      "byte_length": 4343,
       "sha256": "de30adf7d2e35cf19e746abf9a060b9f35db7a2c9009d9764114767740cce270"
     },
     {
       "version": "20261006233409",
       "name": "job_application_idempotency_v1",
       "statement_count": 1,
-      "sql_length": 122,
+      "byte_length": 122,
       "sha256": "c196c1fe3d594eb48d8059f8b8d16b55544cd82aec550ad664a881d42950eb3d"
     },
     {
       "version": "20261006235123",
       "name": "job_application_backend_submit_v1",
       "statement_count": 1,
-      "sql_length": 1955,
+      "byte_length": 1955,
       "sha256": "853bdeecf1b9bb5c65d3953104df86984894b81d52a8393320c230d35e0beb18"
     },
     {
       "version": "20261006235323",
       "name": "cleanup_duplicate_job_application_index_v1",
       "statement_count": 1,
-      "sql_length": 62,
+      "byte_length": 62,
       "sha256": "00b269e3fd1a077eb476e69f2ba49774d80d8fb52cbf12c3cff01555d3dc8965"
     },
     {
       "version": "20261007000102",
       "name": "rc340_live_security_boundary_assertions",
       "statement_count": 1,
-      "sql_length": 3639,
+      "byte_length": 3639,
       "sha256": "5dff3f1f4206854c9990758798b719102a865ea812934638f4794d8c6f1b99da"
     },
     {
       "version": "20261007000308",
       "name": "notification_read_server_authority_v1",
       "statement_count": 1,
-      "sql_length": 330,
+      "byte_length": 330,
       "sha256": "13f9da5a867014c96e36b77752de8348efd840ce643ca6297ec435868d394f02"
     },
     {
       "version": "20261007003432",
       "name": "digital_page_payment_intent_claim_boundary_v1",
       "statement_count": 1,
-      "sql_length": 4252,
+      "byte_length": 4252,
       "sha256": "516d88e87a002ef60c7335ce179f558d1f690b8048ac2350009b25583c0aa896"
     },
     {
       "version": "20261007003440",
       "name": "digital_page_payment_intent_claim_release_v1",
       "statement_count": 1,
-      "sql_length": 958,
+      "byte_length": 958,
       "sha256": "4e29d9d887f6364d29348c036a5507b43e2743e0ff89dcc07a053fdb9a805ae6"
     },
     {
       "version": "20261007011733",
       "name": "job_application_backend_submit_v1",
       "statement_count": 1,
-      "sql_length": 1912,
+      "byte_length": 1912,
       "sha256": "2b861be1d44c283bf9fabf640456cd8d173a319b01d82a9fa3118366f6c481c0"
     },
     {
       "version": "20261007011736",
       "name": "reverse_bidding_server_authority_v1",
       "statement_count": 1,
-      "sql_length": 1263,
+      "byte_length": 1263,
       "sha256": "1e68702c342ae45d585cf9de1bd1aec2a9cef4b5dd2abf4d8d4dc28ca902d13e"
     },
     {
       "version": "20261007011740",
       "name": "cleanup_duplicate_job_application_index_v1",
       "statement_count": 1,
-      "sql_length": 62,
+      "byte_length": 62,
       "sha256": "00b269e3fd1a077eb476e69f2ba49774d80d8fb52cbf12c3cff01555d3dc8965"
     },
     {
       "version": "20261007021723",
       "name": "education_request_server_authority_v1",
       "statement_count": 1,
-      "sql_length": 1911,
+      "byte_length": 1911,
       "sha256": "4f801f102251fbd8e717b8d4a9ec9fc7d37c1f3df638f667873ddcf4d2050025"
     },
     {
       "version": "20261007022318",
       "name": "remove_duplicate_mantigo_bids_index_v1",
       "statement_count": 1,
-      "sql_length": 57,
+      "byte_length": 57,
       "sha256": "380384dc7a791983ef6aa81897f0b418da3531f084d2eb81b0130fb81330b365"
     },
     {
       "version": "20261007064228",
       "name": "mantigo_rate_limit_internal_boundary_v1",
       "statement_count": 1,
-      "sql_length": 103,
+      "byte_length": 103,
       "sha256": "173f351c7cfe4a2801f754f10c14347761de74b82b7d483d0f0d487aa1f05447"
     },
     {
       "version": "20261007065754",
       "name": "harden_private_order_status_trigger_execute_v1",
       "statement_count": 1,
-      "sql_length": 110,
+      "byte_length": 110,
       "sha256": "f026f2af5010a320566fe4d70e8c2064f92ff22300b031670b66985bdeacd1d8"
     },
     {
       "version": "20261007223944",
       "name": "rc422_security_definer_caller_contract_v1",
       "statement_count": 1,
-      "sql_length": 996,
+      "byte_length": 996,
       "sha256": "fc2c37a81a5bf44780e7113c6a99682341def5c9fee5c97dd8cbd3b60fa82b10"
     },
     {
       "version": "20261008125422",
       "name": "rc423_convert_authenticated_guard_policies_to_restrictive",
       "statement_count": 1,
-      "sql_length": 2185,
+      "byte_length": 2185,
       "sha256": "e1b0a8f4d3f874986c17d10c8034cd528b48412211107b652dcd5785963dd5b2"
     },
     {
       "version": "20261008222845",
       "name": "rc424_atomic_digital_page_payment_webhook",
       "statement_count": 1,
-      "sql_length": 7208,
+      "byte_length": 7208,
       "sha256": "3ecbe576fd86855c235b66e7005a9af309e2ae9aac985fc1a154c9d8656e2dda"
     },
     {
       "version": "20261026092940",
       "name": "rc107_catalog_manager_business_branch_scope",
       "statement_count": 1,
-      "sql_length": 38156,
+      "byte_length": 38156,
       "sha256": "ccae381ec2cc7c14f86c5efc164236a5de1fba28d2afbadacd85913b1f9e8c3f"
     },
     {
       "version": "20261026123825",
       "name": "rc108_bizcatalog_platform_settings",
       "statement_count": 1,
-      "sql_length": 742,
+      "byte_length": 742,
       "sha256": "7f1c97e7a83f1b0ecb391577ec0d2f2e3fbb00710cb26997a621a2d518393f8a"
     },
     {
       "version": "20261026130450",
       "name": "rc109_bizcatalog_settings_service_policy",
       "statement_count": 1,
-      "sql_length": 430,
+      "byte_length": 430,
       "sha256": "9f1ad291cd9e74edd38fa7e24d2137977da3040e179d1df1048cb5633083518b"
     },
     {
       "version": "20261026133343",
       "name": "20261026133500_rc110_marketing_provider_profiles_service_read",
       "statement_count": 1,
-      "sql_length": 73,
+      "byte_length": 73,
       "sha256": "b319529072f3b470f51354330f12219ef630e60c8f9850482b42403c4fbcd310"
     },
     {
       "version": "20261026133751",
       "name": "20261026133700_rc111_catalog_service_read_grants",
       "statement_count": 1,
-      "sql_length": 192,
+      "byte_length": 192,
       "sha256": "ea32dc03ac987d6924f7390d4ff43cff5b2773e82f4e882c59d8af7c310150a6"
     },
     {
       "version": "20261026141029",
       "name": "rc112_remove_production_test_fixtures",
       "statement_count": 1,
-      "sql_length": 8887,
+      "byte_length": 8887,
       "sha256": "deb4544f33774c49bc0a3f906e948f56b8b6de6cd42dd69fe6ddb6b74ca8f716"
     },
     {
       "version": "20261027010135",
       "name": "add_qadam_alsaad_homewares_store_and_catalog",
       "statement_count": 1,
-      "sql_length": 5486,
+      "byte_length": 6194,
       "sha256": "673652f06dfc98fb234d6ceef215bf696c76f76527bdc4912d70fee5ed1cf629"
     },
     {
       "version": "20261027041411",
       "name": "mantiqatix_marketing_contact_details",
       "statement_count": 1,
-      "sql_length": 1114,
+      "byte_length": 1114,
       "sha256": "15e0e3904c058fc4ce19e8e8b518d4ee28382fa89cef5242b2324a0e1d89fe24"
     },
     {
       "version": "20261027041549",
       "name": "qadam_alsaad_restore_contact_fields",
       "statement_count": 1,
-      "sql_length": 1106,
+      "byte_length": 1198,
       "sha256": "1ddfc9094198066fcff1e234ab27f3e8a0a35cfd8c75983232664b491254ccde"
     },
     {
       "version": "20261027205405",
       "name": "catalog_pilot_owner_profile_repair",
       "statement_count": 1,
-      "sql_length": 10097,
+      "byte_length": 10242,
       "sha256": "02e21a7b1073a5d8b180e6624d310076342b8af832ab7294f4492cd54cb916ab"
     },
     {
       "version": "20261027223523",
       "name": "rc451_targeted_ads_search_path_forward_repair",
       "statement_count": 1,
-      "sql_length": 2462,
+      "byte_length": 2462,
       "sha256": "51eebb5cb5477fc8b5566adbbd6d60672008b0b64de98809b244676d45537524"
     },
     {
       "version": "20261028004433",
       "name": "catalog_platform_admin_delete_business",
       "statement_count": 1,
-      "sql_length": 4782,
+      "byte_length": 4782,
       "sha256": "c913a413cd94382633fecac5777e3985ef70ebe2de4ce0b45285e974feda9b1f"
     },
     {
       "version": "20261028004552",
       "name": "catalog_platform_admin_delete_business_fix",
       "statement_count": 1,
-      "sql_length": 4545,
+      "byte_length": 4545,
       "sha256": "cf9f3de8a0b16a57a5b9ed0ec08cc699db2c8ccc98cf2cfd0e2bbd38281b9160"
     },
     {
       "version": "20261028004623",
       "name": "catalog_platform_admin_delete_business_audit_id_fix",
       "statement_count": 1,
-      "sql_length": 4480,
+      "byte_length": 4480,
       "sha256": "015d3f72d62241a198f548d347be64b2c370993676e8445d75ae487148e17f7a"
     },
     {
       "version": "20261028045414",
       "name": "catalog_platform_admin_delete_security_definer",
       "statement_count": 1,
-      "sql_length": 414,
+      "byte_length": 414,
       "sha256": "63ae7b15225e9f7b74cfb9ca43c824ea9bbe32d18816fd160459c24c41a2d5bf"
     },
     {
       "version": "20261028050134",
       "name": "catalog_platform_admin_delete_least_privilege",
       "statement_count": 1,
-      "sql_length": 1024,
+      "byte_length": 1024,
       "sha256": "c61b05c96bdf5e2477a0cd4cb4562d39db908e206f57035fdc1a48a84b4738d0"
     },
     {
       "version": "20261028093854",
       "name": "20261028100000_rc452_flexible_commission_rule_drafts",
       "statement_count": 1,
-      "sql_length": 17425,
+      "byte_length": 17425,
       "sha256": "75709655f175cb46d6fdc1168a53f812150f4eb07cd8be853bd022a0a525c89d"
     },
     {
       "version": "20261028103744",
       "name": "20261028102500_rc455_commission_draft_preview",
       "statement_count": 1,
-      "sql_length": 6374,
+      "byte_length": 6374,
       "sha256": "ad229367f1524750429801f7f4fe90421dbbd7dc28e58df007e5278f3d13014f"
     },
     {
       "version": "20261028105500",
       "name": "20261028110000_rc456_commission_resolution_preview",
       "statement_count": 1,
-      "sql_length": 7448,
+      "byte_length": 7448,
       "sha256": "cbf882b9c69992407e8f4afeb499789f09908f47265d731640377d3714e9b718"
     },
     {
       "version": "20261028112112",
       "name": "auto_assign_unowned_businesses_to_catalog_owner",
       "statement_count": 1,
-      "sql_length": 1982,
+      "byte_length": 1982,
       "sha256": "05702b97ac2a57842752d495ccc45b830033a39086862e93949abc82a501f1f5"
     },
     {
       "version": "20261029041815",
       "name": "professional_dashboard_dependencies_forward_repair",
       "statement_count": 1,
-      "sql_length": 83324,
+      "byte_length": 83324,
       "sha256": "2b2c49ec113872d64bc4a1838e1161283df54a1063f1abd4860ff0a994be3ce5"
     },
     {
       "version": "20261029051004",
       "name": "public_directory_listings_and_claim_requests",
       "statement_count": 1,
-      "sql_length": 4761,
+      "byte_length": 4778,
       "sha256": "939429facd1582a7f9b29fa7bc5e3676604629afa03ebda81d2503b21301f54d"
     },
     {
       "version": "20261029053207",
       "name": "directory_outreach_subscription_tracking",
       "statement_count": 1,
-      "sql_length": 983,
+      "byte_length": 983,
       "sha256": "d5ad55bdfdb12238efa3cc7725c61b737af29da69741f220cbf812b553820918"
     },
     {
       "version": "20261029054256",
       "name": "directory_listings_taxonomy_integration",
       "statement_count": 1,
-      "sql_length": 3596,
+      "byte_length": 3992,
       "sha256": "824fd76ef516574ae27f38e469e3adff4e7b222611a4a18c8cdf2a77e7782554"
     },
     {
       "version": "20261029083845",
       "name": "require_phone_for_published_directory_listings",
       "statement_count": 1,
-      "sql_length": 253,
+      "byte_length": 253,
       "sha256": "5f4156a7817380765f9a4adb7cd8170f133ea291b3fe7ebf7de24b61a189c7d0"
     },
     {
       "version": "20261101140105",
       "name": "directory_source_permission_evidence",
       "statement_count": 1,
-      "sql_length": 3558,
+      "byte_length": 3558,
       "sha256": "1e514d424abe130ee9c276e17b9c52392459db60ff2eab985248b059024e5b8b"
     },
     {
       "version": "20261110150618",
       "name": "revoke_public_execute_from_trigger_functions",
       "statement_count": 1,
-      "sql_length": 374,
+      "byte_length": 374,
       "sha256": "b462abcd9205345901c389102992d9ee31aa6d293a5e7bb5e9f6114f0f43afed"
     },
     {
       "version": "20261128070726",
       "name": "mnty_catalog_media_library_retention",
       "statement_count": 1,
-      "sql_length": 5314,
+      "byte_length": 5314,
       "sha256": "c8dc028ee8280ee492c321fa63b323d4f7423648b05489535a93794afc90d6bf"
     },
     {
       "version": "20261128070924",
       "name": "optimize_catalog_media_reference_scan",
       "statement_count": 1,
-      "sql_length": 3544,
+      "byte_length": 3544,
       "sha256": "a39bc4f400f3b806355c9ad4951202ee2037f28ed81d73f13474c6223af0957e"
     },
     {
       "version": "20261128071208",
       "name": "include_all_text_catalog_media_references",
       "statement_count": 1,
-      "sql_length": 3225,
+      "byte_length": 3225,
       "sha256": "b91cdea2e2f7c1a68f94f2a8043bc4b189f13f2dbf2bce208fa43db7fa5edc9e"
     },
     {
       "version": "20261128075601",
       "name": "start_media_retention_on_unreferenced_date",
       "statement_count": 1,
-      "sql_length": 11288,
+      "byte_length": 11288,
       "sha256": "220b4fdcaf643115cc540d01f99a3b6676a58243c23b41692c99719eee48fd75"
     },
     {
       "version": "20261128075604",
       "name": "resume_catalog_media_cleanup_after_safe_retention",
       "statement_count": 1,
-      "sql_length": 463,
+      "byte_length": 463,
       "sha256": "45e74c1a47317051ce02ca6ccdb998999dd6efe6049890a587ab60e06dcb4b0b"
     },
     {
       "version": "20261130214332",
       "name": "rc928_catalog_profile_promotional_gallery_atomic_write",
       "statement_count": 1,
-      "sql_length": 9099,
+      "byte_length": 9099,
       "sha256": "ea74437c1b219d8ab496faf219ca70e83c4861df7049e1e344eb4f5d3939cdf0"
     },
     {
       "version": "20261130214439",
       "name": "rc929_orders_confirmed_auth_claim_guard",
       "statement_count": 1,
-      "sql_length": 4262,
+      "byte_length": 4262,
       "sha256": "8ae5d21630f3f604527c12ffffe494eb815e54b53e48c1ee115965a8354a0f4e"
     },
     {
       "version": "20261202232634",
       "name": "catalog_price_scope_version_lock",
       "statement_count": 1,
-      "sql_length": 3801,
+      "byte_length": 3801,
       "sha256": "45ff2d24f8a594891fb9272f0bfd7f1a9299a80eb44000482b75472157e29903"
     },
     {
       "version": "20261203032811",
       "name": "grant_authenticated_order_backend_rpcs",
       "statement_count": 1,
-      "sql_length": 788,
+      "byte_length": 788,
       "sha256": "c0b4469abc147f216f6d397ec382fef57170ad99d37a27dcbc020327167f35b8"
     },
     {
       "version": "20261203033659",
       "name": "enforce_branch_scope_on_order_status_updates",
       "statement_count": 1,
-      "sql_length": 3248,
+      "byte_length": 3248,
       "sha256": "3f533c92d3f7a67979d0a5c9bd3a39ccfd18e8954ff56d710576e5771d67d299"
     },
     {
       "version": "20261203033921",
       "name": "honor_order_update_membership_permissions",
       "statement_count": 1,
-      "sql_length": 3663,
+      "byte_length": 3663,
       "sha256": "91e403187999f4d4196d6df8b16a54d39f8bd5c171d10ace44affea7ab4d6bf8"
     },
     {
       "version": "20261203034849",
       "name": "honor_read_only_order_membership_permissions",
       "statement_count": 1,
-      "sql_length": 3746,
+      "byte_length": 3746,
       "sha256": "8f0286c33a8149972a096b7a9261c8b20aee662b253b9609796164b94edf2124"
     },
     {
       "version": "20261203034936",
       "name": "enforce_array_order_module_write_permissions",
       "statement_count": 1,
-      "sql_length": 4062,
+      "byte_length": 4062,
       "sha256": "2fccf1c1690bedb5f169019891de739d8166257117aeb1e4768524e1efcda1f0"
     },
     {
       "version": "20261203035112",
       "name": "require_explicit_order_module_write_permission",
       "statement_count": 1,
-      "sql_length": 4682,
+      "byte_length": 4682,
       "sha256": "ab98d4eb74c02094d53f1dc8ee65e639975daf3b2492d8dd0aec3f585d30d194"
     },
     {
       "version": "20261203035132",
       "name": "restrict_customer_order_cancellation_to_pending",
       "statement_count": 1,
-      "sql_length": 3303,
+      "byte_length": 3303,
       "sha256": "ef6c009c2221408cc29d81723519a453995f1b5650f8cb7e11fe5f1a276a3029"
     },
     {
       "version": "20261203040253",
       "name": "harden_authenticated_order_rpc_public_catalog_guards",
       "statement_count": 1,
-      "sql_length": 11594,
+      "byte_length": 11594,
       "sha256": "fe7199fe20c14d6897af20d934c59512244e742996cfe0c94dbcb4d0549e7cd9"
     },
     {
       "version": "20261203195838",
       "name": "platform_admin_registry_boolean_guard",
       "statement_count": 1,
-      "sql_length": 1017,
+      "byte_length": 1017,
       "sha256": "b2caf577d1f34bddf8fe66677d8ec79bcdae88fbba3f18396e3ebb2626d255a0"
     },
     {
       "version": "20261203195847",
       "name": "platform_admin_helper_registry_only",
       "statement_count": 1,
-      "sql_length": 951,
+      "byte_length": 951,
       "sha256": "cf6905452b0c360b7d6d69aa5ad11a431a53cf47b51ce22f5c647d46da9a8806"
     }
   ]
