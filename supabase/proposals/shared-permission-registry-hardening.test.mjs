@@ -34,6 +34,16 @@ test("mnty_can uses the private registry for platform-root and excludes tenant S
   assert.match(section, /REVOKE ALL ON FUNCTION public\.mnty_can[\s\S]*FROM anon/);
 });
 
+test("all existing non-root tenant role mappings remain present", () => {
+  const section = sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.mnty_can("));
+  for (const role of [
+    "OWNER", "BUSINESS_OWNER", "ADMIN", "MANAGER", "FINANCE_MANAGER",
+    "SERVICE_PROVIDER", "STAFF", "SUPPORT_MANAGER", "SUPPORT", "EMPLOYEE", "CUSTOMER",
+  ]) {
+    assert.ok(section.includes("when '" + role + "' then"), "missing permission mapping for " + role);
+  }
+});
+
 test("both function definitions terminate correctly", () => {
   assert.match(sql, /mnty_active_membership[\s\S]*\$function\$;[\s\S]*mnty_can[\s\S]*\$function\$;/);
 });
