@@ -1,7 +1,7 @@
 # Public Directory Testing
 
 ## Automated coverage present
-`src/lib/publicPagesDirectory.test.ts` covers the public payload contract, publication eligibility, contact-consent gating, branch selection, share URL construction, coordinate consent, distance sorting, public price visibility, search corpus construction, token matching, Arabic normalization, launch flags and public-text sanitization.
+`src/lib/publicPagesDirectory.test.ts` covers the public payload contract, publication eligibility, contact-consent gating, branch selection, share URL construction, coordinate consent, distance sorting, public price visibility, search corpus construction, token matching, Arabic normalization (including Quranic annotation marks), launch flags and public-text sanitization.
 
 ## Latest known CI evidence
 An earlier CI attempt reported 20/21 tests passing in this file. The failing assertion expected a contiguous category phrase, while the actual normalized corpus contained a duplicated category token before the phrase. The assertion was corrected to test stable tokens and the remaining phrase independently. That correction is on the active feature branch.
