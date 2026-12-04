@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const source = await readFile(new URL("./index.ts", import.meta.url), "utf8");
+assert.match(source,/admin\.rpc\("process_verified_mantigo_payment_backend"/);
+assert.match(source,/p_signature_verified:true/);
+assert.match(source,/p_amount:amount/);
+assert.match(source,/p_currency:currency/);
+assert.doesNotMatch(source,/from\("payment_provider_events"\)\.insert\([\s\S]{0,500}MANTIGO_RIDE_PAYMENT/);
+assert.doesNotMatch(source,/from\("mantigo_financial_ledger"\)\.update\([\s\S]{0,400}payment_status:nextStatus/);
+assert.match(source,/result\.idempotent===true/);
+assert.match(source,/result\.already_final===true/);
+console.log("PAYMOB_WEBHOOK_MANTIGO_ATOMIC_CALL=PASS");

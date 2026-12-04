@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const source=await readFile(new URL("./index.ts",import.meta.url),"utf8");
+assert.match(source,/SUPABASE_ANON_KEY.*SUPABASE_PUBLISHABLE_KEY/);
+assert.match(source,/global:\{headers:\{Authorization:h\}\}/);
+assert.match(source,/userClient\.auth\.getUser\(\)/);
+assert.match(source,/userClient\.rpc\("post_financial_journal_backend"/);
+assert.doesNotMatch(source,/admin\.rpc\("post_financial_journal_backend"/);
+assert.doesNotMatch(source,/SUPABASE_SERVICE_ROLE_KEY/);
+console.log("POST_FINANCIAL_JOURNAL_USER_CONTEXT=PASS");

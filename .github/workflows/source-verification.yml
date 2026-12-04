@@ -130,6 +130,9 @@ jobs:
 
       - name: Test strict catalog platform-root authorization
         run: node --test supabase/functions/catalog-admin/_shared/platform-root.test.mjs
+      - name: Test catalogue branch membership scope
+        run: node --test supabase/functions/catalog-admin/_shared/branch-scope.test.mjs
+
 
       - name: Type-check isolated DEMO public catalog Edge Function
         run: deno check --node-modules-dir=auto --no-lock supabase/functions/demo-public-catalog/index.ts
@@ -160,6 +163,31 @@ jobs:
 
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
+
+      - name: Test MantiGO Paymob atomic payment SQL proposal
+        run: node --test supabase/proposals/mantigo-paymob-atomic-payment.test.mjs
+      - name: Test Paymob webhook MantiGO atomic RPC integration
+        run: node --test supabase/functions/paymob-webhook/authorization.test.mjs
+      - name: Type-check Paymob webhook Edge Function
+        run: deno check --no-lock supabase/functions/paymob-webhook/index.ts
+      - name: Test MantiGO payment intent persistence guard
+        run: node --test supabase/functions/mantigo-payment-intent/authorization.test.mjs
+      - name: Type-check MantiGO payment intent Edge Function
+        run: deno check --no-lock supabase/functions/mantigo-payment-intent/index.ts
+      - name: Test financial journal authenticated RPC context
+        run: node --test supabase/functions/financial-journal/authorization.test.mjs
+      - name: Test settlement create authenticated RPC context
+        run: node --test supabase/functions/settlement-create/authorization.test.mjs
+      - name: Test financial RPC authenticated execution ACL proposal
+        run: node --test supabase/proposals/financial-rpc-authenticated-execution.test.mjs
+      - name: Type-check financial journal Edge Function
+        run: deno check --no-lock supabase/functions/financial-journal/index.ts
+      - name: Type-check settlement create Edge Function
+        run: deno check --no-lock supabase/functions/settlement-create/index.ts
+      - name: Test post financial journal authenticated RPC context
+        run: node --test supabase/functions/post-financial-journal/authorization.test.mjs
+      - name: Type-check post financial journal Edge Function
+        run: deno check --no-lock supabase/functions/post-financial-journal/index.ts
 
       - name: Test catalog platform admin registry authorization
         run: node --test supabase/functions/catalog-platform-admin/authorization.test.mjs
@@ -200,6 +228,14 @@ jobs:
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+      - name: Test catalogue RPC platform-root authorization proposal
+        run: node --test supabase/proposals/catalog-rpc-platform-root-authorization.test.mjs
+      - name: Test disabled combined item-price action remains fail-closed
+        run: node --test supabase/functions/catalog-admin/authorization.test.mjs
+      - name: Test default business owner trigger retirement proposal
+        run: node --test supabase/proposals/business-default-owner-trigger-retirement.test.mjs
+      - name: Test MantiGO customer financial metadata redaction
+        run: node --test supabase/proposals/mantigo-customer-financial-metadata-redaction.test.mjs
       - name: Test financial RPC search_path hardening proposal
         run: node --test supabase/proposals/financial-rpc-search-path-hardening.test.mjs
       - name: Test Production migration source version alignment
@@ -231,6 +267,9 @@ jobs:
 
       - name: Type-check P5 purchase-order lookup Edge Function
         run: deno check --no-lock supabase/functions/erp-purchase-order-lookups/index.ts
+
+      - name: Test shared permission registry hardening proposal
+        run: node --test supabase/proposals/shared-permission-registry-hardening.test.mjs
 
       - name: TypeScript validation
         run: npm run lint
