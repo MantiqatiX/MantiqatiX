@@ -51,7 +51,7 @@ test("purchase-order detail checks exact PO tenant/business and membership branc
 test("purchase-order detail returns header, line items, and receipt history", () => {
   assert.match(detail, /FROM public\.erp_purchase_order_items poi/);
   assert.match(detail, /FROM public\.erp_purchase_receipts r/);
-  assert.match(detail, /'order', to_jsonb\(v_po\), 'items', v_items, 'receipts', v_receipts/);
+  assert.match(detail, /'order', to_jsonb\(v_po\), 'items', v_items, 'receipts', v_receipts, 'events', v_events/);
 });
 
 test("read RPCs are granted only to authenticated callers", () => {
