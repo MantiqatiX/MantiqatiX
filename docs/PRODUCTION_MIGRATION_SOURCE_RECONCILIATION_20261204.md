@@ -22,7 +22,7 @@ All 328 migration files were reconstructed from the exact Production ledger reco
 
 - Filename: `<version>_<name>.sql`, using the exact remote version/name pair.
 - File content: the ordered `statements[]` payload joined with two LF characters.
-- Each statement string is preserved verbatim and in ledger order.
+- Each statement string is preserved verbatim and in ledger order. Historical comments are retained exactly as recorded, even when a comment refers to an earlier local filename; no historical SQL payload is rewritten to cosmetically repair comments.
 - `supabase/migrations/production-ledger-recovery-manifest.json` records the 328 version/name pairs, statement counts, reconstructed file lengths, and SHA-256 digests.
 
 This recovers the eight missing order-permission migrations as well as the 317 earlier records. It also normalizes the three already tracked 14-digit recent migrations to the recorded ledger statement payloads.
