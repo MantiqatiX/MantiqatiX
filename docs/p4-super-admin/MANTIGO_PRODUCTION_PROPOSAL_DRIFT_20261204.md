@@ -70,3 +70,15 @@ No Production migration, function, grant, or data change was made during this re
 - Isolated database tests: not yet run.
 - Production remediation: not applied.
 - Release decision: **blocked pending migration reconciliation and isolated tests**.
+
+## Additional runtime schema defect — financial report
+
+The live `get_mantigo_admin_financial_report_backend` definition and the original repository proposal both referenced `mantigo_financial_ledger.amount` and `captain_amount`. A read-only Production schema query confirms those columns do not exist. The live ledger uses `gross_amount`, `commission_amount`, and `captain_net_amount`.
+
+Consequently, the current financial-report RPC is expected to fail when its PL/pgSQL query is first executed with an undefined-column error; the authorization-only proposal would have preserved that defect. The proposal has now been corrected on the P4 branch to use:
+- `gross_amount` for gross and paid amounts;
+- `commission_amount` for commission;
+- `captain_net_amount` for settled and unsettled captain amounts.
+
+A static regression assertion was added to `mantigo-global-admin-guards.test.mjs` to reject the stale column names. This is still proposal-only. Before promotion, run the report in isolated staging against seeded ledger rows and reconcile every returned total with direct aggregate queries.
+
