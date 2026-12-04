@@ -70,6 +70,14 @@ Deno.serve(async (req:Request)=>{
     let body:any;try{body=JSON.parse(boundedBody.text);}catch{return json(origin,{error:"INVALID_JSON"},400);}
     if(!body||typeof body!=="object"||Array.isArray(body))return json(origin,{error:"INVALID_BODY"},400);
     const action=clean((body as any).action,40).toUpperCase();
+    const configuredTenantIds=[...new Set((Deno.env.get("PLATFORM_ADMIN_TENANT_ALLOWLIST")||"").split(",").map(value=>value.trim()).filter(Boolean))];
+    if(!configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_NOT_CONFIGURED"},503);
+    const {data:tenantRows,error:tenantError}=await service.from("tenants").select("id,name,code,status,settings")
+      .in("id",configuredTenantIds).eq("status","ACTIVE").limit(100);
+    if(tenantError)throw new Error("TENANT_DIRECTORY_UNAVAILABLE");
+    if((tenantRows||[]).length!==configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
+    if((tenantRows||[]).some((tenant:any)=>isTestTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
+    const tenantIds=(tenantRows||[]).map((tenant:any)=>String(tenant.id));
     // Privileged writes must call registry-guarded SECURITY DEFINER RPCs; never mutate tables here.
     if(action==="MANAGE_BUSINESS"){
       const parsed=parseBusinessAdminCommand(body);
@@ -78,6 +86,10 @@ Deno.serve(async (req:Request)=>{
         return json(origin,{error:code},400);
       }
       const {businessId,businessAction,name}=parsed.value;
+      const {data:targetBusiness,error:targetBusinessError}=await service.from("businesses").select("id")
+        .eq("id",businessId).in("tenant_id",tenantIds).maybeSingle();
+      if(targetBusinessError)throw new Error("BUSINESS_DIRECTORY_UNAVAILABLE");
+      if(!targetBusiness)return json(origin,{error:"BUSINESS_NOT_FOUND"},404);
       const {data,error}=await actorClient.rpc("mnty_platform_admin_manage_business",{
         p_business_id:businessId,p_name:name,p_settings:null,p_action:businessAction,
       });
@@ -90,14 +102,7 @@ Deno.serve(async (req:Request)=>{
       return json(origin,{business:data});
     }
     const page=boundedPage((body as any).page),pageSize=25,from=(page-1)*pageSize;
-    const configuredTenantIds=[...new Set((Deno.env.get("PLATFORM_ADMIN_TENANT_ALLOWLIST")||"").split(",").map(value=>value.trim()).filter(Boolean))];
-    if(!configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_NOT_CONFIGURED"},503);
-    const {data:tenantRows,error:tenantError}=await service.from("tenants").select("id,name,code,status,settings")
-      .in("id",configuredTenantIds).eq("status","ACTIVE").limit(100);
-    if(tenantError)throw new Error("TENANT_DIRECTORY_UNAVAILABLE");
-    if((tenantRows||[]).length!==configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
-    if((tenantRows||[]).some((tenant:any)=>isTestTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
-    const tenantIds=(tenantRows||[]).map((tenant:any)=>String(tenant.id));
+
     const {data:businessRows,error:businessError}=await service.from("businesses").select("id").in("tenant_id",tenantIds).limit(5000);
     if(businessError)throw new Error("BUSINESS_DIRECTORY_UNAVAILABLE");
     const businessIds=(businessRows||[]).map((r:any)=>String(r.id)).filter(Boolean);
