@@ -30,6 +30,7 @@ These Edge Function source changes are not deployed.
 3. `supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.sql`
 4. `supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.sql`
 5. `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
+6. `supabase/proposals/P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.sql`
 6. `supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.sql`
 
 The RLS proposal adds restrictive business/branch policies without removing existing base policies, preserves public official-showcase reads, scopes business credit records, and limits wallet visibility to platform admins or tenant-wide financial administrators. Wallet business/customer/partner ownership remains a separate release gate because the live schema has no verified owner_id mapping.
@@ -46,7 +47,7 @@ The platform helper proposal makes the legacy `public.is_platform_admin()` helpe
 
 The catalogue ACL proposal revokes PUBLIC, anon and authenticated execution on the combined item+price SECURITY DEFINER RPC while its Edge Function action remains release-gated.
 
-All six SQL files are under `supabase/proposals/`, not the migration directory. None has been applied.
+All six SQL files are under `supabase/proposals/`, not the migration directory. None has been persistently applied. The RLS scope and provider activation-order proposals have been tested only inside rolled-back DEMO transactions; no Production DDL was executed.
 
 ## Deliberately not changed
 
@@ -57,7 +58,7 @@ All six SQL files are under `supabase/proposals/`, not the migration directory. 
 
 ## Remaining implementation
 
-- Reconcile and test all six SQL proposals on staging.
+- Reconcile Production (328 migrations) with DEMO (17 migrations) and complete staging tests for all six SQL proposals.
 - Resolve remaining catalogue RPC platform-root checks.
 - Confirm callers and service-role grants for the combined item+price RPC before applying its revoke proposal.
 - Define wallet owner-type scope before wallet accounts/transactions are populated; business-scoped finance is intentionally denied pending that contract.
