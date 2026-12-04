@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const sql = await readFile(new URL("./P3_EMPLOYEE_LEGAL_CONSENT_IDEMPOTENT_RPC.sql", import.meta.url), "utf8");
+
+test("proposal is explicitly review-only and does not mutate production", () => {
+  assert.match(sql, /REVIEW PROPOSAL ONLY/);
+  assert.match(sql, /NOT A SUPABASE MIGRATION/);
+});
+
+test("serializes concurrent acceptance attempts on user/document/version", () => {
+  assert.match(sql, /pg_advisory_xact_lock/);
+  assert.match(sql, /hashtextextended/);
+  assert.match(sql, /p_user_id::text \|\| ':' \|\| p_document_id::text \|\| ':' \|\| p_document_version_id::text/);
+});
+
+test("revalidates confirmed identity and eligible employee roster", () => {
+  assert.match(sql, /email_confirmed_at IS NOT NULL/);
+  assert.match(sql, /email/);
+  assert.match(sql, /business_id = p_business_id/);
+  assert.match(sql, /upper\(e\.status\) IN \('INVITED', 'ACTIVE'\)/);
+  assert.match(sql, /e\.user_id IS NULL OR e\.user_id = p_user_id/);
+  assert.match(sql, /FOR SHARE/);
+});
+
+test("revalidates current effective employee agreement and content hash", () => {
+  assert.match(sql, /legal_effective_version/);
+  assert.match(sql, /EMPLOYEE_ACTIVATION/);
+  assert.match(sql, /target_audience/);
+  assert.match(sql, /content_hash/);
+  assert.match(sql, /FOR SHARE OF d, v/);
+  assert.match(sql, /LEGAL_VERSION_NOT_CURRENT/);
+});
+
+test("returns existing acceptance without writing duplicate consent or audit rows", () => {
+  assert.match(sql, /already_accepted/);
+  assert.match(sql, /SELECT c\.id, c\.content_hash, c\.consented_at/);
+  const existingBranch = sql.slice(sql.indexOf("IF FOUND THEN"), sql.indexOf("INSERT INTO public.user_consents"));
+  assert.doesNotMatch(existingBranch, /INSERT INTO/);
+});
+
+test("writes a consent and corresponding audit record only for a first acceptance", () => {
+  assert.match(sql, /INSERT INTO public\.user_consents/);
+  assert.match(sql, /INSERT INTO public\.consent_audit_log/);
+  assert.match(sql, /extensions\.digest/);
+  assert.match(sql, /'CONSENT_RECORDED'/);
+});
+
+test("limits execution to service_role", () => {
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.record_employee_legal_consent_idempotent/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.record_employee_legal_consent_idempotent/);
+  assert.match(sql, /TO service_role/);
+});
