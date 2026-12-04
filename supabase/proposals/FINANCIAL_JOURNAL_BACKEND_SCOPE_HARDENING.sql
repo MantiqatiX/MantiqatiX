@@ -32,6 +32,7 @@ DECLARE
  v_existing_line_count integer := 0;
  v_matching_line_count integer := 0;
  v_existing_ledger_count integer := 0;
+ v_posted_count integer := 0;
 BEGIN
  IF p_user_id IS NULL OR p_user_id IS DISTINCT FROM auth.uid()
     OR (auth.jwt()->>'is_anonymous') IS DISTINCT FROM 'false' THEN
@@ -173,7 +174,7 @@ BEGIN
  )
  VALUES(
    v_id,v_tenant,v_organization_id,v_business_id,v_branch_id,v_entry_number,v_reference_type,v_reference_id,
-   v_description,'POSTED',v_total_debit,v_total_credit,v_entry_date,pg_catalog.now(),p_user_id
+   v_description,'DRAFT',v_total_debit,v_total_credit,v_entry_date,NULL,p_user_id
  );
 
  FOR v_line,v_line_ordinality IN
@@ -189,15 +190,17 @@ BEGIN
    );
  END LOOP;
 
- INSERT INTO public.general_ledger(
-   id,tenant_id,business_id,journal_entry_id,journal_line_id,account_id,debit,credit,running_balance,entry_date,posted_at
- )
- SELECT
-   pg_catalog.gen_random_uuid()::text,v_tenant,je.business_id,je.id,jel.id,jel.account_id,
-   jel.debit,jel.credit,jel.debit-jel.credit,je.entry_date,pg_catalog.now()
- FROM public.journal_entries je
- JOIN public.journal_entry_lines jel ON jel.journal_entry_id=je.id
- WHERE je.id=v_id;
+ -- The live BEFORE trigger validates POSTED entries against their lines; the AFTER
+ -- trigger writes general_ledger. Insert DRAFT, insert lines, then transition once.
+ UPDATE public.journal_entries
+ SET status='POSTED'
+ WHERE id=v_id AND tenant_id=v_tenant AND created_by=p_user_id AND status='DRAFT';
+ GET DIAGNOSTICS v_posted_count = ROW_COUNT;
+ IF v_posted_count<>1 THEN RAISE EXCEPTION 'JOURNAL_POST_STATE_TRANSITION_FAILED'; END IF;
+
+ SELECT pg_catalog.count(*) INTO v_existing_ledger_count
+ FROM public.general_ledger gl WHERE gl.journal_entry_id=v_id;
+ IF v_existing_ledger_count<>v_line_count THEN RAISE EXCEPTION 'GENERAL_LEDGER_POST_FAILED'; END IF;
 
  RETURN pg_catalog.jsonb_build_object('id',v_id,'status','POSTED','line_count',v_line_count,'idempotent',false);
 END;
