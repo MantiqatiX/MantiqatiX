@@ -55,4 +55,5 @@ test("financial report matches the live MantiGO ledger column contract",()=>{
  assert.match(f,/sum\(l\.commission_amount\)/);
  assert.match(f,/sum\(l\.captain_net_amount\)/);
  assert.doesNotMatch(f,/\bl\.(?:amount|captain_amount)\b/);
+ assert.match(f,/INVALID_FINANCIAL_REPORT_RANGE/);
 });
