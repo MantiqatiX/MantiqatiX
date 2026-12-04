@@ -1,15 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import * as tsModule from 'typescript';
-const ts = tsModule.default ?? tsModule;
+import { resolvePurchaseOrderAccess, isPurchaseOrderApprover, isPurchaseOrderApprovalPending } from './purchaseOrderAccess.ts';
+import { invokePurchaseOrderFunction } from './purchaseOrdersClient.ts';
 const root = new URL('./', import.meta.url);
-async function loadTs(file) {
-  const source = await readFile(new URL(file, root), 'utf8');
-  const js = ts.transpile(source, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
-  return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
-}
-const [{ resolvePurchaseOrderAccess, isPurchaseOrderApprover, isPurchaseOrderApprovalPending }, { invokePurchaseOrderFunction }] = await Promise.all([loadTs('purchaseOrderAccess.ts'), loadTs('purchaseOrdersClient.ts')]);
 test('platform-only role cannot pass business-scoped PO access', () => {
   assert.deepEqual(resolvePurchaseOrderAccess({ supabaseMembershipStatus: 'loaded', supabaseMemberships: [{ membershipId: 'p', tenantId: 't', role: 'SUPER_ADMIN' }] }, 'b'), { ok: false, reason: 'missing_business_membership' });
 });
