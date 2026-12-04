@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, matchesPublicDirectorySearch, normalizePublicDirectorySearchText, sortPublicDirectoryByDistance } from './publicPagesDirectory';
+import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, matchesNormalizedPublicDirectorySearchText, matchesPublicDirectorySearch, normalizePublicDirectorySearchText, sortPublicDirectoryByDistance } from './publicPagesDirectory';
 import { selectPublicBranch } from '../../supabase/functions/public-catalog-directory/_shared/public-branch-selection.mjs';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
@@ -206,6 +206,7 @@ test('matches all normalized search tokens in any order, including branch names'
     prices: [],
   }]));
   assert.equal(matchesPublicDirectorySearch(business, 'الفرع الرئيسي قهوة'), true);
+  assert.equal(matchesNormalizedPublicDirectorySearchText(buildPublicDirectorySearchText(business), 'الفرع الرئيسي قهوة'), true);
   assert.equal(matchesPublicDirectorySearch(business, 'قهوه الرئيسي الفرع'), true);
   assert.equal(matchesPublicDirectorySearch(business, 'صيدليه'), false);
   assert.equal(matchesPublicDirectorySearch(business, '   '), true);
