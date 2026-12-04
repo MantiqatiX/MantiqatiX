@@ -36,6 +36,8 @@ import {
   buildPublicActivityShareUrl,
   buildPublicBranchShareUrl,
   buildPublicDirectorySearchText,
+  matchesNormalizedPublicDirectorySearchText,
+  normalizePublicDirectorySearchText,
   fetchPublicDirectory,
   getPublicActivityDistanceKm,
   sortPublicDirectoryByDistance,
@@ -278,15 +280,15 @@ export const PublicDirectoryLanding: React.FC = () => {
     [activities, category],
   );
   const filtered = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('ar');
+    const query = normalizePublicDirectorySearchText(search);
     const sector = SECTORS.find((entry) => entry.id === activeSector);
     const matches = activities.filter((activity) => {
       if (category !== 'all' && activity.category !== category) return false;
       if (specialty !== 'all' && activity.activitySpecialty !== specialty) return false;
       if (governorate !== 'all' && activity.governorate !== governorate) return false;
       const haystack = buildPublicDirectorySearchText(activity);
-      if (query && !haystack.includes(query)) return false;
-      if (sector && !sector.keywords.some((word) => haystack.includes(word))) return false;
+      if (query && !matchesNormalizedPublicDirectorySearchText(haystack, query)) return false;
+      if (sector && !sector.keywords.some((word) => haystack.includes(normalizePublicDirectorySearchText(word)))) return false;
       return true;
     });
     return userLocation ? sortPublicDirectoryByDistance(matches, userLocation) : matches;

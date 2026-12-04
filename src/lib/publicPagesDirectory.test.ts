@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, sortPublicDirectoryByDistance } from './publicPagesDirectory';
+import { buildPublicActivityShareUrl, buildPublicBranchShareUrl, buildPublicDirectoryRequestHeaders, buildPublicDirectorySearchText, getPublicActivityDistanceKm, isPublicDirectoryLaunchEnabledForConfig, mapPublicDirectoryPayload, matchesNormalizedPublicDirectorySearchText, matchesPublicDirectorySearch, normalizePublicDirectorySearchText, sortPublicDirectoryByDistance } from './publicPagesDirectory';
 import { selectPublicBranch } from '../../supabase/functions/public-catalog-directory/_shared/public-branch-selection.mjs';
 import { sanitizePublicText } from '../../supabase/functions/public-catalog-directory/_shared/public-text-visibility.mjs';
 
@@ -188,11 +188,48 @@ test('search text includes published product and service names and descriptions'
     prices: [],
   }]));
   const searchable = buildPublicDirectorySearchText(business);
-  assert.match(searchable, /تجارة البن والمشروبات/);
-  assert.match(searchable, /قهوة تركي/);
+  assert.match(searchable, /تجاره/);
+  assert.match(searchable, /البن والمشروبات/);
+  assert.match(searchable, /قهوه تركي/);
   assert.match(searchable, /بن محوج مطحون/);
   assert.match(searchable, /توصيل للمنازل/);
-  assert.match(searchable, /خدمة خدمات/);
+  assert.match(searchable, /خدمه خدمات/);
+  assert.match(searchable, /الفرع الرئيسي/);
+});
+
+test('matches all normalized search tokens in any order, including branch names', () => {
+  const [business] = mapPublicDirectoryPayload(payload([{
+    ...baseBusiness,
+    items: [
+      { id: 'coffee', status: 'ACTIVE', name_ar: 'قهوة تركي', description: 'بن محوج مطحون', item_type: 'PRODUCT', metadata: { catalog_public: { is_available: true, show_price: false } } },
+    ],
+    prices: [],
+  }]));
+  assert.equal(matchesPublicDirectorySearch(business, 'الفرع الرئيسي قهوة'), true);
+  assert.equal(matchesNormalizedPublicDirectorySearchText(buildPublicDirectorySearchText(business), normalizePublicDirectorySearchText('الفرع الرئيسي قهوة')), true);
+  assert.equal(matchesPublicDirectorySearch(business, 'قهوه الرئيسي الفرع'), true);
+  assert.equal(matchesPublicDirectorySearch(business, 'صيدليه'), false);
+  assert.equal(matchesPublicDirectorySearch(business, '   '), true);
+});
+
+test('normalizes Arabic spelling variants, diacritics, tatweel and Arabic-Indic digits for search', () => {
+  assert.equal(
+    normalizePublicDirectorySearchText('إِتِّصالات ـ القاهرة ١٢٣'),
+    normalizePublicDirectorySearchText('اتصالات القاهره 123'),
+  );
+  assert.equal(
+    normalizePublicDirectorySearchText('صيدلية كبرى في المنصورة'),
+    normalizePublicDirectorySearchText('صيدليه كبري في المنصوره'),
+  );
+  assert.equal(normalizePublicDirectorySearchText('تجارة'), normalizePublicDirectorySearchText('تجاره'));
+  assert.equal(
+    normalizePublicDirectorySearchText('قُرْآنؗ كريم'),
+    normalizePublicDirectorySearchText('قران كريم'),
+  );
+  assert.equal(
+    normalizePublicDirectorySearchText('مدرسة کُبرى ۱۲'),
+    normalizePublicDirectorySearchText('مدرسه كبري 12'),
+  );
 });
 
 test('requires the strict read-only response contract', () => {
@@ -280,4 +317,18 @@ test('public GET works without a caller credential and uses a publishable key on
     apikey: 'sb_publishable_example',
   });
   assert.equal('Authorization' in buildPublicDirectoryRequestHeaders('sb_publishable_example'), false);
+});
+
+
+test('matches normalized query tokens against a pre-normalized corpus', () => {
+  const corpus = normalizePublicDirectorySearchText('قهوة تركي - القاهرة ١٢٣');
+  assert.equal(
+    matchesNormalizedPublicDirectorySearchText(corpus, normalizePublicDirectorySearchText('القاهره 123 قهوه')),
+    true,
+  );
+  assert.equal(
+    matchesNormalizedPublicDirectorySearchText(corpus, normalizePublicDirectorySearchText('القاهره 456')),
+    false,
+  );
+  assert.equal(matchesNormalizedPublicDirectorySearchText(corpus, ''), true);
 });
