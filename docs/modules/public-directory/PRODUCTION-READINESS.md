@@ -2,7 +2,7 @@
 
 ## Status: NOT APPROVED FOR FINAL PRODUCTION CERTIFICATION
 
-The public directory has a server-backed read-only endpoint and privacy-oriented visibility rules. The Arabic-search change is limited to client-side search normalization, corpus construction and regression tests. The prior implementation passed its public-directory regression suite, TypeScript validation and production build. The replacement PR #214 is based on the latest mainline, but its exact-head CI must pass before merge. This does not certify the wider SaaS platform or live Supabase configuration for production.
+The public directory has a server-backed read-only endpoint and privacy-oriented visibility rules. The Arabic-search change is limited to client-side search normalization, corpus construction and regression tests. The prior implementation passed its public-directory regression suite, TypeScript validation and production build. Replacement PR #214 is based on the latest mainline and includes a small optimization that reuses the normalized search corpus. Its exact-head CI must pass before merge. This does not certify the wider SaaS platform or live Supabase configuration for production.
 
 ## Current replacement PR
 - [x] Recreated from latest `main` commit `615c3755f3616f049df1bd3c999bff49b100b669`, preserving intervening P0 registry-backed authorization and P5 purchase-order changes.
