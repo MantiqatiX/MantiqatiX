@@ -3,32 +3,46 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const sql = await readFile(new URL("./P0_PROVIDER_ONBOARDING_ACTIVATION_ORDER.sql", import.meta.url), "utf8");
-const functionStart = sql.indexOf("CREATE OR REPLACE FUNCTION private.review_provider_onboarding_atomic(");
-const insertBusiness = sql.indexOf("INSERT INTO public.businesses(", functionStart);
-const insertProfile = sql.indexOf("INSERT INTO public.marketing_provider_profiles(", insertBusiness);
-const insertOwner = sql.indexOf("INSERT INTO public.user_memberships(", insertProfile);
-const activateBusiness = sql.indexOf("UPDATE public.businesses", insertOwner);
-const legalGateNote = sql.indexOf("legal_gate_business_activation()", activateBusiness);
+const start = sql.indexOf("CREATE OR REPLACE FUNCTION private.review_provider_onboarding_atomic(");
+const businessInsert = sql.indexOf("INSERT INTO public.businesses(", start);
+const profileInsert = sql.indexOf("INSERT INTO public.marketing_provider_profiles(", businessInsert);
+const ownerInsert = sql.indexOf("INSERT INTO public.user_memberships(", profileInsert);
+const activate = sql.indexOf("UPDATE public.businesses", ownerInsert);
+const functionEnd = sql.indexOf("$function$;", start);
 
 test("proposal replaces the exact private RPC signature and pins SECURITY DEFINER search_path", () => {
-  assert.notEqual(functionStart, -1);
+  assert.notEqual(start, -1);
   assert.match(sql, /RETURNS jsonb[\s\S]*LANGUAGE plpgsql[\s\S]*SECURITY DEFINER[\s\S]*SET search_path = ''/);
   assert.match(sql, /WHERE platform_admin\.user_id = p_actor_user_id/);
 });
 
-test("provider business is inserted inactive before profile and memberships", () => {
-  assert.ok(insertBusiness > functionStart);
-  assert.ok(insertProfile > insertBusiness);
-  assert.match(sql.slice(insertBusiness, insertProfile), /'INACTIVE'/);
-  assert.ok(insertOwner > insertProfile);
+test("provider business is inserted inactive before profile, owner membership and activation", () => {
+  assert.ok(businessInsert > start);
+  assert.ok(profileInsert > businessInsert);
+  assert.ok(ownerInsert > profileInsert);
+  assert.ok(activate > ownerInsert);
+  assert.match(sql.slice(businessInsert, profileInsert), /'INACTIVE'/);
+  assert.match(sql.slice(activate, functionEnd), /status = 'ACTIVE'/);
 });
 
-test("BUSINESS_OWNER and SERVICE_PROVIDER memberships exist before activation", () => {
-  assert.ok(insertOwner > insertProfile);
-  assert.ok(activateBusiness > insertOwner);
-  assert.match(sql.slice(insertOwner, activateBusiness), /'BUSINESS_OWNER'/);
-  assert.match(sql.slice(insertOwner, activateBusiness), /'SERVICE_PROVIDER'/);
-  assert.match(sql.slice(activateBusiness, legalGateNote + 100), /status = 'ACTIVE'/);
+test("one canonical BUSINESS_OWNER membership carries provider capabilities", () => {
+  const body = sql.slice(start, functionEnd);
+  const membershipInserts = body.match(/INSERT INTO public\.user_memberships\(/g) || [];
+  assert.equal(membershipInserts.length, 1);
+  const ownerSection = body.slice(ownerInsert, activate);
+  assert.match(ownerSection, /'BUSINESS_OWNER'/);
+  assert.doesNotMatch(ownerSection, /'SERVICE_PROVIDER'/);
+  for (const permission of ["service_provider", "provider", "provider_orders", "provider_profile", "provider_schedule", "provider_finance"]) {
+    assert.match(ownerSection, new RegExp("'" + permission + "', true"));
+  }
+  assert.match(ownerSection, /'provider_profile_id', v_profile_id/);
+});
+
+test("duplicate provider detection remains compatible with legacy provider memberships", () => {
+  assert.match(sql, /pg_catalog\.upper\(membership\.role\) = 'SERVICE_PROVIDER'/);
+  assert.match(sql, /membership\.permissions, '\{\}'::jsonb\) @> '\{"service_provider": true\}'::jsonb/);
+  assert.match(sql, /profile\.owner_user_id = membership\.user_id/);
+  assert.match(sql, /provider_membership_already_exists/);
 });
 
 test("legal activation guard is preserved and not bypassed", () => {
@@ -42,19 +56,13 @@ test("decision and request states fail closed", () => {
   assert.match(sql, /FOR UPDATE/);
   assert.match(sql, /v_req\.status <> 'PENDING'/);
   assert.match(sql, /v_ar\.status <> 'PENDING'/);
-  assert.match(sql, /provider_membership_already_exists/);
 });
 
-test("owner membership is bound to the verified onboarding request user", () => {
-  assert.match(sql, /v_req\.user_id/);
-  assert.match(sql, /'BUSINESS_OWNER'/);
-  assert.match(sql, /'provider_onboarding_owner', true/);
-});
-
-test("service-provider membership and existing response fields are preserved", () => {
-  assert.match(sql, /'SERVICE_PROVIDER'/);
-  assert.match(sql, /'membership_id', v_membership_id/);
+test("membership response remains compatible and identifies its canonical role", () => {
+  assert.match(sql, /'membership_id', v_owner_membership_id/);
   assert.match(sql, /'owner_membership_id', v_owner_membership_id/);
+  assert.match(sql, /'membership_role', 'BUSINESS_OWNER'/);
+  assert.match(sql, /'service_provider', true/);
 });
 
 test("proposal remains review-only and contains no destructive DDL", () => {
