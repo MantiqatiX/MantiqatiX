@@ -52,3 +52,26 @@ A focused unit test suite covers these messages and is wired into source-verific
 The Production `EMPLOYEE_AGREEMENT` record exists but is still `DRAFT`; it has no published version, no effective/published timestamp and no content hash. The corresponding `EMPLOYEE_ACTIVATION` requirement is `required=true`, `enabled=false`.
 
 Consequently, enabling this requirement now would block employee activation without giving employees a published agreement to review and accept. Legal content approval, publication of a version with a verified content hash, and an employee-side authenticated acceptance flow are prerequisites. No legal record was changed.
+
+## Existing legal Edge Function integration and remaining pre-activation gap
+
+Read-only Production inspection found these deployed functions:
+- `legal-center` v5: lists published documents, effective versions, enabled required requirements and the caller's existing consents.
+- `legal-consent` v4: verifies the bearer token with Supabase Auth and records consent through `record_legal_consent_backend`.
+- `legal-gate` v5: invokes `legal_assert_action`.
+- `legal-cms` v7: manages drafts and publication for legal administrators.
+
+The current `legal-center` filters pending documents to enabled requirements that have a published document and effective version. The current `legal-consent` records consent for the authenticated user but does not verify an employee invitation against `business_employees`.
+
+**Important lifecycle gap:** the current application exposes the employee legal gate only after the active EMPLOYEE/STAFF membership is loaded. A newly invited employee has no active employee membership until the owner activates it, while the activation trigger requires the employee's consent first. Therefore the current UI gate supports re-consent for already-active employees, but it does not yet close the first-activation loop.
+
+A production-safe first-activation flow needs a dedicated authenticated onboarding endpoint that:
+1. verifies the Auth email is confirmed;
+2. matches it to an INVITED or ACTIVE `business_employees` row without trusting a client-supplied user ID;
+3. returns only current required employee agreement versions;
+4. records acceptance only for the authenticated invited employee and exact current version/hash;
+5. is tested with separate owner and employee identities before the UI is enabled.
+
+Also, the live `legal_publish_version` function enables required legal requirements for the published document type as part of publication. Publishing the currently-DRAFT employee agreement will therefore turn on enforcement automatically. This is an intentional but high-impact release transition and must happen only after the approved agreement text, employee-side acceptance path, and staging tests are ready.
+
+The newly added React gate is consequently a re-consent gate for active employees, not proof that first activation is complete. It must remain feature-flagged off until the dedicated pre-activation endpoint is delivered and deployed.
