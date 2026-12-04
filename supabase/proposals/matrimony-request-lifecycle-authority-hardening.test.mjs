@@ -31,7 +31,7 @@ test("public discovery excludes all direct contact fields", () => {
   assert.ok(!body.includes("direct_contact_phone"));
   assert.ok(!body.includes("wali_contact_phone"));
   assert.ok(!body.includes("wali_contact_name"));
-  assert.ok(body.includes("GREATEST(1,LEAST(COALESCE(p_limit,50),50))"));
+  assert.ok(body.includes("greatest(1,least(coalesce(p_limit,50),50))"));
 });
 
 test("request acceptance is controlled by the target profile owner", () => {
@@ -39,16 +39,16 @@ test("request acceptance is controlled by the target profile owner", () => {
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
   assert.ok(body.includes("v_target_owner is distinct from auth.uid()"));
-  assert.ok(body.includes("v_request.status is distinct from 'PENDING'"));
-  assert.ok(body.includes("ACCEPTED_MUTUAL"));
-  assert.ok(body.includes("REJECTED"));
+  assert.ok(body.includes("v_request.status is distinct from 'pending'"));
+  assert.ok(body.includes("accepted_mutual"));
+  assert.ok(body.includes("rejected"));
 });
 
 test("contact unlock is party-only, mutual, verified, and idempotent", () => {
   const start = sql.indexOf("create or replace function public.matrimony_unlock_contact_backend(");
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
-  assert.ok(body.includes("v_request.status is distinct from 'ACCEPTED_MUTUAL'"));
+  assert.ok(body.includes("v_request.status is distinct from 'accepted_mutual'"));
   assert.ok(body.includes("auth.uid() is distinct from v_request.from_user_id"));
   assert.ok(body.includes("auth.uid() is distinct from v_target_owner"));
   assert.ok(body.includes("if found then"));
@@ -65,13 +65,13 @@ test("direct request/unlock DML is revoked and only RPC execution is granted", (
 
 test("profile verification cannot be self-asserted through direct table writes", () => {
   assert.ok(sql.includes("private.guard_matrimony_profile_verification()"));
-  assert.ok(sql.includes("MATRIMONY_VERIFICATION_SERVER_ONLY"));
+  assert.ok(sql.includes("matrimony_verification_server_only"));
   assert.ok(sql.includes("before insert or update on public.matrimony_profiles"));
 });
 
 test("proposal has duplicate preflights and unique request/unlock constraints", () => {
-  assert.ok(sql.includes("MATRIMONY_ACTIVE_REQUEST_DUPLICATES_REQUIRE_RECONCILIATION"));
-  assert.ok(sql.includes("MATRIMONY_DUPLICATE_CONTACT_UNLOCKS_REQUIRE_RECONCILIATION"));
+  assert.ok(sql.includes("matrimony_active_request_duplicates_require_reconciliation"));
+  assert.ok(sql.includes("matrimony_duplicate_contact_unlocks_require_reconciliation"));
   assert.ok(sql.includes("matrimony_contact_unlocks_request_id_key"));
   assert.ok(sql.includes("matrimony_requests_active_pair_unique"));
 });
