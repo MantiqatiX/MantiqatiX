@@ -32,6 +32,9 @@ export function normalizeEmployeeLegalPending(value: unknown): EmployeeLegalPend
   if (!payload || payload.success !== true || !Array.isArray(payload.pending)) {
     throw new Error('LEGAL_CENTER_INVALID_RESPONSE');
   }
+  if (Array.isArray(payload.blockedRequirements) && payload.blockedRequirements.length > 0) {
+    throw new Error('LEGAL_DOCUMENT_NOT_PUBLISHED');
+  }
 
   const seen = new Set<string>();
   const result: EmployeeLegalPendingDocument[] = [];
