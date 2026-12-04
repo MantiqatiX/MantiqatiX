@@ -36,7 +36,7 @@ BEGIN
   SELECT count(*) INTO v_total FROM public.erp_purchase_orders po
    WHERE po.tenant_id = p_tenant_id AND po.business_id = p_business_id
      AND (p_branch_id IS NULL OR po.branch_id = p_branch_id);
-  SELECT coalesce(jsonb_agg(to_jsonb(page_row) ORDER BY page_row.created_at DESC), '[]'::jsonb)
+  SELECT coalesce(jsonb_agg(to_jsonb(page_row) ORDER BY page_row.created_at DESC, page_row.id DESC), '[]'::jsonb)
     INTO v_orders
     FROM (
       SELECT po.* FROM public.erp_purchase_orders po
