@@ -155,6 +155,26 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test catalog platform admin registry authorization
+        run: node --test supabase/functions/catalog-platform-admin/authorization.test.mjs
+
+      - name: Test business registration registry authorization
+        run: node --test supabase/functions/business-register/authorization.test.mjs
+
+      - name: Test business approval authorization contract
+        run: node --test supabase/functions/business-approval/authorization.test.mjs
+      - name: Test business approval registry-backed database authorization proposal
+        run: node --test supabase/proposals/business-approval-registry-authorization.test.mjs
+
+      - name: Type-check catalog platform admin Edge Function
+        run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
+
+      - name: Type-check business registration Edge Function
+        run: deno check --no-lock supabase/functions/business-register/index.ts
+
+      - name: Type-check business approval Edge Function
+        run: deno check --no-lock supabase/functions/business-approval/index.ts
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
