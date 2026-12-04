@@ -14,3 +14,6 @@ Before rollout:
 9. Obtain review and explicit release approval.
 
 No Production deployment, migration, grant, or write was performed.
+
+
+Staging must also test duplicate PO IDs, duplicate order numbers, branch-scoped create/submit, submission of an empty PO, and attempted approval by a non-admin role.
