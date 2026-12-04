@@ -199,6 +199,18 @@ BEGIN
      AND tenant_id = p_tenant_id
      AND business_id = p_business_id;
 
+  IF v_inserted THEN
+    INSERT INTO public.erp_purchase_order_events (
+      tenant_id, business_id, branch_id, purchase_order_id, actor_user_id,
+      event_type, before_status, after_status, event_data
+    ) VALUES (
+      p_tenant_id, p_business_id, v_po.branch_id, p_purchase_order_id, v_user,
+      'PO_LINE_ADDED', v_po.status, v_po.status,
+      jsonb_build_object('line_id', v_item.id, 'line_number', v_item.line_number,
+        'product_id', v_item.product_id, 'ordered_quantity', v_item.ordered_quantity, 'unit_cost', v_item.unit_cost)
+    );
+  END IF;
+
   RETURN jsonb_build_object(
     'success', true,
     'idempotent', NOT v_inserted,
@@ -383,6 +395,16 @@ BEGIN
     p_tenant_id, p_business_id, v_branch, p_warehouse_id, p_product_id,
     'PURCHASE_RECEIPT', p_received_quantity, v_item.unit_cost, v_receipt.id, v_user
   ) RETURNING * INTO v_transaction;
+
+  INSERT INTO public.erp_purchase_order_events (
+    tenant_id, business_id, branch_id, purchase_order_id, actor_user_id,
+    event_type, before_status, after_status, event_data
+  ) VALUES (
+    p_tenant_id, p_business_id, v_branch, p_purchase_order_id, v_user,
+    'PO_RECEIVED', v_po.status, v_po.status,
+    jsonb_build_object('receipt_id', v_receipt.id, 'line_id', v_item.id,
+      'product_id', p_product_id, 'received_quantity', p_received_quantity, 'unit_cost', v_item.unit_cost)
+  );
 
   RETURN jsonb_build_object(
     'success', true, 'idempotent', false,
