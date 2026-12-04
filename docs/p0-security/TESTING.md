@@ -31,7 +31,7 @@ These tests verify source contracts only; they do not prove database policy beha
 
 ## CI additions
 
-Source verification type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list`, `business-approval` and `legal-cms` Edge Functions, and runs all six SQL proposal tests plus the platform-admin registry contract tests. Existing branch-admin tests validate registry RPC result handling instead of membership-derived platform root.
+Source verification type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list`, `business-approval` and `legal-cms` Edge Functions, and runs all seven SQL proposal tests plus the platform-admin registry contract tests. Existing branch-admin tests validate registry RPC result handling instead of membership-derived platform root.
 
 ## Not yet tested
 
