@@ -36,6 +36,7 @@ import {
   buildPublicActivityShareUrl,
   buildPublicBranchShareUrl,
   buildPublicDirectorySearchText,
+  matchesPublicDirectorySearch,
   normalizePublicDirectorySearchText,
   fetchPublicDirectory,
   getPublicActivityDistanceKm,
