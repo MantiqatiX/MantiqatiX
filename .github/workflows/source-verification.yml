@@ -164,6 +164,12 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test matrimony profile privacy hardening
+        run: node --test supabase/proposals/matrimony-profile-privacy-hardening.test.mjs
+
+      - name: Test matrimony request lifecycle authority hardening
+        run: node --test supabase/proposals/matrimony-request-lifecycle-authority-hardening.test.mjs
+
       - name: Test public business showcase policy hardening
         run: node --test supabase/proposals/businesses-showcase-policy-hardening.test.mjs
 
