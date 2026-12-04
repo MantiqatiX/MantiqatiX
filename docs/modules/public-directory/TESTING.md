@@ -22,3 +22,6 @@
 
 ## Acceptance gate
 Do not merge based solely on the existence of test files. Require passing source-verification and build workflows on the exact PR head, review the final diff and current merge base, and obtain the required human approval. Production deployment remains a separate explicit approval.
+
+## Mainline synchronization — 2026-12-04
+The feature branch was synchronized with current `main` commit `fa02325092c731844d6fbc689067a1a16853f053` using a non-destructive two-parent merge commit `c09d5a273e31324c4c96e8fa57b6e8653dc6e3f3`. The P2 change set remains limited to the 11 documented module files; unrelated mainline MantiGO security-proposal changes were preserved. CI must be rechecked on the post-sync PR head before merge.
