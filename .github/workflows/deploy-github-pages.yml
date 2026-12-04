@@ -57,6 +57,9 @@ jobs:
       - name: Test business employee RPC response normalization
         run: npm run test:business-employees
 
+      - name: Test owner catalog mutation client guards
+        run: npm run test:catalog-admin-policy
+
       - name: Verify AI Studio workspace boundaries
         run: npm run verify:ai-studio-workspace
 
