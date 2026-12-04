@@ -66,7 +66,7 @@ Deno.serve(async req=>{const requestId=req.headers.get("x-request-id")||crypto.r
    }
    return json({ok:true,status:value(result.payment_status),fulfillmentStatus:value(result.fulfillment_status),requestId},200,requestId)
  }
- const {data:mantigo}=await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status,metadata").eq("id",merchantRef).maybeSingle();
+ const {data:mantigo}=await admin.from("mantigo_financial_ledger").select("id,ride_id,customer_id,currency,gross_amount,payment_status,settlement_status,metadata").filter("metadata->>paymob_intention_order_id","eq",paymobOrderId).maybeSingle();
  if(mantigo){
    const mantigoMetadata=(mantigo.metadata&&typeof mantigo.metadata==="object"?mantigo.metadata:{}) as Record<string,unknown>;
    const binding=validatePaymobOrderBinding({merchantReference:merchantRef,paymobOrderId,persistedOrderId:mantigoMetadata.paymob_intention_order_id,expectedMerchantReference:mantigo.id});
