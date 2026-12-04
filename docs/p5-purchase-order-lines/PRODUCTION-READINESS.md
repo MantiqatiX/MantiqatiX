@@ -27,3 +27,6 @@
 ## Production change status
 
 No Production SQL, grants, Edge Functions, secrets, data, or deployments were changed during this review. Do not merge or deploy this branch until the blockers above are closed.
+
+
+12. Verify exact branch matching: a branch-null membership must not list/detail branch-specific POs, use branch-specific lookup rows, create/submit/approve branch POs, add lines, or receive into branch warehouses. Verify branch members cannot access sibling branches and global records remain available only in global scope.
