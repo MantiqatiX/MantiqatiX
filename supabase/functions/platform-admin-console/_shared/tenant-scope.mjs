@@ -1,4 +1,4 @@
-const NON_PRODUCTION_MARKER = /(^|[-_\\s])(DEV|DEVELOPMENT|TEST|TESTING|QA|UAT|ISOLATION|DEMO|SANDBOX|STAGING|PREVIEW)([-_\\s]|$)/i;
+const NON_PRODUCTION_MARKER = /(^|[-_\s])(DEV|DEVELOPMENT|TEST|TESTING|QA|UAT|ISOLATION|DEMO|SANDBOX|STAGING|PREVIEW)([-_\s]|$)/i;
 const asText = (value) => typeof value === "string" ? value.trim() : "";
 
 export function isNonProductionTenant(tenant) {
