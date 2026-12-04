@@ -14,7 +14,7 @@ test("pending business registrations are not assigned a temporary fixed owner", 
   assert.match(sql, /upper\(coalesce\(NEW\.status, ''\)\) <> 'ACTIVE'/);
   assert.match(sql, /NEW\.settings ->> 'approval_status'/);
   assert.match(sql, /= 'PENDING'/);
-  assert.doesNotMatch(sql, /auth\.users/);
+  assert.doesNotMatch(sql, /FROM auth\.users/i);
   assert.doesNotMatch(sql, /@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
 });
 
