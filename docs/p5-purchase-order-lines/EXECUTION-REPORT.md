@@ -76,3 +76,24 @@ The failed CI log was recovered. The source-safety gate passed; the P5 SQL/Edge 
 
 ### Migration history drift
 A fresh comparison found 328 entries in the live Supabase migration ledger, while the current P5 branch contains only four files under `supabase/migrations`. Therefore 324 ledger entries have no one-to-one source migration file in this branch. The 2026-11-10 master schema file may be a consolidated baseline, but it does not provide the missing per-version source history. This is a hard staging/migration-reconciliation blocker: do not generate or apply a new migration by guessing the missing history.
+ 
+
+## Latest CI result — 2026-12-04
+
+- Exact verified source head: `ebb73ade89f5716fa6db76ceda163adff63d5d99`.
+- GitHub Actions source-verification run **47272200101** completed **success**.
+- `SOURCE_SAFETY=PASS`.
+- P5/current source-contract suite: **76 passed, 0 failed**.
+- All seven P5 Edge Functions passed the esbuild TypeScript syntax check.
+- All seven P5 Edge Functions passed `deno check --no-lock`.
+- The workflow's broader repository tests, TypeScript validation (`npm run lint`), and production frontend build completed successfully.
+- This verifies source and build gates only. It does not compile/apply the five P5 SQL proposals against PostgreSQL, prove RLS under real identities, or validate concurrent receiving. No production deploy occurred.
+
+## Project-wide Supabase security advisor — separate release gate
+
+A fresh read-only Supabase security-advisor review (observed 2026-12-04) reported:
+- 69 authenticated-executable `SECURITY DEFINER` functions across the project. The advisor result did not identify P5 proposed RPCs among these; the P5 RPCs are not deployed. These functions require a separate function-by-function authorization review, not a blanket assumption that all are exploitable.
+- One anon-executable `SECURITY DEFINER` function, `get_mnty_targeted_advertisements`. Its inspected definition returns active/approved ad fields and location-match metadata; confirm the public exposure is intentional and keep it limited to public creative data.
+- Supabase Auth leaked-password protection is disabled and should be enabled before production launch.
+- Ten tables were flagged as RLS-enabled without policies. This normally fails closed for ordinary roles, but table grants/owners and intended access paths still require review.
+These are project-wide findings, not introduced by the P5 source changes. They remain open and must be tracked independently before claiming whole-platform production certification.
