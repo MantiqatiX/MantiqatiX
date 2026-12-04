@@ -266,6 +266,7 @@ CREATE POLICY mnty_wallet_transactions_scope_select
     )
   );
 
--- Deliberately unchanged: no policies are removed, no rows are updated/deleted,
--- no grants are widened, no Service Role credential is exposed, and no payment
--- or financial-ledger policy is modified.
+-- Deliberately unchanged: no existing policy is removed, no rows are updated
+-- or deleted, no grants are widened and no Service Role credential is exposed.
+-- Wallet/credit changes above are read-only restrictive guards; payment and
+-- ledger mutation procedures and write policies remain untouched.
