@@ -2,24 +2,28 @@
 
 **BLOCKED — source proposal only.**
 
-Before rollout:
+## Newly confirmed release blockers (2026-12-04)
+
+- The live Production database exposes only the two legacy purchase-order authority RPCs among the seven proposed P5 RPCs. Both are SECURITY DEFINER and currently executable only by postgres; authenticated clients cannot call them.
+- The new PO-line and PO-event tables are not present in the inspected schema.
+- The live `erp-purchase-receive` Edge Function is version 4, not the reviewed P5 implementation. Its source reads the service-role key and performs stock, receipt, and inventory-transaction writes as separate REST operations. It does not enforce the P5 line-bound/approved-PO/remaining-quantity workflow. Do not enable the P5 UI against this production function.
+- The other six P5 Edge Functions are absent from the live function inventory.
+- Both latest GitHub Actions workflows failed at their source-safety step. Their P5 tests, syntax checks, full build, and deployment did not run. The exact failing assertion has not yet been recovered from run logs.
+
+## Required release sequence
+
 1. Reconcile all 328 Production migration-ledger entries with source-controlled migrations.
 2. Approve an isolated Supabase staging branch and cost.
 3. Generate a CLI migration from reconciled history.
 4. Apply only in staging.
 5. Verify function owner, grants, RLS, and SECURITY DEFINER behavior.
-6. Test duplicate/concurrent receipts, over-receipt, cross-tenant and wrong-branch attempts, unapproved PO, and injected failures.
-7. Reconcile stock balances, inventory transactions, PO line received quantities, and receipt sums.
-8. Build and test purchasing UI and responsive/accessibility states.
-9. Obtain review and explicit release approval.
+6. Replace the legacy receiving implementation only after the required P5 schema and RPC dependencies are installed and verified in staging.
+7. Test duplicate/concurrent receipts, over-receipt, cross-tenant and wrong-branch attempts, unapproved PO, and injected failures.
+8. Reconcile stock balances, inventory transactions, PO line received quantities, and receipt sums.
+9. Build and test purchasing UI and responsive/accessibility states.
+10. Fix both failing CI workflows and obtain passing checks for the exact release commit.
+11. Obtain review and explicit release approval.
 
-No Production deployment, migration, grant, or write was performed.
+## Production change status
 
-
-Staging must also test duplicate PO IDs, duplicate order numbers, branch-scoped create/submit, submission of an empty PO, and attempted approval by a non-admin role.
-
-
-Before enabling the read APIs, staging tests must confirm branch-scoped users cannot list other branches, branch-null users can access only global scope unless explicitly authorized, and no direct SELECT grant/policy was accidentally opened on PO or receipt tables.
-
-
-Staging must verify event append atomicity (force event insert failure and confirm the PO/stock mutation rolls back), no duplicate events on idempotent retries, and tenant/branch-scoped event reads.
+No Production SQL, grants, Edge Functions, secrets, data, or deployments were changed during this review. Do not merge or deploy this branch until the blockers above are closed.
