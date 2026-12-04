@@ -11,8 +11,10 @@ assert.equal((sql.match(/m\.branch_id IS NULL OR m\.branch_id = v_order\.branch_
 assert.match(sql, /m\.business_id = v_order\.business_id OR m\.business_id IS NULL/);
 assert.match(sql, /m\.role IN \('OWNER', 'ADMIN', 'MANAGER', 'FINANCE', 'ACCOUNTANT', 'FINANCE_MANAGER'\)/);
 assert.match(sql, /pg_advisory_xact_lock/);
-assert.match(sql, /public\\.tenant_payment_methods/);
-assert.match(sql, /tpm\\.is_enabled IS TRUE/);
+assert.match(sql, /public\.tenant_payment_methods/);
+assert.match(sql, /tpm\.is_enabled IS TRUE/);
+assert.match(sql, /p_tenant_id IS NULL/);
+assert.match(sql, /p_amount IS NULL/);
 assert.match(sql, /FOR UPDATE/);
 assert.match(sql, /IDEMPOTENCY_CONFLICT/);
 assert.match(sql, /REVOKE ALL ON FUNCTION public\.create_payment_intent_backend[\s\S]*FROM PUBLIC, anon/);
