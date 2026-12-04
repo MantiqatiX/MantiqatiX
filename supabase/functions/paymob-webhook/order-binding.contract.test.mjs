@@ -34,6 +34,14 @@ test("subscription, digital-page, and payment-intent lookups are order-ID first"
   assert.doesNotMatch(webhook, /subByRef|digitalByRef|intentByRef/);
 });
 
+test("ordinary Paymob failure callbacks use the atomic database transition", () => {
+  assert.ok(webhook.includes('admin.rpc("process_failed_provider_payment"'));
+  assert.ok(webhook.includes("p_provider_order_id:paymobOrderId"));
+  assert.ok(webhook.includes("p_raw_payload:auditPayload"));
+  assert.ok(!webhook.includes('from("payment_provider_events").insert'));
+  assert.ok(!webhook.includes('from("payment_intents").update({status:"FAILED"'));
+});
+
 test("MantiGO callback cross-checks the ledger's persisted Paymob order ID", () => {
   assert.ok(webhook.includes('settlement_status,metadata").filter("metadata->>paymob_intention_order_id","eq",paymobOrderId)'));
   assert.ok(webhook.includes("mantigoMetadata.paymob_intention_order_id"));
