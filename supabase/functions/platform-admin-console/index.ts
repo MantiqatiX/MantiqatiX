@@ -68,12 +68,14 @@ Deno.serve(async (req:Request)=>{
     // Scope every directory read and business mutation to explicitly allowlisted, non-test tenants.
     const configuredTenantIds=[...new Set((Deno.env.get("PLATFORM_ADMIN_TENANT_ALLOWLIST")||"").split(",").map(value=>value.trim()).filter(Boolean))];
     if(!configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_NOT_CONFIGURED"},503);
+    if(configuredTenantIds.some(id=>!/^[A-Za-z0-9_-]{1,80}$/.test(id)))return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
     const {data:tenantRows,error:tenantError}=await service.from("tenants").select("id,name,code,status,settings")
       .in("id",configuredTenantIds).eq("status","ACTIVE").limit(100);
     if(tenantError)throw new Error("TENANT_DIRECTORY_UNAVAILABLE");
     if((tenantRows||[]).length!==configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
     if((tenantRows||[]).some((tenant:any)=>isNonProductionTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
     const tenantIds=(tenantRows||[]).map((tenant:any)=>String(tenant.id));
+    const legalDocumentScope="tenant_id.is.null,tenant_id.in.("+tenantIds.join(",")+")";
     // Privileged writes must call registry-guarded SECURITY DEFINER RPCs; never mutate tables here.
     if(action==="MANAGE_BUSINESS"){
       const parsed=parseBusinessAdminCommand(body);
@@ -112,7 +114,7 @@ Deno.serve(async (req:Request)=>{
         service.from("businesses").select("id",{count:"exact",head:true}).in("tenant_id",tenantIds),
         service.from("user_memberships").select("id",{count:"exact",head:true}).in("tenant_id",tenantIds),
         businessIds.length?service.from("business_subscriptions").select("id",{count:"exact",head:true}).in("business_id",businessIds):Promise.resolve({count:0,error:null}),
-        service.from("legal_documents").select("id",{count:"exact",head:true}).in("tenant_id",tenantIds),
+        service.from("legal_documents").select("id",{count:"exact",head:true}).or(legalDocumentScope),
         service.from("audit_logs").select("id",{count:"exact",head:true}).in("tenant_id",tenantIds),
       ]);
       for(const result of [businesses,memberships,subscriptions,documents,audit])if(result.error)throw new Error("OVERVIEW_QUERY_FAILED");
@@ -152,7 +154,7 @@ Deno.serve(async (req:Request)=>{
     if(action==="LIST_CONTENT"){
       const {data,error,count}=await service.from("legal_documents")
         .select("id,tenant_id,document_type,title,status,published_at,effective_at,target_audience,required_consent,updated_at",{count:"exact"})
-        .in("tenant_id",tenantIds).order("updated_at",{ascending:false}).range(from,from+pageSize-1);
+        .or(legalDocumentScope).order("updated_at",{ascending:false}).range(from,from+pageSize-1);
       if(error)throw new Error("CONTENT_LIST_FAILED");
       return json(origin,{documents:data||[],total:count||0,page,pageSize});
     }
