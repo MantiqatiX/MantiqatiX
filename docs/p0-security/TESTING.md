@@ -8,7 +8,7 @@
   - Owner catalogue mutation guard unit tests: success.
   - TypeScript validation and static build: success.
 - Production database schema, RLS, trigger, function and advisor inventories were read without changing data or schema.
-- Four deployed Edge Function source snapshots were recovered into the repository; the first three were updated to use the private registry contract.
+- Five deployed Edge Function source snapshots were recovered into the repository; registry checks were added to four functions, and the existing branch-admin function was updated.
 
 ## Added source-level tests
 
@@ -16,14 +16,16 @@
 node --test supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.test.mjs
 node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
 node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
+node --test supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.test.mjs
 node --test supabase/functions/platform-admin-registry-contract.test.mjs
+node --test supabase/functions/business-branch-admin/authorization.test.mjs
 ```
 
 These tests verify source contracts only; they do not prove database policy behavior.
 
 ## CI additions
 
-Source verification now type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list` and `business-approval` Edge Functions and runs all new contract tests.
+Source verification now type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list`, `business-approval` and `legal-cms` Edge Functions, and runs all new contract tests. Existing branch-admin tests now validate registry RPC result handling instead of membership-derived platform root.
 
 ## Not yet tested
 
@@ -34,6 +36,7 @@ Source verification now type-checks the recovered `catalog-platform-admin`, `bus
 - No staging registration test has proved pending businesses remain unowned until approval.
 - No staging provider-onboarding test has proved provider owner receives BUSINESS_OWNER membership without a fixed-account membership.
 - No live RPC regression test has run for stale SUPER_ADMIN membership cases.
+- No legal CMS publish/update/suspend staging test has run.
 - No anonymous/public directory browser regression has run against the proposed policies.
 
 ## Required staging matrix
@@ -56,5 +59,6 @@ Business-flow tests:
 4. Existing active owner membership: trigger leaves it unchanged.
 5. Business-scoped OWNER/ADMIN cannot list or approve tenant-wide requests.
 6. Registered platform admin can list/approve through private registry.
+7. Generic tenant ADMIN cannot create or publish global legal documents.
 
 Public official-showcase visibility must continue for anon and authenticated public visitors.
