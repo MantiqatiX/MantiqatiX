@@ -10,14 +10,16 @@
 
 ## Deployed Edge Function source recovery
 
-The active deployed sources for `catalog-platform-admin` v25, `business-register` v10, `approval-list` v4 and `business-approval` v7 were not present in the GitHub repository. Their exact deployed source snapshots are now tracked under `supabase/functions/` on this branch.
+The active deployed sources for `catalog-platform-admin` v25, `business-register` v10, `approval-list` v4, `business-approval` v7 and `legal-cms` v7 were not present in the GitHub repository. Their exact deployed source snapshots are now tracked under `supabase/functions/` on this branch.
 
-The first three have been updated in source control to use the private platform-admin registry:
+The following source paths now use the private registry contract:
 - `catalog-platform-admin`: registry RPC is the authority gate; SUPER_ADMIN membership metadata remains only for display and preventing edits to protected legacy accounts.
 - `business-register`: the platform-admin path uses the registry; tenant must be ACTIVE; a supplied or inherited organization must belong to that tenant.
 - `approval-list`: approval listing requires a tenant-wide OWNER/ADMIN membership or the registry; a business-scoped owner cannot list tenant-wide approvals.
+- `business-branch-admin`: platform-root bypass uses the registry; the old membership-derived platform-root helper and tests were removed.
+- `legal-cms`: global legal administration requires the registry or an explicit LEGAL_ADMIN membership in MNTY-PLATFORM with no business/branch scope.
 
-The source snapshots and patches have not been deployed. The fourth function, `business-approval`, continues to authenticate the user and calls the private atomic approval RPC; the database-side authority change is proposed separately.
+The source snapshots and patches have not been deployed. The `business-approval` Edge Function authenticates the user and calls the private atomic approval RPC; the database-side authority change is proposed separately.
 
 ## P0 business-owner assignment issue
 
@@ -50,6 +52,12 @@ The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is dir
 The deployed `business-approval` Edge Function authenticates the bearer token and passes the verified user ID to `private.review_business_approval_atomic`. The current database function accepts any OWNER/ADMIN/SUPER_ADMIN membership in the tenant, including business-scoped memberships, and does not check `private.platform_admins`.
 
 The proposal changes this to tenant-wide OWNER/ADMIN or private platform registry, ensures an existing non-owner membership does not suppress BUSINESS_OWNER creation, and deactivates only legacy temporary memberships marked `auto_assigned_default_owner=true`.
+
+## Global legal CMS authority
+
+The deployed `legal-cms` v7 Edge Function accepted SUPER_ADMIN, ADMIN or LEGAL_ADMIN from any active membership without tenant/business/branch scope. The database helper `private.legal_is_admin` repeated the broad role check and is used by legal publish/update/suspend RPCs.
+
+The source patch now accepts only the private platform registry or a LEGAL_ADMIN membership explicitly scoped to `MNTY-PLATFORM` with no business/branch. The SQL proposal applies the same rule inside `private.legal_is_admin`, preventing direct RPC callers from relying on a broader database check. Neither source nor SQL has been deployed.
 
 ## Supabase security advisor findings
 
