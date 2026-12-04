@@ -111,3 +111,8 @@ The latest read-only security issues check still reports:
 
 These findings remain release gates. Do not mass-revoke grants or rewrite policies based only on linter counts.
 
+
+### Tenant allowlist enforcement boundary
+
+`public.mnty_platform_admin_manage_business(uuid,text,jsonb,text)` is executable by `authenticated` and checks the private platform-admin registry, but it does not independently enforce the Edge Function's `PLATFORM_ADMIN_TENANT_ALLOWLIST`. A registered root admin can call the RPC directly and operate outside the Edge Function allowlist. Decide explicitly whether the allowlist is a hard authorization boundary or only a UI/API scope guard. If it is a hard boundary, enforce tenant membership in the database contract or restrict RPC execution to the trusted server boundary with a separately verified actor. Do not describe the Edge Function allowlist as a complete database security boundary until this is resolved.
+
