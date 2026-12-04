@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const sql = await readFile(new URL("./FINANCIAL_JOURNAL_EDGE_AUTH_HARDENING.sql", import.meta.url), "utf8");
 const edge = await readFile(new URL("../functions/financial-journal/index.ts", import.meta.url), "utf8");
 
-assert.match(sql, /ALTER FUNCTION public\.post_financial_journal\(jsonb, jsonb\)[\s\S]*search_path TO pg_catalog, public, auth/);
+assert.match(sql, /ALTER FUNCTION public\.post_financial_journal\(jsonb, jsonb\)[\s\S]*search_path TO 'pg_catalog, public, auth'/);
 assert.match(sql, /CREATE OR REPLACE FUNCTION public\.post_financial_journal_authenticated/);
 assert.match(sql, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
 assert.match(sql, /auth\.uid\(\)/);
