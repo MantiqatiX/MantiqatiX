@@ -12,3 +12,6 @@
 - Header totals are server-derived; submit/approve require persisted PO lines.
 
 - Hardened PO creation against concurrent duplicate order-number and idempotency-key races.
+
+- Added tenant/business/branch-scoped paginated PO list and PO detail (header, lines, receipts) APIs.
+- Kept direct table reads denied; exposed reads through authenticated RPCs only.
