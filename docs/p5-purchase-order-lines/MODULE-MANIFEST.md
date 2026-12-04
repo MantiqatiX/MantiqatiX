@@ -11,6 +11,7 @@ This module contains secure purchase-order header creation, append-only lines, l
 All four are review proposals, not migrations. Reconcile the production migration ledger and test on an isolated staging branch before converting or applying them.
 
 ## Included
+- Four review-only SQL proposals, including the append-only PO event table.
 - Six authenticated Supabase Edge Functions.
 - Five Node source-contract suites.
 - TypeScript syntax verification script.
