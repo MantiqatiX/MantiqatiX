@@ -8,6 +8,17 @@
 - The owner catalogue client mutation guard from PR #162 is CI-green.
 - `private.review_registration_request_atomic` and `private.review_provider_onboarding_atomic` verify the actor against `private.platform_admins`.
 
+## Deployed Edge Function source recovery
+
+The active deployed sources for `catalog-platform-admin` v25, `business-register` v10, `approval-list` v4 and `business-approval` v7 were not present in the GitHub repository. Their exact deployed source snapshots are now tracked under `supabase/functions/` on this branch.
+
+The first three have been updated in source control to use the private platform-admin registry:
+- `catalog-platform-admin`: registry RPC is the authority gate; SUPER_ADMIN membership metadata remains only for display and preventing edits to protected legacy accounts.
+- `business-register`: the platform-admin path uses the registry; tenant must be ACTIVE; a supplied or inherited organization must belong to that tenant.
+- `approval-list`: approval listing requires a tenant-wide OWNER/ADMIN membership or the registry; a business-scoped owner cannot list tenant-wide approvals.
+
+The source snapshots and patches have not been deployed. The fourth function, `business-approval`, continues to authenticate the user and calls the private atomic approval RPC; the database-side authority change is proposed separately.
+
 ## P0 business-owner assignment issue
 
 The active deferred trigger `trg_assign_default_owner_to_unowned_business` calls a SECURITY DEFINER function with `search_path=public,auth`. If no active OWNER/BUSINESS_OWNER membership exists when the deferred trigger runs, the function looks up one fixed confirmed account by email and creates an ACTIVE BUSINESS_OWNER membership for that account.
@@ -16,26 +27,29 @@ This is reached by two real flows:
 - `business-register` inserts an INACTIVE/PENDING business without an owner membership. The later atomic approval flow creates the requester's BUSINESS_OWNER membership, so the pending business does not need a temporary fixed owner.
 - `private.review_provider_onboarding_atomic` creates an ACTIVE business, a provider profile with `owner_user_id`, and a SERVICE_PROVIDER membership in the same transaction. The trigger currently fails to use that provider owner and assigns the fixed account instead.
 
-The proposed trigger replacement:
-- preserves existing explicit owner memberships;
-- skips inactive/pending registrations;
-- uses `marketing_provider_profiles.owner_user_id` for provider-created businesses;
-- raises `BUSINESS_OWNER_MEMBERSHIP_REQUIRED` for other active businesses without an explicit owner;
-- pins `search_path` to empty and removes the fixed account lookup.
+The proposed trigger replacement preserves explicit owners, skips pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, pins `search_path` to empty, and fails closed for other active businesses without an explicit owner. The replacement is proposal-only and has not been applied.
 
-The replacement is proposal-only and has not been applied. Staging tests must prove both registration paths before promotion.
+## P0 platform-admin registry mismatches still requiring database work
 
-## P0 platform-admin registry mismatches
+Several catalogue SECURITY DEFINER RPCs still infer platform-root scope from a `user_memberships` row with role `SUPER_ADMIN`, `scope=PLATFORM` and `full_control=true`:
 
-The current catalogue Edge Function uses the private platform-admin registry, but several other active surfaces still infer platform-root authority from SUPER_ADMIN membership metadata:
-- Catalogue SECURITY DEFINER RPCs: `adjust_catalog_stock_backend`, `create_catalog_warehouse_backend`, `update_catalog_item_status_backend`, `upsert_catalog_item_backend`, `upsert_catalog_price_backend`, `upsert_catalog_settings_backend`, and `upsert_catalog_business_profile_backend`.
-- Active `catalog-platform-admin` Edge Function version 25 reads active user memberships and derives platform admin from role + `permissions.scope=PLATFORM` + `full_control=true`, rather than querying the private registry.
-- `business-register` also derives its `superAdmin` path from membership metadata.
-- `approval-list` allows OWNER/ADMIN/SUPER_ADMIN tenant membership; tenant OWNER/ADMIN approval may be intentional, but SUPER_ADMIN must be reconciled with the platform registry contract.
+- `adjust_catalog_stock_backend`
+- `create_catalog_warehouse_backend`
+- `update_catalog_item_status_backend`
+- `upsert_catalog_item_backend`
+- `upsert_catalog_price_backend`
+- `upsert_catalog_settings_backend`
+- `upsert_catalog_business_profile_backend`
 
-Direct authenticated execution is enabled on several catalogue RPCs. Membership rows are not directly insertable/updatable/deletable by authenticated users, but registry consistency is still required and all role-assignment paths must be reviewed.
+Direct authenticated execution is enabled on these functions. Authenticated users cannot directly insert/update/delete `user_memberships`, but the registry contract still needs to be made consistent across all privileged paths.
 
-The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is directly executable by authenticated users although the corresponding Edge Function action is blocked at a release gate. Its body calls the separately guarded item and price RPCs, so it is not an unauthenticated bypass; however, it can bypass the Edge Function's intentional combined-operation release gate for an otherwise authorized caller. Verify callers, then close direct execution until the feature is formally released.
+The combined `upsert_catalog_item_and_price_backend` SECURITY DEFINER RPC is directly executable by authenticated users although the corresponding Edge Function action is blocked at a release gate. Its body calls separately guarded item and price RPCs, so this is not an unauthenticated bypass; however, an otherwise authorized caller can bypass the Edge Function's intentional combined-operation release gate. Verify all callers and close direct execution until the feature is formally released.
+
+## Business approval authority
+
+The deployed `business-approval` Edge Function authenticates the bearer token and passes the verified user ID to `private.review_business_approval_atomic`. The current database function accepts any OWNER/ADMIN/SUPER_ADMIN membership in the tenant, including business-scoped memberships, and does not check `private.platform_admins`.
+
+The proposal changes this to tenant-wide OWNER/ADMIN or private platform registry, ensures an existing non-owner membership does not suppress BUSINESS_OWNER creation, and deactivates only legacy temporary memberships marked `auto_assigned_default_owner=true`.
 
 ## Supabase security advisor findings
 
