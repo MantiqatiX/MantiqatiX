@@ -155,6 +155,15 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
+      - name: Test MantiGO Paymob atomic payment SQL proposal
+        run: node --test supabase/proposals/mantigo-paymob-atomic-payment.test.mjs
+
+      - name: Test Paymob webhook MantiGO atomic RPC integration
+        run: node --test supabase/functions/paymob-webhook/authorization.test.mjs
+
+      - name: Type-check Paymob webhook Edge Function
+        run: deno check --no-lock supabase/functions/paymob-webhook/index.ts
+
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
 
