@@ -206,6 +206,9 @@ jobs:
       - name: Test P0 platform admin helper registry proposal
         run: node --test supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.test.mjs
 
+      - name: Test P0 disabled combined catalog RPC ACL proposal
+        run: node --test supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.test.mjs
+
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
