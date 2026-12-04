@@ -183,6 +183,8 @@ jobs:
         run: node --test supabase/functions/settlement-create/authorization.test.mjs
       - name: Test financial RPC authenticated execution ACL proposal
         run: node --test supabase/proposals/financial-rpc-authenticated-execution.test.mjs
+      - name: Test financial journal backend tenant scope and idempotency proposal
+        run: node --test supabase/proposals/financial-journal-backend-scope-hardening.test.mjs
       - name: Type-check financial journal Edge Function
         run: deno check --no-lock supabase/functions/financial-journal/index.ts
       - name: Type-check settlement create Edge Function
