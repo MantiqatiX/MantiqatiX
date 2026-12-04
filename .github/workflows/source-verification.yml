@@ -177,6 +177,9 @@ jobs:
       - name: Test platform admin business command validation
         run: node --test supabase/functions/platform-admin-console/_shared/commands.test.mjs
 
+      - name: Test text-safe membership admin RPC proposal
+        run: node --test supabase/proposals/20261204_mnty_platform_admin_manage_membership_text.test.mjs
+
       - name: Type-check platform admin console Edge Function
         run: deno check --no-lock supabase/functions/platform-admin-console/index.ts
       - name: Test MantiGO authorization proposal and SQL statement termination
