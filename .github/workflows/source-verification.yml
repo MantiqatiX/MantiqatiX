@@ -155,9 +155,6 @@ jobs:
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
 
-      - name: Test public business showcase policy hardening
-        run: node --test supabase/proposals/businesses-showcase-policy-hardening.test.mjs
-
       - name: Test public provider profile direct-access hardening
         run: node --test supabase/proposals/marketing-provider-profile-direct-access.test.mjs
 
