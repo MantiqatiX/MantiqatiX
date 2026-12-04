@@ -35,7 +35,7 @@ export const PlatformAdminConsole:React.FC=()=>{
  const loadTab=useCallback(async()=>{
   const requestId=++requestSequence.current;
   if(!supabase){setError('SUPABASE_CLIENT_NOT_CONFIGURED');return;}
-  setLoading(true);setError('');
+  setLoading(true);setError('');setPayload({});
   try{
    const {data,error:sessionError}=await supabase.auth.getSession();if(sessionError||!data.session)throw new Error('AUTH_REQUIRED');
    const selected=TABS.find(item=>item.id===tab)!;
