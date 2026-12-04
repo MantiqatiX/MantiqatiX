@@ -219,6 +219,10 @@ test('normalizes Arabic spelling variants, diacritics, tatweel and Arabic-Indic 
     normalizePublicDirectorySearchText('صيدلية كبرى في المنصورة'),
     normalizePublicDirectorySearchText('صيدليه كبري في المنصوره'),
   );
+  assert.equal(
+    normalizePublicDirectorySearchText('مدرسة کُبرى ۱۲'),
+    normalizePublicDirectorySearchText('مدرسه كبري 12'),
+  );
 });
 
 test('requires the strict read-only response contract', () => {
