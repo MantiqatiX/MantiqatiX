@@ -15,7 +15,7 @@ Read-only inspection of Production confirms:
 
 The privacy proposal now:
 
-1. Drops all three broad permissive `ALL` policies from each of the three matrimony tables before adding narrow policies.
+1. Replaces all nine legacy restrictive `ALL` policies with one explicit fail-closed restrictive confirmed-user gate per table. PostgreSQL ANDs restrictive policies with permissive access, so the gate remains in force for every operation.
 2. Restricts profile base-table reads to the owner or registry-backed platform root.
 3. Restricts request and unlock reads to request parties or registry-backed platform root.
 4. Removes legacy tenant-role-based `is_platform_admin()` bypasses from the replaced policies.
@@ -32,7 +32,7 @@ The earlier DEMO experiment was rolled back and read back. No changes from that 
 - Run the SQL against a disposable Production-equivalent PostgreSQL/Supabase environment.
 - Exercise JWT contexts for confirmed user (`is_anonymous=false`), anonymous user (`true`), missing claim, and invalid claim.
 - Verify owner, unrelated user, registered platform root, request sender, recipient, and unrelated user access.
-- Prove no blanket permissive policies remain on these three tables.
+- Prove each table has exactly one strict restrictive confirmed-user gate and none of the three legacy fail-open restrictive guards remain.
 - Prove the sender cannot accept their own request; only the recipient can accept/reject.
 - Prove direct request/unlock DML is denied and RPC transitions are idempotent.
 - Prove discovery excludes contact fields and contact retrieval requires mutual acceptance plus a persisted unlock.
