@@ -14,6 +14,8 @@
 -- owner memberships on approval/rejection. It does not alter unrelated roles.
 -- Reconcile migration history and test with staging identities before promotion.
 
+BEGIN;
+
 CREATE OR REPLACE FUNCTION private.review_business_approval_atomic(
   p_actor_user_id uuid,
   p_approval_request_id character varying,
@@ -78,6 +80,7 @@ BEGIN
         FROM public.businesses AS business
        WHERE business.id = r.business_id
          AND business.tenant_id = r.tenant_id
+         AND business.organization_id IS NOT DISTINCT FROM r.organization_id
     ) THEN
       RAISE EXCEPTION 'business_not_found';
     END IF;
@@ -89,6 +92,8 @@ BEGIN
        WHERE membership.user_id = r.requested_by
          AND membership.tenant_id = r.tenant_id
          AND membership.business_id = r.business_id
+         AND membership.organization_id IS NOT DISTINCT FROM r.organization_id
+         AND membership.branch_id IS NULL
          AND membership.status = 'ACTIVE'
          AND upper(membership.role::text) IN ('OWNER', 'BUSINESS_OWNER')
     ) THEN
@@ -97,7 +102,7 @@ BEGIN
         role, permissions, status
       ) VALUES (
         'MEM-' || pg_catalog.gen_random_uuid()::text,
-        r.requested_by, r.tenant_id, r.organization_id, r.business_id, r.branch_id,
+        r.requested_by, r.tenant_id, r.organization_id, r.business_id, NULL,
         'BUSINESS_OWNER', '{}'::jsonb, 'ACTIVE'
       );
     END IF;
@@ -113,6 +118,7 @@ BEGIN
 
     UPDATE public.businesses
        SET status = 'ACTIVE',
+           settings = coalesce(settings, '{}'::jsonb) || pg_catalog.jsonb_build_object('approval_status', 'APPROVED'),
            updated_at = v_now
      WHERE id = r.business_id
        AND tenant_id = r.tenant_id;
@@ -128,6 +134,16 @@ BEGIN
      WHERE id = r.id
        AND status = 'PENDING';
   ELSE
+    UPDATE public.businesses
+       SET status = CASE
+             WHEN pg_catalog.upper(pg_catalog.coalesce(status, '')) = 'ACTIVE' THEN 'INACTIVE'
+             ELSE status
+           END,
+           settings = coalesce(settings, '{}'::jsonb) || pg_catalog.jsonb_build_object('approval_status', 'REJECTED'),
+           updated_at = v_now
+     WHERE id = r.business_id
+       AND tenant_id = r.tenant_id;
+
     UPDATE public.user_memberships
        SET status = 'INACTIVE'
      WHERE tenant_id = r.tenant_id
@@ -159,3 +175,5 @@ $function$;
 
 COMMENT ON FUNCTION private.review_business_approval_atomic(uuid, character varying, character varying) IS
   'Atomic business approval. Tenant-wide OWNER/ADMIN or private platform-admin registry may approve; requesters receive BUSINESS_OWNER membership; legacy temporary owner assignments are retired.';
+
+ROLLBACK;
