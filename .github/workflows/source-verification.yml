@@ -113,6 +113,9 @@ jobs:
       - name: Type-check business approval Edge Function
         run: deno check --no-lock supabase/functions/business-approval/index.ts
 
+      - name: Type-check legal CMS Edge Function
+        run: deno check --no-lock supabase/functions/legal-cms/index.ts
+
       - name: Type-check authenticated AI Studio Gemini Edge Function
         run: deno check --no-lock supabase/functions/ai-studio-assist/index.ts
 
@@ -196,6 +199,9 @@ jobs:
 
       - name: Test deployed platform-admin registry authorization contracts
         run: node --test supabase/functions/platform-admin-registry-contract.test.mjs
+
+      - name: Test P0 legal CMS registry proposal
+        run: node --test supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.test.mjs
 
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
