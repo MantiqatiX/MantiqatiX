@@ -1,7 +1,7 @@
 # P5 Purchase Orders — Production Readiness
 **Status: BLOCKED / NOT CERTIFIED.**
 
-The source workspace is connected to the existing dashboard and the expected P5 Edge Function contracts. The SQL proposals and six Edge Functions have not been proven deployed to the target Supabase environment. The current production migration ledger has 328 entries while only four P5 proposal files are tracked here; reconciliation and staging validation are prerequisites.
+The source workspace is connected to the existing dashboard and the expected P5 Edge Function contracts. The SQL proposals and seven Edge Functions have not been proven deployed to the target Supabase environment. The current production migration ledger has 328 entries while the P5 proposal set is still under source review; reconciliation and staging validation are prerequisites.
 
 Release gates still open:
 - [ ] Reconcile production migration history and schema without destructive changes.
