@@ -41,5 +41,7 @@ test("preview_commission_backend pins search_path and delegates to the financial
 
 test("both function definitions terminate and no grants or ownership are rewritten", () => {
   assert.equal((sql.match(/\$function\$/g) || []).length, 4);
+  assert.match(functionSection("assert_financial_membership"), /\$function\$;\s*$/);
+  assert.match(functionSection("preview_commission_backend"), /\$function\$;\s*$/);
   assert.doesNotMatch(sql, /\bGRANT\b|\bREVOKE\b|\bALTER FUNCTION\b/i);
 });
