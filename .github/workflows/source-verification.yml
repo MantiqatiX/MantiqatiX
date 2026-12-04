@@ -175,8 +175,27 @@ jobs:
         run: deno check --no-lock supabase/functions/paymob-webhook/index.ts
       - name: Test MantiGO payment intent persistence guard
         run: node --test supabase/functions/mantigo-payment-intent/authorization.test.mjs
+      - name: Test MantiGO Paymob intent reservation and reconciliation
+        run: node --test supabase/functions/mantigo-payment-intent/intent-disposition.test.mjs
       - name: Type-check MantiGO payment intent Edge Function
         run: deno check --no-lock supabase/functions/mantigo-payment-intent/index.ts
+
+      - name: Test Paymob order binding helper
+        run: node --test supabase/functions/_shared/paymob-order-binding.test.mjs
+      - name: Test Paymob transaction disposition and audit redaction
+        run: node --test supabase/functions/paymob-webhook/_shared/transaction-disposition.test.mjs
+      - name: Test Production function JWT gateway configuration
+        run: node --test supabase/functions/paymob-webhook/paymob-config.test.mjs
+      - name: Test Paymob order binding source contracts
+        run: node --test supabase/functions/paymob-webhook/order-binding.contract.test.mjs
+      - name: Test Paymob order binding SQL proposal
+        run: node --test supabase/proposals/paymob-order-binding-hardening.test.mjs
+      - name: Type-check ordinary payment intent Edge Function
+        run: deno check --no-lock supabase/functions/payment-intent/index.ts
+      - name: Type-check subscription payment intent Edge Function
+        run: deno check --no-lock supabase/functions/subscription-payment-intent/index.ts
+      - name: Type-check digital page payment intent Edge Function
+        run: deno check --no-lock supabase/functions/digital-page-payment-intent/index.ts
       - name: Test financial journal authenticated RPC context
         run: node --test supabase/functions/financial-journal/authorization.test.mjs
       - name: Test settlement create authenticated RPC context
