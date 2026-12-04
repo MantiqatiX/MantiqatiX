@@ -73,6 +73,22 @@ The source patch now accepts only the private platform registry or a LEGAL_ADMIN
 - Wallet account and transaction policies currently authorize by tenant and finance role only. There are currently no wallet rows; `owner_type` is CUSTOMER, MERCHANT, PARTNER or SYSTEM, but the owner_id mapping is not verified.
 - The RLS proposal now restricts wallet reads to registered platform admins or tenant-wide OWNER/ADMIN/FINANCE/ACCOUNTANT/FINANCE_MANAGER memberships with no business/branch scope. Business- and branch-scoped finance users are denied tenant-wide wallet visibility until a canonical owner mapping exists. No wallet data has been created or altered.
 
+## Tenant-wide operational and financial RLS
+
+Read-only Production policy inspection found tenant-only authorization on several business-sensitive tables beyond the original catalogue/warehouse set. The additive proposal `P0_TENANT_WIDE_TABLE_BUSINESS_SCOPE_HARDENING.sql` adds restrictive business/branch predicates to advertisements, approval requests, audit logs, branches, departments, commission rules/transactions, financial obligations, general ledger, journal entries, orders, order history, refunds and platform feature flags.
+
+Important preservation rules:
+- Requesters retain access to their own approval requests.
+- Customers and assigned partners retain the existing order visibility path.
+- Public ad delivery remains through the existing bounded public-ad RPC; no anonymous table policy is added.
+- Global feature-flag rows remain readable under the existing policy; feature-flag writes require the private platform-admin registry.
+- Audit inserts require `actor_user_id = auth.uid()`.
+- Finance-role checks remain in place for commission, ledger and refund reads.
+
+The shared scope helper now allows tenant-wide OWNER and ADMIN memberships with no business/branch assignment, but does not grant tenant-wide MANAGER cross-business access. This distinction is based on the active Production membership inventory, which contains one tenant-wide OWNER, one tenant-wide ADMIN and one tenant-wide MANAGER.
+
+These changes were compiled and exercised inside an explicit DEMO transaction using branch-scoped MANAGER, STAFF and a temporary tenant-wide ADMIN membership. The transaction was rolled back. No Production schema or data was changed.
+
 ## Legacy business-deactivation endpoint
 
 The deployed `business-deactivate` v4 Edge Function verifies a user token but calls `deactivate_business` through a service-role client without forwarding the user JWT. The database RPC relies on `auth.uid()` and currently has no EXECUTE grant for either `authenticated` or `service_role`; the endpoint therefore appears fail-closed/nonfunctional. It also references the legacy `is_platform_admin()` helper. Do not grant it execution or deploy a replacement until it is redesigned with explicit business-wide authorization and an authenticated RPC contract.
