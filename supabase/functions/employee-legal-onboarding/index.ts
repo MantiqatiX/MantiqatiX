@@ -48,11 +48,9 @@ Deno.serve(async (req) => {
       return json({ error: "CONFIRMED_AUTH_EMAIL_REQUIRED" }, 401, headers);
     }
 
-    const contentLength = Number(req.headers.get("content-length") ?? "0");
-    if (Number.isFinite(contentLength) && contentLength > 16384) {
-      return json({ error: "REQUEST_TOO_LARGE" }, 413, headers);
-    }
-    const body = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 16384) return json({ error: "REQUEST_TOO_LARGE" }, 413, headers);
+    const body = JSON.parse(rawBody) as Record<string, unknown>;
     const action = String(body.action ?? "list").trim().toLowerCase();
     if (!["list", "accept"].includes(action)) return json({ error: "UNKNOWN_ACTION" }, 400, headers);
 
