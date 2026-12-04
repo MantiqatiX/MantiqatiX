@@ -166,6 +166,9 @@ jobs:
       - name: Test ERP purchase-order line and receiving contracts
         run: node --test supabase/functions/erp-purchase-order-item/contract.test.mjs
 
+      - name: Test ERP purchase-order header authority
+        run: node --test supabase/proposals/P5_PURCHASE_ORDER_HEADER_AUTHORITY.test.mjs
+
 
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
