@@ -30,3 +30,12 @@ No Production SQL, grants, Edge Functions, secrets, data, or deployments were ch
 
 
 12. Verify exact branch matching: a branch-null membership must not list/detail branch-specific POs, use branch-specific lookup rows, create/submit/approve branch POs, add lines, or receive into branch warehouses. Verify branch members cannot access sibling branches and global records remain available only in global scope.
+
+
+## Additional blockers confirmed 2026-12-04
+
+- Branch-isolation predicates that treated branch-null memberships as all-branch access were corrected in source and regression contracts. This is not yet PostgreSQL-verified.
+- The previous CI failure root cause was the default ESM import of TypeScript in `purchaseOrdersClient.test.mjs`; the test now uses a namespace import. The updated run is queued and must complete successfully before considering CI green.
+- Production has 328 migration-ledger entries, while this branch tracks only four migration files. The 324-entry source-history gap must be reconciled before generating or applying any migration. Do not infer missing migration contents from the live schema or ledger names.
+- A Supabase development branch creation was blocked pending explicit cost confirmation. The current quote returned by Supabase is **$0.01344 per hour** for a branch. No branch was created.
+
