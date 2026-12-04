@@ -22,7 +22,6 @@ DECLARE
   v_business_id uuid;
   v_profile_id uuid;
   v_owner_membership_id varchar;
-  v_membership_id varchar;
   v_code varchar;
   v_slug varchar;
 BEGIN
@@ -89,10 +88,20 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM public.user_memberships AS membership
+    LEFT JOIN public.marketing_provider_profiles AS profile
+      ON profile.business_id = membership.business_id
+     AND profile.owner_user_id = membership.user_id
     WHERE membership.user_id = v_req.user_id
       AND membership.tenant_id = v_req.tenant_id
       AND membership.status = 'ACTIVE'
-      AND pg_catalog.upper(membership.role) = 'SERVICE_PROVIDER'
+      AND (
+        pg_catalog.upper(membership.role) = 'SERVICE_PROVIDER'
+        OR (
+          pg_catalog.upper(membership.role) IN ('BUSINESS_OWNER', 'OWNER')
+          AND COALESCE(membership.permissions, '{}'::jsonb) @> '{"service_provider": true}'::jsonb
+          AND profile.id IS NOT NULL
+        )
+      )
   ) THEN
     RAISE EXCEPTION 'provider_membership_already_exists';
   END IF;
@@ -154,8 +163,10 @@ BEGIN
     v_req.profile_image_path
   );
 
-  -- Create the real owner membership before activation; never rely on a deferred trigger
-  -- to satisfy a BEFORE trigger. The deferred trigger sees this membership and preserves it.
+  -- Create one canonical BUSINESS_OWNER membership before activation. The Demo schema
+  -- enforces one membership per user/business/branch, so provider capabilities are
+  -- represented by explicit permission keys rather than a duplicate SERVICE_PROVIDER row.
+  -- The deferred trigger sees this membership and preserves it.
   v_owner_membership_id := pg_catalog.gen_random_uuid()::text;
 
   INSERT INTO public.user_memberships(
@@ -176,24 +187,15 @@ BEGIN
       'profile_manage', true,
       'catalog_read_only', false,
       'owner_linked_by_admin', true,
-      'provider_onboarding_owner', true
+      'provider_onboarding_owner', true,
+      'service_provider', true,
+      'provider', true,
+      'provider_orders', true,
+      'provider_profile', true,
+      'provider_schedule', true,
+      'provider_finance', true,
+      'provider_profile_id', v_profile_id
     ),
-    'ACTIVE'
-  );
-
-  v_membership_id := pg_catalog.gen_random_uuid()::text;
-
-  INSERT INTO public.user_memberships(
-    id, user_id, tenant_id, organization_id, business_id, role, permissions, status
-  )
-  VALUES (
-    v_membership_id,
-    v_req.user_id,
-    v_req.tenant_id,
-    v_req.organization_id,
-    v_business_id,
-    'SERVICE_PROVIDER',
-    '[]'::jsonb,
     'ACTIVE'
   );
 
@@ -242,7 +244,9 @@ BEGIN
       'business_id', v_business_id,
       'provider_profile_id', v_profile_id,
       'owner_membership_id', v_owner_membership_id,
-      'membership_id', v_membership_id
+      'membership_id', v_owner_membership_id,
+      'membership_role', 'BUSINESS_OWNER',
+      'service_provider', true
     ),
     'SUCCESS'
   );
@@ -253,7 +257,9 @@ BEGIN
     'business_id', v_business_id,
     'provider_profile_id', v_profile_id,
     'owner_membership_id', v_owner_membership_id,
-    'membership_id', v_membership_id
+    'membership_id', v_owner_membership_id,
+    'membership_role', 'BUSINESS_OWNER',
+    'service_provider', true
   );
 END;
 $function$;
