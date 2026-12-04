@@ -187,6 +187,9 @@ jobs:
       - name: Test Production API route release contracts
         run: node --test supabase/functions/api/route-contract.test.mjs
 
+      - name: Test legacy session and full-state routes fail closed
+        run: node --test scripts/p0-legacy-route-guards.test.mjs
+
       - name: Test platform admin registry RPC migration contract
         run: node --test supabase/functions/api/platform-admin-registry-rpc.test.mjs
 
