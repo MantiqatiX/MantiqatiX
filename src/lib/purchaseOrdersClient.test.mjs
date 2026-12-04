@@ -64,3 +64,14 @@ test('line and receipt requests retain stable idempotency IDs until success', as
   assert.doesNotMatch(source, /erp-purchase-order-item',\{id:uid\(\)/);
   assert.doesNotMatch(source, /erp-purchase-receive',\{id:uid\(\)/);
 });
+
+test('dashboard remounts the workspace for business, membership and branch changes', async () => {
+  const source = await readFile(new URL('../components/admin/UnifiedEnterpriseDashboard.tsx', root), 'utf8');
+  const start = source.indexOf('<PurchaseOrdersWorkspace');
+  const mount = source.slice(start, source.indexOf('/>', start) + 2);
+  assert.ok(start >= 0);
+  assert.match(mount, /key=\{/);
+  assert.match(mount, /currentBusiness\.id/);
+  assert.match(mount, /supabaseActiveMembershipId/);
+  assert.match(mount, /branchId/);
+});
