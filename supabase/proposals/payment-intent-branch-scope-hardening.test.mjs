@@ -17,6 +17,8 @@ assert.match(sql, /p_tenant_id IS NULL/);
 assert.match(sql, /p_amount IS NULL/);
 assert.match(sql, /length\(p_idempotency_key\) > 128/);
 assert.match(edge, /idempotencyKey\.length > 128/);
+assert.ok(sql.indexOf("SELECT * INTO v_existing") < sql.indexOf("IF upper(COALESCE(v_order.status"));
+assert.match(sql, /v_existing.status IN \('CREATED', 'PENDING'\)/);
 assert.match(sql, /FOR UPDATE/);
 assert.match(sql, /v_existing\.provider IS DISTINCT FROM p_provider/);
 assert.match(sql, /v_existing\.payment_method IS DISTINCT FROM p_payment_method/);
