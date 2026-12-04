@@ -45,11 +45,12 @@ assert.match(sql, /BEGIN;[\s\S]*COMMIT;/);
 
 console.log("MATRIMONY_PROFILE_PRIVACY_HARDENING=PASS");
 
-for (const table of ["matrimony_profiles", "matrimony_requests", "matrimony_contact_unlocks"]) {
-  for (const oldPolicy of ["authenticated_sessions_only", "mnt_non_anonymous_boundary", "non_anonymous_authenticated_guard"]) {
-    assert.ok(sql.includes("DROP POLICY IF EXISTS \"" + oldPolicy + "\" ON public." + table), "missing old policy cleanup " + oldPolicy + " on " + table);
-  }
+const protectedTables = ["matrimony_profiles", "matrimony_requests", "matrimony_contact_unlocks"];
+for (const table of protectedTables) assert.ok(sql.includes("'" + table + "'"), "missing strict policy target " + table);
+for (const oldPolicy of ["authenticated_sessions_only", "mnt_non_anonymous_boundary", "non_anonymous_authenticated_guard"]) {
+  assert.ok(sql.includes("'" + oldPolicy + "'"), "missing legacy policy cleanup " + oldPolicy);
 }
+assert.match(sql, /EXECUTE format\('DROP POLICY IF EXISTS %I ON public\.%I'/);
 assert.match(sql, /CREATE POLICY matrimony_confirmed_auth_only ON public\.%I AS RESTRICTIVE FOR ALL TO authenticated/);
 assert.match(sql, /IS NOT DISTINCT FROM %L/);
 assert.doesNotMatch(sql, /COALESCE\s*\(\s*\(auth\.jwt\(\) ->> 'is_anonymous'/i);
