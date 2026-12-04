@@ -47,7 +47,22 @@ This is not a direct unauthenticated function-call finding. It is a business-own
 
 Do not run a bulk reassignment or change this trigger in Production without an approved migration, owner mapping, backup/rollback plan, and explicit release authorization.
 
-## 3. Additional scoped-function review
+## 3. Legacy `is_platform_admin()` helper fan-out — high-priority latent authorization risk
+
+The live helper is not registry-backed. Its implementation returns true when the current actor has **any** ACTIVE `user_memberships` row whose role is `ADMIN` or `SUPER_ADMIN`, without requiring a private-registry entry or constraining the membership to a platform scope. It is SECURITY INVOKER and callable by authenticated.
+
+A read-only policy inventory found that this helper is referenced by RLS policies on **24 relations** (23 in `public` and `storage.objects`). The affected surfaces include MantiGO rides/bids, InDrive requests/bids, education requests, job applications, fashion products/orders/services, restaurant inventory/menu/orders/tables, matrimony profiles/requests/contact unlocks, school/teacher profiles, feature flags, used-item fee controls and maintenance attachments. Several of these relations grant authenticated users direct SELECT and/or mutation privileges, while their RLS policies treat this helper as a global bypass.
+
+Current-state qualification: the Production snapshot contains **one distinct user** with an ACTIVE ADMIN/SUPER_ADMIN membership (two memberships across one tenant), and that same user is also present in `private.platform_admins`. Thus this inspection did **not** identify a current non-registry user who can exploit this helper. The defect is nevertheless a latent privilege-escalation path: if a tenant administrator is ever assigned an ACTIVE ADMIN/SUPER_ADMIN membership without being added to the private registry, the helper will elevate that account to global access on every policy that uses it.
+
+**Required remediation design (not applied):**
+1. Replace root checks in RLS policies and server functions with a registry-backed predicate such as `mnty_can_platform_admin()`, after checking the exact execution context and avoiding policy recursion.
+2. Keep tenant/business/branch authorization as a separate predicate; do not use a global root helper as a substitute for scoped membership.
+3. Add regression tests proving a registered platform admin passes, while an ordinary tenant ADMIN/SUPER_ADMIN and an anonymous session fail the global-root branch.
+4. Inventory all 24 policy relations and direct table grants; test SELECT/INSERT/UPDATE/DELETE per table before rollout.
+5. Reconcile the change against migration history and stage it before Production. Do not bulk-rewrite policies or revoke grants without isolated tests.
+
+## 4. Additional scoped-function review
 
 ### Order status transition
 
@@ -61,7 +76,7 @@ The reviewed employee list/upsert/position-upsert functions bind the actor to `a
 
 No concrete exploit was established from the inspected definitions. However, the permission-ceiling helper contains a legacy tenant-wide `SUPER_ADMIN` path gated by `permissions.scope='PLATFORM'` and `full_control=true`, in addition to the private registry and business-owner/admin paths. This is not the same as the registry-only root-admin policy used by the new P4 console. Confirm that this is an intentional tenant/business delegation model and that no untrusted write path can assign those membership flags.
 
-## 4. Release implications
+## 5. Release implications
 
 - The exact PR #157 head `5cb3b3a4c34dfcd5c3c5bfa53cd940c8a3cfefd8` passed Source Verification and GitHub Pages Build on 2026-12-04.
 - PR #157 remains Draft and unmerged.
