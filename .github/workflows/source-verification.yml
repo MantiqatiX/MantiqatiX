@@ -175,6 +175,8 @@ jobs:
         run: deno check --no-lock supabase/functions/paymob-webhook/index.ts
       - name: Test MantiGO payment intent persistence guard
         run: node --test supabase/functions/mantigo-payment-intent/authorization.test.mjs
+      - name: Test MantiGO Paymob intent reservation and reconciliation
+        run: node --test supabase/functions/mantigo-payment-intent/intent-disposition.test.mjs
       - name: Type-check MantiGO payment intent Edge Function
         run: deno check --no-lock supabase/functions/mantigo-payment-intent/index.ts
 
