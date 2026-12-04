@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const booleanMigration = await readFile(new URL("../supabase/migrations/20261203153000_platform_admin_registry_boolean_guard.sql", import.meta.url), "utf8");
+const booleanMigration = await readFile(new URL("../supabase/migrations/20261203195838_platform_admin_registry_boolean_guard.sql", import.meta.url), "utf8");
 const helperMigration = await readFile(new URL("../supabase/migrations/20261203195847_platform_admin_helper_registry_only.sql", import.meta.url), "utf8");
 
 test("registry boolean migration matches the applied Production version and pins search_path", () => {
@@ -14,9 +14,9 @@ test("registry boolean migration matches the applied Production version and pins
   assert.match(booleanMigration, /GRANT EXECUTE[\s\S]*TO authenticated/);
 });
 
-test("legacy platform-admin helper migration depends on the exact applied registry version", () => {
-  // The applied SQL statement payload retains its original historical comment verbatim.
-  // The registry dependency is verified by the migration manifest and function call below.
+test("legacy platform-admin helper migration is bound to the applied registry helper", () => {
+  // The applied SQL statement payload retains its historical comment verbatim.
+  // The registry dependency is verified by the exact ledger manifest and function call.
   assert.match(helperMigration, /mnty_is_registered_platform_admin/);
   assert.match(helperMigration, /CREATE OR REPLACE FUNCTION public\.mnty_can_platform_admin\(\)/);
   assert.match(helperMigration, /SELECT public\.mnty_is_registered_platform_admin\(\)/);
