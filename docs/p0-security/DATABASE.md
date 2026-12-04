@@ -40,7 +40,7 @@ Current policies found to use tenant membership checks without consistently matc
 - `stock_balances_member_read`
 - `inventory_transactions_member_read`
 
-Additional tenant-wide DML policy predicates exist on `businesses`, `branches`, `warehouses` and `inventory_transactions`.
+Additional tenant-wide DML/read predicates exist on `advertisements`, `approval_requests`, `audit_logs`, `branches`, `commission_rules`, `commission_transactions`, `departments`, `financial_obligations`, `general_ledger`, `journal_entries`, `orders`, `order_status_history`, `refund_transactions`, `platform_feature_flags`, `warehouses` and `inventory_transactions`. A separate additive proposal adds business/branch restrictive guards while preserving each table's existing permissive policy and customer/public paths.
 
 ## Financial scope findings
 
