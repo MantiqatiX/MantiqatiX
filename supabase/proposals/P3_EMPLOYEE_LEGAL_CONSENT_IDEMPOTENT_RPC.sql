@@ -153,8 +153,10 @@ BEGIN
         p_business_id
       );
 
-      IF NOT FOUND
-         OR v_effective.document_id IS DISTINCT FROM p_document_id
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'LEGAL_VERSION_NOT_CURRENT';
+      END IF;
+      IF v_effective.document_id IS DISTINCT FROM p_document_id
          OR v_effective.version_id IS DISTINCT FROM p_document_version_id
          OR v_effective.content_hash IS DISTINCT FROM v_locked_version.content_hash THEN
         RAISE EXCEPTION 'LEGAL_VERSION_NOT_CURRENT';
