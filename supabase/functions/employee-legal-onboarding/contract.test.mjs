@@ -36,6 +36,9 @@ test("records only the verified user and the exact current employee document ver
   assert.match(source, /String\(item\.version\.id\) === versionId/);
   assert.match(source, /p_user_id:\s*user\.id/);
   assert.match(source, /p_account_type:\s*"EMPLOYEE"/);
+  assert.match(source, /p_business_id:\s*selected\.businessId/);
+  assert.match(source, /record_employee_legal_consent_idempotent/);
+  assert.doesNotMatch(source, /record_legal_consent_backend/);
   assert.match(source, /p_source:\s*"EMPLOYEE_ONBOARDING"/);
 });
 
