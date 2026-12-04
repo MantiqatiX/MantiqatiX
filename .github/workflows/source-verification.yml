@@ -76,6 +76,8 @@ jobs:
         run: npm run test:employee-legal-onboarding
       - name: Test employee legal onboarding endpoint security contract
         run: npm run test:employee-legal-onboarding-contract
+      - name: Test idempotent employee legal consent SQL proposal contract
+        run: npm run test:employee-legal-consent-idempotency-sql
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
