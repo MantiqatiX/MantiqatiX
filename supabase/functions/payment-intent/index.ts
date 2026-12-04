@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
 
   const { data: persistedIntent, error: updateError } = await admin.from("payment_intents").update({
     provider_intent_id: String(provider.id), provider_order_id: providerOrderId, status: "PENDING", updated_at: new Date().toISOString()
-  }).eq("id", paymentIntentId).eq("pricing_hash", pricingHash).eq("pricing_version", pricingVersion).is("provider_order_id", null).select("id").maybeSingle();
+  }).eq("id", paymentIntentId).eq("pricing_hash", pricingHash).eq("pricing_version", pricingVersion).is("provider_order_id", null).is("provider_intent_id", null).select("id").maybeSingle();
 
   if (updateError || !persistedIntent) {
     console.error(JSON.stringify({ requestId, stage: "persist_provider_intent", code: updateError?.code ?? "ROW_NOT_UPDATED" }));
