@@ -294,6 +294,24 @@
         "index.ts",
         "deno.json"
       ]
+    },
+    {
+      "slug": "business-register",
+      "version": 10,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "21a87964716c54043f3d8f2c00b0a75dd4b6d7aec084041b06eb53bca982b54e",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "facebook-page-import",
+      "version": 3,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "12b4bd55a5590b30c23b784667f291600efb611dc8f471dd8af76aa82f53dfe9",
+      "files": [
+        "index.ts"
+      ]
     }
   ]
 }
