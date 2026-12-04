@@ -23,6 +23,7 @@ const safeConsentErrors = new Set([
   "LEGAL_VERSION_NOT_CURRENT_OR_INTEGRITY_INVALID",
   "LEGAL_VERSION_NOT_CURRENT",
   "LEGAL_VERSION_NOT_CURRENT_OR_REQUIRED",
+  "EMPLOYEE_LEGAL_METADATA_TOO_LARGE",
 ]);
 
 function corsHeaders(origin: string | null): Record<string, string> | null {
