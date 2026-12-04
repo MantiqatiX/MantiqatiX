@@ -20,7 +20,10 @@ test("helper signature is preserved and proposal does not alter grants", () => {
   assert.doesNotMatch(sql, /GRANT |REVOKE /);
 });
 
-test("proposal is review-only and non-destructive", () => {
+test("proposal is review-only, rollback-scoped and non-destructive", () => {
   assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
   assert.doesNotMatch(sql, /DROP FUNCTION|DROP TABLE|TRUNCATE|DELETE FROM/i);
+  assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+  assert.doesNotMatch(sql, /COMMIT;/);
 });
