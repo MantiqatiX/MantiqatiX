@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseBusinessAdminCommand } from "./_shared/commands.mjs";
+import { isNonProductionTenant } from "./_shared/tenant-scope.mjs";
 
 const ALLOWED_ORIGINS = new Set(["https://mantiqatix.github.io","http://localhost:3000","http://localhost:5173","http://127.0.0.1:3000","http://127.0.0.1:5173"]);
 const headers = (origin: string | null) => ({
@@ -11,13 +12,6 @@ const headers = (origin: string | null) => ({
 const json = (origin: string | null, body: unknown, status=200) => new Response(JSON.stringify(body),{status,headers:headers(origin)});
 const clean = (value: unknown, max=120) => typeof value === "string" ? value.trim().slice(0,max) : "";
 const SAFE_SERVER_ERRORS=new Set(["TENANT_DIRECTORY_UNAVAILABLE","BUSINESS_DIRECTORY_UNAVAILABLE","OVERVIEW_QUERY_FAILED","BUSINESS_LIST_FAILED","MEMBERSHIP_LIST_FAILED","AUTH_USER_DIRECTORY_FAILED","SUBSCRIPTION_LIST_FAILED","CONTENT_LIST_FAILED","TAXONOMY_LIST_FAILED","AUDIT_REPORT_FAILED"]);
-const isTestTenant = (tenant: any) => {
-  const id=clean(tenant.id).toUpperCase(), code=clean(tenant.code).toUpperCase();
-  const purpose=clean(tenant.settings?.purpose,80).toLowerCase(), name=clean(tenant.name,160).toLowerCase();
-  const nonProduction=/(^|[-_\s])(TEST|ISOLATION|DEMO|SANDBOX|STAGING|PREVIEW)([-_\s]|$)/i;
-  return nonProduction.test(id)||nonProduction.test(code)||nonProduction.test(purpose)||nonProduction.test(name)
-    ||purpose.includes("test")||purpose.includes("isolation")||purpose.includes("demo")||name.includes("اختبار العزل");
-};
 const boundedPage=(value:unknown)=>{const n=Number(value);return Number.isInteger(n)&&n>0?Math.min(n,1000):1;};
 const readBoundedBody=async(req:Request,maxBytes:number):Promise<{text:string}|{error:string}>=>{
   const declared=req.headers.get("Content-Length");
@@ -78,7 +72,7 @@ Deno.serve(async (req:Request)=>{
       .in("id",configuredTenantIds).eq("status","ACTIVE").limit(100);
     if(tenantError)throw new Error("TENANT_DIRECTORY_UNAVAILABLE");
     if((tenantRows||[]).length!==configuredTenantIds.length)return json(origin,{error:"TENANT_ALLOWLIST_INVALID"},409);
-    if((tenantRows||[]).some((tenant:any)=>isTestTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
+    if((tenantRows||[]).some((tenant:any)=>isNonProductionTenant(tenant)))return json(origin,{error:"TEST_TENANT_ALLOWLIST_BLOCKED"},409);
     const tenantIds=(tenantRows||[]).map((tenant:any)=>String(tenant.id));
     // Privileged writes must call registry-guarded SECURITY DEFINER RPCs; never mutate tables here.
     if(action==="MANAGE_BUSINESS"){
@@ -105,10 +99,13 @@ Deno.serve(async (req:Request)=>{
     }
     const page=boundedPage((body as any).page),pageSize=25,from=(page-1)*pageSize;
 
-    const {data:businessRows,error:businessError}=await service.from("businesses").select("id").in("tenant_id",tenantIds).limit(5001);
-    if(businessError)throw new Error("BUSINESS_DIRECTORY_UNAVAILABLE");
-    if((businessRows||[]).length>5000)return json(origin,{error:"BUSINESS_DIRECTORY_LIMIT_EXCEEDED"},503);
-    const businessIds=(businessRows||[]).map((r:any)=>String(r.id)).filter(Boolean);
+    let businessIds:string[]=[];
+    if(action==="OVERVIEW"||action==="LIST_SUBSCRIPTIONS"){
+      const {data:businessRows,error:businessError}=await service.from("businesses").select("id").in("tenant_id",tenantIds).limit(5001);
+      if(businessError)throw new Error("BUSINESS_DIRECTORY_UNAVAILABLE");
+      if((businessRows||[]).length>5000)return json(origin,{error:"BUSINESS_DIRECTORY_LIMIT_EXCEEDED"},503);
+      businessIds=(businessRows||[]).map((r:any)=>String(r.id)).filter(Boolean);
+    }
 
     if(action==="OVERVIEW"){
       const [businesses,memberships,subscriptions,documents,audit]=await Promise.all([
