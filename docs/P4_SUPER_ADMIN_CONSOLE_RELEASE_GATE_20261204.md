@@ -61,3 +61,14 @@ Pull request: #157 — registry-gated Super Admin console
 - Local focused tenant-scope and filter-composition tests: 9/9 passed.
 - Source-verification run `47236092245` passed for code commit `f7ff3477820e415404a1c79a90ba9e5556660dfe`, including TypeScript and frontend build. The subsequent global legal-document scope fix is code commit `5ddb4022d5723ca6908c89035c640d858abaf6da`; its exact-code-head source-verification run `47236336131` is queued and must complete before claiming the latest code is CI-verified. Documentation-only commits after that code commit do not change application code.
 - The Production tenant was read-only inspected as `MNTY-PLATFORM`, active, with no synthetic-data flag. The DEMO tenant is `MNTY-PLATFORM`, active, `environment=DEMO`, `synthetic_data_only=true`. No production or DEMO writes were performed.
+
+
+## Latest continuation — 2026-12-04
+
+- Production `legal_documents` inspection found all 9 current rows have `tenant_id IS NULL`; the Edge Function now includes global legal rows alongside explicitly allowlisted tenant rows, with a validated tenant-scope builder.
+- Production `private.platform_admins` contains one registered root; DEMO contains zero. A positive DEMO authorization test therefore cannot run without an approved synthetic root identity and cleanup plan.
+- Read-only Supabase function lookup returned Function not found for `platform-admin-console` in both Production and DEMO. The new Edge Function is not deployed.
+- Focused local tenant-scope, malformed-settings and filter-injection tests: **9/9 passed**.
+- Source-verification run `47236386392` on code snapshot `632dcd3d2b14d2b5fff64b9a87d158376811fb31` completed substantive tests, Deno checks, TypeScript and frontend build successfully; job finalization was still in progress at the last poll.
+- The latest source code commit is `fa542855454999ae5a3971f8c15d5643639462a1`; no completed exact-head CI run for this commit was visible at the last poll.
+- Branch comparison: 103 commits ahead and 1 behind `main`; PR remains Draft and mergeable. Do not force-push or merge without review.
