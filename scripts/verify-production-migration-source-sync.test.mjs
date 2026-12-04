@@ -18,6 +18,7 @@ test("legacy platform-admin helper migration is bound to the applied registry he
   // The applied SQL statement payload retains its historical comment verbatim.
   // The registry dependency is verified by the exact ledger manifest and function call.
   assert.match(helperMigration, /mnty_is_registered_platform_admin/);
+  assert.match(helperMigration, /Depends on 20261203153000_platform_admin_registry_boolean_guard\\.sql/);
   assert.match(helperMigration, /CREATE OR REPLACE FUNCTION public\.mnty_can_platform_admin\(\)/);
   assert.match(helperMigration, /SELECT public\.mnty_is_registered_platform_admin\(\)/);
   assert.match(helperMigration, /SECURITY DEFINER[\s\S]*?SET search_path = ''/);
