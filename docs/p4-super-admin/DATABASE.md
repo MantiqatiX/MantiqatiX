@@ -13,7 +13,7 @@
 | businesses | List and lifecycle action | tenant_id |
 | user_memberships | User/membership list | tenant_id |
 | business_subscriptions | Subscription list and count | business_id resolved from allowlisted businesses |
-| legal_documents | Content list | tenant_id |
+| legal_documents | Content list | Global rows (`tenant_id IS NULL`) plus explicitly allowlisted tenant rows |
 | business_sectors | Taxonomy list | Global reference data |
 | business_categories | Taxonomy list | Global reference data |
 | audit_logs | Audit list and counts | tenant_id |
@@ -31,6 +31,7 @@ All seven inspected tables had both RLS enabled and FORCE ROW LEVEL SECURITY ena
 ## Membership identifier mismatch
 
 Observed Production schema:
+- All 9 legal documents observed in Production have `tenant_id IS NULL`; they are platform-global documents and must remain visible in the platform-root content view.
 - `user_memberships.id` is varchar.
 - 34 memberships were present at inspection.
 - 18 IDs did not match UUID format.
