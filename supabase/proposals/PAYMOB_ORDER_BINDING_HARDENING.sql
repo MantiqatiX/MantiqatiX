@@ -24,6 +24,7 @@ BEGIN
   END IF;
 
   IF NULLIF(pg_catalog.btrim(p_provider_intent_id), '') IS NULL
+     OR NULLIF(pg_catalog.btrim(p_provider_order_id), '') IS NULL
      OR p_provider_order_id !~ '^[1-9][0-9]{0,19}$' THEN
     RAISE EXCEPTION 'PAYMOB_ORDER_BINDING_REQUIRED';
   END IF;
@@ -33,7 +34,7 @@ BEGIN
       provider_intent_id = p_provider_intent_id,
       provider_order_id = p_provider_order_id,
       payment_status = 'PENDING',
-      metadata = metadata - 'payment_intent_claim',
+      metadata = pg_catalog.coalesce(metadata, '{}'::jsonb) - 'payment_intent_claim',
       updated_at = pg_catalog.now()
   WHERE id = p_order_id
     AND user_id = p_user_id
