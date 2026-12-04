@@ -99,3 +99,7 @@ Live Production definitions show:
 
 Therefore a successful online payment can remain impossible to settle and absent from the dashboard's unsettled total. The atomic online-payment transition must calculate and persist the commission snapshot and set the correct settlement state, or the system must lock the commission at fare-lock time for both cash and online flows. Add transaction tests proving exact commission/net amounts, READY state, successful authorized settlement, and no READY state on failed payment.
 
+
+## Related generic webhook — `payment-webhook` v4
+
+The generic shared-secret callback is separate from the Paymob-specific `paymob-webhook`. It verifies HMAC-SHA256 over `timestamp + "." + raw_body` and enforces a five-minute timestamp window, which is a sound replay-control baseline. It still reads the full request body without an explicit byte limit. Add a conservative body-size cap before `req.text()`, and keep the raw-body signature verification unchanged. This does not mitigate the Paymob `merchant_order_id` binding issue above.
