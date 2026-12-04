@@ -37,3 +37,12 @@ Static source-contract tests verify the proposal's safety boundaries and trigger
 ## Change boundary
 
 No Production or DEMO schema, data, Auth, RLS, grant, Edge Function, secret, membership, or employee row was changed.
+
+## UI error handling follow-up
+
+The HR panel now translates legal RPC blockers into actionable Arabic messages:
+- Missing consent directs the owner to have the employee accept the current agreement from the employee's own account.
+- Missing/unpublished effective legal document directs the issue to legal administration.
+- Legal authentication mismatch is distinguished from ordinary employee authorization failures.
+
+A focused unit test suite covers these messages and is wired into source-verification CI. These are user-facing diagnostics only; they do not create a consent flow or bypass the database gate.
