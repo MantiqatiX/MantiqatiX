@@ -16,6 +16,14 @@
 - That file describes a different legacy schema: for example, `businesses.id` is TEXT and the file does not define the current matrimony tables or the current private platform-admin registry. It is not a valid reconstruction baseline for the current Production project.
 - The production migration `20261028112112` (`auto_assign_unowned_businesses_to_catalog_owner`) is present in Production history, but its expected source file is not present in the repository directory.
 
+## Deployed Edge Function source gap
+
+A separate read-only inventory found **45 deployed Production Edge Functions** but only **6 exact matching function directories** in the repository (the `demo-public-catalog` directory is not deployed in Production). **39 deployed functions have no matching top-level source directory** in the current repository tree.
+
+This includes important live functions such as `catalog-platform-admin`, `business-register`, and `business-approval`. The first two currently use tenant membership metadata as a platform-root fallback, while the repository's `catalog-admin` already uses the private registry-backed `mnty_can_platform_admin()` helper. This source/deployment gap has a separate remediation proposal to synchronize and harden those three onboarding/admin functions; it does not deploy them.
+
+The release source-of-truth recovery must cover both database migrations and Edge Functions: record each deployed function's version/hash, recover its exact source and import map, compare it with the repository, and gate future deployment on a reviewed source-to-deployed hash match.
+
 ## Impact
 
 A clean environment cannot be assumed to reproduce the current Production schema and behavior from the checked-in migration directory. The absence of migration source also blocks safe review of historical DDL, rollback dependencies, trigger introduction/removal, and schema provenance.
