@@ -204,6 +204,27 @@ CREATE POLICY mnty_inventory_transactions_scope_insert
     AND public.mnty_has_business_scope(tenant_id, business_id, branch_id, false, true)
   );
 
+-- Business credit is a business-level financial record (no branch_id exists).
+-- Branch-scoped users therefore do not inherit access to the entire business
+-- credit account or its billing periods.
+DROP POLICY IF EXISTS mnty_credit_accounts_scope_select ON public.credit_accounts;
+CREATE POLICY mnty_credit_accounts_scope_select
+  ON public.credit_accounts AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (public.mnty_has_business_scope(tenant_id, business_id, NULL, false, false));
+
+DROP POLICY IF EXISTS mnty_credit_periods_scope_select ON public.credit_periods;
+CREATE POLICY mnty_credit_periods_scope_select
+  ON public.credit_periods AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+        FROM public.credit_accounts AS account
+       WHERE account.id = credit_periods.credit_account_id
+         AND account.tenant_id = credit_periods.tenant_id
+         AND public.mnty_has_business_scope(account.tenant_id, account.business_id, NULL, false, false)
+    )
+  );
+
 -- Deliberately unchanged: no policies are removed, no rows are updated/deleted,
 -- no grants are widened, no Service Role credential is exposed, and no payment
 -- or financial-ledger policy is modified.
