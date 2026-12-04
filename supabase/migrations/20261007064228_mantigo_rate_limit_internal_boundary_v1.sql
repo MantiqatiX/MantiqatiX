@@ -1,0 +1,1 @@
+revoke execute on function public.mantigo_rate_limit_check(text,uuid) from public, anon, authenticated;

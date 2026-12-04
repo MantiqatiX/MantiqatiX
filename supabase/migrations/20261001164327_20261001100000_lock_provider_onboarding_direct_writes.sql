@@ -1,0 +1,1 @@
+revoke all privileges on table public.provider_onboarding_requests from authenticated, anon; grant select on table public.provider_onboarding_requests to authenticated;
