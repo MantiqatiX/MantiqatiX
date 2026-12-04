@@ -43,6 +43,10 @@ The connected Production project remains the source of truth. The prior read-onl
 
 The live default-business-owner trigger remains enabled. Audit evidence found four active default-owner memberships spanning four businesses for one account not registered as a Platform Admin. The retirement proposal does not repair existing memberships; rightful ownership must be verified before changing them.
 
+### Financial journal RPC ACL — explicit deployment block
+
+A read-only query against Production confirmed that both `public.post_financial_journal(jsonb,jsonb)` and `public.post_financial_journal_backend(uuid,jsonb,jsonb)` are SECURITY DEFINER functions whose current ACL grants EXECUTE only to `postgres`, not `authenticated`. The merged Edge Function sources call these RPCs using the verified caller JWT. Therefore deploying the changed `financial-journal` or `post-financial-journal` Edge Functions before the proposed authenticated EXECUTE grants are applied and validated would leave those paths unable to invoke their RPCs. The grant proposal is still under `supabase/proposals/FINANCIAL_RPC_AUTHENTICATED_EXECUTION.sql`; it has not been applied to Production.
+
 ### Settlement authorization — explicit deployment block
 
 The live `public.create_settlement_backend(varchar,varchar,varchar,varchar,numeric,numeric,numeric,numeric,varchar,varchar)` function is SECURITY DEFINER and its ACL currently grants EXECUTE only to `postgres` and `service_role`, not `authenticated`.
