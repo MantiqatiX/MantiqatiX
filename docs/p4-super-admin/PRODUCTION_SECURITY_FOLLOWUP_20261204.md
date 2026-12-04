@@ -84,6 +84,16 @@ No concrete exploit was established from the inspected definitions. However, the
 - No Production changes were made.
 - P4 is not release-approved. The MantiGO global authorization mismatch and business ownership trigger require isolated remediation and verification before launch.
 
+## 6. Related remediation work already in separate Draft PRs
+
+To avoid duplicate changes, the following existing branches contain review-only proposals related to findings in this report:
+
+- **PR #186 — retire the default business-owner trigger:** proposes dropping only `trg_assign_default_owner_to_unowned_business` and its trigger function. This matches the verified live flow: `business-register` inserts the business as INACTIVE/PENDING without an owner membership; the deferred trigger adds the fixed account; on approval, `private.review_business_approval_atomic` separately creates the requester's ACTIVE BUSINESS_OWNER membership and activates the business. The trigger therefore creates an unrelated extra owner before approval and leaves it after approval. The proposal deliberately does not rewrite the four existing memberships; those require per-business verification and a separately approved repair.
+- **PR #176 — P0 business/branch RLS hardening:** includes `P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`, which changes the legacy `public.is_platform_admin()` compatibility helper to delegate to `public.mnty_is_registered_platform_admin()`, preserving the helper signature and grants. This is the direct remediation for the 24-policy fan-out described above. The PR also contains separate business/branch RLS and ownership proposals; each must be reviewed and tested independently.
+- **PR #170 — shared permission helper alignment:** separately hardens `mnty_can` and `mnty_active_membership`; it does not replace the legacy `is_platform_admin()` helper by itself.
+
+All three PRs are Draft/review work and must not be treated as Production fixes until their exact-head checks, migration reconciliation, staging role-matrix tests and release approvals are complete. No proposal from those branches has been applied to Production as part of this review.
+
 ## Evidence and limitations
 
 Evidence consists of live PostgreSQL catalog/function-definition reads and repository source/test reads performed on 2026-12-04. The database migration ledger count alone is not a complete migration-source reconciliation. No live data was exported into this report. The hard-coded Auth account identifier is intentionally omitted from this document.
