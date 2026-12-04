@@ -35,6 +35,10 @@ The former `supabase/migrations/20261110_mantiqatix_master_production_schema.sql
 
 The original source is preserved. It is intentionally excluded from the active migration directory so it cannot be mistaken for a pending Production migration.
 
+### Historical comment discrepancy preserved verbatim
+
+The recovered ledger payload for `20261203195847_platform_admin_helper_registry_only.sql` contains a comment referencing `20261203153000_platform_admin_registry_boolean_guard.sql`. That version is not present in the 328-row applied ledger; the immediately preceding registry-guard ledger entry is `20261203195838_platform_admin_registry_boolean_guard`. The comment is not executable SQL. The recovered file deliberately preserves the live ledger payload byte-for-byte rather than silently rewriting historical SQL. Treat the comment as stale provenance text, not as a real migration dependency.
+
 ## Verification
 
 A new CI test, `scripts/verify-production-migration-ledger-recovery.test.mjs`, verifies:
