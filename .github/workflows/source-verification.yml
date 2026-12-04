@@ -176,6 +176,9 @@ jobs:
       - name: Test P0 business and branch RLS scope proposal
         run: node --test supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.test.mjs
 
+      - name: Test P0 business owner assignment proposal
+        run: node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
+
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
