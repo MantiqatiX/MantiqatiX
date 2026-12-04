@@ -238,6 +238,25 @@
       "files": [
         "index.ts"
       ]
+    },
+    {
+      "slug": "directory-listings",
+      "version": 20,
+      "verify_jwt": false,
+      "deployed_bundle_sha256": "85bb9900c1e7946dc1516919d919e13083817a25cb9aeb30aa14e5f446ca09af",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "mnty-provider-onboarding-review",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "6bc453b3fad63d82590db1e26fe466256917b15178bad2936e78c69e5591615c",
+      "files": [
+        "index.ts",
+        "deno.json"
+      ]
     }
   ]
 }
