@@ -323,3 +323,22 @@ Required solution: establish the purchase-order line-item data contract first, t
 ### Release decision
 
 Full Production release remains **BLOCKED**. No PR listed above is merged or deployed as part of this checkpoint. No Production/DEMO database, Auth, RLS, grants, Edge Function, secret, payment, wallet, settlement, inventory, or business record was changed. No paid staging resources were created. Candidate CI status is recorded only for the exact heads/runs stated above; no PostgreSQL integration or Paymob sandbox success is implied.
+
+
+### CI completion update — 2026-12-04
+
+The previously running exact-head workflows have completed:
+
+- PR #196 head `8f13f117572a8370bab1df73b2cf7e74468c0ebb`: Source Verification **SUCCESS**, 58 successful steps. This includes the MantiGO payment-intent Deno type-check that failed on the prior head; the latest head is green.
+- PR #199 head `b3be03c002c011dc223d5db7925dc4dacc7fa95f`: Source Verification **SUCCESS**, 60 successful steps.
+- PR #202 head `8b41e94c7bfa21bab443677b8d5bb1bf3818de80`: Source Verification **SUCCESS** and Pages build **SUCCESS**.
+- PR #189 head `6fa4366cb2c80b2fdd3d5cce1e86806cc8d3c25c`: Source Verification **SUCCESS** and Pages build **SUCCESS**.
+- PR #192 head `fb509751ed7d8a6a89b01c528febc75b5cb89798`: Source Verification **SUCCESS** and Pages build **SUCCESS**.
+
+PR #188's truncated SQL regex was corrected on head `e6a3192bbd0dd516c6c04d4b0f5fc2b93aa535d7` with `[skip ci]`; no post-fix workflow is claimed. PR #195 and #200 have no exact-head workflow runs in the inspected state. These are not treated as CI passes.
+
+### Paymob order-binding completion gap
+
+PR #146 contains useful callback-side checks comparing signed `order.id` with persisted `provider_order_id` for ordinary payment intents, subscriptions and digital-page orders, and with `metadata.paymob_intention_order_id` for MantiGO. However, the deployed ordinary `payment-intent` v10 stores the Paymob Intention ID but not `provider_order_id`; deployed `digital-page-payment-intent` v6 finalizes only the Intention ID and does not persist the returned Paymob order ID. The callback candidate will therefore reject these flows until their intention-creation persistence and the corresponding transaction RPC contracts are updated. The subscription Edge Function stores `provider_order_id`, but its atomic RPC must also validate the same order ID under the transaction lock.
+
+**Payment launch remains blocked** until all four flows persist and transactionally validate the exact provider order ID, and mismatched merchant references are tested against multiple same-amount intents. A webhook-only comparison is not sufficient proof of the full payment boundary.
