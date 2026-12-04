@@ -14,6 +14,13 @@ const safeConsentErrors = new Set([
   "LEGAL_VERSION_NOT_PUBLISHED",
   "LEGAL_VERSION_NOT_EFFECTIVE",
   "LEGAL_AUDIENCE_NOT_ALLOWED",
+  "EMPLOYEE_LEGAL_SCOPE_REQUIRED",
+  "CONFIRMED_AUTH_EMAIL_REQUIRED",
+  "EMPLOYEE_INVITATION_NOT_ELIGIBLE",
+  "LEGAL_REQUIREMENT_AUDIENCE_MISMATCH",
+  "LEGAL_VERSION_NOT_CURRENT_OR_INTEGRITY_INVALID",
+  "LEGAL_VERSION_NOT_CURRENT",
+  "LEGAL_VERSION_NOT_CURRENT_OR_REQUIRED",
 ]);
 
 function corsHeaders(origin: string | null): Record<string, string> | null {
@@ -225,8 +232,9 @@ Deno.serve(async (req) => {
       return json({ error: "DEVICE_INFO_TOO_LARGE" }, 413, headers);
     }
     const sessionId = typeof body.sessionId === "string" ? body.sessionId.slice(0, 128) : null;
-    const { data: consent, error: consentError } = await db.rpc("record_legal_consent_backend", {
+    const { data: consent, error: consentError } = await db.rpc("record_employee_legal_consent_idempotent", {
       p_user_id: user.id,
+      p_business_id: selected.businessId,
       p_document_id: documentId,
       p_document_version_id: versionId,
       p_account_type: "EMPLOYEE",
