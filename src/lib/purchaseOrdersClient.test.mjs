@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+const root = new URL('./', import.meta.url);
+async function loadTs(file) {
+  const source = await readFile(new URL(file, root), 'utf8');
+  const js = ts.transpile(source, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+  return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+}
+const [{ resolvePurchaseOrderAccess, isPurchaseOrderApprover }, { invokePurchaseOrderFunction }] = await Promise.all([loadTs('purchaseOrderAccess.ts'), loadTs('purchaseOrdersClient.ts')]);
+test('platform-only role cannot pass business-scoped PO access', () => {
+  assert.deepEqual(resolvePurchaseOrderAccess({ supabaseMembershipStatus: 'loaded', supabaseMemberships: [{ membershipId: 'p', tenantId: 't', role: 'SUPER_ADMIN' }] }, 'b'), { ok: false, reason: 'missing_business_membership' });
+});
+test('active business membership is selected without mixing tenant or branch scopes', () => {
+  const result = resolvePurchaseOrderAccess({ supabaseMembershipStatus: 'loaded', supabaseActiveMembershipId: 'm2', supabaseMemberships: [{ membershipId: 'm1', tenantId: 't1', businessId: 'b', role: 'MANAGER' }, { membershipId: 'm2', tenantId: 't2', businessId: 'b', branchId: 'br2', role: 'OWNER' }] }, 'b');
+  assert.equal(result.ok, true); assert.equal(result.membership.tenantId, 't2'); assert.equal(result.membership.branchId, 'br2');
+});
+test('ambiguous memberships are denied without an active choice', () => {
+  assert.deepEqual(resolvePurchaseOrderAccess({ supabaseMembershipStatus: 'loaded', supabaseMemberships: [{ membershipId: 'm1', tenantId: 't1', businessId: 'b', role: 'OWNER' }, { membershipId: 'm2', tenantId: 't2', businessId: 'b', role: 'OWNER' }] }, 'b'), { ok: false, reason: 'ambiguous_membership' });
+});
+test('only owner, business owner and admin can see approval action', () => {
+  assert.equal(isPurchaseOrderApprover('owner'), true); assert.equal(isPurchaseOrderApprover('BUSINESS_OWNER'), true); assert.equal(isPurchaseOrderApprover('ADMIN'), true); assert.equal(isPurchaseOrderApprover('MANAGER'), false);
+});
+test('function invocation fails closed without a session', async () => {
+  let invoked = false;
+  const r = await invokePurchaseOrderFunction({ auth: { getSession: async () => ({ data: { session: null }, error: null }) }, functions: { invoke: async () => { invoked = true; return { data: {}, error: null }; } } }, 'erp-purchase-orders', {});
+  assert.equal(r.success, false); assert.equal(invoked, false);
+});
+test('function invocation forwards caller JWT only as Authorization header', async () => {
+  let actual;
+  const r = await invokePurchaseOrderFunction({ auth: { getSession: async () => ({ data: { session: { access_token: 'short-lived-test-token' } }, error: null }) }, functions: { invoke: async (name, options) => { actual = { name, options }; return { data: { orders: [] }, error: null }; } } }, 'erp-purchase-orders', { businessId: 'b' });
+  assert.equal(r.success, true); assert.equal(actual.name, 'erp-purchase-orders'); assert.equal(actual.options.headers.Authorization, 'Bearer short-lived-test-token'); assert.deepEqual(actual.options.body, { businessId: 'b' }); assert.equal('access_token' in actual.options.body, false);
+});
+test('provider errors never become a false success', async () => {
+  const error = new Error('rpc failed');
+  const r = await invokePurchaseOrderFunction({ auth: { getSession: async () => ({ data: { session: { access_token: 'token' } }, error: null }) }, functions: { invoke: async () => ({ data: null, error }) } }, 'erp-purchase-order-create', {});
+  assert.equal(r.success, false); assert.equal(r.error, error);
+});
+test('workspace uses P5 Edge Functions and does not write directly to operational tables', async () => {
+  const source = await readFile(new URL('../components/merchant/PurchaseOrdersWorkspace.tsx', root), 'utf8');
+  for (const name of ['erp-purchase-orders','erp-purchase-order-detail','erp-purchase-order-create','erp-purchase-order-item','erp-purchase-order-status','erp-purchase-receive']) assert.ok(source.includes(name), name);
+  assert.doesNotMatch(source, /\.from\(['"](erp_purchase_orders|erp_purchase_order_items|erp_purchase_receipts|stock_balances|inventory_transactions)['"]\)\s*\.(insert|update|upsert|delete)/);
+});
