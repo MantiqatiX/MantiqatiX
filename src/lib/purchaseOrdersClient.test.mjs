@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import * as ts from 'typescript';
+import * as tsModule from 'typescript';
+const ts = tsModule.default ?? tsModule;
 const root = new URL('./', import.meta.url);
 async function loadTs(file) {
   const source = await readFile(new URL(file, root), 'utf8');
