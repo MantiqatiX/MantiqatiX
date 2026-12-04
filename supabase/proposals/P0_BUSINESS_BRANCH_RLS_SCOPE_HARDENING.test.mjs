@@ -47,6 +47,8 @@ const requiredPolicies = [
   ["inventory_transactions", "mnty_inventory_transactions_scope_insert", "FOR INSERT"],
   ["credit_accounts", "mnty_credit_accounts_scope_select", "FOR SELECT"],
   ["credit_periods", "mnty_credit_periods_scope_select", "FOR SELECT"],
+  ["wallet_accounts", "mnty_wallet_accounts_scope_select", "FOR SELECT"],
+  ["wallet_transactions", "mnty_wallet_transactions_scope_select", "FOR SELECT"],
 ];
 
 for (const [table, policy, command] of requiredPolicies) {
@@ -70,6 +72,12 @@ test("branch-scoped catalogue reads allow global rows but reject other branches"
 test("branch-scoped memberships cannot read business-level credit accounts or periods", () => {
   assert.match(sql, /ON public\.credit_accounts AS RESTRICTIVE FOR SELECT[\s\S]*?NULL, false, false/);
   assert.match(sql, /ON public\.credit_periods AS RESTRICTIVE FOR SELECT[\s\S]*?NULL, false, false/);
+});
+
+test("wallet reads are fail-closed for business and branch scoped memberships", () => {
+  assert.match(sql, /ON public\\.wallet_accounts AS RESTRICTIVE FOR SELECT[\\s\\S]*?membership\\.business_id IS NULL[\\s\\S]*?membership\\.branch_id IS NULL/);
+  assert.match(sql, /ON public\\.wallet_transactions AS RESTRICTIVE FOR SELECT[\\s\\S]*?membership\\.business_id IS NULL[\\s\\S]*?membership\\.branch_id IS NULL/);
+  assert.match(sql, /upper\\(membership\\.role::text\\) IN \\('OWNER', 'ADMIN', 'FINANCE', 'ACCOUNTANT', 'FINANCE_MANAGER'\\)/);
 });
 
 test("authenticated public showcase visibility is preserved", () => {
