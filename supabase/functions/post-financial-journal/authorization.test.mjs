@@ -7,4 +7,8 @@ assert.match(source,/userClient\.auth\.getUser\(\)/);
 assert.match(source,/userClient\.rpc\("post_financial_journal_backend"/);
 assert.doesNotMatch(source,/admin\.rpc\("post_financial_journal_backend"/);
 assert.doesNotMatch(source,/SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(source,/const allowedOrigin="https:\/\/mantiqatix\.github\.io"/);
+assert.doesNotMatch(source,/islamnagy2022-eng\.github\.io/);
+assert.match(source,/origin&&origin!==allowedOrigin/);
 console.log("POST_FINANCIAL_JOURNAL_USER_CONTEXT=PASS");
+console.log("POST_FINANCIAL_JOURNAL_CANONICAL_CORS=PASS");
