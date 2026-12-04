@@ -7,3 +7,6 @@
 - Added client/access/lookup source-contract tests and included them in `verify:source`.
 - Added tenant-scope state reset, cancellation of stale async lookup results and stable line/receipt retry IDs.
 - Documented DB dependencies, access boundaries, residual tests and production blockers.
+
+- Fixed approval visibility for `PENDING_APPROVAL`, which the backend assigns to high-value orders; approval remains restricted to approver roles and is still enforced server-side.
+- Added a regression contract for `SUBMITTED` and `PENDING_APPROVAL` state recognition.
