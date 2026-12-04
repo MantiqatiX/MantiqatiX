@@ -68,3 +68,5 @@ test("header Edge Functions verify the caller JWT and call only the intended RPC
   assert.match(statusEdge, /client\.rpc\("update_purchase_order_status_backend"/);
   for (const edge of [createEdge, statusEdge]) assert.doesNotMatch(edge, /SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+// Push-triggered CI verifies this source contract alongside Deno type checks.
