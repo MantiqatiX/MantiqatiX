@@ -34,7 +34,7 @@ BEGIN
       provider_intent_id = p_provider_intent_id,
       provider_order_id = p_provider_order_id,
       payment_status = 'PENDING',
-      metadata = pg_catalog.coalesce(metadata, '{}'::jsonb) - 'payment_intent_claim',
+      metadata = COALESCE(metadata, '{}'::jsonb) - 'payment_intent_claim',
       updated_at = pg_catalog.now()
   WHERE id = p_order_id
     AND user_id = p_user_id
