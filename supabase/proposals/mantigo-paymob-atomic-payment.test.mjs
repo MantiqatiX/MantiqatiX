@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const sql = await readFile(new URL("./MANTIGO_PAYMOB_ATOMIC_PAYMENT.sql", import.meta.url), "utf8");
+assert.match(sql,/CREATE OR REPLACE FUNCTION public\.process_verified_mantigo_payment_backend/);
+assert.match(sql,/SECURITY DEFINER[\s\S]*SET search_path = ''/);
+assert.match(sql,/FOR UPDATE/);
+assert.match(sql,/signature_verified[\s\S]*true/);
+assert.match(sql,/provider = 'PAYMOB'[\s\S]*external_event_id = p_external_event_id/);
+assert.match(sql,/v_existing\.payment_intent_id IS DISTINCT FROM p_ledger_id/);
+assert.match(sql,/abs\(v_ledger\.gross_amount - p_amount\) > 0\.01/);
+assert.match(sql,/upper\(v_ledger\.currency\) <> upper\(p_currency\)/);
+assert.match(sql,/INSERT INTO public\.payment_provider_events[\s\S]*UPDATE public\.mantigo_financial_ledger/);
+assert.match(sql,/AND payment_status = 'PENDING'/);
+assert.match(sql,/REVOKE ALL ON FUNCTION public\.process_verified_mantigo_payment_backend[\s\S]*FROM PUBLIC, anon, authenticated/);
+assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.process_verified_mantigo_payment_backend[\s\S]*TO service_role/);
+console.log("MANTIGO_PAYMOB_ATOMIC_PAYMENT=PASS");
