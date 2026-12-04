@@ -219,6 +219,7 @@ test('normalizes Arabic spelling variants, diacritics, tatweel and Arabic-Indic 
     normalizePublicDirectorySearchText('صيدلية كبرى في المنصورة'),
     normalizePublicDirectorySearchText('صيدليه كبري في المنصوره'),
   );
+  assert.equal(normalizePublicDirectorySearchText('تجارة'), normalizePublicDirectorySearchText('تجاره'));
   assert.equal(
     normalizePublicDirectorySearchText('مدرسة کُبرى ۱۲'),
     normalizePublicDirectorySearchText('مدرسه كبري 12'),
