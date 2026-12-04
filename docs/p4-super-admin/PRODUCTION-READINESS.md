@@ -2,17 +2,27 @@
 
 **Decision: NOT READY FOR PRODUCTION.**
 
+**Evidence-based weighted completion: 58/100.** This is an engineering progress score, not a launch authorization.
+
 | Gate | State | Evidence / remaining work |
 |---|---|---|
-| Architecture | Implemented | Isolated console and server action contract exist |
-| Source/dependencies | Partial | R7 source was reconciled; no wholesale legacy UI copy |
+| Architecture | 8/10 — Implemented | Isolated console, action boundaries and data flow documented |
+| Source/dependencies | 7/10 — Implemented | R7 source reconciled; legacy UI not copied wholesale; CI exact-head green |
 | Database | Partial | Live schema inspected read-only; global legal documents included; membership RPC mismatch unresolved |
-| Backend | Partial | Read endpoints and one audited business lifecycle RPC path implemented in source |
-| Frontend | Partial | Core responsive RTL console; browser E2E and accessibility not yet verified |
-| Integration | Partial | Pages route and Supabase Auth integrated; Edge Function not deployed |
+| Backend | 9/15 — Partial | Read endpoints and one audited business lifecycle RPC path; no dedicated writes for other domains |
+| Frontend | 7/10 — Implemented | RTL console, stale-request protection and basic accessibility attributes; browser E2E and full accessibility audit pending |
+| Integration | 6/10 — Partial | Pages route and Supabase Auth integrated; Edge Function source is not deployed |
 | Testing | Partial | Static tests and local tenant-scope tests 9/9; latest code-head CI and isolated positive/negative tests pending |
-| Security | Partial | Registry, tenant allowlist and request guards; direct RPC and broader write surfaces need review |
-| Deployment/operations | Blocked | Edge Function and allowlist secret not deployed/configured |
+| Security | 7/10 — Partial | Registry, allowlist and request guards; direct RPC exposure, isolated auth tests and broader write surfaces need review |
+| Deployment/operations | 1/5 — Blocked | Edge Function and allowlist secret not deployed/configured; production rollback/monitoring gates pending |
+
+## Current GitHub evidence
+
+- PR #157, branch `p4/platform-admin-console-readonly-20261204-r2`.
+- Exact PR head at verification: `bf7b3f22d99ad6c1fe9d07a262e0e23e26b3007a`.
+- Source verification run `47236924818`: success.
+- Pages workflow run `47236924855`: build success; deploy skipped for pull request.
+- PR remains draft and open; it is not merged. Branch was 115 commits ahead and 1 behind `main` at the last comparison.
 
 ## Required before production use
 
