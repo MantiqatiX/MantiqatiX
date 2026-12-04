@@ -36,3 +36,9 @@
 4. Align RPC EXECUTE grants with the chosen boundary; never grant PUBLIC/anon as a workaround.
 5. Add Deno, RPC authorization, idempotency, negative-scope, and transaction tests.
 6. Validate against a disposable PostgreSQL environment before any deployment.
+
+## Exact read-back verification
+
+On 2026-12-04, all 40 manifest entries were re-read from the live Production Edge Function API. Every deployed version and `ezbr_sha256` matched the manifest. All 55 manifest-listed source files were compared byte-for-byte with the live function files; all 55 matched after restoring the previously missing `mnty-provider-onboarding-submit/deno.json`.
+
+This verifies archival fidelity only. It does not certify the functions as secure, prove database/RPC parity, or authorize deployment.
