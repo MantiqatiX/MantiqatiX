@@ -89,3 +89,8 @@ test("proposal has duplicate preflights and unique request/unlock constraints", 
 test("proposal does not contain destructive data cleanup", () => {
   assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
 });
+
+test("proposal applies atomically", () => {
+  assert.ok(sql.trimStart().startsWith("begin;"));
+  assert.ok(sql.trimEnd().endsWith("commit;"));
+});
