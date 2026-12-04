@@ -24,6 +24,7 @@
     "test:supabase-user-profile": "node --import tsx --test src/lib/supabaseUserProfile.test.ts",
     "test:business-employees": "node --import tsx --test src/lib/businessEmployeesClient.test.ts",
     "test:business-employee-errors": "node --import tsx --test src/lib/businessEmployeeErrors.test.ts",
+    "test:employee-legal-consent": "node --import tsx --test src/lib/employeeLegalConsent.test.ts",
     "test:business-branch-location": "node --import tsx --test src/lib/businessBranchAdminClient.test.ts"
   },
   "dependencies": {
