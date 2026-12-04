@@ -16,7 +16,7 @@ WHERE membership.user_id=(SELECT auth.uid()) AND membership.tenant_id=p_tenant_i
 AND COALESCE(membership.status,'ACTIVE')='ACTIVE'
 AND upper(membership.role::text) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER')
 AND (membership.business_id=p_business_id OR (upper(membership.role::text)='OWNER' AND membership.business_id IS NULL AND membership.branch_id IS NULL))
-AND (membership.branch_id IS NULL OR (p_branch_id IS NOT NULL AND membership.branch_id=p_branch_id AND (upper(membership.role::text)<>'MANAGER' OR p_allow_manager)))));
+AND ((upper(membership.role::text)<>'MANAGER' AND membership.branch_id IS NULL) OR (membership.branch_id IS NOT NULL AND p_branch_id IS NOT NULL AND membership.branch_id=p_branch_id AND (upper(membership.role::text)<>'MANAGER' OR p_allow_manager)))));
 $function$;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM anon;
