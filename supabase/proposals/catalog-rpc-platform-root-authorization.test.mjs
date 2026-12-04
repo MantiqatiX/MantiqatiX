@@ -49,9 +49,9 @@ test("scope helper mirrors server-side catalog write permission restrictions", (
 
 test("branch managers require an explicit matching branch and cannot inherit business-wide scope", () => {
   const section = functionSection("mnty_catalog_business_write_scope");
-  assert.match(section, /membership\.branch_id IS NULL AND upper\(membership\.role::text\)<>'MANAGER'/);
+  assert.match(section, /membership\.branch_id IS NULL AND upper\(membership\.role::text\) NOT IN \('MANAGER','BRANCH_MANAGER'\)/);
   assert.match(section, /membership\.branch_id IS NOT NULL[\s\S]*p_branch_id IS NOT NULL[\s\S]*membership\.branch_id=p_branch_id/);
-  assert.match(section, /upper\(membership\.role::text\)<>'MANAGER' OR p_allow_manager/);
+  assert.match(section, /upper\(membership\.role::text\) NOT IN \('MANAGER','BRANCH_MANAGER'\) OR p_allow_manager/);
 });
 
 test("business-wide role resolver delegates to the same scope and permission gate", () => {
