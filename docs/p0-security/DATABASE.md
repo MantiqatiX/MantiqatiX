@@ -56,7 +56,7 @@ An active deferred constraint trigger, `trg_assign_default_owner_to_unowned_busi
 The current registration paths were inspected:
 - `business-register` inserts an INACTIVE business with `approval_status=PENDING`, then inserts an approval request in a separate request.
 - `private.review_business_approval_atomic` creates the requesting user's BUSINESS_OWNER membership on approval.
-- `private.review_provider_onboarding_atomic` inserts an ACTIVE business, a provider profile containing `owner_user_id`, and a SERVICE_PROVIDER membership in the same transaction. The deferred trigger does not see a BUSINESS_OWNER membership and therefore uses the fixed-account fallback.
+- `private.review_provider_onboarding_atomic` currently inserts an ACTIVE business before its provider profile and SERVICE_PROVIDER membership. Production's `legal_gate_business_activation()` is a BEFORE INSERT/UPDATE trigger that requires an owner membership, so this order fails before the deferred owner trigger can run. DEMO also enforces one membership per user/business/branch, including NULL branch IDs, so two separate owner/provider membership rows are not portable.
 
 The proposal changes the trigger to skip inactive/pending registrations, derive provider ownership from the provider profile, and reject other active unowned business inserts.
 
@@ -77,4 +77,4 @@ The current `public.is_platform_admin()` function returns true for any ACTIVE me
 
 ## Migration status
 
-The database reports 328 applied migrations, latest version `20261203195847`. All six SQL proposals are not recorded in Production migration history. They must not be applied until staging tests and migration-history reconciliation are complete.
+Production reports 328 applied migrations, latest version `20261203195847`; DEMO reports 17 applied migrations and is not a one-to-one migration-history clone. DEMO additionally has `ux_user_memberships_user_business_branch_nullsafe`, which enforces one row per user/business/branch even when branch_id is NULL; Production's `uk_user_biz_branch` has ordinary NULL-distinct semantics. The provider-onboarding proposal uses one BUSINESS_OWNER membership with provider capability flags to satisfy the stricter invariant. All six SQL proposals remain unrecorded in Production migration history. They must not be applied until staging tests and migration-history reconciliation are complete.
