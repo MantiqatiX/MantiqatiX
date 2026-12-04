@@ -85,7 +85,7 @@ BEGIN
   IF upper(COALESCE(p_currency, '')) <> upper(v_order.currency) THEN RAISE EXCEPTION 'INVALID_CURRENCY'; END IF;
   IF p_provider IS NULL OR length(trim(p_provider)) = 0 THEN RAISE EXCEPTION 'INVALID_PROVIDER'; END IF;
   IF p_payment_method IS NULL OR length(trim(p_payment_method)) = 0 THEN RAISE EXCEPTION 'INVALID_PAYMENT_METHOD'; END IF;
-  IF p_idempotency_key IS NULL OR length(trim(p_idempotency_key)) = 0 OR length(p_idempotency_key) > 200 THEN
+  IF p_idempotency_key IS NULL OR length(trim(p_idempotency_key)) = 0 OR length(p_idempotency_key) > 128 THEN
     RAISE EXCEPTION 'INVALID_IDEMPOTENCY_KEY';
   END IF;
 
