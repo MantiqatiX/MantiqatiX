@@ -9,7 +9,9 @@
 -- without requiring the caller to SELECT another user's private profile row.
 BEGIN;
 
--- Remove broad permissive ALL policies; permissive policies are OR-combined.
+-- Replace legacy restrictive ALL policies that defaulted a missing
+-- is_anonymous claim to non-anonymous. The new restrictive gate requires the
+-- claim to be explicitly false; restrictive policies are ANDed with access.
 DROP POLICY IF EXISTS "authenticated_sessions_only" ON public.matrimony_profiles;
 DROP POLICY IF EXISTS "non_anonymous_authenticated_guard" ON public.matrimony_profiles;
 DROP POLICY IF EXISTS "mnt_non_anonymous_boundary" ON public.matrimony_profiles;
@@ -19,6 +21,19 @@ DROP POLICY IF EXISTS "mnt_non_anonymous_boundary" ON public.matrimony_requests;
 DROP POLICY IF EXISTS "authenticated_sessions_only" ON public.matrimony_contact_unlocks;
 DROP POLICY IF EXISTS "non_anonymous_authenticated_guard" ON public.matrimony_contact_unlocks;
 DROP POLICY IF EXISTS "mnt_non_anonymous_boundary" ON public.matrimony_contact_unlocks;
+
+CREATE POLICY "matrimony_confirmed_auth_only"
+  ON public.matrimony_profiles AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false')
+  WITH CHECK ((auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false');
+CREATE POLICY "matrimony_confirmed_auth_only"
+  ON public.matrimony_requests AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false')
+  WITH CHECK ((auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false');
+CREATE POLICY "matrimony_confirmed_auth_only"
+  ON public.matrimony_contact_unlocks AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false')
+  WITH CHECK ((auth.jwt() ->> 'is_anonymous') IS NOT DISTINCT FROM 'false');
 
 
 CREATE OR REPLACE FUNCTION public.mnty_is_matrimony_request_party(p_request_id uuid)
