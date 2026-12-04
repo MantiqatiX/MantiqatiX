@@ -14,7 +14,7 @@ const SAFE_SERVER_ERRORS=new Set(["TENANT_DIRECTORY_UNAVAILABLE","BUSINESS_DIREC
 const isTestTenant = (tenant: any) => {
   const id=clean(tenant.id).toUpperCase(), code=clean(tenant.code).toUpperCase();
   const purpose=clean(tenant.settings?.purpose,80).toLowerCase(), name=clean(tenant.name,160).toLowerCase();
-  const nonProduction=/(^|[-_\\s])(TEST|ISOLATION|DEMO|SANDBOX|STAGING|PREVIEW)([-_\\s]|$)/i;
+  const nonProduction=/(^|[-_\s])(TEST|ISOLATION|DEMO|SANDBOX|STAGING|PREVIEW)([-_\s]|$)/i;
   return nonProduction.test(id)||nonProduction.test(code)||nonProduction.test(purpose)||nonProduction.test(name)
     ||purpose.includes("test")||purpose.includes("isolation")||purpose.includes("demo")||name.includes("اختبار العزل");
 };
