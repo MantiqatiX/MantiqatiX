@@ -368,3 +368,8 @@ Read-only `get_issues` returned the following warning-level inventory:
 - No warning-level health issues were returned in this check. This is not a substitute for restore rehearsal, backup retention/RPO/RTO proof, or production load tests.
 
 No advisor remediation was applied. All findings remain read-only and are classified for follow-up; no Production settings or policies were changed.
+
+
+### Migration ledger recheck — latest Production snapshot
+
+The live Supabase migration list still contains **328 applied rows**, from `20260808000000` through `20261203195847`. The deployment repository's current reconciliation PR #1245 still reports **0/89 required source version IDs** matching the Production ledger by exact version identity, while recovering 11 later SQL statements exactly. This is an identity/provenance gap; it does not prove every migration effect is absent, and it does not authorize replaying or renaming historical migrations. Full migration-source reconstruction and forward-replay validation remain P1 release blockers. No migration was applied.
