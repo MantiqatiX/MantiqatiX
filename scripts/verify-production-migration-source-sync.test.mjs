@@ -28,7 +28,7 @@ test("legacy platform-admin helper migration is bound to the applied registry he
 
 test("old mismatched local version identifiers are not present in the migration directory", async () => {
   await assert.rejects(
-    readFile(new URL("../supabase/migrations/20261203153000_platform_admin_registry_boolean_guard.sql", import.meta.url), "utf8"),
+    readFile(new URL("../supabase/migrations/20261203195838_platform_admin_registry_boolean_guard.sql", import.meta.url), "utf8"),
     { code: "ENOENT" }
   );
   await assert.rejects(
