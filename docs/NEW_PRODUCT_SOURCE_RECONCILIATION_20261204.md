@@ -63,3 +63,17 @@ The following important paths exist in both sources but are different revisions.
 - Current-main source paths and current Production readiness audit checked.
 - `npm install --offline` could not proceed because required packages were not present in the local npm cache; a network install timed out. Therefore no archive build or archive test suite is claimed as executed.
 - No Production or DEMO database, Auth settings, grants, users, orders, wallets, payments, or deployed application were modified by this reconciliation.
+
+
+## R7 release-manifest project identity mismatch — 2026-12-04
+
+The uploaded `RELEASE_MANIFEST_R7.json` declares:
+- Supabase ref: `moyhiluyhjsujhwlyweuu`
+- Supabase URL: `https://moyhiluyhjsujhwlyweuu.supabase.co`
+- Architecture: `Dual-Engine (Local Authoritative JSON + Supabase PostgreSQL)`
+
+The connected Production project used for the read-only audit is `moyhiluyhjsujhwlyeuu` (`https://moyhiluyhjsujhwlyeuu.supabase.co`). The archive manifest contains an extra `w` before `euu`; it does not identify the connected Production project and must not be used for CLI, deployment, backup, migration, or API configuration.
+
+The manifest's dual-engine/local-authoritative-JSON statement also conflicts with the supplied 2026-12-04 operational authority: Supabase is the canonical source for identity, memberships, authorization and business data; local JSON is not an authoritative production datastore. Preserve the archive as historical input, but do not restore its local JSON persistence/sync/pull model.
+
+No connection attempt was made against the archive-declared project ref. The project identity discrepancy was established by comparing the uploaded manifest with the already-confirmed Production project ref only.
