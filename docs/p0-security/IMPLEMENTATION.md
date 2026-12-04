@@ -57,6 +57,10 @@ All seven SQL files are under `supabase/proposals/`, not the migration directory
 - No frontend fallback or Supabase project configuration.
 - No Production payment, wallet, ledger or order records were changed; the SQL proposal changes only read visibility.
 
+## Catalogue RPC registry review
+
+The read-only Production audit confirms seven authenticated SECURITY DEFINER catalogue RPCs still use inline SUPER_ADMIN membership metadata instead of the private platform-admin registry. The exact function names, grants and safe-remediation requirements are recorded in `docs/p0-security/CATALOG_RPC_REGISTRY_REVIEW.md`. A related atomic business-profile wrapper has authenticated EXECUTE and needs separate call-chain review. No catalogue RPC body or grant has been changed.
+
 ## Remaining implementation
 
 - Reconcile Production (328 migrations) with DEMO (17 migrations) and complete staging tests for all seven SQL proposals.
