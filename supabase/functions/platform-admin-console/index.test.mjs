@@ -27,8 +27,19 @@ testRunner("platform admin console prevents cross-origin use and caching", () =>
   assert.match(source, /PRODUCTION_TENANT_REQUIRED/);
 });
 
-testRunner("platform admin console bounds request and pagination inputs", () => {
+testRunner("platform admin console bounds request bytes before parsing and requires JSON", () => {
+  assert.match(source, /Content-Length/);
+  assert.match(source, /reader\.read\(\)/);
+  assert.match(source, /total>maxBytes/);
+  assert.match(source, /TextDecoder\("utf-8",\{fatal:true\}\)/);
+  assert.match(source, /JSON_REQUIRED/);
   assert.match(source, /REQUEST_TOO_LARGE/);
   assert.match(source, /Math\.min\(n,1000\)/);
   assert.match(source, /pageSize=25/);
+});
+
+testRunner("platform admin console does not echo untrusted backend errors", () => {
+  assert.match(source, /SAFE_SERVER_ERRORS\.has\(message\)/);
+  assert.match(source, /PLATFORM_ADMIN_CONSOLE_FAILED/);
+  assert.doesNotMatch(source, /json\(origin,\{error:message\},500\)/);
 });
