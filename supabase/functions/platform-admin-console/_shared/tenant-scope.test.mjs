@@ -45,6 +45,11 @@ test("fails closed for malformed tenant metadata", () => {
 });
 
 
+test("fails closed when tenant settings metadata is malformed", () => {
+  assert.equal(isNonProductionTenant({ id: "tenant-1", settings: "not-an-object" }), true);
+  assert.equal(isNonProductionTenant({ id: "tenant-1", settings: [] }), true);
+});
+
 test("builds a global plus allowlisted tenant filter", () => {
   assert.equal(buildGlobalOrTenantScope(["MNTY-PLATFORM"]), "tenant_id.is.null,tenant_id.in.(MNTY-PLATFORM)");
 });
