@@ -9,35 +9,64 @@
 CREATE OR REPLACE FUNCTION public.mnty_catalog_business_write_scope(p_tenant_id character varying,p_business_id uuid,p_branch_id character varying,p_allow_manager boolean DEFAULT true)
 RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
 AS $function$
-SELECT public.mnty_is_registered_platform_admin()
-OR (auth.uid() IS NOT NULL AND COALESCE((auth.jwt()->>'is_anonymous')::boolean,false)=false
-AND EXISTS (SELECT 1 FROM public.user_memberships AS membership
-WHERE membership.user_id=(SELECT auth.uid()) AND membership.tenant_id=p_tenant_id
-AND COALESCE(membership.status,'ACTIVE')='ACTIVE'
-AND upper(membership.role::text) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER')
-AND (membership.business_id=p_business_id OR (upper(membership.role::text)='OWNER' AND membership.business_id IS NULL AND membership.branch_id IS NULL))
-AND ((upper(membership.role::text)<>'MANAGER' AND membership.branch_id IS NULL) OR (membership.branch_id IS NOT NULL AND p_branch_id IS NOT NULL AND membership.branch_id=p_branch_id AND (upper(membership.role::text)<>'MANAGER' OR p_allow_manager)))));
+SELECT auth.uid() IS NOT NULL
+AND (auth.jwt()->>'is_anonymous') = 'false'
+AND (
+  public.mnty_is_registered_platform_admin()
+  OR EXISTS (
+    SELECT 1 FROM public.user_memberships AS membership
+    WHERE membership.user_id=(SELECT auth.uid())
+      AND membership.tenant_id=p_tenant_id
+      AND COALESCE(membership.status,'ACTIVE')='ACTIVE'
+      AND upper(membership.role::text) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER')
+      AND (
+        membership.business_id=p_business_id
+        OR (upper(membership.role::text)='OWNER' AND membership.business_id IS NULL AND membership.branch_id IS NULL)
+      )
+      AND (
+        (upper(membership.role::text)<>'MANAGER' AND membership.branch_id IS NULL)
+        OR (
+          membership.branch_id IS NOT NULL
+          AND p_branch_id IS NOT NULL
+          AND membership.branch_id=p_branch_id
+          AND (upper(membership.role::text)<>'MANAGER' OR p_allow_manager)
+        )
+      )
+  )
+);
 $function$;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM anon;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) FROM authenticated;
-COMMENT ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) IS 'Internal caller-scope helper for catalogue SECURITY DEFINER RPCs. Platform-root access is registry-only; tenant roles remain business/branch scoped.';
+COMMENT ON FUNCTION public.mnty_catalog_business_write_scope(character varying,uuid,character varying,boolean) IS 'Internal caller-scope helper for catalogue SECURITY DEFINER RPCs. Requires a non-anonymous authenticated identity; platform-root access is registry-only; tenant roles remain business/branch scoped.';
 
 CREATE OR REPLACE FUNCTION public.mnty_catalog_business_write_role(p_tenant_id character varying,p_business_id uuid)
 RETURNS text LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
 AS $function$
-SELECT CASE WHEN public.mnty_is_registered_platform_admin() THEN 'SUPER_ADMIN'::text ELSE (
-SELECT upper(membership.role::text) FROM public.user_memberships AS membership
-WHERE membership.user_id=(SELECT auth.uid()) AND membership.tenant_id=p_tenant_id
-AND membership.status='ACTIVE' AND upper(membership.role::text) IN ('OWNER','BUSINESS_OWNER','ADMIN')
-AND (membership.business_id=p_business_id OR (upper(membership.role::text)='OWNER' AND membership.business_id IS NULL AND membership.branch_id IS NULL))
-AND membership.branch_id IS NULL
-ORDER BY CASE upper(membership.role::text) WHEN 'OWNER' THEN 1 WHEN 'BUSINESS_OWNER' THEN 2 WHEN 'ADMIN' THEN 3 ELSE 99 END LIMIT 1) END;
+SELECT CASE
+  WHEN auth.uid() IS NULL OR (auth.jwt()->>'is_anonymous') IS DISTINCT FROM 'false' THEN NULL
+  WHEN public.mnty_is_registered_platform_admin() THEN 'SUPER_ADMIN'::text
+  ELSE (
+    SELECT upper(membership.role::text)
+    FROM public.user_memberships AS membership
+    WHERE membership.user_id=(SELECT auth.uid())
+      AND membership.tenant_id=p_tenant_id
+      AND membership.status='ACTIVE'
+      AND upper(membership.role::text) IN ('OWNER','BUSINESS_OWNER','ADMIN')
+      AND (
+        membership.business_id=p_business_id
+        OR (upper(membership.role::text)='OWNER' AND membership.business_id IS NULL AND membership.branch_id IS NULL)
+      )
+      AND membership.branch_id IS NULL
+    ORDER BY CASE upper(membership.role::text) WHEN 'OWNER' THEN 1 WHEN 'BUSINESS_OWNER' THEN 2 WHEN 'ADMIN' THEN 3 ELSE 99 END
+    LIMIT 1
+  )
+END;
 $function$;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) FROM anon;
 REVOKE ALL ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) FROM authenticated;
-COMMENT ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) IS 'Internal business-wide catalogue role resolver. Platform-root authority comes only from the private registry.';
+COMMENT ON FUNCTION public.mnty_catalog_business_write_role(character varying,uuid) IS 'Internal business-wide catalogue role resolver. Requires a non-anonymous authenticated identity; platform-root authority comes only from the private registry.';
 
 -- Live signature: adjust_catalog_stock_backend(character varying,uuid,character varying,character varying,uuid,numeric,numeric,character varying,text)
 CREATE OR REPLACE FUNCTION public.adjust_catalog_stock_backend(p_tenant_id character varying, p_business_id uuid, p_branch_id character varying, p_warehouse_id character varying, p_catalog_item_id uuid, p_target_quantity numeric, p_unit_cost numeric, p_request_id character varying, p_reason text)
@@ -59,7 +88,7 @@ DECLARE
   v_broad_scope boolean := false;
   v_tx_id character varying;
 BEGIN
-  IF v_uid IS NULL OR coalesce((auth.jwt()->>'is_anonymous'), 'false') = 'true' THEN
+  IF v_uid IS NULL OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'UNAUTHENTICATED';
   END IF;
 
@@ -229,7 +258,7 @@ DECLARE
   v_code character varying;
   v_row public.warehouses%rowtype;
 BEGIN
-  IF v_uid IS NULL OR coalesce((auth.jwt()->>'is_anonymous'), 'false') = 'true' THEN
+  IF v_uid IS NULL OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'UNAUTHENTICATED';
   END IF;
 
@@ -301,7 +330,7 @@ DECLARE
   v_id uuid;
   v_active_count integer;
 BEGIN
-  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'AUTH_REQUIRED'; END IF;
+  IF auth.uid() IS NULL OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN RAISE EXCEPTION 'AUTH_REQUIRED'; END IF;
   IF v_status NOT IN ('ACTIVE', 'INACTIVE') THEN RAISE EXCEPTION 'INVALID_CATALOG_ITEM_STATUS'; END IF;
 
   IF NOT public.mnty_catalog_business_write_scope(p_tenant_id, p_business_id, p_branch_id, true) THEN RAISE EXCEPTION 'CATALOG_WRITE_FORBIDDEN'; END IF;
@@ -376,7 +405,7 @@ DECLARE
   v_compare_price numeric;
   v_active_count integer;
 BEGIN
-  IF auth.uid() IS NULL THEN
+  IF auth.uid() IS NULL OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'AUTH_REQUIRED';
   END IF;
 
@@ -527,7 +556,7 @@ DECLARE
   v_version bigint;
   v_item_branch_id character varying;
 BEGIN
-  IF auth.uid() IS NULL THEN
+  IF auth.uid() IS NULL OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'AUTH_REQUIRED';
   END IF;
 
@@ -613,7 +642,7 @@ DECLARE
   v_profile jsonb;
   v_public_enabled boolean := false;
 BEGIN
-  IF v_uid IS NULL OR coalesce((auth.jwt()->>'is_anonymous'), 'false') = 'true' THEN
+  IF v_uid IS NULL OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'UNAUTHENTICATED';
   END IF;
 
@@ -735,7 +764,7 @@ DECLARE
   v_role text;
   v_row public.catalog_business_settings%rowtype;
 BEGIN
-  IF v_uid IS NULL OR coalesce((auth.jwt()->>'is_anonymous'), 'false') = 'true' THEN
+  IF v_uid IS NULL OR (auth.jwt() ->> 'is_anonymous') IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'UNAUTHENTICATED';
   END IF;
 
