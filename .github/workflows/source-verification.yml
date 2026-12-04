@@ -180,6 +180,12 @@ jobs:
       - name: Type-check integrated Production API Edge Function candidate
         run: deno check --no-lock supabase/functions/api/index.ts
 
+      - name: Test SMM order and wallet debit idempotency contract
+        run: npm run test:smm-order-idempotency
+
+      - name: Type-check SMM gateway Edge Function
+        run: deno check --no-lock supabase/functions/smm-gateway/index.ts
+
       - name: TypeScript validation
         run: npm run lint
 
