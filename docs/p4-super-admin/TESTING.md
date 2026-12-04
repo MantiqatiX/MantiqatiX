@@ -14,7 +14,7 @@ The repository source-verification workflow includes:
 
 ## Executed evidence
 
-- Focused local Node.js test of the tenant-scope helper: **6/6 passed**.
+- Focused local Node.js tests of tenant rejection and global/tenant PostgREST scope composition: **8/8 passed**.
 - Previous exact-head PR #157 source-verification workflow run for commit `e641dca7c344a974cf97f104743782cd0896ff6e`: **success**.
 - Previous exact-head GitHub Pages PR workflow: build **success**, deployment job **skipped** as intended for pull requests.
 - After subsequent P4 commits, exact-head checks must be re-read for the latest SHA before claiming CI success.
