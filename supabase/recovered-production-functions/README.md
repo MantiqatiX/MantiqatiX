@@ -10,7 +10,7 @@
 
 ## Recovered functions
 
-| Function | Deployed version | verify_jwt | Source SHA-256 |
+| Function | Deployed version | verify_jwt | Deployed bundle hash (`ezbr_sha256`) |
 |---|---:|---:|---|
 | `financial-journal` | 4 | true | `79ee18d0544e7cab8fe33fe84c27a5017d1163f411eb5b9e07b99fd79e16e366` |
 | `post-financial-journal` | 4 | true | `9496c2311aa48e916ea884b3dc458f21c90763baf4551e0dd16db52214cae987` |
