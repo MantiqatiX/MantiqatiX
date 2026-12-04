@@ -33,9 +33,14 @@ test("approval remains atomic and uses a row lock", () => {
   assert.match(sql, /FROM public\.approval_requests[\s\S]*?FOR UPDATE/);
   assert.match(sql, /status = 'PENDING'/);
   assert.match(sql, /UPDATE public\.businesses[\s\S]*?status = 'ACTIVE'/);
+  assert.match(sql, /jsonb_build_object\('approval_status', 'APPROVED'\)/);
+  assert.match(sql, /jsonb_build_object\('approval_status', 'REJECTED'\)/);
 });
 
 test("proposal is not an automatic migration and contains no destructive DDL", () => {
   assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
   assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
+  assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+  assert.doesNotMatch(sql, /COMMIT;/);
 });
