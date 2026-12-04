@@ -42,3 +42,19 @@ test('workspace uses P5 Edge Functions and does not write directly to operationa
   for (const name of ['erp-purchase-orders','erp-purchase-order-detail','erp-purchase-order-create','erp-purchase-order-item','erp-purchase-order-status','erp-purchase-receive','erp-purchase-order-lookups']) assert.ok(source.includes(name), name);
   assert.doesNotMatch(source, /\.from\(['"](erp_purchase_orders|erp_purchase_order_items|erp_purchase_receipts|stock_balances|inventory_transactions|catalog_items|warehouses)['"]\)/);
 });
+
+
+test('workspace clears previous tenant data before loading a new membership scope', async () => {
+  const source = await readFile(new URL('../components/merchant/PurchaseOrdersWorkspace.tsx', root), 'utf8');
+  assert.match(source, /setOrders\(\[\]\);[\s\S]*setProducts\(\[\]\);[\s\S]*setWarehouses\(\[\]\);[\s\S]*setDetail\(null\);[\s\S]*setSelected\(''\)/);
+  assert.match(source, /if \(cancelled\) return/);
+});
+test('line and receipt requests retain stable idempotency IDs until success', async () => {
+  const source = await readFile(new URL('../components/merchant/PurchaseOrdersWorkspace.tsx', root), 'utf8');
+  assert.match(source, /id:lineRequestId/);
+  assert.match(source, /setLineRequestId\(uid\(\)\)/);
+  assert.match(source, /id:receiptRequestId/);
+  assert.match(source, /setReceiptRequestId\(uid\(\)\)/);
+  assert.doesNotMatch(source, /erp-purchase-order-item',\{id:uid\(\)/);
+  assert.doesNotMatch(source, /erp-purchase-receive',\{id:uid\(\)/);
+});
