@@ -76,7 +76,10 @@ BEGIN
   IF v_order.pricing_hash IS NULL OR v_order.pricing_version IS NULL OR v_order.pricing_authority IS NULL THEN
     RAISE EXCEPTION 'PRICING_SNAPSHOT_REQUIRED';
   END IF;
-  IF p_amount IS NULL OR p_amount <= 0 OR abs(p_amount - v_order.total_amount) > 0.01 OR abs(p_amount - v_order.total) > 0.01 THEN
+  IF v_order.total_amount IS NULL OR v_order.total IS NULL
+     OR p_amount IS NULL OR p_amount <= 0
+     OR abs(p_amount - v_order.total_amount) > 0.01
+     OR abs(p_amount - v_order.total) > 0.01 THEN
     RAISE EXCEPTION 'INVALID_AMOUNT';
   END IF;
   IF upper(COALESCE(p_currency, '')) <> upper(v_order.currency) THEN RAISE EXCEPTION 'INVALID_CURRENCY'; END IF;
@@ -96,10 +99,13 @@ BEGIN
   FOR UPDATE;
 
   IF FOUND THEN
-    IF v_existing.order_id <> p_order_id
-       OR abs(v_existing.amount - v_order.total_amount) > 0.01
-       OR upper(v_existing.currency) <> upper(v_order.currency)
-       OR v_existing.pricing_hash <> v_order.pricing_hash
+    IF v_existing.order_id IS DISTINCT FROM p_order_id
+       OR v_existing.amount IS NULL OR abs(v_existing.amount - v_order.total_amount) > 0.01
+       OR upper(COALESCE(v_existing.currency, '')) <> upper(v_order.currency)
+       OR v_existing.provider IS DISTINCT FROM p_provider
+       OR v_existing.payment_method IS DISTINCT FROM p_payment_method
+       OR v_existing.pricing_version IS DISTINCT FROM v_order.pricing_version
+       OR v_existing.pricing_hash IS DISTINCT FROM v_order.pricing_hash
     THEN RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT'; END IF;
 
     RETURN jsonb_build_object(
