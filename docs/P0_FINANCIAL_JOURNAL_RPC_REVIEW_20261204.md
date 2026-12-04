@@ -32,7 +32,7 @@ This PR:
 
 The revised SQL and ACL proposals were executed together inside a single DEMO transaction. A role-matrix DO-block passed: valid branch-scoped finance posting; cross-tenant business and branch rejection; business/branch membership enforcement; cross-tenant organization and account rejection; duplicate line-number rejection; explicit anonymous and missing-claim rejection; first post plus exact-content idempotent retry; conflicting replay rejection; and trigger-managed general-ledger creation. The live journal trigger sequence was exercised as DRAFT header → insert lines → transition to POSTED, allowing the BEFORE balance trigger and AFTER general-ledger trigger to run in the intended order.
 
-After explicit ROLLBACK, read-back confirmed zero fixture users, tenants, journals, lines, or ledger rows. The original DEMO function configuration and ACLs were restored. DEMO is not an exact Production-equivalent clone, so this remains strong non-production evidence, not final release approval.
+After the final organization-scope and ledger-to-line reconciliation additions, a second transaction smoke test passed for branch-scoped posting, exact retry, trigger-owned ledger creation, default line numbering, and ledger-to-line reconciliation. After explicit ROLLBACK, read-back confirmed zero fixture users, tenants, journals, lines, or ledger rows, and the original DEMO function configuration and ACLs were restored. DEMO is not an exact Production-equivalent clone, so this remains non-production evidence, not final release approval.
 
 ## Deployment boundary
 
