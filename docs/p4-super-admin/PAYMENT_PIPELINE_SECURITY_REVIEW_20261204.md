@@ -154,3 +154,15 @@ Production has active versions of `paymob-webhook` v11, `payment-intent` v10, `m
 
 This means the current Production payment implementation cannot be reproduced, reviewed, tested, or safely promoted through the checked-in source pipeline. Export the exact deployed versions into version control first, record their active versions and checksums, then make the order-binding and atomicity fixes against that baseline. Do not deploy an untracked hotfix.
 
+
+## Finding 6 — MantiGO online payments do not lock commission or become settlement-ready
+
+Live Production function definitions show:
+- `lock_mantigo_fare_backend` inserts the ledger row with `commission_rate=NULL`, `commission_amount=0`, `captain_net_amount=gross_amount`, and `settlement_status='NOT_READY'`.
+- `confirm_mantigo_cash_payment_backend` is the inspected path that reads `mantigo_financial_config.commission_rate`, computes commission/net, persists `commission_rate`, `commission_amount`, `captain_net_amount`, and sets `settlement_status='READY'`.
+- The live Paymob MantiGO webhook only updates `payment_status`, payment reference, transaction ID and confirmation timestamp. The atomic proposal in PR #192 currently follows the same incomplete transition.
+- `settle_mantigo_captain_backend` raises `COMMISSION_NOT_LOCKED` if `commission_rate IS NULL`.
+- `get_mantigo_admin_dashboard_backend` includes only `READY` and `HELD` rows in its unsettled total.
+
+Therefore, a successful online MantiGO payment can remain un-settleable and absent from the unsettled dashboard. The online atomic payment transition must calculate and persist the commission snapshot and set the correct settlement state, or commission must be locked at fare-lock time consistently for both cash and online flows. Add transaction tests for exact gross/commission/net amounts, READY state, authorized settlement, and failure not becoming settlement-ready.
+
