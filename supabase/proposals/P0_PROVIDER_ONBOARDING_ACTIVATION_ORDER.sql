@@ -69,7 +69,7 @@ BEGIN
     SET status = 'REJECTED',
         reviewed_by = p_actor_user_id,
         reviewed_at = pg_catalog.now(),
-        rejection_reason = NULLIF(pg_catalog.trim(COALESCE(p_rejection_reason, '')), ''),
+        rejection_reason = NULLIF(pg_catalog.btrim(COALESCE(p_rejection_reason, '')), ''),
         updated_at = pg_catalog.now()
     WHERE id = v_req.id;
 
@@ -99,7 +99,7 @@ BEGIN
 
   v_business_id := pg_catalog.gen_random_uuid();
   v_code := 'BIZ-' || pg_catalog.upper(pg_catalog.replace(pg_catalog.substr(v_business_id::text, 1, 8), '-', ''));
-  v_slug := pg_catalog.lower(pg_catalog.regexp_replace(pg_catalog.trim(v_req.business_name), '[^a-zA-Z0-9]+', '-', 'g'));
+  v_slug := pg_catalog.lower(pg_catalog.regexp_replace(pg_catalog.btrim(v_req.business_name), '[^a-zA-Z0-9]+', '-', 'g'));
 
   IF v_slug = '' THEN
     v_slug := 'business-' || pg_catalog.substr(v_business_id::text, 1, 8);
