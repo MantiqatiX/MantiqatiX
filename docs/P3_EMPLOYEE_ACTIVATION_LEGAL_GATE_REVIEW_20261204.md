@@ -188,3 +188,15 @@ This does not establish an authorization bypass, but it can cause an avoidable f
 The idempotent RPC proposal no longer takes `FOR SHARE` locks on `legal_requirements`. The live publisher's lock sequence is document/version first and requirement update afterward; the consent path now avoids acquiring requirement locks ahead of its document/version locks. The employee activation trigger remains authoritative and re-evaluates currently enabled required documents at activation time. A static source-contract assertion now guards against reintroducing requirement-row locking in that early cursor query.
 
 This is a source-level deadlock-risk reduction only. It is not PostgreSQL proof: exact lock acquisition order under the planner, trigger interactions, and concurrent publish/accept behavior still require local or staging two-session tests. No staging resource was created because the work must remain zero-cost.
+
+
+## CI regression found and fixed — 2026-12-04
+
+The exact-head Source Verification run for the earlier P3 candidate reached the employee legal consent unit suite and failed one existing test: `deduplicates repeated document versions`. The normalizer rejected a repeated identical document/version row instead of returning one canonical row.
+
+The source fix now:
+- deduplicates byte-equivalent logical document/version payloads;
+- rejects conflicting payloads for the same document/version key (including a different content hash);
+- retains all existing fail-closed validation for missing IDs, invalid version numbers, empty content, and malformed SHA-256 hashes.
+
+The test suite now includes both identical-duplicate and conflicting-duplicate cases. The six focused tests were executed locally with Node 22 using the current source and all **6/6 passed**. GitHub Actions was not rerun for this fix to honor the zero-cost constraint. The earlier CI run remains recorded as failed; this local result is not represented as an Actions pass.
