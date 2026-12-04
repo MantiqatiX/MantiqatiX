@@ -18,6 +18,7 @@ node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
 node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
 node --test supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.test.mjs
 node --test supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.test.mjs
+node --test supabase/proposals/P0_CATALOG_DISABLED_RPC_ACL_HARDENING.test.mjs
 node --test supabase/functions/platform-admin-registry-contract.test.mjs
 node --test supabase/functions/business-branch-admin/authorization.test.mjs
 ```
@@ -26,11 +27,11 @@ These tests verify source contracts only; they do not prove database policy beha
 
 ## CI additions
 
-Source verification type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list`, `business-approval` and `legal-cms` Edge Functions, and runs all new contract tests. Existing branch-admin tests validate registry RPC result handling instead of membership-derived platform root.
+Source verification type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list`, `business-approval` and `legal-cms` Edge Functions, and runs all six SQL proposal tests plus the platform-admin registry contract tests. Existing branch-admin tests validate registry RPC result handling instead of membership-derived platform root.
 
 ## Not yet tested
 
-- Current final PR head CI has not yet completed.
+- The latest PR head has no GitHub Actions check runs available; source verification previously failed because the RLS test expected a phrase different from the SQL proposal. That assertion was corrected, and wallet-scope assertions were added after the last failed run.
 - No SQL proposal has been executed against a staging database.
 - No cross-business or cross-branch authenticated integration tests have run.
 - No direct PostgREST negative/positive test matrix has run.
