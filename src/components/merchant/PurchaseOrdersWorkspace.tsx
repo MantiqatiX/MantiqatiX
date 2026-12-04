@@ -72,24 +72,20 @@ export function PurchaseOrdersWorkspace({ business, session, currency = 'ج.م' 
     let cancelled = false;
     const load = async () => {
       try {
-        let p = supabase.from('catalog_items').select('id,name_ar,sku,branch_id').eq('tenant_id', scopedMembership.tenantId).eq('business_id', business.id).eq('status','ACTIVE').order('name_ar').limit(300);
-        let w = supabase.from('warehouses').select('id,name,code,branch_id').eq('tenant_id', scopedMembership.tenantId).eq('business_id', business.id).eq('status','ACTIVE').order('name').limit(100);
-        if (scopedMembership.branchId) {
-          if (!/^[A-Za-z0-9_-]{1,120}$/.test(scopedMembership.branchId)) throw new Error('INVALID_BRANCH_SCOPE');
-          p = p.or('branch_id.is.null,branch_id.eq.' + scopedMembership.branchId);
-          w = w.eq('branch_id', scopedMembership.branchId);
-        }
-        const [pr, wr] = await Promise.all([p,w]);
-        if (pr.error) throw pr.error;
-        if (wr.error) throw wr.error;
+        const payload = await call('erp-purchase-order-lookups', {
+          tenantId: scopedMembership.tenantId,
+          businessId: business.id,
+          branchId: scopedMembership.branchId ?? null,
+        });
         if (cancelled) return;
-        setProducts(list<Item>(pr.data)); setWarehouses(list<Warehouse>(wr.data));
-        if (!warehouseId && wr.data?.[0]) setWarehouseId(String(wr.data[0].id));
+        setProducts(list<Item>(payload.products));
+        setWarehouses(list<Warehouse>(payload.warehouses));
+        if (!warehouseId && list<Warehouse>(payload.warehouses)[0]) setWarehouseId(String(list<Warehouse>(payload.warehouses)[0].id));
       } catch (error) { if (!cancelled) setMessage({ type: 'error', text: purchaseOrderErrorMessage(error) }); }
     };
     void load(); void refresh();
     return () => { cancelled = true; };
-  }, [scopedMembership?.membershipId, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, refresh, warehouseId]);
+  }, [scopedMembership?.membershipId, scopedMembership?.tenantId, scopedMembership?.branchId, business.id, call, refresh, warehouseId]);
 
   const mutate = async (action: () => Promise<void>, success: string) => {
     setWorking(true); setMessage(null);
