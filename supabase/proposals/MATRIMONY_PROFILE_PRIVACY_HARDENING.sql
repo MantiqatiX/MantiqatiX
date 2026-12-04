@@ -16,6 +16,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT auth.uid() IS NOT NULL
+     AND (auth.jwt() ->> 'is_anonymous') = 'false'
      AND EXISTS (
        SELECT 1
        FROM public.matrimony_requests r
@@ -35,6 +36,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT auth.uid() IS NOT NULL
+     AND (auth.jwt() ->> 'is_anonymous') = 'false'
      AND EXISTS (
        SELECT 1
        FROM public.matrimony_requests r
