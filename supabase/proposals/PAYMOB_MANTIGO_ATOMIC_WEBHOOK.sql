@@ -33,7 +33,7 @@ BEGIN
      OR NULLIF(p_ledger_id, '') IS NULL
      OR NULLIF(p_provider_transaction_id, '') IS NULL
      OR p_amount IS NULL OR p_amount <= 0
-     OR NULLIF(pg_catalog.upper(pg_catalog.trim(p_currency)), '') IS NULL
+     OR NULLIF(pg_catalog.upper(pg_catalog.btrim(p_currency)), '') IS NULL
      OR p_raw_payload IS NULL THEN
     RAISE EXCEPTION 'INVALID_PROVIDER_EVENT';
   END IF;
@@ -49,7 +49,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'MANTIGO_LEDGER_NOT_FOUND'; END IF;
 
   IF pg_catalog.abs(v_ledger.gross_amount - p_amount) > 0.01
-     OR pg_catalog.upper(v_ledger.currency) <> pg_catalog.upper(p_currency) THEN
+     OR pg_catalog.upper(pg_catalog.btrim(v_ledger.currency)) <> pg_catalog.upper(pg_catalog.btrim(p_currency)) THEN
     RAISE EXCEPTION 'MANTIGO_AMOUNT_CURRENCY_MISMATCH';
   END IF;
 
