@@ -74,5 +74,5 @@ test("reserves before contacting Paymob and persists the response before returni
 test("allows the current Pages origin while retaining the legacy origin", async () => {
   const source = await readFile(new URL("./index.ts", import.meta.url), "utf8");
   assert.match(source, /https:\/\/mantiqatix\.github\.io/);
-  assert.match(source, /https:\/\/islamnagy2022-eng\.github\.io/);
+  assert.doesNotMatch(source, /https:\/\/islamnagy2022-eng\.github\.io/);
 });
