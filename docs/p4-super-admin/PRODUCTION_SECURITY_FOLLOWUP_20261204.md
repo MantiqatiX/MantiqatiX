@@ -32,10 +32,15 @@ Read-only Production catalog inspection found:
 - It invokes `public.assign_default_owner_to_unowned_business()`, a SECURITY DEFINER trigger function with `search_path=public,auth`.
 - If the newly inserted business has no ACTIVE `BUSINESS_OWNER` or `OWNER` membership, the function looks up one fixed, hard-coded confirmed Auth account and inserts an ACTIVE `BUSINESS_OWNER` membership for that account.
 - The generated membership is scoped to the new business, but its tenant falls back to `MNTY-PLATFORM` when the business tenant is null.
-- An aggregate-only read-only query found **4 active businesses** currently linked through the generated `AUTO-BIZ-OWNER-*` membership pattern to that fixed account. The same snapshot found **0 businesses with a NULL tenant_id**. This establishes existing impact, but does not determine whether the four assignments were intended or approved.
+- An aggregate-only read-only query found **4 active businesses** currently linked through the generated `AUTO-BIZ-OWNER-*` membership pattern to that fixed account. All four had no other ACTIVE OWNER/BUSINESS_OWNER/SERVICE_PROVIDER membership and no provider profile with a non-NULL `owner_user_id`; the generated membership is their only active owner path in the inspected snapshot. The same snapshot found **0 businesses with a NULL tenant_id**. This establishes existing impact, but does not determine whether the four assignments were intended or approved.
 - The trigger function itself is not directly executable by anon or authenticated; the trigger executes it as part of business insertion.
 
-This is not a direct unauthenticated function-call finding. It is a business-ownership and tenant-integrity risk: any business creation path that omits an owner can silently attach the business to a single fixed account, regardless of the intended creator or organization. The fallback tenant also deserves review because it can conceal missing tenant assignment rather than fail closed.
+Additional live creation-path evidence:
+- `business-register` v10 inserts an INACTIVE business with `approval_status=PENDING` and no owner membership. The deferred trigger therefore adds the fixed account before approval. `private.review_business_approval_atomic` later creates an ACTIVE `BUSINESS_OWNER` membership for the requester and activates the business, leaving the fixed account as an extra owner.
+- `private.review_provider_onboarding_atomic` creates an ACTIVE business, a provider profile with `owner_user_id` set to the requester, and an ACTIVE `SERVICE_PROVIDER` membership in one transaction. The trigger checks only OWNER/BUSINESS_OWNER roles, not SERVICE_PROVIDER or provider-profile ownership, so it also attaches the fixed account to this otherwise owner-bound business.
+- `catalog-platform-admin` v25 creates INACTIVE businesses with a PENDING OFFICIAL provider profile whose `owner_user_id` is NULL, but does not create an owner membership in that action. Its later subscriber action creates an INACTIVE BUSINESS_OWNER membership pending payment. Retiring the trigger would leave these platform-created businesses without an ACTIVE owner until the subscriber/payment flow completes; confirm this is the intended state and that all admin workflows still work.
+
+This is not a direct unauthenticated function-call finding. It is a business-ownership and tenant-integrity risk: multiple business creation paths have different legitimate ownership lifecycles, while the trigger applies one fixed-account fallback to all of them. The fallback tenant also deserves review because it can conceal missing tenant assignment rather than fail closed.
 
 **Required remediation design (not applied):**
 1. Remove the fixed-account fallback from the trigger path.
@@ -44,6 +49,7 @@ This is not a direct unauthenticated function-call finding. It is a business-own
 4. Preserve the existing valid owner-membership path and make the trigger idempotent under concurrent inserts.
 5. Add isolated tests for owner-present, owner-missing, wrong-tenant, inactive-owner, null-tenant, and concurrent creation cases.
 6. Audit existing businesses for unexpected default-owner linkage before any migration or data correction.
+7. Test the distinct web-registration, provider-onboarding, and platform-catalog creation flows. Preserve provider ownership and verify the pending-subscriber state without relying on a hidden default owner.
 
 Do not run a bulk reassignment or change this trigger in Production without an approved migration, owner mapping, backup/rollback plan, and explicit release authorization.
 
