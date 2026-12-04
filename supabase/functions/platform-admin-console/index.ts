@@ -72,7 +72,10 @@ Deno.serve(async (req:Request)=>{
     const action=clean((body as any).action,40).toUpperCase();
     if(action==="MANAGE_BUSINESS"){
       const parsed=parseBusinessAdminCommand(body);
-      if(!parsed.ok||!("value" in parsed))return json(origin,{error:parsed.error||"INVALID_BUSINESS_COMMAND"},400);
+      if(!("value" in parsed)||!parsed.value){
+        const code="error" in parsed&&typeof parsed.error==="string"?parsed.error:"INVALID_BUSINESS_COMMAND";
+        return json(origin,{error:code},400);
+      }
       const {businessId,businessAction,name}=parsed.value;
       const {data,error}=await actorClient.rpc("mnty_platform_admin_manage_business",{
         p_business_id:businessId,p_name:name,p_settings:null,p_action:businessAction,
