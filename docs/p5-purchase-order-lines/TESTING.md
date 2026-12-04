@@ -7,3 +7,6 @@ Run:
 Contract coverage includes schema constraints, RLS/privileges, SECURITY DEFINER/search_path, membership scope, PO state, line idempotency, derived totals, numeric bounds, over-receipt prevention, receipt idempotency, cost authority, atomic write ordering, and RPC-only Edge behavior.
 
 Not executed: Deno check locally (Deno unavailable), PostgreSQL migration compilation/application, authenticated RLS integration, concurrency/fault injection, remote Edge tests, browser/mobile UI, and accessibility.
+
+
+Contract tests also cover header idempotency, zero-total creation, role/scope checks, line-required submission and approval, and server-derived totals. CI type-checks both header Edge Functions.
