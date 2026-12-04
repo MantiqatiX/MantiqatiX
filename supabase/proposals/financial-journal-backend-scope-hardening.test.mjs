@@ -9,6 +9,9 @@ assert.match(sql, /JOURNAL_ID_REQUIRED/);
 assert.match(sql, /public\.user_memberships/);
 assert.match(sql, /um\.business_id IS NULL OR um\.business_id=v_business_id/);
 assert.match(sql, /um\.branch_id IS NULL OR \(v_branch_id IS NOT NULL AND um\.branch_id=v_branch_id\)/);
+assert.match(sql, /'OWNER','BUSINESS_OWNER','ADMIN','ACCOUNTANT','FINANCE','FINANCE_MANAGER'/);
+assert.doesNotMatch(sql, /'MANAGER'/);
+
 assert.match(sql, /public\.businesses b[\s\S]*b\.tenant_id=v_tenant/);
 assert.match(sql, /public\.branches b[\s\S]*b\.tenant_id=v_tenant/);
 assert.match(sql, /public\.organizations o[\s\S]*o\.tenant_id=v_tenant/);
