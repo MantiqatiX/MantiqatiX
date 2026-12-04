@@ -34,6 +34,12 @@ BEGIN
     RAISE EXCEPTION 'LEGAL_AUTH_REQUIRED';
   END IF;
 
+  -- The effective-version resolver accepts NULL business IDs, which bypasses
+  -- sector filtering. Employee activation must always be tied to a business.
+  IF p_business_id IS NULL THEN
+    RAISE EXCEPTION 'LEGAL_BUSINESS_SCOPE_REQUIRED';
+  END IF;
+
   FOR v_req IN
     SELECT r.document_type, r.target_audience
     FROM public.legal_requirements AS r
@@ -41,6 +47,10 @@ BEGIN
       AND r.enabled IS TRUE
       AND r.required IS TRUE
   LOOP
+    IF upper(coalesce(v_req.target_audience, '')) NOT IN ('EMPLOYEE', 'ALL') THEN
+      RAISE EXCEPTION 'LEGAL_REQUIREMENT_AUDIENCE_MISMATCH';
+    END IF;
+
     SELECT *
       INTO v_doc
     FROM public.legal_effective_version(
