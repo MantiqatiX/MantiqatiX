@@ -60,11 +60,12 @@ test("captain earnings uses the live Production ledger column names", () => {
   const end = sql.indexOf("$function$;", start);
   const body = sql.slice(start, end);
   assert.ok(start >= 0);
-  assert.match(body, /PERFORM private\\.mnty_assert_confirmed_user\\(\\)/);
-  assert.match(body, /sum\\(l\\.gross_amount\\)/);
-  assert.match(body, /sum\\(l\\.commission_amount\\)/);
-  assert.match(body, /sum\\(l\\.captain_net_amount\\)/);
-  assert.doesNotMatch(body, /l\\.(?:amount|captain_amount)/);
+  assert.ok(body.includes("PERFORM private.mnty_assert_confirmed_user();"));
+  assert.ok(body.includes("sum(l.gross_amount)"));
+  assert.ok(body.includes("sum(l.commission_amount)"));
+  assert.ok(body.includes("sum(l.captain_net_amount)"));
+  assert.ok(!body.includes("l.amount"));
+  assert.ok(!body.includes("l.captain_amount"));
 });
 
 test("proposal is rollback-scoped, review-only and non-destructive", () => {
