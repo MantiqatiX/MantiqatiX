@@ -73,6 +73,9 @@ The current `public.is_platform_admin()` function returns true for any ACTIVE me
 - `catalog_item_prices` and `catalog_item_options` reference catalogue items.
 - `warehouses`, `stock_balances` and `inventory_transactions` contain tenant/business/branch scope columns.
 - `credit_accounts` and `credit_periods` are business-level and have no branch identifier.
+- `advertisements`, `commission_rules`, `commission_transactions`, `financial_obligations`, `general_ledger` and `refund_transactions` have business identifiers but no branch identifier; the new proposal scopes these to business-wide membership and retains finance-role checks for ledger/commission/refund reads.
+- `branches`, `departments`, `orders`, `order_status_history`, `approval_requests`, `audit_logs` and `journal_entries` carry branch/business identifiers; the new proposal adds row-specific branch checks and preserves requester/customer/assigned-partner reads where present.
+- `platform_feature_flags` has nullable tenant/business/branch scope. Global rows remain readable according to the existing permissive policy; write operations are separately restricted to the private platform-admin registry.
 - `wallet_accounts` and `wallet_transactions` are tenant-level; the owner mapping is not enforced by a foreign key.
 
 ## Migration status
