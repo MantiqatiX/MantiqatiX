@@ -44,10 +44,11 @@ Deno.serve(async (req) => {
     }
 
     const { data: memberships, error: membershipError } = await service.from("user_memberships")
-      .select("role").eq("user_id", user.id).eq("tenant_id", tenantId).eq("status", "ACTIVE");
+      .select("role,business_id,branch_id").eq("user_id", user.id).eq("tenant_id", tenantId).eq("status", "ACTIVE");
     if (membershipError) throw membershipError;
     const tenantApprover = (memberships || []).some((membership: any) =>
       ["OWNER", "ADMIN"].includes(String(membership.role || "").toUpperCase())
+      && !membership.business_id && !membership.branch_id
     );
 
     const { data: registryRoles, error: registryError } = await userClient.rpc("mnty_platform_admin_list_custom_roles");
