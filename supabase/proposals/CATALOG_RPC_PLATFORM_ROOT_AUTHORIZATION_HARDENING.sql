@@ -213,7 +213,7 @@ BEGIN
     'warehouseId', p_warehouse_id
   );
 END
-$function$
+$function$;
 
 
 -- Live signature: create_catalog_warehouse_backend(character varying,uuid,character varying,character varying,character varying)
@@ -286,7 +286,7 @@ BEGIN
     )
   );
 END
-$function$
+$function$;
 
 
 -- Live signature: update_catalog_item_status_backend(character varying,uuid,uuid,character varying,character varying)
@@ -359,7 +359,7 @@ BEGIN
   IF v_id IS NULL THEN RAISE EXCEPTION 'CATALOG_ITEM_NOT_FOUND'; END IF;
   RETURN jsonb_build_object('id', v_id, 'status', v_status);
 END
-$function$
+$function$;
 
 
 -- Live signature: upsert_catalog_item_backend(character varying,uuid,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid)
@@ -512,7 +512,7 @@ BEGIN
 
   RETURN jsonb_build_object('id', v_id);
 END
-$function$
+$function$;
 
 
 -- Live signature: upsert_catalog_price_backend(character varying,uuid,uuid,character varying,character varying,numeric,timestamp with time zone,timestamp with time zone)
@@ -596,7 +596,7 @@ BEGIN
 
   RETURN jsonb_build_object('id', v_id, 'version', v_version);
 END
-$function$
+$function$;
 
 
 -- Live signature: upsert_catalog_business_profile_backend(character varying,uuid,character varying,text,text,text,text,text,text,text,text,text,text,boolean)
@@ -720,7 +720,7 @@ BEGIN
     'publicEnabled', v_public_enabled
   );
 END
-$function$
+$function$;
 
 
 -- Live signature: upsert_catalog_settings_backend(character varying,uuid,character varying,numeric,boolean,boolean)
@@ -781,7 +781,7 @@ BEGIN
 
   RETURN to_jsonb(v_row);
 END
-$function$
+$function$;
 
 
 REVOKE ALL ON FUNCTION public.upsert_catalog_item_and_price_backend(character varying,uuid,character varying,character varying,character varying,character varying,text,text,text,character varying,numeric,jsonb,uuid,character varying,numeric,timestamp with time zone,timestamp with time zone) FROM PUBLIC;
