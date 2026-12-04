@@ -119,9 +119,8 @@ BEGIN
      AND m.tenant_id = p_tenant_id
      AND m.business_id = p_business_id
      AND m.status = 'ACTIVE'
-     AND (m.branch_id IS NULL OR m.branch_id = v_po.branch_id)
+     AND m.branch_id IS NOT DISTINCT FROM v_po.branch_id
      AND upper(m.role) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER','FINANCE','ACCOUNTANT','FINANCE_MANAGER')
-   ORDER BY CASE WHEN m.branch_id = v_po.branch_id THEN 0 ELSE 1 END
    LIMIT 1;
   IF v_role IS NULL THEN RAISE EXCEPTION 'PURCHASE_ORDER_MANAGEMENT_ROLE_REQUIRED'; END IF;
 
@@ -283,7 +282,7 @@ BEGIN
      AND w.tenant_id = p_tenant_id
      AND w.business_id = p_business_id
      AND w.status = 'ACTIVE'
-     AND (v_po.branch_id IS NULL OR w.branch_id = v_po.branch_id)
+     AND w.branch_id IS NOT DISTINCT FROM v_po.branch_id
    FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'WAREHOUSE_INVALID'; END IF;
 
@@ -293,9 +292,8 @@ BEGIN
      AND m.tenant_id = p_tenant_id
      AND m.business_id = p_business_id
      AND m.status = 'ACTIVE'
-     AND (m.branch_id IS NULL OR m.branch_id = v_branch)
+     AND m.branch_id IS NOT DISTINCT FROM v_branch
      AND upper(m.role) IN ('OWNER','BUSINESS_OWNER','ADMIN','MANAGER','EMPLOYEE','STAFF','ACCOUNTANT','FINANCE_MANAGER','FINANCE')
-   ORDER BY CASE WHEN m.branch_id = v_branch THEN 0 ELSE 1 END
    LIMIT 1;
   IF v_role IS NULL THEN RAISE EXCEPTION 'PURCHASE_RECEIVING_ROLE_REQUIRED'; END IF;
 
