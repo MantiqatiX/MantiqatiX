@@ -18,7 +18,7 @@ test("Production migration recovery manifest covers all unique applied versions"
     assert.match(entry.version, /^\d{14}$/);
     assert.match(entry.name, /^[a-z0-9_]+$/);
     assert.ok(entry.statement_count >= 1);
-    assert.ok(entry.sql_length > 0);
+    assert.ok(entry.byte_length > 0);
     assert.match(entry.sha256, /^[a-f0-9]{64}$/);
   }
 });
