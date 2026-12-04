@@ -77,7 +77,12 @@ export interface SignedSessionTokenPayload {
   expiresAt: number;
 }
 
-const DEFAULT_SESSION_SECRET = 'mantiqatix_enterprise_jwt_secret_2026';
+function assertSessionSigningSecret(secret: string): void {
+  if (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
+    throw new Error('SESSION_SECRET_REQUIRED: provide an explicit secret of at least 32 bytes.');
+  }
+}
+
 
 /**
  * Normalizes an Egyptian phone number to international WhatsApp format (e.g. 201010171770)
@@ -192,9 +197,10 @@ export function issueSignedSessionToken(
     businessId?: string;
     ttlHours?: number;
   },
-  secret = DEFAULT_SESSION_SECRET,
+  secret: string,
   nowMs = Date.now()
 ): string {
+  assertSessionSigningSecret(secret);
   const ttlMs = (input.ttlHours ?? 24) * 60 * 60 * 1000;
   const payload: SignedSessionTokenPayload = {
     userId: input.userId,
@@ -216,9 +222,10 @@ export function issueSignedSessionToken(
  */
 export function verifySignedSessionToken(
   token: string,
-  secret = DEFAULT_SESSION_SECRET,
+  secret: string,
   nowMs = Date.now()
 ): { valid: boolean; expired?: boolean; payload?: SignedSessionTokenPayload } {
+  assertSessionSigningSecret(secret);
   if (!token || !token.startsWith('mx_jwt_') || !token.includes('.')) {
     return { valid: false };
   }
@@ -262,8 +269,9 @@ export function createSecurityAuditEntry(
     details: string;
     ipAddress?: string;
   },
-  secret = DEFAULT_SESSION_SECRET
+  secret: string
 ): SecurityAuditLogRecord {
+  assertSessionSigningSecret(secret);
   const createdAt = new Date().toISOString();
   const canonical = `${input.actorName}|${input.actorRole}|${input.actionType}|${input.details}|${createdAt}`;
   const signatureHash = crypto
