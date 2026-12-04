@@ -36,7 +36,7 @@ export function normalizeEmployeeLegalPending(value: unknown): EmployeeLegalPend
     throw new Error('LEGAL_DOCUMENT_NOT_PUBLISHED');
   }
 
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   const result: EmployeeLegalPendingDocument[] = [];
   for (const item of payload.pending) {
     const row = asRecord(item);
@@ -54,14 +54,20 @@ export function normalizeEmployeeLegalPending(value: unknown): EmployeeLegalPend
     const content = typeof version.content === 'string' ? version.content : '';
     const contentHash = readText(version.content_hash);
     const key = documentId + ':' + versionId;
+    const signature = [actionKey, documentType, title, String(versionNumber), content, contentHash.toLowerCase()].join('\\u0000');
 
     if (!actionKey || !documentId || !documentType || !title || !versionId ||
         !Number.isInteger(versionNumber) || versionNumber < 1 ||
-        !content.trim() || !/^[a-f0-9]{64}$/i.test(contentHash) || seen.has(key)) {
+        !content.trim() || !/^[a-f0-9]{64}$/i.test(contentHash)) {
       throw new Error('LEGAL_CENTER_INVALID_DOCUMENT');
     }
 
-    seen.add(key);
+    const previousSignature = seen.get(key);
+    if (previousSignature !== undefined) {
+      if (previousSignature !== signature) throw new Error('LEGAL_CENTER_INVALID_DOCUMENT');
+      continue;
+    }
+    seen.set(key, signature);
     result.push({
       actionKey, documentId, documentType, title,
       versionId, versionNumber, content, contentHash,
