@@ -8,6 +8,7 @@ const businessRegister = await read("./business-register/index.ts");
 const approvalList = await read("./approval-list/index.ts");
 const businessApproval = await read("./business-approval/index.ts");
 const legalCms = await read("./legal-cms/index.ts");
+const aiStudioAssist = await read("./ai-studio-assist/index.ts");
 
 test("catalog platform admin requires the private registry before listing tenants", () => {
   assert.match(catalogPlatformAdmin, /userClient\.rpc\("mnty_platform_admin_list_custom_roles"\)/);
@@ -52,4 +53,10 @@ test("global legal CMS requires platform registry or explicitly scoped platform 
   assert.match(legalCms, /is\("business_id",null\)/);
   assert.match(legalCms, /is\("branch_id",null\)/);
   assert.doesNotMatch(legalCms, /SUPER_ADMIN|eq\("role","ADMIN"\)/);
+});
+
+test("AI Studio requires the private platform-admin registry, not membership flags", () => {
+  assert.match(aiStudioAssist, /authenticated\.rpc\([\s\S]*"mnty_platform_admin_list_custom_roles"/);
+  assert.match(aiStudioAssist, /isTrustedPlatformAdminRegistryResult\(registryResult, null\)/);
+  assert.doesNotMatch(aiStudioAssist, /isPlatformRootMembership/);
 });
