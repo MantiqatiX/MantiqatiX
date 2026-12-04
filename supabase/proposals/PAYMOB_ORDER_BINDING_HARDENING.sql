@@ -204,7 +204,7 @@ COMMIT;
     RETURN pg_catalog.jsonb_build_object('ok', true, 'status', 'FAILED', 'idempotent', true);
   END IF;
 
-  IF v_intent.status NOT IN ('CREATED', 'PENDING', 'REQUIRES_ACTION') THEN
+  IF v_intent.status NOT IN ('CREATED', 'PENDING') THEN
     RAISE EXCEPTION 'PAYMENT_INTENT_STATE_NOT_FAILABLE';
   END IF;
 
