@@ -46,9 +46,9 @@ The legal CMS proposal restricts database-level legal administration to the priv
 
 The platform helper proposal makes the legacy `public.is_platform_admin()` helper delegate only to `public.mnty_is_registered_platform_admin()`.
 
-The catalogue ACL proposal revokes PUBLIC, anon and authenticated execution on the combined item+price SECURITY DEFINER RPC while its Edge Function action remains release-gated.
+The combined item+price SECURITY DEFINER RPC remains an open release gate: the live Production grant inventory shows authenticated EXECUTE and the Edge Function action remains release-gated. No ACL revocation proposal is currently present in this branch; caller inventory and exact grant review are required before authoring/applying a revoke.
 
-All eight SQL files are under `supabase/proposals/`, not the migration directory. None has been persistently applied. The business/branch RLS, tenant-wide table scope and provider activation-order proposals have been tested only inside rolled-back DEMO transactions; no Production DDL was executed.
+All seven SQL files are under `supabase/proposals/`, not the migration directory. None has been persistently applied. The business/branch RLS, tenant-wide table scope and provider activation-order proposals have been tested only inside rolled-back DEMO transactions; no Production DDL was executed.
 
 ## Deliberately not changed
 
@@ -59,7 +59,7 @@ All eight SQL files are under `supabase/proposals/`, not the migration directory
 
 ## Remaining implementation
 
-- Reconcile Production (328 migrations) with DEMO (17 migrations) and complete staging tests for all eight SQL proposals.
+- Reconcile Production (328 migrations) with DEMO (17 migrations) and complete staging tests for all seven SQL proposals.
 - Resolve remaining catalogue RPC platform-root checks.
 - Confirm callers and service-role grants for the combined item+price RPC before applying its revoke proposal.
 - Define wallet owner-type scope before wallet accounts/transactions are populated; business-scoped finance is intentionally denied pending that contract.
