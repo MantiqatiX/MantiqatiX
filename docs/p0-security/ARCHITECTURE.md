@@ -15,7 +15,7 @@
 `public.mnty_has_business_scope(tenant_id, business_id, row_branch_id, allow_global_branch, for_write)` is proposed as a SECURITY INVOKER SQL helper with an empty search path. It uses `auth.uid()`, active memberships and the registry-only platform helper.
 
 - Business-wide memberships can access their business's branch rows.
-- A tenant-wide OWNER membership (no business or branch) can access businesses in its tenant.
+- Tenant-wide OWNER and ADMIN memberships (no business or branch) can access businesses in their tenant; platform-root remains registry-only.
 - Branch-scoped memberships are restricted to their branch.
 - Branch-scoped catalogue readers may see explicitly global catalogue items and global prices.
 - Branch-scoped warehouse and stock readers do not inherit access to global warehouses/stock.
