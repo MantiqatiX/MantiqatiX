@@ -157,18 +157,34 @@ jobs:
 
       - name: Test MantiGO Paymob atomic payment SQL proposal
         run: node --test supabase/proposals/mantigo-paymob-atomic-payment.test.mjs
-
       - name: Test Paymob webhook MantiGO atomic RPC integration
         run: node --test supabase/functions/paymob-webhook/authorization.test.mjs
-
       - name: Type-check Paymob webhook Edge Function
         run: deno check --no-lock supabase/functions/paymob-webhook/index.ts
-
       - name: Test MantiGO payment intent persistence guard
         run: node --test supabase/functions/mantigo-payment-intent/authorization.test.mjs
-
       - name: Type-check MantiGO payment intent Edge Function
         run: deno check --no-lock supabase/functions/mantigo-payment-intent/index.ts
+
+      - name: Test catalog platform admin registry authorization
+        run: node --test supabase/functions/catalog-platform-admin/authorization.test.mjs
+
+      - name: Test business registration registry authorization
+        run: node --test supabase/functions/business-register/authorization.test.mjs
+
+      - name: Test business approval authorization contract
+        run: node --test supabase/functions/business-approval/authorization.test.mjs
+      - name: Test business approval registry-backed database authorization proposal
+        run: node --test supabase/proposals/business-approval-registry-authorization.test.mjs
+
+      - name: Type-check catalog platform admin Edge Function
+        run: deno check --no-lock supabase/functions/catalog-platform-admin/index.ts
+
+      - name: Type-check business registration Edge Function
+        run: deno check --no-lock supabase/functions/business-register/index.ts
+
+      - name: Type-check business approval Edge Function
+        run: deno check --no-lock supabase/functions/business-approval/index.ts
 
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
@@ -186,6 +202,8 @@ jobs:
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+      - name: Test financial RPC search_path hardening proposal
+        run: node --test supabase/proposals/financial-rpc-search-path-hardening.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
@@ -194,6 +212,27 @@ jobs:
 
       - name: Type-check integrated Production API Edge Function candidate
         run: deno check --no-lock supabase/functions/api/index.ts
+
+      - name: Type-check P5 purchase-order create Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-create/index.ts
+
+      - name: Type-check P5 purchase-order status Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-status/index.ts
+
+      - name: Type-check P5 purchase-order item Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-item/index.ts
+
+      - name: Type-check P5 purchase receiving Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-receive/index.ts
+
+      - name: Type-check P5 purchase-order list Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-orders/index.ts
+
+      - name: Type-check P5 purchase-order detail Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-detail/index.ts
+
+      - name: Type-check P5 purchase-order lookup Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-lookups/index.ts
 
       - name: TypeScript validation
         run: npm run lint
