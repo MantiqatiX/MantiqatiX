@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 const client = await readFile(new URL("../src/lib/catalogAdminClient.ts", import.meta.url), "utf8");
 const portal = await readFile(new URL("../src/components/public/PublicOwnerPortal.tsx", import.meta.url), "utf8");
 const edge = await readFile(new URL("../supabase/functions/catalog-admin/index.ts", import.meta.url), "utf8");
+const branchScope = await readFile(new URL("../supabase/functions/catalog-admin/_shared/branch-scope.mjs", import.meta.url), "utf8");
 
 const loaderStart = client.indexOf("export async function loadOwnerCatalogWorkspaceForBranch");
 assert.notEqual(loaderStart, -1, "owner branch switching must use a dedicated workspace loader");
