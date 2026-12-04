@@ -100,3 +100,14 @@ Related P0 review work now includes PR #187 (migration source recovery), #189 (r
 See [Payment Pipeline Security Review](p4-super-admin/PAYMENT_PIPELINE_SECURITY_REVIEW_20261204.md), Findings 4–5. Paymob order binding, atomic MantiGO event/ledger processing, and source reconciliation are hard release blockers; no Production payment changes were made.
 
 The MantiGO online-payment transition also fails to calculate the commission snapshot or set `settlement_status='READY'`; the settlement RPC rejects a NULL `commission_rate`, and the dashboard excludes NOT_READY rows from unsettled totals. This is a separate payment-launch blocker in Finding 6 of the Payment Pipeline Security Review.
+
+## Current Supabase security lint snapshot — 2026-12-04
+
+The latest read-only security issues check still reports:
+- 1 anon-executable SECURITY DEFINER function: `public.get_mnty_targeted_advertisements(...)`. Public ad delivery may be intentional, but the function remains the public data boundary and needs explicit projection/tenant/coordinate/URL tests.
+- 92 anonymous-access policy findings. These are not automatically proof of data exposure; each policy must be checked against its table's intended public-read contract and RLS behavior. No bulk revokes were made.
+- Leaked-password protection disabled in Supabase Auth. This requires an approved Auth configuration change through the supported dashboard/management surface; it was not changed here.
+- 69 authenticated-executable SECURITY DEFINER functions. This is a review queue, not a claim that all 69 are exploitable; each function requires actor binding, tenant/branch scope, search_path, ACL and mutation-invariant review.
+
+These findings remain release gates. Do not mass-revoke grants or rewrite policies based only on linter counts.
+
