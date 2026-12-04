@@ -43,7 +43,8 @@ test("deferred trigger validates both insert and activation updates", () => {
 test("proposal is rollback-scoped and does not mutate existing memberships", () => {
   assert.match(sql, /REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION/);
   assert.match(sql, /before promoting this SQL/);
-  assert.doesNotMatch(sql, /INSERT INTO public\.user_memberships|UPDATE public\.user_memberships|DELETE FROM public\.user_memberships/i);
+  assert.match(sql, /INSERT INTO public\.user_memberships/);
+  assert.doesNotMatch(sql, /UPDATE public\.user_memberships|DELETE FROM public\.user_memberships/i);
   assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
   assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
   assert.doesNotMatch(sql, /COMMIT;/);
