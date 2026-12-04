@@ -42,6 +42,14 @@ The live `catalog-admin` Edge Function checks the private platform-admin registr
 
 The DEMO function bodies are not identical to Production (the schema histories also differ). The proposal deliberately uses the inspected Production function bodies and adds strict non-anonymous and permission/state checks; this transactional check validates DDL compatibility and the new helper/ACL behavior, not full behavioral equivalence of every catalogue RPC. The combined item+price RPC is intentionally not created or re-enabled in DEMO; its database ACL is revoked in Production to match the existing Edge Function HTTP 503 guard. A Production-equivalent staging clone is still required before persistent application.
 
+## Atomic business-profile wrapper dependency
+
+The RC928 migration source `20261126010000_rc928_catalog_profile_promotional_gallery_atomic_write.sql` defines `upsert_catalog_business_profile_atomic_backend` as a SECURITY DEFINER wrapper with an empty `search_path`, a confirmed-user/non-anonymous guard, and an authenticated-only EXECUTE grant (PUBLIC and anon are revoked). It delegates the canonical business/profile write to `public.upsert_catalog_business_profile_backend(...)` before applying the locked JSONB metadata merge in the same transaction.
+
+The Production migration reconciliation audit records the RC928 SQL as a byte-identical alias at live version `20261130214332`. The wrapper itself does not contain a separate tenant-role authorization predicate; its write authorization is inherited from the canonical backend RPC it invokes. Therefore this proposal hardens the wrapper's authorization transitively by replacing that inner RPC, without changing the wrapper body or its metadata-preservation contract.
+
+**Required exact-head staging checks for the wrapper:** registered platform admin without tenant membership succeeds only through registry authority; forged tenant `SUPER_ADMIN` without registry entry is denied; branch-scoped OWNER/ADMIN and MANAGER remain bound to their branch; anonymous/missing identity is denied; and metadata merge/concurrency behavior remains intact. Re-confirm the live wrapper signature, owner, `search_path`, and ACL against the exact target before promotion. Source evidence: RC928 migration in `MantiqatiX/Manty` and the P1 live reconciliation report for the `20261130214332` alias.
+
 ## Required staging validation
 
 - Registered platform admin without a membership in the target tenant: registry-based access only.
@@ -56,6 +64,6 @@ The DEMO function bodies are not identical to Production (the schema histories a
 
 ## Release boundary
 
-The SQL remains under `supabase/proposals/`. Do not promote it into `supabase/migrations/` or apply it to Production/DEMO until migration provenance, staging database tests, rollback preparation and required approval are complete.
+The SQL remains under `supabase/proposals/`. Do not promote it into `supabase/migrations/` or apply it to Production/DEMO until migration provenance, staging authorization tests, rollback preparation and required approval are complete.
 
 No live database, Auth, RLS, grants, Edge Function, secret, Storage, payment or deployment setting was changed by preparing this proposal.
