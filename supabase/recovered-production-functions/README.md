@@ -21,6 +21,16 @@
 | `order-create` | 12 | true | `621789411afaa2e4d71e0880cdb13b416c1118a2cd17960f61804d3b1302ec20` |
 | `order-status-update` | 7 | true | `457465aa24b82e11c9df28572334c1c828da546c8d8a2e93e5b3c8a56b082bad` |
 
+
+
+## Coverage correction — exact Production inventory
+
+The final inventory is **45 active Production functions**:
+- **42 exact deployed snapshots** archived here, comprising 61 source/config files.
+- **3 functions** are byte-for-byte identical to their tracked deployable source: `api` v20, `business-branch-admin` v8, and `public-catalog-directory` v26.
+- The 42 snapshots comprise the 40 functions that previously lacked matching tracked source plus two tracked functions whose deployed versions differed (`catalog-admin` v34 and `ai-studio-assist` v1).
+- Combined representation is 45/45, with no missing or extra slugs. The 42 archives remain non-deployable historical snapshots.
+
 ## Known P6 integration findings
 
 - `financial-journal` invokes `public.post_financial_journal(jsonb,jsonb)`; Production ACL inspection shows no EXECUTE for `service_role`, `authenticated`, or `anon`.
@@ -39,7 +49,7 @@
 
 ## Exact read-back verification
 
-On 2026-12-04, all 40 manifest entries were re-read from the live Production Edge Function API. Every deployed version and `ezbr_sha256` matched the manifest. All 55 manifest-listed source files were compared byte-for-byte with the live function files; all 55 matched after restoring the previously missing `mnty-provider-onboarding-submit/deno.json`.
+On 2026-12-04, all 42 archived manifest entries were re-read from the live Production Edge Function API. Every deployed version and `ezbr_sha256` matched the manifest. All 61 manifest-listed source/config files were compared byte-for-byte with the live function files; all 61 matched after restoring the previously missing `mnty-provider-onboarding-submit/deno.json`.
 
 This verifies archival fidelity only. It does not certify the functions as secure, prove database/RPC parity, or authorize deployment.
 
