@@ -105,6 +105,7 @@ export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity
     activity.governorate,
     activity.markaz,
     activity.village,
+    ...activity.branches.flatMap((branch) => [branch.name, branch.code]),
     ...activity.items.flatMap((item) => [
       item.name,
       item.description,
@@ -112,6 +113,14 @@ export function buildPublicDirectorySearchText(activity: PublicDirectoryActivity
       item.type === 'service' ? 'خدمة خدمات' : 'منتج منتجات',
     ]),
   ].filter(Boolean).join(' '));
+}
+
+/** Match every normalized query token, regardless of word order. */
+export function matchesPublicDirectorySearch(activity: PublicDirectoryActivity, query: string): boolean {
+  const tokens = normalizePublicDirectorySearchText(query).split(' ').filter(Boolean);
+  if (!tokens.length) return true;
+  const corpus = buildPublicDirectorySearchText(activity);
+  return tokens.every((token) => corpus.includes(token));
 }
 
 const asRow = (value: unknown): Row =>
