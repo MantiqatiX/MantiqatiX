@@ -25,8 +25,12 @@ DECLARE
   v_uid uuid := auth.uid();
   v_existing public.payment_intents%rowtype;
 BEGIN
-  IF v_uid IS NULL OR COALESCE((auth.jwt() ->> 'is_anonymous'), 'false') = 'true' THEN
+  IF v_uid IS NULL OR COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) THEN
     RAISE EXCEPTION 'UNAUTHENTICATED';
+  END IF;
+
+  IF p_tenant_id IS NULL OR length(trim(p_tenant_id)) = 0 THEN
+    RAISE EXCEPTION 'INVALID_TENANT';
   END IF;
 
   SELECT * INTO v_order
@@ -72,7 +76,7 @@ BEGIN
   IF v_order.pricing_hash IS NULL OR v_order.pricing_version IS NULL OR v_order.pricing_authority IS NULL THEN
     RAISE EXCEPTION 'PRICING_SNAPSHOT_REQUIRED';
   END IF;
-  IF p_amount <= 0 OR abs(p_amount - v_order.total_amount) > 0.01 OR abs(p_amount - v_order.total) > 0.01 THEN
+  IF p_amount IS NULL OR p_amount <= 0 OR abs(p_amount - v_order.total_amount) > 0.01 OR abs(p_amount - v_order.total) > 0.01 THEN
     RAISE EXCEPTION 'INVALID_AMOUNT';
   END IF;
   IF upper(COALESCE(p_currency, '')) <> upper(v_order.currency) THEN RAISE EXCEPTION 'INVALID_CURRENCY'; END IF;
