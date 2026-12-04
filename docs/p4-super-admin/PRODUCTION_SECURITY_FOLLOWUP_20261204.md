@@ -1,0 +1,72 @@
+# Production Security Follow-up — MantiGO Authorization and Business Ownership
+
+Date: 2026-12-04
+Repository: `MantiqaTix/mantiqaTix`
+Branch: `p4/platform-admin-console-readonly-20261204-r2`
+Supabase project inspected: Production project `moyhiluyhjsujhwlyeuu`
+Scope: read-only inspection only. No SQL, grants, triggers, Auth settings, data, Edge Functions, or production configuration were changed.
+
+## 1. MantiGO global authorization mismatch — reconfirmed
+
+The live definitions of the following four SECURITY DEFINER functions still authorize broad membership roles rather than the protected platform-admin registry:
+
+| Function | Live authorization predicate | Privileged scope |
+|---|---|---|
+| `get_mantigo_admin_dashboard_backend(uuid)` | ACTIVE membership with ADMIN, SUPER_ADMIN, OWNER, BUSINESS_OWNER, MANAGER, OPERATIONS or OPERATIONS_MANAGER | Global ride aggregates and financial totals |
+| `get_mantigo_admin_financial_report_backend(uuid,timestamptz,timestamptz)` | ACTIVE membership with SUPER_ADMIN, OWNER, BUSINESS_OWNER, ADMIN, OPERATIONS or OPERATIONS_MANAGER | Global financial ledger report |
+| `expire_stale_mantigo_rides_backend(uuid,integer)` | ACTIVE membership with ADMIN, SUPER_ADMIN, OWNER, BUSINESS_OWNER, MANAGER, OPERATIONS or OPERATIONS_MANAGER | Expires stale rides across the platform |
+| `settle_mantigo_captain_backend(uuid,text,text)` | ACTIVE membership with ADMIN, SUPER_ADMIN, OWNER, BUSINESS_OWNER, ACCOUNTANT, FINANCE_MANAGER or FINANCE | Creates settlement/journal activity for a captain ride |
+
+All four bind the supplied actor ID to `auth.uid()`, deny anon EXECUTE, and are callable by authenticated. Actor binding prevents caller impersonation but does not establish platform-wide authority. The current live definitions also set `search_path=public`.
+
+The existing proposal `supabase/proposals/MANTIGO_GLOBAL_ADMIN_GUARDS.sql` replaces these broad role predicates with `public.mnty_can_platform_admin()`, uses an empty search path, and revokes PUBLIC/anon execution while retaining authenticated execution. Its static test asserts those source contracts and confirms it remains proposal-only.
+
+**Decision:** Do not apply the proposal to Production yet. First reconcile migration provenance, identify every scheduled/server/client caller, test registered-root positive access and ordinary tenant-role negative access in an isolated environment, and verify settlement journal/audit/idempotency invariants. GitHub code-search returned no matches for the three sampled RPC names, but that result is incomplete and is not proof that no callers exist.
+
+## 2. Business ownership trigger — high-priority integrity finding
+
+Read-only Production catalog inspection found:
+
+- A deferred constraint trigger `trg_assign_default_owner_to_unowned_business` runs AFTER INSERT on `public.businesses`.
+- It invokes `public.assign_default_owner_to_unowned_business()`, a SECURITY DEFINER trigger function with `search_path=public,auth`.
+- If the newly inserted business has no ACTIVE `BUSINESS_OWNER` or `OWNER` membership, the function looks up one fixed, hard-coded confirmed Auth account and inserts an ACTIVE `BUSINESS_OWNER` membership for that account.
+- The generated membership is scoped to the new business, but its tenant falls back to `MNTY-PLATFORM` when the business tenant is null.
+- The trigger function itself is not directly executable by anon or authenticated; the trigger executes it as part of business insertion.
+
+This is not a direct unauthenticated function-call finding. It is a business-ownership and tenant-integrity risk: any business creation path that omits an owner can silently attach the business to a single fixed account, regardless of the intended creator or organization. The fallback tenant also deserves review because it can conceal missing tenant assignment rather than fail closed.
+
+**Required remediation design (not applied):**
+1. Remove the fixed-account fallback from the trigger path.
+2. Require the creating actor/approved provisioning service to supply a validated owner identity and tenant in the same transaction.
+3. Fail the business insert if owner and tenant linkage are absent or inconsistent.
+4. Preserve the existing valid owner-membership path and make the trigger idempotent under concurrent inserts.
+5. Add isolated tests for owner-present, owner-missing, wrong-tenant, inactive-owner, null-tenant, and concurrent creation cases.
+6. Audit existing businesses for unexpected default-owner linkage before any migration or data correction.
+
+Do not run a bulk reassignment or change this trigger in Production without an approved migration, owner mapping, backup/rollback plan, and explicit release authorization.
+
+## 3. Additional scoped-function review
+
+### Order status transition
+
+The live `update_order_status_backend` definition binds the actor to `auth.uid()`, locks the order by both order ID and tenant ID, permits customers to cancel only their own PENDING/CREATED orders, and otherwise requires an ACTIVE membership whose tenant, business, and branch cover the order. It enforces an explicit transition matrix and blocks cancellation when the latest non-cancelled/non-failed payment intent is SUCCEEDED. No cross-tenant bypass was demonstrated in this read-only review.
+
+Remaining verification: test every allowed/denied transition, branch-null scope, customer ownership, paid-order cancellation, and concurrent status updates in isolation.
+
+### Employee management
+
+The reviewed employee list/upsert/position-upsert functions bind the actor to `auth.uid()`, reject anonymous sessions, verify tenant/business/branch relationships, use scoped membership or explicit permission checks, constrain employee permission documents to a modules map, and check delegated permissions against the position ceiling. Position changes also clear overrides that exceed the revised ceiling and synchronize linked employee memberships.
+
+No concrete exploit was established from the inspected definitions. However, the permission-ceiling helper contains a legacy tenant-wide `SUPER_ADMIN` path gated by `permissions.scope='PLATFORM'` and `full_control=true`, in addition to the private registry and business-owner/admin paths. This is not the same as the registry-only root-admin policy used by the new P4 console. Confirm that this is an intentional tenant/business delegation model and that no untrusted write path can assign those membership flags.
+
+## 4. Release implications
+
+- The exact PR #157 head `5cb3b3a4c34dfcd5c3c5bfa53cd940c8a3cfefd8` passed Source Verification and GitHub Pages Build on 2026-12-04.
+- PR #157 remains Draft and unmerged.
+- Passing CI verifies repository checks; it does not remediate the live Production findings above.
+- No Production changes were made.
+- P4 is not release-approved. The MantiGO global authorization mismatch and business ownership trigger require isolated remediation and verification before launch.
+
+## Evidence and limitations
+
+Evidence consists of live PostgreSQL catalog/function-definition reads and repository source/test reads performed on 2026-12-04. The database migration ledger count alone is not a complete migration-source reconciliation. No live data was exported into this report. The hard-coded Auth account identifier is intentionally omitted from this document.
