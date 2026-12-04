@@ -171,6 +171,8 @@ jobs:
 
       - name: Test SECURITY DEFINER search_path hardening proposal
         run: node --test supabase/proposals/security-definer-search-path-hardening.test.mjs
+      - name: Test default business owner trigger retirement proposal
+        run: node --test supabase/proposals/business-default-owner-trigger-retirement.test.mjs
       - name: Test Production migration source version alignment
         run: node --test scripts/verify-production-migration-source-sync.test.mjs
 
