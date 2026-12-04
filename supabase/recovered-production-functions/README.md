@@ -42,3 +42,34 @@
 On 2026-12-04, all 40 manifest entries were re-read from the live Production Edge Function API. Every deployed version and `ezbr_sha256` matched the manifest. All 55 manifest-listed source files were compared byte-for-byte with the live function files; all 55 matched after restoring the previously missing `mnty-provider-onboarding-submit/deno.json`.
 
 This verifies archival fidelity only. It does not certify the functions as secure, prove database/RPC parity, or authorize deployment.
+
+
+## Additional Production review findings (read-only)
+
+### Subscription trial authorization — P1
+
+- `subscription-start-trial` v4 and `public.start_business_trial_backend` accept any ACTIVE membership for the supplied business rather than restricting the actor to `OWNER`/`BUSINESS_OWNER`.
+- Production currently has an ACTIVE business-scoped `CUSTOMER` membership, so the role gap is reachable for a lower-privilege account.
+- The SQL idempotency lookup returned an existing row without comparing actor, business, tier, sector, or trial duration; the table only has a globally unique idempotency-key index and no active-subscription-per-business index.
+- Candidate source/SQL hardening is in Draft PR #195. It is not deployed; PostgreSQL transaction tests remain required.
+
+### Business deactivation — broken Edge Function/RPC contract
+
+- `business-deactivate` v4 verifies a user token, then invokes `public.deactivate_business(uuid,text)` through a service-role client.
+- The Production RPC has no EXECUTE grant for `service_role`, `authenticated`, or `anon`; its body also relies on `auth.uid()`, which is not forwarded by the service-role client.
+- This endpoint is therefore not a functioning authorized route in its current form. Do not fix by granting broad EXECUTE; redesign the caller/RPC boundary.
+
+### ERP purchase receiving — P1 data-integrity and branch-scope blocker
+
+- `erp-purchase-receive` v4 writes `stock_balances`, `erp_purchase_receipts`, and `inventory_transactions` as separate service-role requests, not one database transaction. A later insert failure can leave earlier stock changes committed.
+- It checks that the user has one of several business roles but does not select or enforce membership `branch_id`; a branch-scoped employee/staff can target another branch's warehouse in the same business.
+- It checks warehouse and product tenant/business, but does not verify that `purchase_order_id` exists, belongs to the same tenant/business, is in a receivable status, or authorizes the product/quantity.
+- Production schema has no purchase-order line-item table, and `erp_purchase_receipts.purchase_order_id` has no foreign key. Ordered quantity/product validation cannot be made reliable until the purchase-order model is completed.
+- Required fix: an atomic service RPC that derives/validates actor scope, locks the purchase order and stock balance, verifies order/warehouse/product/branch relationships, and writes receipt + inventory transaction + balance in one transaction. Do not deploy the current route as an accepted ERP receiving workflow.
+
+### Other hardening signals
+
+- `erp-product-create` allows `EMPLOYEE`/`STAFF` and treats a NULL membership branch as cross-branch access. Current Production has no active business-scoped employee/staff membership, but the authorization rule must be narrowed before those roles are assigned to branches.
+- `business-register` treats a `SUPER_ADMIN` membership with `permissions.scope=PLATFORM` and `full_control=true` as a platform-root fallback without checking the `private.platform_admins` registry. The current active root membership also exists in the registry; this is a source hardening requirement, not a confirmed current registry mismatch.
+- `mnty-push-dispatch` has `verify_jwt=false` but checks a dedicated `x-mnty-push-secret` against the stored webhook secret. This is an internal shared-secret route, not a public unauthenticated route.
+- `health`, `cleanup-catalog-media`, `paymob-webhook`, and `payment-webhook` use custom bearer/secret/signature checks despite `verify_jwt=false`; verify these independently before changing JWT settings.
