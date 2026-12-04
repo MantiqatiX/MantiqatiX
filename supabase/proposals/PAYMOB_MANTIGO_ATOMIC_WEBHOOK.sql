@@ -170,6 +170,9 @@ BEGIN
   IF p_signature_verified IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'WEBHOOK_SIGNATURE_NOT_VERIFIED';
   END IF;
+  IF p_provider <> 'PAYMOB' OR p_event_type <> 'TRANSACTION' THEN
+    RAISE EXCEPTION 'UNSUPPORTED_PROVIDER_EVENT';
+  END IF;
   IF NULLIF(p_event_id, '') IS NULL
      OR NULLIF(p_tenant_id, '') IS NULL
      OR NULLIF(p_provider, '') IS NULL
