@@ -18,7 +18,7 @@ Seven SECURITY DEFINER catalogue RPCs have authenticated EXECUTE and use tenant 
 
 All seven currently use `search_path=public`. The legacy `upsert_catalog_item_and_price_backend` is also directly executable by `authenticated`, although the deployed `catalog-admin` Edge Function returns a disabled response before its old ITEM_PRICE_UPSERT RPC call. An Edge Function gate does not disable direct PostgREST RPC invocation.
 
-The live `catalog-admin` Edge Function checks the private platform-admin registry. The database RPCs must enforce the same root-of-trust independently.
+The live `catalog-admin` Edge Function checks the private platform-admin registry. The database RPCs must enforce the same root-of-trust independently. The proposal also requires an explicit `is_anonymous=false` JWT claim for every authenticated path, matching the stricter guard already present in DEMO.
 
 ## Proposed changes
 
@@ -26,7 +26,19 @@ The live `catalog-admin` Edge Function checks the private platform-admin registr
 2. Add a business-wide role resolver for profile/settings RPCs.
 3. Replace seven live function bodies using their exact current Production definitions and preserve their signatures and existing ACLs.
 4. Pin those SECURITY DEFINER functions to an empty `search_path`.
-5. Revoke PUBLIC, anon and authenticated execution from the disabled combined item+price RPC.
+5. Revoke PUBLIC, anon and authenticated execution from the disabled combined item+price RPC when its exact signature exists. Production has this disabled RPC; the current DEMO schema does not, so the revoke is guarded with `to_regprocedure()` and safely becomes a no-op there.
+
+## DEMO transactional validation (rolled back)
+
+- The proposal compiled against the DEMO schema inside an explicit transaction.
+- A registered platform admin without a membership in the requested tenant passed the registry-only path.
+- A forged `SUPER_ADMIN` membership without a private registry row was denied.
+- A MANAGER was allowed only in the assigned branch; another branch and global warehouse scope were denied.
+- Direct EXECUTE on both internal helpers was denied to `authenticated`; the seven active RPC ACLs remained available to `authenticated` and all seven had an empty `search_path`.
+- The disabled combined item+price RPC is absent in DEMO, so its conditional revoke was skipped.
+- The transaction was rolled back; no test registry rows or forged memberships remain.
+
+The DEMO function bodies are not identical to Production (the schema histories also differ). The proposal deliberately uses the inspected Production function bodies and adds a strict non-anonymous guard; this transactional check validates DDL compatibility and the new helper/ACL behavior, not full behavioral equivalence of every catalogue RPC. A Production-equivalent staging clone is still required before persistent application.
 
 ## Required staging validation
 
