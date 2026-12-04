@@ -10,6 +10,7 @@ test("digital page finalization requires the signed provider order ID", () => {
   assert.match(sql, /AND provider_order_id IS NULL/);
   assert.match(sql, /p_provider_order_id !~ '\^\[1-9\]\[0-9\]\{0,19\}\
   assert.match(sql, /auth\.uid\(\) <> p_user_id/);
+  assert.match(sql, /p_user_id IS NULL/);
   assert.match(sql, /auth\.jwt\(\) ->> 'is_anonymous'\) IS DISTINCT FROM 'false'/);
 });
 
