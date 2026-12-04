@@ -31,6 +31,7 @@ Read-only Production catalog inspection found:
 - It invokes `public.assign_default_owner_to_unowned_business()`, a SECURITY DEFINER trigger function with `search_path=public,auth`.
 - If the newly inserted business has no ACTIVE `BUSINESS_OWNER` or `OWNER` membership, the function looks up one fixed, hard-coded confirmed Auth account and inserts an ACTIVE `BUSINESS_OWNER` membership for that account.
 - The generated membership is scoped to the new business, but its tenant falls back to `MNTY-PLATFORM` when the business tenant is null.
+- An aggregate-only read-only query found **4 active businesses** currently linked through the generated `AUTO-BIZ-OWNER-*` membership pattern to that fixed account. The same snapshot found **0 businesses with a NULL tenant_id**. This establishes existing impact, but does not determine whether the four assignments were intended or approved.
 - The trigger function itself is not directly executable by anon or authenticated; the trigger executes it as part of business insertion.
 
 This is not a direct unauthenticated function-call finding. It is a business-ownership and tenant-integrity risk: any business creation path that omits an owner can silently attach the business to a single fixed account, regardless of the intended creator or organization. The fallback tenant also deserves review because it can conceal missing tenant assignment rather than fail closed.
