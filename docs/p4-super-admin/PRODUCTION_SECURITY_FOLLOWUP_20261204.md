@@ -28,6 +28,7 @@ The existing proposal `supabase/proposals/MANTIGO_GLOBAL_ADMIN_GUARDS.sql` repla
 Read-only Production catalog inspection found:
 
 - A deferred constraint trigger `trg_assign_default_owner_to_unowned_business` runs AFTER INSERT on `public.businesses`.
+- The trigger/function is absent from all four SQL migration files currently tracked in `supabase/migrations/` on this branch, including the master schema snapshot. Its migration provenance is therefore not represented in the checked-in migration source set and must be recovered before remediation.
 - It invokes `public.assign_default_owner_to_unowned_business()`, a SECURITY DEFINER trigger function with `search_path=public,auth`.
 - If the newly inserted business has no ACTIVE `BUSINESS_OWNER` or `OWNER` membership, the function looks up one fixed, hard-coded confirmed Auth account and inserts an ACTIVE `BUSINESS_OWNER` membership for that account.
 - The generated membership is scoped to the new business, but its tenant falls back to `MNTY-PLATFORM` when the business tenant is null.
