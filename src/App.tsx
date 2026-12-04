@@ -15,6 +15,7 @@ import { MemberMessagesView } from './components/MemberMessagesView';
 import { MantyGoBiddingView } from './components/MantyGoBiddingView';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { LoginModal } from './components/auth/LoginModal';
+import { EmployeeLegalConsentGate } from './components/auth/EmployeeLegalConsentGate';
 import { UserProfileModal } from './components/auth/UserProfileModal';
 import { SubscribeBusinessModal } from './components/common/SubscribeBusinessModal';
 import { AdRequestModal } from './components/common/AdRequestModal';
@@ -450,6 +451,12 @@ const MainContent: React.FC = () => {
         </div>
       )}
 
+
+      {authSession.supabaseUserId &&
+        authSession.supabaseMembershipStatus === 'loaded' &&
+        (authSession.supabaseMembershipRoles || []).some((role) => role === 'EMPLOYEE' || role === 'STAFF') && (
+          <EmployeeLegalConsentGate userId={authSession.supabaseUserId} onSignOut={logout} />
+        )}
       <LiveOperationsAndOrdersModal />
       <MobileAppBottomNav />
 
