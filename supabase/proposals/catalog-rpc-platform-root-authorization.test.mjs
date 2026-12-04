@@ -35,9 +35,9 @@ test("scope helper mirrors server-side catalog write permission restrictions", (
     "catalog_read_only",
     "modules",
     "CATALOG",
-    "provider_owner",
-    "provider_admin",
-    "branch_manager",
+    "PROVIDER_OWNER",
+    "PROVIDER_ADMIN",
+    "BRANCH_MANAGER",
     "isFrozen",
     "paymentStatus",
   ]) assert.ok(section.includes(fragment), `missing permission/state rule: ${fragment}`);
