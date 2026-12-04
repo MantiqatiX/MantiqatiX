@@ -18,3 +18,29 @@ test("public directory continues through service-role Edge Function with explici
   assert.match(edgeFunction, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(edgeFunction, /db\.from\(["']marketing_provider_profiles["']\)[\s\S]{0,300}\.select\(["']business_id,name_ar,name_en,provider_kind,description,slug,status,is_verified,is_featured["']\)/);
 });
+
+test("owner RLS remains functional through a narrow private-data predicate", () => {
+  assert.match(proposal, /CREATE OR REPLACE FUNCTION public\.mnty_is_marketing_provider_profile_owner/);
+  assert.match(proposal, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
+  assert.match(proposal, /auth\.uid\(\)/);
+  assert.match(proposal, /auth\.jwt\(\)/);
+  assert.match(proposal, /GRANT EXECUTE ON FUNCTION public\.mnty_is_marketing_provider_profile_owner\(uuid\)\s+TO authenticated/);
+
+  const policies = [
+    "digital_pages_owner_insert",
+    "digital_pages_owner_select",
+    "digital_pages_owner_update_draft",
+    "digital_page_sections_owner_manage",
+    "Providers view assigned projects",
+    "marketing_provider_services_owner_manage",
+    "Owners view their subscriptions",
+  ];
+  for (const name of policies) {
+    const start = proposal.indexOf('CREATE POLICY "' + name + '"');
+    assert.notEqual(start, -1, name + " must be recreated");
+    const end = proposal.indexOf(";", start);
+    const policy = proposal.slice(start, end);
+    assert.match(policy, /mnty_is_marketing_provider_profile_owner/);
+    assert.doesNotMatch(policy, /marketing_provider_profiles/);
+  }
+});
