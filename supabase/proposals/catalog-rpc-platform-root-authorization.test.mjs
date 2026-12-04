@@ -5,10 +5,10 @@ import test from "node:test";
 const sql = await readFile(new URL("./CATALOG_RPC_PLATFORM_ROOT_AUTHORIZATION_HARDENING.sql", import.meta.url), "utf8");
 
 function functionSection(name) {
-  const start = sql.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
-  assert.notEqual(start, -1, `missing function ${name}`);
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + name + "(");
+  assert.notEqual(start, -1, "missing function " + name);
   const endMarker = sql.indexOf("$function$;", start);
-  assert.notEqual(endMarker, -1, `missing function terminator for ${name}`);
+  assert.notEqual(endMarker, -1, "missing function terminator for " + name);
   return sql.slice(start, endMarker + "$function$;".length);
 }
 
@@ -23,7 +23,9 @@ test("shared catalogue scope helper uses registry-only root authority and a non-
   assert.match(section, /auth\.jwt\(\)->>'is_anonymous'\) = 'false'/);
   assert.match(section, /SECURITY INVOKER/);
   assert.match(section, /SET search_path = ''/);
-  assert.match(section, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope[\s\S]*FROM authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope\(character varying,uuid,character varying,boolean\) FROM PUBLIC/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope\(character varying,uuid,character varying,boolean\) FROM anon/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.mnty_catalog_business_write_scope\(character varying,uuid,character varying,boolean\) FROM authenticated/);
   assert.doesNotMatch(section, /SUPER_ADMIN.*permissions|permissions.*SUPER_ADMIN/i);
 });
 
@@ -40,7 +42,7 @@ test("scope helper mirrors server-side catalog write permission restrictions", (
     "BRANCH_MANAGER",
     "isFrozen",
     "paymentStatus",
-  ]) assert.ok(section.includes(fragment), `missing permission/state rule: ${fragment}`);
+  ]) assert.ok(section.includes(fragment), "missing permission/state rule: " + fragment);
   assert.match(section, /upper\(COALESCE\(business\.status,''\)\)='ACTIVE'/);
   assert.match(section, /COALESCE\(business\.settings->'bizcatalog'->'isFrozen','false'::jsonb\) <> 'true'::jsonb/);
   assert.match(section, /lower\(COALESCE\(business\.settings->'bizcatalog'->>'paymentStatus',''\)\) <> 'frozen'/);
@@ -74,7 +76,7 @@ const activeRpcNames = [
 ];
 
 for (const name of activeRpcNames) {
-  test(`${name} uses hardened shared authorization`, () => {
+  test(name + " uses hardened shared authorization", () => {
     const section = functionSection(name);
     assert.match(section, /SECURITY DEFINER/);
     assert.match(section, /SET search_path TO ''/);
@@ -95,7 +97,7 @@ test("disabled combined item-price RPC cannot bypass the catalog-admin 503 gate"
 
 test("the seven existing active RPCs retain authenticated execution and no public grants are added", () => {
   for (const name of activeRpcNames) {
-    assert.doesNotMatch(sql, new RegExp(`REVOKE ALL ON FUNCTION public\\.${name}\\([^;]*FROM authenticated`));
-    assert.doesNotMatch(sql, new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${name}\\([^;]*TO PUBLIC`));
+    assert.doesNotMatch(sql, new RegExp("REVOKE ALL ON FUNCTION public\\." + name + "\\([^;]*FROM authenticated"));
+    assert.doesNotMatch(sql, new RegExp("GRANT EXECUTE ON FUNCTION public\\." + name + "\\([^;]*TO PUBLIC"));
   }
 });
