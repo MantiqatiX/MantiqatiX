@@ -29,14 +29,17 @@ These Edge Function source changes are not deployed.
 - `supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.sql`
 - `supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.sql`
 - `supabase/proposals/P0_LEGAL_CMS_REGISTRY_AUTH_HARDENING.sql`
+- `supabase/proposals/P0_PLATFORM_ADMIN_HELPER_REGISTRY_ONLY.sql`
 
-The RLS proposal adds restrictive policies without deleting existing policies and preserves public official-showcase reads.
+The RLS proposal adds restrictive policies without deleting existing policies and preserves public official-showcase reads. It now also restricts business-level credit accounts and billing periods to business-wide scope.
 
 The owner-assignment proposal removes the fixed-account fallback, skips inactive pending registrations, derives provider ownership from `marketing_provider_profiles.owner_user_id`, and fails closed for other active businesses lacking an explicit owner.
 
 The business-approval proposal changes authority to tenant-wide OWNER/ADMIN or the private platform registry, ensures a requester receives BUSINESS_OWNER membership even if they already have a different membership, and retires only explicitly marked temporary owner memberships.
 
 The legal CMS proposal restricts database-level legal administration to the private platform registry or an explicitly scoped platform LEGAL_ADMIN membership.
+
+The platform helper proposal makes the legacy `public.is_platform_admin()` helper delegate only to `public.mnty_is_registered_platform_admin()`, closing a broad membership-role bypass used by several SECURITY DEFINER functions.
 
 All SQL files are under `supabase/proposals/`, not the migration directory. None has been applied.
 
@@ -51,5 +54,6 @@ All SQL files are under `supabase/proposals/`, not the migration directory. None
 
 - Reconcile and test all SQL proposals on staging.
 - Resolve remaining catalogue RPC platform-root checks and the combined item+price RPC ACL.
+- Define wallet owner-type scope before wallet accounts/transactions are populated; the current wallet policies are tenant-wide.
 - Review remaining tenant-scoped tables and SECURITY DEFINER functions.
 - Promote SQL to versioned migrations and deploy Edge Functions only after exact-head CI, staging validation, rollback planning and explicit approval.
