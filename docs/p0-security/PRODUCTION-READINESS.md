@@ -34,3 +34,5 @@ No Production database, Auth configuration, RLS policy, trigger, grant, Edge Fun
 11. Obtain explicit approval before any Production DDL, Auth setting or Edge Function deployment.
 
 A successful frontend build is not a Production security sign-off.
+
+12. Scope authenticated commission preview and commission-rule management RPCs to the caller's business; PR #203 covers `preview_commission_backend`, while three authenticated rule-management/preview RPCs remain blocked by legacy SUPER_ADMIN metadata and tenant-only membership checks.
