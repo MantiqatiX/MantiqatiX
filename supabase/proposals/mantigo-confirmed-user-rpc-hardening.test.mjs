@@ -53,46 +53,11 @@ test("proposal validates the exact function contract before rewriting", () => {
   ]) assert.ok(sql.includes(fragment), "missing precondition " + fragment);
 });
 
-test("guard injection is anchored to the PLpgSQL BEGIN line and uses a valid replacement literal", () => {
+test("guard injection is anchored to PLpgSQL BEGIN and uses a valid replacement literal", () => {
   assert.ok(sql.includes("E'^[[:blank:]]*BEGIN[[:blank:]]*$'"));
   assert.ok(sql.includes("'im'"));
   assert.ok(sql.includes("E'BEGIN\\n  PERFORM private.mnty_assert_confirmed_user();'"));
   assert.ok(!sql.includes("\\\\1BEGIN"));
-  assert.ok(sql.includes("PERFORM private.mnty_assert_confirmed_user();"));
-  assert.ok(sql.includes("EXECUTE v_updated_definition"));
-  assert.ok(!sql.includes("GRANT EXECUTE ON FUNCTION public."));
-  assert.ok(!sql.includes("REVOKE ALL ON FUNCTION public."));
-});
-
-test("captain earnings uses the live Production ledger columns", () => {
-  const start = sql.indexOf("CREATE OR REPLACE FUNCTION public.get_mantigo_captain_earnings_backend(");
-  const end = sql.indexOf("$function$;", start);
-  const body = sql.slice(start, end);
-  assert.ok(start >= 0);
-  assert.ok(body.includes("PERFORM private.mnty_assert_confirmed_user();"));
-  assert.ok(body.includes("SET search_path = ''"));
-  assert.ok(body.includes("sum(l.gross_amount)"));
-  assert.ok(body.includes("sum(l.commission_amount)"));
-  assert.ok(body.includes("sum(l.captain_net_amount)"));
-  assert.ok(!body.includes("l.amount"));
-  assert.ok(!body.includes("l.captain_amount"));
-});
-
-test("proposal is rollback-scoped, review-only and non-destructive", () => {
-  assert.ok(sql.includes("REVIEW PROPOSAL ONLY — NOT A SUPABASE MIGRATION"));
-  assert.ok(sql.includes("BEGIN;"));
-  assert.ok(sql.includes("ROLLBACK;"));
-  assert.doesNotMatch(sql, /DROP TABLE|TRUNCATE|DELETE FROM/i);
-});
-
-test("proposal contains one complete guard block and one rollback boundary", () => {
-  assert.equal((sql.match(/DO \$confirmed_user_guard\$/g) || []).length, 1);
-  assert.equal((sql.match(/CREATE OR REPLACE FUNCTION public\.get_mantigo_captain_earnings_backend\(/g) || []).length, 1);
-  assert.equal((sql.match(/ROLLBACK;/g) || []).length, 1);
-  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
-});
-"));
-  assert.ok(sql.includes("'im'"));
   assert.ok(sql.includes("PERFORM private.mnty_assert_confirmed_user();"));
   assert.ok(sql.includes("EXECUTE v_updated_definition"));
   assert.ok(!sql.includes("GRANT EXECUTE ON FUNCTION public."));
