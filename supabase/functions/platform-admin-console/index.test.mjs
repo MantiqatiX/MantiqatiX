@@ -57,6 +57,11 @@ testRunner("platform admin console bounds request bytes before parsing and requi
   assert.match(source, /pageSize=25/);
 });
 
+testRunner("directory search treats input as literal text and strips filter grammar", () => {
+  assert.match(source, /replace\(\/\[\^\\p\{L\}\\p\{N\}\\s-\]\/gu," "\)/);
+  assert.match(source, /replace\(\/\\s\+\/g," "\)\.trim\(\)/);
+});
+
 testRunner("platform admin console does not echo untrusted backend errors", () => {
   assert.match(source, /SAFE_SERVER_ERRORS\.has\(message\)/);
   assert.match(source, /PLATFORM_ADMIN_CONSOLE_FAILED/);
