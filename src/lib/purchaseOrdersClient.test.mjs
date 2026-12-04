@@ -73,6 +73,22 @@ test('line and receipt requests retain stable idempotency IDs until success', as
   assert.doesNotMatch(source, /erp-purchase-receive',\{id:uid\(\)/);
 });
 
+test('line and receipt idempotency keys rotate only after detail refresh succeeds', async () => {
+  const source = await readFile(new URL('../components/merchant/PurchaseOrdersWorkspace.tsx', root), 'utf8');
+  const lineStart = source.indexOf('const addLine = async');
+  const lineEnd = source.indexOf('const status =', lineStart);
+  const lineFlow = source.slice(lineStart, lineEnd);
+  assert.ok(lineStart >= 0 && lineEnd > lineStart);
+  assert.ok(lineFlow.indexOf("await call('erp-purchase-order-item'") < lineFlow.indexOf('await readDetail('));
+  assert.ok(lineFlow.indexOf('await readDetail(') < lineFlow.indexOf('setLineRequestId(uid())'));
+  const receiveStart = source.indexOf('const receive = async');
+  const receiveEnd = source.indexOf('return <section', receiveStart);
+  const receiveFlow = source.slice(receiveStart, receiveEnd);
+  assert.ok(receiveStart >= 0 && receiveEnd > receiveStart);
+  assert.ok(receiveFlow.indexOf("await call('erp-purchase-receive'") < receiveFlow.indexOf('await readDetail('));
+  assert.ok(receiveFlow.indexOf('await readDetail(') < receiveFlow.indexOf('setReceiptRequestId(uid())'));
+});
+
 test('dashboard remounts the workspace for business, membership and branch changes', async () => {
   const source = await readFile(new URL('../components/admin/UnifiedEnterpriseDashboard.tsx', root), 'utf8');
   const start = source.indexOf('<PurchaseOrdersWorkspace');
