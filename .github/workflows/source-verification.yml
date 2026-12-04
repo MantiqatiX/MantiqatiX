@@ -74,6 +74,8 @@ jobs:
         run: npm run test:employee-legal-consent
       - name: Test employee legal invitation and version authorization
         run: npm run test:employee-legal-onboarding
+      - name: Test employee legal onboarding endpoint security contract
+        run: npm run test:employee-legal-onboarding-contract
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
