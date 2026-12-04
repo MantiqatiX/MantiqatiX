@@ -16,7 +16,9 @@ test('explains missing published legal document and directs to legal administrat
 
 test('does not misclassify actor and employee subject mismatch as a generic failure', () => {
   const message = businessEmployeeErrorMessage(new Error('LEGAL_AUTH_MISMATCH'));
-  assert.match(message, /الموافقة القانونية/);
+  assert.match(message, /تعارض في هوية طلب التحقق القانوني/);
+  assert.match(message, /مسؤول النظام/);
+  assert.doesNotMatch(message, /اقبل الاتفاقية|قبول الاتفاقية/);
 });
 
 test('preserves existing employee authorization and scope guidance', () => {
@@ -25,5 +27,6 @@ test('preserves existing employee authorization and scope guidance', () => {
 });
 
 test('uses a safe fallback for unknown errors', () => {
-  assert.equal(businessEmployeeErrorMessage(null), 'تعذر إكمال العملية. حاول مرة أخرى.');
+  assert.equal(businessEmployeeErrorMessage(null), 'تعذر إكمال العملية بسبب خطأ غير متوقع. حاول لاحقاً، وإذا استمرت المشكلة تواصل مع الدعم.');
+  assert.equal(businessEmployeeErrorMessage(new Error('postgres internal relation secret_table')), 'تعذر إكمال العملية بسبب خطأ غير متوقع. حاول لاحقاً، وإذا استمرت المشكلة تواصل مع الدعم.');
 });
