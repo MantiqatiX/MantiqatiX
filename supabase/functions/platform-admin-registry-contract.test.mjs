@@ -13,7 +13,7 @@ test("catalog platform admin requires the private registry before listing tenant
   assert.match(catalogPlatformAdmin, /userClient\.rpc\("mnty_platform_admin_list_custom_roles"\)/);
   assert.match(catalogPlatformAdmin, /isTrustedPlatformAdminRegistryResult\(registryRoles, registryError\)/);
   assert.match(catalogPlatformAdmin, /eq\("status", "ACTIVE"\)\.limit\(100\)/);
-  assert.doesNotMatch(catalogPlatformAdmin, /const platformMemberships =/);
+  assert.doesNotMatch(catalogPlatformAdmin, /platformMemberships/);
 });
 
 test("legacy SUPER_ADMIN membership metadata is not the catalog authority source", () => {
