@@ -15,11 +15,11 @@ The same P2 implementation passed on prior feature head `b778a05444e4fd7cc923159
 
 ## Replacement PR #214 validation status
 - Branch: `feat/p2-public-directory-arabic-search-normalization-20261204-finalsync`.
-- Current code head before this documentation refresh: `4c450096d843327d9e232e50fd54154f4d109f2d`.
+- Current code head: `d41b702397e047f07440d04d6bea16cd14df3426`.
 - Based directly on current `main` commit `615c3755f3616f049df1bd3c999bff49b100b669`; compare reports 0 commits behind.
-- Latest source-verification run `47278163886`: queued at last check.
-- Latest GitHub Pages PR workflow run `47278164065`: queued at last check.
-- The prior implementation CI is useful evidence, but does not replace exact-head CI for PR #214. The current candidate also includes the normalized-corpus reuse refactor and its regression assertion.
+- Latest exact-code-head source-verification run `47278255180`: queued at last check.
+- Latest exact-code-head GitHub Pages PR workflow run `47278255236`: queued at last check.
+- The prior implementation CI is useful evidence, but does not replace exact-head CI for PR #214. The current candidate also includes the normalized-corpus reuse refactor and an additional regression test for punctuation, Arabic/Persian digits and empty queries.
 
 ## Not yet verified
 - Exact-head CI on PR #214 after the latest mainline security changes and search-corpus reuse refactor.
