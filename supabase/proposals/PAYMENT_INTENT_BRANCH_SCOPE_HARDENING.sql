@@ -40,10 +40,6 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'ORDER_NOT_FOUND'; END IF;
   IF v_order.tenant_id <> p_tenant_id THEN RAISE EXCEPTION 'TENANT_MISMATCH'; END IF;
 
-  IF upper(COALESCE(v_order.status, '')) NOT IN ('PENDING', 'CREATED') THEN
-    RAISE EXCEPTION 'ORDER_NOT_PAYABLE';
-  END IF;
-
   -- Marketplace customers may pay their own order across provider tenants.
   -- Non-customer actors must have active membership in the exact business/branch.
   IF v_order.customer_id IS DISTINCT FROM v_uid
@@ -108,11 +104,20 @@ BEGIN
        OR v_existing.pricing_hash IS DISTINCT FROM v_order.pricing_hash
     THEN RAISE EXCEPTION 'IDEMPOTENCY_CONFLICT'; END IF;
 
+    IF v_existing.status IN ('CREATED', 'PENDING')
+       AND upper(COALESCE(v_order.status, '')) NOT IN ('PENDING', 'CREATED') THEN
+      RAISE EXCEPTION 'ORDER_NOT_PAYABLE';
+    END IF;
+
     RETURN jsonb_build_object(
       'id', v_existing.id, 'status', v_existing.status, 'amount', v_existing.amount,
       'currency', v_existing.currency, 'pricing_version', v_existing.pricing_version,
       'pricing_hash', v_existing.pricing_hash, 'idempotent', true
     );
+  END IF;
+
+  IF upper(COALESCE(v_order.status, '')) NOT IN ('PENDING', 'CREATED') THEN
+    RAISE EXCEPTION 'ORDER_NOT_PAYABLE';
   END IF;
 
   IF NOT EXISTS (
