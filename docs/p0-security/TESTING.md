@@ -7,21 +7,28 @@
   - Source verification: success.
   - Owner catalogue mutation guard unit tests: success.
   - TypeScript validation and static build: success.
-- Existing source-verification workflow type-checks the current catalogue Edge Function and runs platform-root, branch-scope, catalogue version-lock and authorization contract tests.
 - Production database schema, RLS, trigger, function and advisor inventories were read without changing data or schema.
+- Four deployed Edge Function source snapshots were recovered into the repository; the first three were updated to use the private registry contract.
 
-## Added proposal tests
+## Added source-level tests
 
 ```sh
 node --test supabase/proposals/P0_BUSINESS_BRANCH_RLS_SCOPE_HARDENING.test.mjs
 node --test supabase/proposals/P0_BUSINESS_OWNER_ASSIGNMENT_HARDENING.test.mjs
+node --test supabase/proposals/P0_BUSINESS_APPROVAL_REGISTRY_AUTH_HARDENING.test.mjs
+node --test supabase/functions/platform-admin-registry-contract.test.mjs
 ```
 
-These are source-level contract tests only. They do not prove database policy behavior.
+These tests verify source contracts only; they do not prove database policy behavior.
+
+## CI additions
+
+Source verification now type-checks the recovered `catalog-platform-admin`, `business-register`, `approval-list` and `business-approval` Edge Functions and runs all new contract tests.
 
 ## Not yet tested
 
-- Neither SQL proposal has been executed against a staging database.
+- Current final PR head CI has not yet completed.
+- No SQL proposal has been executed against a staging database.
 - No cross-business or cross-branch authenticated integration tests have run.
 - No direct PostgREST negative/positive test matrix has run.
 - No staging registration test has proved pending businesses remain unowned until approval.
@@ -47,5 +54,7 @@ Business-flow tests:
 2. Provider onboarding: provider `owner_user_id` receives BUSINESS_OWNER membership in the same transaction.
 3. Active business with no explicit owner and no provider owner: transaction fails closed.
 4. Existing active owner membership: trigger leaves it unchanged.
+5. Business-scoped OWNER/ADMIN cannot list or approve tenant-wide requests.
+6. Registered platform admin can list/approve through private registry.
 
 Public official-showcase visibility must continue for anon and authenticated public visitors.
