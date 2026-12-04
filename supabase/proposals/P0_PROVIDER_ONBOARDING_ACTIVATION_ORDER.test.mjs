@@ -71,6 +71,6 @@ test("proposal remains review-only and contains no destructive DDL", () => {
 });
 
 test("provider review RPC is callable only by the service-role backend", () => {
-  assert.match(sql, /REVOKE ALL ON FUNCTION private\\.review_provider_onboarding_atomic\\(uuid, uuid, text, text\\)[\\s\\S]*FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION private\\.review_provider_onboarding_atomic\\(uuid, uuid, text, text\\)[\\s\\S]*TO service_role/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION private\.review_provider_onboarding_atomic\(uuid, uuid, text, text\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION private\.review_provider_onboarding_atomic\(uuid, uuid, text, text\)[\s\S]*TO service_role/);
 });
