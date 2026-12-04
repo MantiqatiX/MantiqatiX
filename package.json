@@ -25,6 +25,7 @@
     "test:business-employees": "node --import tsx --test src/lib/businessEmployeesClient.test.ts",
     "test:business-employee-errors": "node --import tsx --test src/lib/businessEmployeeErrors.test.ts",
     "test:employee-legal-consent": "node --import tsx --test src/lib/employeeLegalConsent.test.ts",
+    "test:employee-legal-onboarding": "node --import tsx --test supabase/functions/employee-legal-onboarding/_shared/employee-legal-onboarding.test.mjs",
     "test:business-branch-location": "node --import tsx --test src/lib/businessBranchAdminClient.test.ts"
   },
   "dependencies": {
