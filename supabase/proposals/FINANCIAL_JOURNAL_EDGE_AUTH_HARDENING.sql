@@ -5,7 +5,7 @@ BEGIN;
 -- The existing low-level function uses unqualified public relations. Keep public
 -- in the path, but exclude pg_temp and put trusted system schemas first.
 ALTER FUNCTION public.post_financial_journal(jsonb, jsonb)
-  SET search_path TO pg_catalog, public, auth;
+  SET search_path TO 'pg_catalog, public, auth';
 
 -- Authenticated wrapper derives identity only from the verified JWT. It serializes
 -- journal IDs, rejects duplicate IDs rather than appending new lines to an old
@@ -28,10 +28,10 @@ BEGIN
   IF v_actor IS NULL OR COALESCE((auth.jwt() ->> 'is_anonymous')::boolean, false) THEN
     RAISE EXCEPTION 'AUTH_REQUIRED';
   END IF;
-  IF p_entry IS NULL OR jsonb_typeof(p_entry) <> 'object' THEN
+  IF p_entry IS NULL OR pg_catalog.jsonb_typeof(p_entry) <> 'object' THEN
     RAISE EXCEPTION 'JOURNAL_ENTRY_REQUIRED';
   END IF;
-  IF p_lines IS NULL OR jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines) = 0 THEN
+  IF p_lines IS NULL OR pg_catalog.jsonb_typeof(p_lines) <> 'array' OR pg_catalog.jsonb_array_length(p_lines) = 0 THEN
     RAISE EXCEPTION 'JOURNAL_LINES_REQUIRED';
   END IF;
 
