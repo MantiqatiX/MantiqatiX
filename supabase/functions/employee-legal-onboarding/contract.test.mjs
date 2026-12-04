@@ -39,7 +39,9 @@ test("records only the verified user and the exact current employee document ver
   assert.match(source, /p_business_id:\s*selected\.businessId/);
   assert.match(source, /record_employee_legal_consent_idempotent/);
   assert.doesNotMatch(source, /record_legal_consent_backend/);
-  assert.match(source, /p_source:\s*"EMPLOYEE_ONBOARDING"/);
+  assert.doesNotMatch(source, /p_source:/);
+  assert.doesNotMatch(source, /p_consent_status:/);
+  assert.doesNotMatch(source, /p_agreement_id:/);
 });
 
 test("does not disclose raw database exception messages to the browser", () => {
