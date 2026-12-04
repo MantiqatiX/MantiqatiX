@@ -1,0 +1,9 @@
+# Testing
+
+Run:
+`node --test supabase/functions/erp-purchase-order-item/contract.test.mjs`
+`node --test supabase/functions/erp-purchase-receive/contract.test.mjs`
+
+Contract coverage includes schema constraints, RLS/privileges, SECURITY DEFINER/search_path, membership scope, PO state, line idempotency, derived totals, numeric bounds, over-receipt prevention, receipt idempotency, cost authority, atomic write ordering, and RPC-only Edge behavior.
+
+Not executed: Deno check locally (Deno unavailable), PostgreSQL migration compilation/application, authenticated RLS integration, concurrency/fault injection, remote Edge tests, browser/mobile UI, and accessibility.
