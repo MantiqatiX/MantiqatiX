@@ -26,7 +26,7 @@ The live `catalog-admin` Edge Function checks the private platform-admin registr
 2. Add a business-wide role resolver for profile/settings RPCs.
 3. Replace seven live function bodies using their exact current Production definitions and preserve their signatures and existing ACLs.
 4. Pin those SECURITY DEFINER functions to an empty `search_path`.
-5. Preserve the active combined item+price RPC used by `catalog-admin`; pin its SECURITY DEFINER search_path, require a non-anonymous identity, and delegate both writes to the independently authorized item and price RPCs. Keep EXECUTE for `authenticated`, revoke `PUBLIC` and `anon`.
+5. Enforce the disabled `ITEM_PRICE_UPSERT` action at the database ACL as well. `catalog-admin` returns HTTP 503 before the legacy combined RPC call; the proposal conditionally revokes PUBLIC, anon and authenticated execution for that exact Production signature so direct RPC callers cannot bypass the disable gate.
 
 ## DEMO transactional validation (rolled back)
 
@@ -35,10 +35,10 @@ The live `catalog-admin` Edge Function checks the private platform-admin registr
 - A forged `SUPER_ADMIN` membership without a private registry row was denied.
 - A MANAGER was allowed only in the assigned branch; another branch and global warehouse scope were denied.
 - Direct EXECUTE on both internal helpers was denied to `authenticated`; the seven active RPC ACLs remained available to `authenticated` and all seven had an empty `search_path`.
-- The combined item+price RPC is absent in DEMO; the proposal creates it in the transaction, pins its search_path, preserves authenticated EXECUTE, and revokes PUBLIC/anon.
+- The combined item+price RPC is absent in DEMO, so the guarded revoke is a no-op there. Production has the function and the proposal revokes PUBLIC/anon/authenticated execution, matching the Edge Function's existing early HTTP 503 guard.
 - The transaction was rolled back; no test registry rows or forged memberships remain.
 
-The DEMO function bodies are not identical to Production (the schema histories also differ). The proposal deliberately uses the inspected Production function bodies and adds strict non-anonymous and permission/state checks; this transactional check validates DDL compatibility and the new helper/ACL behavior, not full behavioral equivalence of every catalogue RPC. A Production-equivalent staging clone is still required before persistent application.
+The DEMO function bodies are not identical to Production (the schema histories also differ). The proposal deliberately uses the inspected Production function bodies and adds strict non-anonymous and permission/state checks; this transactional check validates DDL compatibility and the new helper/ACL behavior, not full behavioral equivalence of every catalogue RPC. The combined item+price RPC is intentionally not created or re-enabled in DEMO. A Production-equivalent staging clone is still required before persistent application.
 
 ## Required staging validation
 
