@@ -22,14 +22,14 @@ Pull request: #157 — registry-gated Super Admin console
 - Adds business rename, deactivate and restore actions through the existing `mnty_platform_admin_manage_business` SECURITY DEFINER RPC. The RPC independently verifies the private platform-admin registry and writes an audit event; the Edge Function does not directly mutate tables.
 - Membership writes remain disabled: Production `user_memberships.id` is `varchar` and includes legacy values such as `AUTO-BIZ-OWNER-…`, while the existing `mnty_platform_admin_manage_membership` RPC accepts `uuid`. A text-safe replacement proposal is now recorded at `supabase/proposals/20261204_mnty_platform_admin_manage_membership_text.sql`, with static contract tests. It is not a migration and has not been applied. It requires migration-history reconciliation, isolated positive/negative tests and review before conversion into a migration.
 - Subscription, legal-content and taxonomy mutation remains disabled because no verified platform-root write RPC was confirmed for those surfaces.
-- Adds streaming 8 KiB request-byte bounds before JSON parsing, requires JSON content type, rejects invalid UTF-8, bounds page inputs, uses no-store responses and an origin allowlist, limits data projections, and returns allowlisted error codes instead of raw backend messages.
+- Requires an explicit `PLATFORM_ADMIN_TENANT_ALLOWLIST` Edge Function secret; it fails closed when the allowlist is absent, invalid or contains a test tenant. It also adds streaming 8 KiB request-byte bounds before JSON parsing, requires JSON content type, rejects invalid UTF-8, bounds page inputs, uses no-store responses and an origin allowlist, limits data projections, and returns allowlisted error codes instead of raw backend messages.
 - Keeps legacy merchant/admin state and mutation handlers separate.
 - Adds no database migration and performs no writes to production data. The new business RPC path is source-only and not deployed.
 
 ## Release boundary
 
 - PR #157 is a draft and is not merged.
-- The new Edge Function is source-only and is not deployed to Production or DEMO.
+- The new Edge Function is source-only and is not deployed to Production or DEMO. Before isolated deployment, configure the tenant allowlist secret with only explicitly approved tenant IDs; do not derive this list from browser input or a name heuristic.
 - The GitHub Pages pull-request workflow is build-only; its deployment job is guarded to run only on non-PR pushes to `main`.
 - At the latest check, PR #157 Source Verification was queued. No CI pass is claimed until the exact current head completes.
 - No Production SQL, migration, Auth setting, RLS policy, grant, secret, Edge Function, account, business, subscription, payment, wallet, or other record was changed.
