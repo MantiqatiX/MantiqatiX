@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 
 const sql = await readFile(new URL("./PAYMENT_INTENT_BRANCH_SCOPE_HARDENING.sql", import.meta.url), "utf8");
 const edge = await readFile(new URL("../functions/payment-intent/index.ts", import.meta.url), "utf8");
-const edge = await readFile(new URL("../functions/payment-intent/index.ts", import.meta.url), "utf8");
 
 assert.match(sql, /ALTER FUNCTION public\.create_payment_intent_backend[\s\S]*search_path TO 'pg_catalog, public, auth'/);
 assert.match(sql, /CREATE OR REPLACE FUNCTION public\.create_payment_intent_backend/);
