@@ -6,7 +6,8 @@ const ORIGINS = new Set(["https://mantiqatix.github.io", "http://localhost:5173"
 const headers = (origin: string | null) => ({ "Access-Control-Allow-Origin": origin && ORIGINS.has(origin) ? origin : "https://mantiqatix.github.io", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-request-id", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" });
 const reply = (origin: string | null, requestId: string, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers(origin), "Content-Type": "application/json", "Cache-Control": "no-store", "X-Request-Id": requestId } });
 Deno.serve(async (req: Request) => {
-  const requestId = req.headers.get("x-request-id")?.trim() || crypto.randomUUID();
+  const candidateRequestId = req.headers.get("x-request-id")?.trim() ?? "";
+  const requestId = /^[A-Za-z0-9._:-]{1,64}$/.test(candidateRequestId) ? candidateRequestId : crypto.randomUUID();
   const origin = req.headers.get("Origin");
   if (origin && !ORIGINS.has(origin)) return reply(origin, requestId, { error: "ORIGIN_NOT_ALLOWED", requestId }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: headers(origin) });
