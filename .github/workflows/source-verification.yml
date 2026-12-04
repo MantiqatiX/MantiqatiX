@@ -201,6 +201,9 @@ jobs:
       - name: Type-check P5 purchase-order lookup Edge Function
         run: deno check --no-lock supabase/functions/erp-purchase-order-lookups/index.ts
 
+      - name: Test legacy API routes fail closed
+        run: node --test scripts/p0-legacy-route-guards.test.mjs
+
       - name: TypeScript validation
         run: npm run lint
 
