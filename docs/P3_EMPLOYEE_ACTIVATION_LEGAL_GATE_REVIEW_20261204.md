@@ -90,7 +90,7 @@ This endpoint is a **candidate only**. It has not been deployed, has not been te
 
 ## Staging cost gate
 
-Creating a Supabase development branch from Production requires cost confirmation. The current quoted branch compute cost is **USD 0.01344 per hour**. No branch has been created. Staging integration testing is blocked until the user confirms this recurring cost.
+Creating a Supabase development branch from Production has a recurring compute cost of **USD 0.01344 per hour**. The user has explicitly requested zero-cost work, so no branch will be created and no paid staging resource will be used. Staging integration testing remains blocked; use a genuinely free local PostgreSQL environment if one becomes available.
 
 
 ## Additional source hardening (no Production writes)
@@ -152,3 +152,32 @@ A static contract suite was added at `supabase/proposals/P3_EMPLOYEE_LEGAL_CONSE
 - The candidate assumes the employee roster row remains the authoritative pre-membership invitation record. This must be confirmed against the final invitation lifecycle and any invitation-expiry/revocation policy.
 - The current Production legal publisher automatically enables required requirements on publication. The agreement cannot be published as a harmless content-only action.
 - The current Production businesses have unset sector metadata; global agreements with empty sector scope work, but sector-specific agreements must remain blocked until each business sector is correctly classified.
+
+
+## Migration provenance reconciliation — read-only, 2026-12-04
+
+A direct read-only comparison was completed between the repository branch and the live Production migration ledger:
+
+- Production reports **328 applied migration entries**; the latest entries include `20261203195838_platform_admin_registry_boolean_guard` and `20261203195847_platform_admin_helper_registry_only`.
+- The checked-out source branch tracks only **4 SQL files** under `supabase/migrations`. The three recent migration files are present in the Production ledger; the remaining tracked file is a legacy master-schema snapshot, not a replacement for the ordered live migration history.
+- Production's legal engine was introduced and hardened by a sequence of migrations beginning with `phase30_legal_agreements_engine`, followed by publishing/gates, consent backend, ACL, search-path and Edge-only hardening migrations. Those source SQL files are not present in this branch's migration directory.
+- The repository's `DATABASE_SCHEMA_REPORT.md` still describes an 11-table schema from 2026-11-10, while the live project inventory is substantially newer and larger. That report is not a valid current schema baseline.
+
+**Decision:** do not generate or apply a production migration from the four tracked files, and do not use `migration repair` to conceal the missing source history. Recover the exact ordered SQL for the live 328-entry history (or obtain a verified schema dump plus provenance), reconcile it against the branch, then generate the P3 migration from that baseline. This is a release blocker, not a documentation-only discrepancy.
+
+## Concurrency review — lock-order hazard found in the RPC proposal
+
+A source-level lock-order review found a possible deadlock between the new idempotent RPC proposal and the live `legal_publish_version` function:
+
+- The proposed consent RPC locks enabled `legal_requirements` rows with `FOR SHARE` before locking the selected `legal_documents` and `legal_document_versions` rows.
+- The live publisher locks/updates the draft version, then the document, and only afterward updates `legal_requirements` to enable enforcement.
+- If publication and employee acceptance overlap, the consent transaction can hold a requirement lock while waiting for a document lock, while the publisher holds the document lock while waiting for the requirement lock. PostgreSQL can detect and abort one transaction.
+
+This does not establish an authorization bypass, but it can cause an avoidable failed consent or publication operation under concurrency. **The proposal is not approved for migration yet.** Rework the lock order (or remove/revalidate requirement-row locking with an explicitly safe consistency model), then prove the behavior with a two-session PostgreSQL concurrency test. Do not claim the current proposal is deadlock-free.
+
+## Zero-cost execution boundary reaffirmed
+
+- No Supabase branch, staging project, paid compute, paid CI, or external test service was created or used.
+- Production and DEMO remain read-only; no schema, data, Auth, RLS, grants, secrets, legal publication, feature flags, or Edge Function deployment was changed.
+- `EMPLOYEE_MANAGEMENT_ENABLED` and `EMPLOYEE_LEGAL_CONSENT_ENABLED` remain false.
+- The SQL proposals remain review-only. Their static tests do not substitute for PostgreSQL compilation, trigger integration, RLS verification, or concurrency testing.
