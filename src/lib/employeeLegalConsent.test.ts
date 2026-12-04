@@ -50,10 +50,19 @@ test('blocks when an enabled requirement has no published effective document', (
   }), /LEGAL_DOCUMENT_NOT_PUBLISHED/);
 });
 
-test('deduplicates repeated document versions', () => {
+test('deduplicates identical repeated document versions', () => {
   const result = normalizeEmployeeLegalPending({
     success: true,
     pending: [...valid.pending, ...valid.pending],
   });
   assert.equal(result.length, 1);
+});
+
+test('rejects conflicting duplicate payloads for the same document version', () => {
+  const conflicting = structuredClone(valid);
+  conflicting.pending.push({
+    ...valid.pending[0],
+    version: { ...valid.pending[0].version, content_hash: 'b'.repeat(64) },
+  });
+  assert.throws(() => normalizeEmployeeLegalPending(conflicting), /LEGAL_CENTER_INVALID_DOCUMENT/);
 });
