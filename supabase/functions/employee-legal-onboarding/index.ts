@@ -221,7 +221,7 @@ Deno.serve(async (req) => {
 
     const deviceInfo = body.deviceInfo && typeof body.deviceInfo === "object" && !Array.isArray(body.deviceInfo)
       ? body.deviceInfo : {};
-    if (JSON.stringify(deviceInfo).length > 2048) {
+    if (new TextEncoder().encode(JSON.stringify(deviceInfo)).byteLength > 2048) {
       return json({ error: "DEVICE_INFO_TOO_LARGE" }, 413, headers);
     }
     const sessionId = typeof body.sessionId === "string" ? body.sessionId.slice(0, 128) : null;
