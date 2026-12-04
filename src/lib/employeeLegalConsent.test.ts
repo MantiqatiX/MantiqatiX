@@ -41,6 +41,15 @@ test('rejects malformed center responses and invalid content hashes', () => {
   assert.throws(() => normalizeEmployeeLegalPending(malformed), /LEGAL_CENTER_INVALID_DOCUMENT/);
 });
 
+test('blocks when an enabled requirement has no published effective document', () => {
+  assert.throws(() => normalizeEmployeeLegalPending({
+    success: true,
+    eligible: true,
+    pending: [],
+    blockedRequirements: ['EMPLOYEE_AGREEMENT'],
+  }), /LEGAL_DOCUMENT_NOT_PUBLISHED/);
+});
+
 test('deduplicates repeated document versions', () => {
   const result = normalizeEmployeeLegalPending({
     success: true,
