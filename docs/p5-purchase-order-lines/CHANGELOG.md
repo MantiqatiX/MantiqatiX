@@ -7,3 +7,6 @@
 - Added atomic stock/receipt/transaction posting and authenticated Edge Functions.
 - Added contract tests and CI checks.
 - No Production schema, data, grants, or Edge Functions changed.
+
+- Added secure PO header creation and submit/approve RPC proposals and authenticated Edge Functions.
+- Header totals are server-derived; submit/approve require persisted PO lines.
