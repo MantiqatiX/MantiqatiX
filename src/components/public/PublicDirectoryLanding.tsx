@@ -286,7 +286,7 @@ export const PublicDirectoryLanding: React.FC = () => {
       if (specialty !== 'all' && activity.activitySpecialty !== specialty) return false;
       if (governorate !== 'all' && activity.governorate !== governorate) return false;
       const haystack = buildPublicDirectorySearchText(activity);
-      if (query && !haystack.includes(query)) return false;
+      if (query && !matchesPublicDirectorySearch(activity, query)) return false;
       if (sector && !sector.keywords.some((word) => haystack.includes(word))) return false;
       return true;
     });
