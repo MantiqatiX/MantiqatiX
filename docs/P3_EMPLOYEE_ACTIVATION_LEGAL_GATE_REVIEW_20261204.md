@@ -125,3 +125,6 @@ That database function must be generated as a real migration, reviewed against t
 ## Current release boundary
 
 The new source changes are still a draft candidate. No database writes, Edge Function deployments, secret changes, UI flag changes, Production/DEMO data changes, or paid resources were used to produce them. Keep both employee flags false.
+
+
+A second read-only membership aggregate found two existing active memberships without a business scope: one `EMPLOYEE` and one `STAFF`. The candidate SQL helper will reject an activation transition for either row while the employee requirement is enabled, because a NULL business ID bypasses sector filtering in the current effective-version resolver. These two legacy memberships require an explicit ownership/business-scope decision before the requirement is enabled; do not backfill them automatically.
