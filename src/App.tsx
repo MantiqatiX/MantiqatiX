@@ -15,6 +15,7 @@ import { MemberMessagesView } from './components/MemberMessagesView';
 import { MantyGoBiddingView } from './components/MantyGoBiddingView';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { LoginModal } from './components/auth/LoginModal';
+import { EmployeeLegalConsentGate } from './components/auth/EmployeeLegalConsentGate';
 import { UserProfileModal } from './components/auth/UserProfileModal';
 import { SubscribeBusinessModal } from './components/common/SubscribeBusinessModal';
 import { AdRequestModal } from './components/common/AdRequestModal';
@@ -450,6 +451,11 @@ const MainContent: React.FC = () => {
         </div>
       )}
 
+
+      {EMPLOYEE_LEGAL_CONSENT_ENABLED && authSession.supabaseUserId &&
+        authSession.supabaseMembershipStatus === 'loaded' && (
+          <EmployeeLegalConsentGate userId={authSession.supabaseUserId} onSignOut={logout} />
+        )}
       <LiveOperationsAndOrdersModal />
       <MobileAppBottomNav />
 
@@ -529,6 +535,8 @@ const MainContent: React.FC = () => {
     </div>
   );
 };
+
+const EMPLOYEE_LEGAL_CONSENT_ENABLED = import.meta.env.VITE_EMPLOYEE_LEGAL_CONSENT_ENABLED === 'true';
 
 const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
 

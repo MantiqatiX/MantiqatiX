@@ -82,6 +82,8 @@ jobs:
           GITHUB_PAGES: 'true'
           # HR/employee controls stay disabled until the separate E2E release gate passes.
           VITE_EMPLOYEE_MANAGEMENT_ENABLED: 'false'
+          # Legal re-consent remains off until the employee pre-activation invite endpoint is deployed.
+          VITE_EMPLOYEE_LEGAL_CONSENT_ENABLED: 'false'
           # Branch GPS editing stays disabled until business-branch-admin v8 is approved and deployed.
           # Enable owner branch GPS editing only after authenticated business-branch-admin v8 is deployed.
           VITE_BRANCH_LOCATION_EDIT_ENABLED: 'true'

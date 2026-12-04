@@ -1,3 +1,4 @@
+# P3 follow-up: legal activation SQL contract and Arabic error guidance tests are mandatory.
 name: MantiqatiX source verification
 
 on:
@@ -67,6 +68,16 @@ jobs:
 
       - name: Test business employee RPC response normalization
         run: npm run test:business-employees
+      - name: Test business employee legal error guidance
+        run: npm run test:business-employee-errors
+      - name: Test employee legal consent response normalization
+        run: npm run test:employee-legal-consent
+      - name: Test employee legal invitation and version authorization
+        run: npm run test:employee-legal-onboarding
+      - name: Test employee legal onboarding endpoint security contract
+        run: npm run test:employee-legal-onboarding-contract
+      - name: Test idempotent employee legal consent SQL proposal contract
+        run: npm run test:employee-legal-consent-idempotency-sql
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
@@ -154,6 +165,8 @@ jobs:
 
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
+      - name: Type-check employee legal onboarding Edge Function candidate
+        run: deno check --no-lock supabase/functions/employee-legal-onboarding/index.ts
 
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
@@ -166,6 +179,8 @@ jobs:
 
       - name: Test legacy platform-admin helper registry-only migration
         run: node --test supabase/functions/api/platform-admin-helper-registry-only.test.mjs
+      - name: Test P3 employee activation legal gate proposal
+        run: node --test supabase/proposals/P3_EMPLOYEE_ACTIVATION_LEGAL_GATE.test.mjs
       - name: Test MantiGO authorization proposal and SQL statement termination
         run: node --test supabase/proposals/mantigo-global-admin-guards.test.mjs
 
