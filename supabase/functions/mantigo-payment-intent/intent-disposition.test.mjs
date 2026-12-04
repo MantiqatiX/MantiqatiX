@@ -22,10 +22,19 @@ test("reuses only a persisted pending Paymob intent with both provider id and cl
       payment_status: "PENDING",
       provider: "PAYMOB",
       provider_intent_id: "intent-123",
-      metadata: { paymob_client_secret: "client-secret" },
+      metadata: { paymob_client_secret: "client-secret", paymob_intention_order_id: "12345" },
     })),
-    { action: "REUSE", providerIntentId: "intent-123", clientSecret: "client-secret" }
+    { action: "REUSE", providerIntentId: "intent-123", providerOrderId: "12345", clientSecret: "client-secret" }
   );
+});
+
+test("requires a persisted Paymob order ID before reusing an existing intent", () => {
+  assert.deepEqual(classifyMantigoPaymentIntentState(ledger({
+    payment_status: "PENDING",
+    provider: "PAYMOB",
+    provider_intent_id: "intent-123",
+    metadata: { paymob_client_secret: "client-secret" },
+  })), { action: "RECONCILIATION_REQUIRED" });
 });
 
 test("blocks pending or partially persisted intents for reconciliation instead of creating duplicates", () => {
