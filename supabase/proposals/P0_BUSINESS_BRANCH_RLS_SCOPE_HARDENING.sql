@@ -43,7 +43,7 @@ AS $function$
              OR (
                membership.business_id IS NULL
                AND membership.branch_id IS NULL
-               AND upper(membership.role::text) = 'OWNER'
+               AND upper(membership.role::text) IN ('OWNER', 'ADMIN')
              )
            )
            AND (
