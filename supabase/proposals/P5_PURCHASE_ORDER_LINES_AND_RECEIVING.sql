@@ -112,7 +112,6 @@ BEGIN
      AND po.business_id = p_business_id
    FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'PURCHASE_ORDER_INVALID'; END IF;
-  IF v_po.status <> 'DRAFT' THEN RAISE EXCEPTION 'PURCHASE_ORDER_NOT_EDITABLE'; END IF;
 
   SELECT m.role INTO v_role
     FROM public.user_memberships m
@@ -125,6 +124,24 @@ BEGIN
    ORDER BY CASE WHEN m.branch_id = v_po.branch_id THEN 0 ELSE 1 END
    LIMIT 1;
   IF v_role IS NULL THEN RAISE EXCEPTION 'PURCHASE_ORDER_MANAGEMENT_ROLE_REQUIRED'; END IF;
+
+  SELECT poi.* INTO v_existing
+    FROM public.erp_purchase_order_items poi
+   WHERE poi.purchase_order_id = p_purchase_order_id
+     AND poi.line_number = p_line_number
+   FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.id <> trim(p_id)
+       OR v_existing.tenant_id <> p_tenant_id
+       OR v_existing.business_id <> p_business_id
+       OR v_existing.product_id <> p_product_id
+       OR v_existing.ordered_quantity <> p_ordered_quantity
+       OR v_existing.unit_cost <> p_unit_cost THEN
+      RAISE EXCEPTION 'PURCHASE_ORDER_LINE_NUMBER_IN_USE';
+    END IF;
+    RETURN jsonb_build_object('success', true, 'idempotent', true, 'item', to_jsonb(v_existing), 'total_amount', v_po.total_amount);
+  END IF;
+  IF v_po.status <> 'DRAFT' THEN RAISE EXCEPTION 'PURCHASE_ORDER_NOT_EDITABLE'; END IF;
 
   SELECT ci.* INTO v_product
     FROM public.catalog_items ci
