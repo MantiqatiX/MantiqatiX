@@ -206,7 +206,7 @@ test('matches all normalized search tokens in any order, including branch names'
     prices: [],
   }]));
   assert.equal(matchesPublicDirectorySearch(business, 'الفرع الرئيسي قهوة'), true);
-  assert.equal(matchesNormalizedPublicDirectorySearchText(buildPublicDirectorySearchText(business), 'الفرع الرئيسي قهوة'), true);
+  assert.equal(matchesNormalizedPublicDirectorySearchText(buildPublicDirectorySearchText(business), normalizePublicDirectorySearchText('الفرع الرئيسي قهوة')), true);
   assert.equal(matchesPublicDirectorySearch(business, 'قهوه الرئيسي الفرع'), true);
   assert.equal(matchesPublicDirectorySearch(business, 'صيدليه'), false);
   assert.equal(matchesPublicDirectorySearch(business, '   '), true);
