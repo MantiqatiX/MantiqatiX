@@ -85,15 +85,22 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
+DECLARE
+  v_check_consent boolean := false;
 BEGIN
   IF NEW.status = 'ACTIVE'
      AND upper(coalesce(NEW.role, '')) IN ('EMPLOYEE', 'STAFF')
-     AND (
-       TG_OP = 'INSERT'
-       OR OLD.status IS DISTINCT FROM NEW.status
-       OR upper(coalesce(OLD.role, '')) IS DISTINCT FROM upper(coalesce(NEW.role, ''))
-     )
   THEN
+    IF TG_OP = 'INSERT' THEN
+      v_check_consent := true;
+    ELSIF TG_OP = 'UPDATE' THEN
+      v_check_consent :=
+        OLD.status IS DISTINCT FROM NEW.status
+        OR upper(coalesce(OLD.role, '')) IS DISTINCT FROM upper(coalesce(NEW.role, ''));
+    END IF;
+  END IF;
+
+  IF v_check_consent THEN
     PERFORM private.legal_assert_employee_activation_consent(
       NEW.user_id,
       NEW.business_id
