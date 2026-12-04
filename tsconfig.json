@@ -29,6 +29,7 @@
   },
   "exclude": [
     "dist",
-    "supabase/functions/**/index.ts"
+    "supabase/functions/**/index.ts",
+    "supabase/recovered-production-functions/**"
   ]
 }

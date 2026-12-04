@@ -53,3 +53,9 @@ Suggested design:
 ## Release boundary
 
 No Production or DEMO data, Auth users, memberships, schema, trigger, function, grants, RLS policies, or secrets were changed during this audit. Do not apply a migration or delete/recreate any user to test this path in Production. The original SMM bootstrap migration provenance remains an explicit source-reconciliation task.
+
+## Follow-up proposal — 2026-12-04
+
+Draft PR #205 adds `supabase/proposals/P0_SMM_ADMIN_BOOTSTRAP_LATCH.sql`. It introduces a private singleton latch initialized as consumed for current Production, independent of the `auth.users` FK cascade, and changes the trigger function to an atomic compare-and-set with empty search_path. The proposal is rollback-scoped and has static tests.
+
+PR #205 is Draft/unmerged. Exact-head Source Verification and Build are still in progress as of this update. No Production change has been made. Before any migration, reconcile the missing original bootstrap source and run concurrent-first-user, last-admin-delete/next-signup, missing-latch fail-closed and direct-client-privilege tests in an isolated database.
