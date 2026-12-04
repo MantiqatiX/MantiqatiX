@@ -20,3 +20,6 @@ Staging must also test duplicate PO IDs, duplicate order numbers, branch-scoped 
 
 
 Before enabling the read APIs, staging tests must confirm branch-scoped users cannot list other branches, branch-null users can access only global scope unless explicitly authorized, and no direct SELECT grant/policy was accidentally opened on PO or receipt tables.
+
+
+Staging must verify event append atomicity (force event insert failure and confirm the PO/stock mutation rolls back), no duplicate events on idempotent retries, and tenant/branch-scoped event reads.
