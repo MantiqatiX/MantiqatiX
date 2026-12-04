@@ -312,6 +312,24 @@
       "files": [
         "index.ts"
       ]
+    },
+    {
+      "slug": "approval-list",
+      "version": 4,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "8bcb28eb0abb857bfd94f23617e43e47b0f0402a985b84b2efdc223801e49bf9",
+      "files": [
+        "index.ts"
+      ]
+    },
+    {
+      "slug": "business-approval",
+      "version": 7,
+      "verify_jwt": true,
+      "deployed_bundle_sha256": "be75efff81c137403768c4d9985641fd59dd18370f251ccc21319db8f8d7a01a",
+      "files": [
+        "index.ts"
+      ]
     }
   ]
 }
