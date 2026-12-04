@@ -10,6 +10,7 @@ const policies = [
   ["advertisements", "mnty_advertisements_scope_update", "FOR UPDATE"],
   ["advertisements", "mnty_advertisements_scope_delete", "FOR DELETE"],
   ["approval_requests", "mnty_approval_requests_scope_select", "FOR SELECT"],
+  ["approval_requests", "mnty_approval_requests_scope_insert", "FOR INSERT"],
   ["approval_requests", "mnty_approval_requests_scope_update", "FOR UPDATE"],
   ["audit_logs", "mnty_audit_logs_scope_select", "FOR SELECT"],
   ["audit_logs", "mnty_audit_logs_scope_insert", "FOR INSERT"],
@@ -57,8 +58,10 @@ test("audit log inserts are tied to the authenticated actor", () => {
   assert.match(sql, /mnty_audit_logs_scope_insert[\s\S]*?mnty_has_business_scope/);
 });
 
-test("requesters retain their own approval request read path", () => {
-  assert.match(sql, /requested_by = \(SELECT auth\.uid\(\)\)[\s\S]*?mnty_has_business_scope/);
+test("requesters retain their own approval read path and cannot submit another actor's request", () => {
+  assert.match(sql, /mnty_approval_requests_scope_select[\s\S]*?requested_by = \(SELECT auth\.uid\(\)\)/);
+  assert.match(sql, /mnty_approval_requests_scope_insert[\s\S]*?requested_by = \(SELECT auth\.uid\(\)\)/);
+  assert.match(sql, /mnty_approval_requests_scope_insert[\s\S]*?mnty_has_business_scope/);
 });
 
 test("order customer and assigned-partner visibility is preserved", () => {
