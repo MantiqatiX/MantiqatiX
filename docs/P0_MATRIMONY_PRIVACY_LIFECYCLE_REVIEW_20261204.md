@@ -5,7 +5,7 @@
 Read-only inspection of Production confirms:
 
 - `matrimony_profiles_select` currently allows every authenticated session whose JWT is not explicitly anonymous to read profile rows. The base table includes guardian and direct contact fields.
-- Each of the three tables has additional permissive `ALL` policies named `authenticated_sessions_only`, `non_anonymous_authenticated_guard`, and `mnt_non_anonymous_boundary`. PostgreSQL combines permissive policies with OR semantics, so replacing only the named SELECT/UPDATE policies would not close access.
+- Each of the three tables has three legacy **restrictive** `ALL` policies named `authenticated_sessions_only`, `non_anonymous_authenticated_guard`, and `mnt_non_anonymous_boundary`. Read-only `pg_policies` inspection confirmed `permissive = RESTRICTIVE`. Their predicates default a missing `is_anonymous` claim to non-anonymous, so they fail open for missing claims. Restrictive policies are ANDed with permissive access; they must be replaced by a strict restrictive gate, not simply removed.
 - Authenticated has direct SELECT, INSERT, UPDATE and DELETE table privileges on `matrimony_profiles`, `matrimony_requests`, and `matrimony_contact_unlocks`; RLS is the effective row boundary.
 - `matrimony_requests_update` allows either party to update request rows, rather than reserving acceptance/rejection for the recipient.
 - Production currently has zero rows in all three matrimony tables. This is a pre-user privacy and integrity exposure, not evidence of a past row disclosure.
