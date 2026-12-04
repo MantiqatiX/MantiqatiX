@@ -90,6 +90,10 @@ BEGIN
       RAISE EXCEPTION 'BUSINESS_SCOPE_REQUIRED_FOR_ROLE';
     END IF;
 
+    IF v_role IN ('OWNER', 'BUSINESS_OWNER') AND v_membership.branch_id IS NOT NULL THEN
+      RAISE EXCEPTION 'BUSINESS_OWNER_ROLE_REQUIRES_BUSINESS_SCOPE';
+    END IF;
+
     IF v_membership.business_id IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM public.businesses b
       WHERE b.id = v_membership.business_id
