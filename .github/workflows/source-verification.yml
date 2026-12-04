@@ -157,6 +157,12 @@ jobs:
       - name: Type-check ERP purchase-order item Edge Function
         run: deno check --no-lock supabase/functions/erp-purchase-order-item/index.ts
 
+      - name: Type-check ERP purchase-order create Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-create/index.ts
+
+      - name: Type-check ERP purchase-order status Edge Function
+        run: deno check --no-lock supabase/functions/erp-purchase-order-status/index.ts
+
       - name: Test ERP purchase-order line and receiving contracts
         run: node --test supabase/functions/erp-purchase-order-item/contract.test.mjs
 
