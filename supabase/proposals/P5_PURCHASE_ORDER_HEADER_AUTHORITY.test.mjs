@@ -70,3 +70,5 @@ test("header Edge Functions verify the caller JWT and call only the intended RPC
 });
 
 // Push-triggered CI verifies this source contract alongside Deno type checks.
+
+// Consolidated PR head; CI should run against main before merge.
