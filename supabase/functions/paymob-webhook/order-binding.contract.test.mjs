@@ -34,6 +34,14 @@ test("every intention-creation path persists the Paymob order ID", () => {
   assert.ok(mantigoIntent.includes("paymob_intention_order_id:providerOrderId"));
 });
 
+test("payment intent retries cannot create a second unbound Paymob intention", () => {
+  assert.ok(paymentIntent.includes("intent.idempotent === true"));
+  assert.ok(paymentIntent.includes("PAYMENT_INTENT_RETRY_REQUIRES_RECONCILIATION"));
+  assert.ok(paymentIntent.includes('.is("provider_order_id", null)'));
+  assert.ok(subscriptionIntent.includes("SUBSCRIPTION_PAYMENT_RECONCILIATION_REQUIRED"));
+  assert.ok(mantigoIntent.includes("PAYMENT_ORDER_BINDING_RECONCILIATION_REQUIRED"));
+});
+
 test("browser-facing recovered payment functions use the canonical Pages origin", () => {
   assert.ok(digitalPageIntent.includes('const origin="https://mantiqatix.github.io"'));
   assert.doesNotMatch(digitalPageIntent, /islamnagy2022-eng\.github\.io/);
