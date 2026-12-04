@@ -81,3 +81,5 @@ This verifies archival fidelity only. It does not certify the functions as secur
 - The live `public.smm_orders` table has no `idempotency_key` column and no unique per-user idempotency index. The current `place_order` path therefore fails at the initial order insert and its duplicate lookup also fails against the missing column; it cannot reach wallet debit/provider submission on this schema.
 - Production `smm_debit_wallet` locks the wallet row but does not check for an existing debit with the same `reference_id`; `smm_wallet_transactions` has no unique debit-reference index.
 - Draft PR #198 tracks all seven deployed source files and proposes the missing order idempotency column/index plus an idempotent wallet debit RPC. No SQL was applied and no wallet transaction was created.
+
+- Draft PR #200 proposes restoring `business-deactivate` through an authenticated user-scoped RPC, using the registry-backed platform-admin predicate and an authenticated-only EXECUTE grant. The SQL remains a proposal; no Production grant was changed.
