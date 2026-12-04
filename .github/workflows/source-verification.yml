@@ -72,6 +72,8 @@ jobs:
         run: npm run test:business-employee-errors
       - name: Test employee legal consent response normalization
         run: npm run test:employee-legal-consent
+      - name: Test employee legal invitation and version authorization
+        run: npm run test:employee-legal-onboarding
 
       - name: Test strict platform-admin registry authorization
         run: npm run test:platform-admin-auth
@@ -159,6 +161,8 @@ jobs:
 
       - name: Type-check business branch administration Edge Function
         run: deno check --no-lock supabase/functions/business-branch-admin/index.ts
+      - name: Type-check employee legal onboarding Edge Function candidate
+        run: deno check --no-lock supabase/functions/employee-legal-onboarding/index.ts
 
       - name: Test Production API resource authorization
         run: node --test supabase/functions/api/authorization.test.mjs
