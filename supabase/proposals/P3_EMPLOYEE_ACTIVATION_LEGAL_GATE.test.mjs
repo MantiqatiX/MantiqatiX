@@ -31,6 +31,10 @@ test("consent helper is private SECURITY DEFINER with an empty search_path", () 
   assert.match(helper, /enabled IS TRUE/);
   assert.match(helper, /required IS TRUE/);
   assert.match(helper, /c\.content_hash = v_doc\.content_hash/);
+  assert.match(helper, /p_business_id IS NULL/);
+  assert.match(helper, /LEGAL_BUSINESS_SCOPE_REQUIRED/);
+  assert.match(helper, /target_audience/);
+  assert.match(helper, /LEGAL_REQUIREMENT_AUDIENCE_MISMATCH/);
   assert.doesNotMatch(helper, /auth\.uid\(\)/);
   assert.doesNotMatch(helper, /v_audience/);
 });
